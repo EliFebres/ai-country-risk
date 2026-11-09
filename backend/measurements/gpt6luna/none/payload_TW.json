@@ -1,0 +1,1546 @@
+{
+ "iso2": "TW",
+ "country": "Taiwan",
+ "mode": "masked",
+ "run_date": "2026-11-09",
+ "payload_fingerprint": "e42104ee3f77a12eb8e3d94de3c672e07b056544d251ea4ee0ceb1d42593fe1b",
+ "payload_sha256": "1857fb52b6afb23d532fab7b128814ce3a8829e9269057068a74e088df7893b1",
+ "payload_tokens": 7453,
+ "versions": {
+  "git_sha": "7d1a78759c533edece487572582798320a50baea",
+  "scoring_model": "gpt-4o-2024-08-06",
+  "digest_model": "gpt-4o-mini-2024-07-18",
+  "gate_model": "gpt-4o-mini-2024-07-18",
+  "prompt_version": "77c7868787e3c842ad4e27a1b045476f37c3185d69946ff630eb855cda570307",
+  "digest_prompt_version": "c54e4046d2613330d830ce98d98738385f81ae9b9854068d7b54afbb43f213fd",
+  "relevance_prompt_version": "acd3855cf823ac2aa2fd1a11ff2b451221251de558398b1e2c46cad26a7de7d3",
+  "seed": 42,
+  "gate_input_mode": "body",
+  "exposure_cards_version": "b464281727c9c0700f72c79609d61b28ca77080d02b7c2e978548213b9e67cfa",
+  "gate_cache_version": "bd05b6ad0ea85c18255abfbb705efdcba915c831fd969b5019fe7dadcba1e678",
+  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
+  "masked_digest_prompt_version": "41e2b4abe2d92e7478c9e60806cdaa1d47119e82704197363b0ee68410a87268",
+  "rewrite_prompt_version": "146eb6b73913458a374ded9c000d1df2d7a877de86eb4fdb05dc805b2d17fbae",
+  "gazetteer_version": "58588569283f1d6cc1e3a1150686bf20a5073ccaf9cf2b7ec67a988dbe6328db",
+  "scorer_input": "masked",
+  "schema_violations": 0,
+  "payload_tokens": 6647
+ },
+ "article_ids": [
+  "a1",
+  "a2",
+  "a3",
+  "a4",
+  "a5",
+  "a6",
+  "a7",
+  "a8",
+  "a9",
+  "a10",
+  "a11",
+  "a12",
+  "a13",
+  "a14",
+  "a15",
+  "a16",
+  "a17",
+  "a18",
+  "a19",
+  "a20"
+ ],
+ "articles_meta": [
+  {
+   "id": "a1",
+   "url": "https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+   "title": "Uni President Stock And Taiwan Staples That Could Hold Up To Inflation - Simply Wall St",
+   "masked_title": "Food And Grocery Retail Stocks That Could Hold Up To Inflation",
+   "publisher": "Simply Wall St",
+   "published": "2026-11-08",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "The article discusses the impact of inflation on Taiwanese food and grocery retail stocks, particularly focusing on Uni-President Enterprises and its pricing power amidst rising costs.",
+   "body_quality": "full",
+   "body_status": "full"
+  },
+  {
+   "id": "a2",
+   "url": "https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+   "title": "US cites China in PNG closure of Taiwan site - Taipei Times",
+   "masked_title": "US cites regional rival in PNG closure of representative office",
+   "publisher": "Taipei Times",
+   "published": "2026-11-08",
+   "test": "T4",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "The US government expressed concern over the closure of Taiwan's representative office in Papua New Guinea due to pressure from the PNG government, citing it as an example of Beijing's intimidation of Taiwan.",
+   "body_quality": "full",
+   "body_status": "full"
+  },
+  {
+   "id": "a3",
+   "url": "https://www.ledgerinsights.com/taiwan-thailand-and-nigeria-progress-stablecoin-regulation/",
+   "title": "Taiwan, Thailand and Nigeria progress stablecoin regulation - Ledger Insights",
+   "masked_title": "A neighbouring country, another neighbouring country and a third country progress stablecoin regulation",
+   "publisher": "Ledger Insights",
+   "published": "2026-11-06",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "Taiwan published draft regulations on stablecoins as part of its regulatory framework.",
+   "body_quality": "partial",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a4",
+   "url": "https://www.scmp.com/opinion/china-opinion/article/3373516/taiwan-doth-complain-too-much-about-beijing",
+   "title": "My Take | Taiwan doth complain too much about Beijing - South China Morning Post",
+   "masked_title": "My Take | The region doth complain too much about a major power",
+   "publisher": "South China Morning Post",
+   "published": "2026-11-08",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Taiwan's foreign minister Lin Chia-lung stated that Taiwan will protest against Beijing for breaching diplomatic protocol regarding its invitation to the Apec leaders' summit.",
+   "body_quality": "full",
+   "body_status": "full"
+  },
+  {
+   "id": "a5",
+   "url": "https://focustaiwan.tw/society/202611080009",
+   "title": "2026 ELECTIONS Election-related fraud causes NT$20.15 million in losses: CIB - Focus Taiwan",
+   "masked_title": "2026 ELECTIONS Election-related fraud causes local currency 20.15 million in losses: CIB",
+   "publisher": "Focus Taiwan",
+   "published": "2026-11-08",
+   "test": "T3",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Taiwan's Criminal Investigation Bureau reported NT$20.15 million in financial losses due to election-related fraud cases over the past two months.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a6",
+   "url": "https://finance.biggo.com/news/065e0031-1dcf-4a09-9c60-1d4c4375a86d",
+   "title": "Democrats Take Congress, Eye Reversal of Trump Tariffs; Taiwan's Economy Minister Says Two-Thirds Threshold Hard to Clear - BigGo Finance",
+   "masked_title": "Democrats Take Congress, Eye Reversal of Previous Tariffs; Economic Minister Says Two-Thirds Threshold Hard to Clear",
+   "publisher": "BigGo Finance",
+   "published": "2026-11-05",
+   "test": "T5",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "Taiwan's Economy Minister Kung Ming-hsin discussed the implications of the US midterm elections on tariff policies affecting Taiwan's economy.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a7",
+   "url": "https://abcnews.com/International/wireStory/taiwan-detains-communist-party-leader-alleged-chinese-sponsorship-137951046",
+   "title": "Taiwan detains a Communist Party leader over alleged Chinese sponsorship in election - ABC News - Breaking News, Latest News and Videos",
+   "masked_title": "Authorities detain Communist Party leader over alleged foreign sponsorship in election",
+   "publisher": "ABC News - Breaking News, Latest News and Videos",
+   "published": "2026-11-08",
+   "test": "T3",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Taiwan authorities detained the leader of the Taiwan People’s Communist Party over allegations of running under the direction and sponsorship of China's Communist Party in the upcoming local elections.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a8",
+   "url": "https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+   "title": "Taiwan detects 4 Chinese military aircraft, 8 ships around island in 24 hours - The Times of India",
+   "masked_title": "Island detects 4 military aircraft, 8 ships around territory in 24 hours",
+   "publisher": "The Times of India",
+   "published": "2026-11-08",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Taiwan's Ministry of National Defence reported detecting four Chinese military aircraft and eight ships around the island, with two aircraft crossing the median line of the Taiwan Strait.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a9",
+   "url": "https://www.taiwannews.com.tw/en/news/6473259",
+   "title": "Taiwan conflict could hit global economy harder than COVID - Taiwan News",
+   "masked_title": "Strait conflict could hit global economy harder than COVID - News",
+   "publisher": "Taiwan News",
+   "published": "2026-11-07",
+   "test": "T4",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Dutch lawmaker Jan Paternotte warned that rising tensions in the Taiwan Strait could lead to an economic crisis worse than COVID-19, emphasizing the strait's importance in global trade and Taiwan's role in advanced computer chip production.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a10",
+   "url": "https://www.tmgm.com/en-in/analysis/market-news/article/taiwan-dollar-cbc-intervention-and-inflation-risks-commerzbank-202611062058",
+   "title": "Taiwan Dollar: What Do CBC Intervention and Inflation Risks Mean? – Commerzbank - www.tmgm.com",
+   "masked_title": "National Currency: What Do Central Bank Intervention and Inflation Risks Mean? – Commerzbank",
+   "publisher": "www.tmgm.com",
+   "published": "2026-11-07",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "The Central Bank of the Republic of China intervened in the currency market to support the Taiwan Dollar amid heavy foreign equity outflows and declining foreign exchange reserves.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a11",
+   "url": "https://asia.nikkei.com/politics/taiwan-s-kmt-old-guard-fights-for-power-base-in-tight-taipei-mayoral-races",
+   "title": "Taiwan's KMT old guard fights for power base in tight Taipei mayoral races - Nikkei Asia",
+   "masked_title": "Opposition party's veteran candidates face challenges in tight mayoral races",
+   "publisher": "Nikkei Asia",
+   "published": "2026-11-07",
+   "test": "T3",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Taipei Mayor Chiang Wan-an and KMT candidate Lee Shu-chuan are experiencing a decline in their poll leads ahead of local elections, causing concern within the Kuomintang party.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a12",
+   "url": "https://think.ing.com/articles/asia-week-ahead-061126/",
+   "title": "Asia week ahead: Philippine GDP and key data on China, Taiwan, and Japan - ING Think",
+   "masked_title": "Asia week ahead: Philippine GDP and key data on neighbouring countries - ING Think",
+   "publisher": "ING Think",
+   "published": "2026-11-06",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "ING Think discusses upcoming economic data releases for Taiwan, including trade figures, in the context of broader regional economic trends.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a13",
+   "url": "https://www.japantimes.co.jp/news/2026/11/06/japan/politics/takaichi-taiwan-remarks-anniversary/",
+   "title": "Few signs of thaw in Japan-China relations one year after Takaichi’s Taiwan remarks - The Japan Times",
+   "masked_title": "Few signs of thaw in relations one year after remarks on military intervention in a crisis",
+   "publisher": "The Japan Times",
+   "published": "2026-11-06",
+   "test": "T4",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Japan's Prime Minister Sanae Takaichi made remarks about potential military intervention in Taiwan, leading to a diplomatic rift with China.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a14",
+   "url": "https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+   "title": "Expanding Taiwan’s Resistance Area Complex by way of Japan and the Philippines - Small Wars Journal",
+   "masked_title": "Expanding the Resistance Area Complex by way of a Neighbouring Country and a Major Trading Partner",
+   "publisher": "Small Wars Journal",
+   "published": "2026-11-06",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "The article discusses Taiwan's strategic military planning and resistance architecture in the event of a Chinese invasion.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a15",
+   "url": "https://www.news.com.au/world/asia/looming-taiwan-conflict-could-spark-catastrophic-us-recession-and-nuclear-race/news-story/67d98a1b8390033c6ed385a176877ec4",
+   "title": "‘Catastrophic’ fallout of looming war - News.com.au",
+   "masked_title": "‘Catastrophic’ fallout of looming war",
+   "publisher": "News.com.au",
+   "published": "2026-11-06",
+   "test": "T4",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Kevin Rudd warns that a looming conflict over Taiwan could trigger a US recession and escalate nuclear tensions in Asia.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a16",
+   "url": "https://restofworld.org/2026/taiwan-labor-strike-ai-profits/",
+   "title": "A rare strike in Taiwan exposes labor unrest beneath the global AI rush - Rest of World",
+   "masked_title": "A rare strike in the semiconductor industry exposes labor unrest beneath the global AI rush",
+   "publisher": "Rest of World",
+   "published": "2026-11-05",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Workers at a Micron Technology plant in Taoyuan, Taiwan, went on strike due to salary and bonus disputes, reflecting labor unrest in the semiconductor industry.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a17",
+   "url": "https://www.scmp.com/news/china/politics/article/3373517/democratic-congress-guard-us-taiwan-policy-and-press-trump-arms-sales",
+   "title": "Democratic Congress to guard US’ Taiwan policy and press Trump on arms sales - South China Morning Post",
+   "masked_title": "Democratic Congress to guard US policy and press on arms sales",
+   "publisher": "South China Morning Post",
+   "published": "2026-11-06",
+   "test": "T4",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "The Democratic-controlled US Congress may push for expedited arms sales to Taiwan, while Beijing is expected to respond strongly if US policy crosses a 'red line'.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a18",
+   "url": "https://focustaiwan.tw/society/202611060019",
+   "title": "Lawmaker Kao Chin indicted on national security, corruption charges - Focus Taiwan",
+   "masked_title": "Lawmaker indicted on national security, corruption charges",
+   "publisher": "Focus Taiwan",
+   "published": "2026-11-06",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Lawmaker Kao Chin Su-mei and three others were indicted on national security and corruption charges for allegedly acting on Beijing's behalf with Chinese funding.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a19",
+   "url": "https://focustaiwan.tw/politics/202611060012",
+   "title": "Second batch of 3 F-16V Block 70 jets to arrive in Taiwan soon: Koo - Focus Taiwan",
+   "masked_title": "Second batch of 3 F-16V Block 70 jets to arrive soon: Minister",
+   "publisher": "Focus Taiwan",
+   "published": "2026-11-06",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Taiwan's Defense Minister announced that the second batch of three F-16V Block 70 fighter jets purchased from the United States is expected to arrive soon.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a20",
+   "url": "https://focustaiwan.tw/politics/202611060010",
+   "title": "Taiwan's ties with Paraguay unaffected by Peña's resignation: MOFA - Focus Taiwan",
+   "masked_title": "Diplomatic ties with Paraguay unaffected by Peña's resignation: MOFA",
+   "publisher": "Focus Taiwan",
+   "published": "2026-11-06",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Taiwan's Ministry of Foreign Affairs stated that Paraguay's diplomatic ties and cooperation with Taiwan will remain unaffected by President Santiago Peña's resignation amid a financial crisis.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  }
+ ],
+ "economics_resolution": {
+  "expected_by_ledger": {
+   "friction": 6,
+   "order": 5,
+   "information": 3,
+   "edge": 3
+  },
+  "resolved_by_ledger": {
+   "friction": 3,
+   "order": 3,
+   "information": 2,
+   "edge": 1
+  },
+  "empty_ledgers": [],
+  "by_source": {
+   "World Bank WDI": {
+    "expected": 7,
+    "resolved": 0
+   },
+   "V-Dem via OWID": {
+    "expected": 1,
+    "resolved": 1
+   },
+   "World Bank WGI": {
+    "expected": 6,
+    "resolved": 6
+   },
+   "World Bank SPI": {
+    "expected": 1,
+    "resolved": 0
+   },
+   "RSF World Press Freedom Index": {
+    "expected": 1,
+    "resolved": 1
+   },
+   "OECD PISA": {
+    "expected": 1,
+    "resolved": 1
+   }
+  },
+  "dropped": [
+   {
+    "code": "FP.CPI.TOTL.ZG",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Inflation (% y/y)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "SI.POV.GINI",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Income inequality (Gini)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "GC.XPN.INTP.RV.ZS",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Interest payments (% revenue)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "SL.UEM.TOTL.ZS",
+    "ledger": "order",
+    "source": "World Bank WDI",
+    "label": "Unemployment (% labour force)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "NY.GDP.PCAP.KD.ZG",
+    "ledger": "order",
+    "source": "World Bank WDI",
+    "label": "GDP per-capita growth (% y/y)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "IQ.SPI.OVRL",
+    "ledger": "information",
+    "source": "World Bank SPI",
+    "label": "Statistical performance (0-100)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "BX.KLT.DINV.WD.GD.ZS",
+    "ledger": "edge",
+    "source": "World Bank WDI",
+    "label": "FDI inflow (% GDP)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "SE.XPD.TOTL.GD.ZS",
+    "ledger": "edge",
+    "source": "World Bank WDI",
+    "label": "Education spending (% GDP)",
+    "reason": "unmapped"
+   }
+  ],
+  "as_of_schemes": {
+   "publication-lag-estimate": 3,
+   "first-seen": 4,
+   "source-published": 2
+  }
+ },
+ "dedup": {
+  "method": "llm",
+  "problem": null,
+  "eligible": 38,
+  "stories": 33,
+  "multi": 4,
+  "dropped": 5,
+  "same_story_as": {
+   "https://www.chinadaily.com.cn/a/202611/06/WS6aed2f7be4b03ebf8519aba7.html": "https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+   "https://www.taipeitimes.com/News/biz/archives/2026/10/29/2003866788": "https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+   "https://www.dailyrecordnews.com/ap_news/international/taiwan-china-election/image_f560134b-2628-5651-9641-d9e6b0da30ad.html": "https://abcnews.com/International/wireStory/taiwan-detains-communist-party-leader-alleged-chinese-sponsorship-137951046",
+   "https://coingeek.com/taiwan-bhutan-france-split-on-crypto-regulation/": "https://www.ledgerinsights.com/taiwan-thailand-and-nigeria-progress-stablecoin-regulation/",
+   "https://www.taipeitimes.com/News/taiwan/archives/2026/11/06/2003867279": "https://focustaiwan.tw/politics/202611060010"
+  },
+  "post_selection": [
+   {
+    "url": "https://www.aljazeera.com/news/2026/11/6/taiwan-to-close-representative-office-in-papua-new-guinea-blames-china",
+    "same_story_as": "https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+    "pass": "post_selection",
+    "round": 1,
+    "method": "llm"
+   }
+  ]
+ },
+ "selection": {
+  "passes": 2,
+  "story_checks": 2,
+  "final_story_check_clean": true,
+  "t5_selected": 1,
+  "title_only_dropped": 6,
+  "title_only_dropped_articles": [
+   {
+    "url": "https://www.bloomberg.com/news/articles/2026-11-05/micron-pauses-work-on-4-5-billion-taiwan-plant-after-labor-spat",
+    "title": "Micron Pauses Work on $4.5 Billion Taiwan Plant After Labor Spat - Bloomberg",
+    "pass": 1
+   },
+   {
+    "url": "https://understandingwar.org/research/china-taiwan/china-taiwan-update-november-6-2026/",
+    "title": "China & Taiwan Update, November 6, 2026 - Institute for the Study of War",
+    "pass": 1
+   },
+   {
+    "url": "https://www.reuters.com/world/china/taipei-mayor-election-is-victory-democracy-over-china-whoever-wins-says-2026-11-06/",
+    "title": "Taipei mayor election is a victory for democracy over China whoever wins, says candidate - Reuters",
+    "pass": 1
+   },
+   {
+    "url": "https://www.axios.com/2026/11/03/taiwan-usarpac-davidson-window-technet",
+    "title": "2027 timeline for Taiwan conflict still valid, says U.S. general - Axios",
+    "pass": 1
+   },
+   {
+    "url": "https://www.upi.com/Top_News/World-News/2026/11/08/japan-china-takaichi-sanae-rare-earths/8591794174301/",
+    "title": "Japan-China tensions persist a year after Taiwan remarks - upi",
+    "pass": 1
+   },
+   {
+    "url": "https://www.bloomberg.com/news/articles/2026-11-06/taiwan-s-currency-weakens-past-33-per-us-dollar-on-ai-jitters",
+    "title": "Taiwan’s Currency Weakens Past 33 Per US Dollar on AI Jitters - Bloomberg",
+    "pass": 1
+   }
+  ],
+  "post_selection_same_story": 1,
+  "blocked_after_selection": 0,
+  "refill_digests": 3,
+  "shortfall": 0,
+  "selected": 20
+ },
+ "mask": {
+  "hits": 29,
+  "regenerated": 14,
+  "replaced_by_code": 20
+ },
+ "mask_terms": [
+  {
+   "where": "digest:https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+   "term": "NT$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+   "term": "Beijing",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+   "term": "China",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+   "term": "NT$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://www.ledgerinsights.com/taiwan-thailand-and-nigeria-progress-stablecoin-regulation/",
+   "term": "dollar",
+   "kind": "currency"
+  },
+  {
+   "where": "digest:https://www.scmp.com/opinion/china-opinion/article/3373516/taiwan-doth-complain-too-much-about-beijing",
+   "term": "Taiwanese",
+   "kind": "demonym"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/society/202611080009",
+   "term": "NT$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/065e0031-1dcf-4a09-9c60-1d4c4375a86d",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://abcnews.com/International/wireStory/taiwan-detains-communist-party-leader-alleged-chinese-sponsorship-137951046",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://abcnews.com/International/wireStory/taiwan-detains-communist-party-leader-alleged-chinese-sponsorship-137951046",
+   "term": "dollar",
+   "kind": "currency"
+  },
+  {
+   "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+   "term": "Chinese",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+   "term": "Republic of China",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+   "term": "China",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+   "term": "People's Liberation Army",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.taiwannews.com.tw/en/news/6473259",
+   "term": "China",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://www.taiwannews.com.tw/en/news/6473259",
+   "term": "CNA",
+   "kind": "extra"
+  },
+  {
+   "where": "digest:https://www.taiwannews.com.tw/en/news/6473259",
+   "term": "NT$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://www.tmgm.com/en-in/analysis/market-news/article/taiwan-dollar-cbc-intervention-and-inflation-risks-commerzbank-202611062058",
+   "term": "Republic of China",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.tmgm.com/en-in/analysis/market-news/article/taiwan-dollar-cbc-intervention-and-inflation-risks-commerzbank-202611062058",
+   "term": "China",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://www.japantimes.co.jp/news/2026/11/06/japan/politics/takaichi-taiwan-remarks-anniversary/",
+   "term": "Chinese",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.japantimes.co.jp/news/2026/11/06/japan/politics/takaichi-taiwan-remarks-anniversary/",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.japantimes.co.jp/news/2026/11/06/japan/politics/takaichi-taiwan-remarks-anniversary/",
+   "term": "Japan",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+   "term": "the Philippines",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+   "term": "Philippines",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+   "term": "Japan",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://www.news.com.au/world/asia/looming-taiwan-conflict-could-spark-catastrophic-us-recession-and-nuclear-race/news-story/67d98a1b8390033c6ed385a176877ec4",
+   "term": "Taiwanese",
+   "kind": "demonym"
+  },
+  {
+   "where": "digest:https://www.news.com.au/world/asia/looming-taiwan-conflict-could-spark-catastrophic-us-recession-and-nuclear-race/news-story/67d98a1b8390033c6ed385a176877ec4",
+   "term": "Beijing",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.news.com.au/world/asia/looming-taiwan-conflict-could-spark-catastrophic-us-recession-and-nuclear-race/news-story/67d98a1b8390033c6ed385a176877ec4",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://restofworld.org/2026/taiwan-labor-strike-ai-profits/",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.scmp.com/news/china/politics/article/3373517/democratic-congress-guard-us-taiwan-policy-and-press-trump-arms-sales",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.scmp.com/news/china/politics/article/3373517/democratic-congress-guard-us-taiwan-policy-and-press-trump-arms-sales",
+   "term": "Hong Kong",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/society/202611060019",
+   "term": "Beijing",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/society/202611060019",
+   "term": "Chinese",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/society/202611060019",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/society/202611060019",
+   "term": "Taipei",
+   "kind": "capital"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/society/202611060019",
+   "term": "Taipei",
+   "kind": "city"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/society/202611060019",
+   "term": "NT$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://focustaiwan.tw/politics/202611060010",
+   "term": "Taiwan",
+   "kind": "name"
+  },
+  {
+   "where": "rewrite:https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+   "term": "NT$",
+   "kind": "symbol"
+  },
+  {
+   "where": "rewrite:https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+   "term": "China",
+   "kind": "other_country"
+  },
+  {
+   "where": "rewrite:https://www.scmp.com/opinion/china-opinion/article/3373516/taiwan-doth-complain-too-much-about-beijing",
+   "term": "Democratic Progressive Party",
+   "kind": "extra"
+  }
+ ],
+ "data": {
+  "indicators": {
+   "GOV_WGI_RQ.EST": {
+    "code": "GOV_WGI_RQ.EST",
+    "ledger": "friction",
+    "period": 2025,
+    "value": 1.1955,
+    "scaled_input": 1.1955,
+    "score": 20.11,
+    "clamped": false
+   },
+   "GOV_WGI_CC.EST": {
+    "code": "GOV_WGI_CC.EST",
+    "ledger": "friction",
+    "period": 2025,
+    "value": 1.1826,
+    "scaled_input": 1.1826,
+    "score": 20.43,
+    "clamped": false
+   },
+   "GOV_WGI_PV.EST": {
+    "code": "GOV_WGI_PV.EST",
+    "ledger": "order",
+    "period": 2024,
+    "value": 0.9167,
+    "scaled_input": 0.9167,
+    "score": 14.58,
+    "clamped": false
+   },
+   "GOV_WGI_RL.EST": {
+    "code": "GOV_WGI_RL.EST",
+    "ledger": "order",
+    "period": 2024,
+    "value": 1.2881,
+    "scaled_input": 1.2881,
+    "score": 17.8,
+    "clamped": false
+   },
+   "GOV_WGI_GE.EST": {
+    "code": "GOV_WGI_GE.EST",
+    "ledger": "order",
+    "period": 2025,
+    "value": 1.5112,
+    "scaled_input": 1.5112,
+    "score": 12.22,
+    "clamped": false
+   },
+   "RSF.PRESS.SCORE": {
+    "code": "RSF.PRESS.SCORE",
+    "ledger": "information",
+    "period": 2025,
+    "value": 75.44,
+    "scaled_input": 75.44,
+    "score": 15.93,
+    "clamped": false
+   },
+   "GOV_WGI_VA.EST": {
+    "code": "GOV_WGI_VA.EST",
+    "ledger": "information",
+    "period": 2025,
+    "value": 1.047,
+    "scaled_input": 1.047,
+    "score": 12.94,
+    "clamped": false
+   },
+   "OECD.PISA.MEAN": {
+    "code": "OECD.PISA.MEAN",
+    "ledger": "edge",
+    "period": 2022,
+    "value": 533.21,
+    "scaled_input": 533.21,
+    "score": 0.0,
+    "clamped": true
+   }
+  },
+  "data_scores": {
+   "friction": 20.27,
+   "order": 14.87,
+   "information": 14.43,
+   "edge": 0.0
+  },
+  "n_by_ledger": {
+   "friction": 2,
+   "order": 3,
+   "information": 2,
+   "edge": 1
+  },
+  "unscored": [
+   "OWID.VDEM.CORRUPTION"
+  ]
+ },
+ "check": {
+  "old": {
+   "multi_article_stories": 0,
+   "same_story_dropped_if_checked": 0,
+   "title_only_sent": 4,
+   "t5_sent": 2,
+   "articles_sent": 20,
+   "story_method": "llm"
+  },
+  "new": {
+   "multi_article_stories": 0,
+   "title_only_sent": 0,
+   "t5_sent": 1,
+   "articles_sent": 20,
+   "shortfall": 0,
+   "refill_digests": 3,
+   "passes": 2,
+   "story_checks": 2,
+   "post_selection_same_story": 1,
+   "title_only_dropped": 6,
+   "blocked_after_selection": 0,
+   "final_story_check_clean": true,
+   "confirmation_check_method": "llm"
+  },
+  "mask": {
+   "hits": 44,
+   "regenerated": 17,
+   "replaced_by_code": 27,
+   "fallback_digests": 0,
+   "fallback_texts": 0,
+   "publisher_mentions": 12,
+   "digests_generated": 20,
+   "digests_cached": 0,
+   "rewrites_generated": 3,
+   "rewrites_cached": 0,
+   "payload_leaks": []
+  },
+  "eligible": 38,
+  "candidates": 45
+ },
+ "digest_model": "gpt-6-luna@none",
+ "payload": {
+  "as_of": "2026-11-09",
+  "window": "articles published in the 30 days before as_of",
+  "structural_facts": {
+   "classification_source": "not a World Bank member; region and income group assigned here to match the World Bank's own categories for comparable economies",
+   "income_group": "High income",
+   "regime": "own currency, floating",
+   "region": "East Asia & Pacific",
+   "sovereignty": "full",
+   "tier": "EM"
+  },
+  "article_coverage": {
+   "note": "Counts are of articles that passed the relevance gate. A zero means no relevant coverage was found for that theme this week — it does not mean nothing happened, and it is not a good sign.",
+   "selected_per_theme": {
+    "friction": 5,
+    "order": 5,
+    "security": 5,
+    "information": 0,
+    "edge": 0,
+    "broad": 7
+   },
+   "selected_per_ledger": {
+    "friction": 3,
+    "order": 17,
+    "information": 0,
+    "edge": 0
+   },
+   "candidates_fetched": 51,
+   "passed_the_gate": 38,
+   "selected": 20,
+   "budget": 20
+  },
+  "articles": [
+   {
+    "id": "a1",
+    "publisher": "Simply Wall St",
+    "published": "2026-11-08",
+    "title": "A Food Retailer And Staples That Could Hold Up To Inflation - Simply Wall St",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "full",
+    "digest": {
+     "what_happened": "The article describes how elevated consumer and producer prices are affecting food retail, food production and cold-chain logistics businesses. It profiles three companies and says their scale, pricing power and exposure to essential goods may help them respond to higher costs, while noting that cost pressures and customer spending could affect their performance.",
+     "institutions": [],
+     "direction": "unclear",
+     "numbers": [
+      "three companies profiled",
+      "0 additional companies surfaced by the screen",
+      "market capitalization 436.4 billion local currency",
+      "feed operations roughly 13.8 billion local currency",
+      "meat processing operations 7.4 billion local currency",
+      "food processing operations 6.2 billion local currency",
+      "local revenue 29.7 billion local currency",
+      "market capitalization 30.7 billion local currency",
+      "convenience store revenue about 226.5 billion local currency",
+      "distribution revenue 115.3 billion local currency",
+      "logistics revenue 23.9 billion local currency",
+      "market capitalization 218.8 billion local currency",
+      "228 dividend fortresses",
+      "53 AI infrastructure stocks"
+     ]
+    }
+   },
+   {
+    "id": "a2",
+    "publisher": "Taipei Times",
+    "published": "2026-11-08",
+    "title": "US cites a major power in neighbouring country’s closure of the country’s representative office",
+    "themes": [
+     "order"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "full",
+    "digest": {
+     "what_happened": "The country decided to close its representative office in a neighbouring country, withdraw its personnel and review bilateral ties after that government demanded the office shut. The US government expressed concern and described the closure as an example of pressure from a major power; the country also suspended spot purchases of liquefied natural gas from the neighbouring country.",
+     "institutions": [
+      "US Department of State",
+      "Ministry of Foreign Affairs (MOFA)"
+     ],
+     "direction": "deteriorating",
+     "numbers": [
+      "representative office established in 1990"
+     ]
+    }
+   },
+   {
+    "id": "a3",
+    "publisher": "Ledger Insights",
+    "published": "2026-11-06",
+    "title": "The country and two other countries progress stablecoin regulation",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The article reports that the country published draft stablecoin regulations, while a neighbouring country announced a consultation on potential rules and another country issued final regulations. The neighbouring country’s proposed rules would limit initial licenses, require reserves to be held in bank deposits, and bar wallet providers from connecting to offshore digital asset exchanges.",
+     "institutions": [
+      "Bank of [another country]"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "consultation announced on October 19",
+      "redemptions required within one business day",
+      "licenses initially awarded to two organizations"
+     ]
+    }
+   },
+   {
+    "id": "a4",
+    "publisher": "South China Morning Post",
+    "published": "2026-11-08",
+    "title": "My Take | The country doth complain too much about a major trading partner",
+    "themes": [
+     "order"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "full",
+    "digest": {
+     "what_happened": "The article says the country was invited to join a major regional leaders’ summit in a major trading partner, after its government had sought to participate as an equal. The government objected that the invitation was impolite and breached diplomatic protocol, and its foreign minister said it would protest breaches of established rules or conventions.",
+     "institutions": [
+      "Apec"
+     ],
+     "direction": "unclear",
+     "numbers": []
+    }
+   },
+   {
+    "id": "a5",
+    "publisher": "Focus Taiwan",
+    "published": "2026-11-08",
+    "title": "2026 ELECTIONS Election-related fraud causes 20.15 million local currency in losses: CIB",
+    "themes": [
+     "order"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "Election-related fraud caused financial losses totaling 20.15 million local currency over two months, according to the bureau. In October, 87 cases caused losses of 19.11 million local currency; the bureau described common scam tactics and urged people to stop suspicious transactions.",
+     "institutions": [
+      "Criminal Investigation Bureau (CIB)"
+     ],
+     "direction": "deteriorating",
+     "numbers": [
+      "20.15 million local currency in losses over two months",
+      "US$614,598 in losses over two months",
+      "87 election-related fraud cases in October",
+      "19.11 million local currency in losses in October",
+      "40 local currency shipping fee",
+      "32 online transactions in one case",
+      "1.39 million local currency loss in one case",
+      "more than 920,000 local currency loss in another case",
+      "165 anti-fraud hotline"
+     ]
+    }
+   },
+   {
+    "id": "a6",
+    "publisher": "BigGo Finance",
+    "published": "2026-11-05",
+    "title": "Democrats Take Congress, Eye Reversal of Trump Tariffs; the Country’s Economy Minister Says Two-Thirds Threshold Hard to Clear",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "After the US midterm elections, Democrats won majorities in both chambers of Congress. The country’s economy minister said overturning presidential tariff decisions would require a two-thirds vote and that the government would work to preserve negotiated trade outcomes; the article says those outcomes are not expected to be reversed immediately, though congressional scrutiny may increase.",
+     "institutions": [
+      "Senate",
+      "House of Representatives",
+      "Ministry of Economic Affairs",
+      "Congress",
+      "Texas state government"
+     ],
+     "direction": "mixed",
+     "numbers": [
+      "two-thirds vote threshold to overturn a presidential decision",
+      "1543rd business meeting",
+      "40 years of semiconductor industry cooperation",
+      "10 to 20 years of visible results",
+      "hundreds of billions of US dollars in investment commitments"
+     ]
+    }
+   },
+   {
+    "id": "a7",
+    "publisher": "ABC News - Breaking News, Latest News and Videos",
+    "published": "2026-11-08",
+    "title": "Authorities detain a political party leader over alleged major-power sponsorship in election",
+    "themes": [
+     "order"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "Authorities detained a political party leader over allegations that he ran as a local candidate under the direction and sponsorship of a major power’s ruling party. Prosecutors also alleged vote-buying and sought detention for another party member; the courts detained the leader and released the other member on bail.",
+     "institutions": [
+      "Central News Agency",
+      "local courts",
+      "[the country] Affairs Office"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "local elections scheduled for November 28",
+      "presidential election in 2028",
+      "14 people summoned",
+      "nine witnesses",
+      "50,000 local currency bail",
+      "$1,525 bail",
+      "separate governance since 1949"
+     ]
+    }
+   },
+   {
+    "id": "a8",
+    "publisher": "The Times of India",
+    "published": "2026-11-08",
+    "title": "The country detects 4 military aircraft, 8 ships around island in 24 hours",
+    "themes": [
+     "security"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The country’s defence ministry said it detected four sorties of military aircraft, six navy vessels and two official ships operating around the island during a 24-hour period. It also reported that two aircraft sorties crossed the strait’s median line and entered the southwestern part of the country’s air defence identification zone; the country’s armed forces monitored the movements and took response measures.",
+     "institutions": [
+      "Ministry of National Defence",
+      "[another country] navy",
+      "[the country] armed forces",
+      "[the country]'s coast guard administration",
+      "ocean affairs Council"
+     ],
+     "direction": "deteriorating",
+     "numbers": [
+      "four military aircraft sorties",
+      "six navy vessels",
+      "two official ships",
+      "24-hour monitoring period ending at 6 am local time on Sunday",
+      "two aircraft sorties crossed the strait’s median line and entered the southwestern part of the air defence identification zone",
+      "two coast guard vessels involved in patrols",
+      "coast guard presence intensified since June",
+      "coast guard vessels driven away from Pratas waters 13 times so far this year",
+      "more than 400 kilometres from the main island"
+     ]
+    }
+   },
+   {
+    "id": "a9",
+    "publisher": "Taiwan News",
+    "published": "2026-11-07",
+    "title": "Conflict in the strait could hit global economy harder than COVID",
+    "themes": [
+     "security",
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "A lawmaker warned that rising tensions in the strait could cause an economic crisis worse than the COVID-19 pandemic, citing the strait’s role in global trade and the capital’s importance in advanced chip production. Lawmakers at a summit pledged to promote peace and help countries resist economic pressure, while other officials discussed cooperation in response to a possible attack.",
+     "institutions": [
+      "Inter-Parliamentary Alliance on [another country]",
+      "Bloomberg Economics"
+     ],
+     "direction": "deteriorating",
+     "numbers": [
+      "first-year losses [local currency]332.55 trillion (US$10.6 trillion)",
+      "9.6% of global GDP",
+      "92% of [another country]'s most advanced chips"
+     ]
+    }
+   },
+   {
+    "id": "a10",
+    "publisher": "www.tmgm.com",
+    "published": "2026-11-07",
+    "title": "National Currency: What Do Central Bank Intervention and Inflation Risks Mean? – Commerzbank",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The central bank intervened in the currency market to support the national currency amid heavy foreign equity outflows, and foreign exchange reserves declined. October consumer inflation eased but remained above the central bank’s alert threshold, while producer prices surged, raising concern about future consumer price pressures.",
+     "institutions": [
+      "Central Bank of the [the country] (CBC)",
+      "CBC’s FX department"
+     ],
+     "direction": "mixed",
+     "numbers": [
+      "foreign exchange reserves declined USD4.3bn to USD596.4bn at end-October",
+      "October CPI 2.33% year-on-year",
+      "October CPI consensus 2.60%",
+      "September CPI 2.74%",
+      "October core CPI 2.23% year-on-year",
+      "core CPI consensus 2.30%",
+      "central bank alert threshold 2%",
+      "October PPI rose 19.7% year-on-year",
+      "net foreign outflow approximately USD28bn in October"
+     ]
+    }
+   },
+   {
+    "id": "a11",
+    "publisher": "Nikkei Asia",
+    "published": "2026-11-07",
+    "title": "The country's old guard fights for power base in tight capital mayoral races",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The capital's mayor and a veteran technocrat running in a neighboring major city had been expected to win reelection and election, respectively. Their commanding poll leads have slipped in the weeks before local voting, causing unease in the main opposition party and a rush to respond.",
+     "institutions": [
+      "[the country]"
+     ],
+     "direction": "deteriorating",
+     "numbers": []
+    }
+   },
+   {
+    "id": "a12",
+    "publisher": "ING Think",
+    "published": "2026-11-06",
+    "title": "Asia week ahead: Philippine GDP and key data on a major power, the country, and a neighbouring country - ING Think",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The article previews upcoming economic releases across several Asian economies. It expects the country’s export growth to moderate but remain strong, imports to accelerate, and its trade surplus to widen, supported by demand for technology products.",
+     "institutions": [],
+     "direction": "improving",
+     "numbers": [
+      "export growth 51.3% year-on-year, from 60.9% in September",
+      "import growth 69.2% year-on-year, from 51.7%",
+      "trade surplus $25.6 billion, from $23.6 billion in September"
+     ]
+    }
+   },
+   {
+    "id": "a13",
+    "publisher": "The Japan Times",
+    "published": "2026-11-06",
+    "title": "Few signs of thaw in relations with a neighbouring country one year after the head of government’s remarks about the country",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "A diplomatic rupture between the country and a neighbouring country began after the head of government said the country’s military could be deployed in certain worst-case scenarios involving a crisis across the strait. One year later, the two sides remain at odds, with few signs that the dispute is easing.",
+     "institutions": [
+      "Self-Defense Forces"
+     ],
+     "direction": "deteriorating",
+     "numbers": [
+      "one year since the remarks",
+      "remarks made on Nov. 7, 2025"
+     ]
+    }
+   },
+   {
+    "id": "a14",
+    "publisher": "Small Wars Journal",
+    "published": "2026-11-06",
+    "title": "Expanding the country’s Resistance Area Complex by way of two neighboring countries - Small Wars Journal",
+    "themes": [
+     "security"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The article proposes expanding the country’s resistance-area network by using nearby islands in two neighboring countries as an outer zone for communications, resupply, volunteer staging, and possible naval interdiction. It describes the proposal as requiring peacetime preparation and advisory rotations, while noting objections concerning consent, retaliation, and whether the routes could work effectively.",
+     "institutions": [
+      "US Army Special Forces",
+      "[another country]’s parliament",
+      "the Japanese government",
+      "the Philippine government",
+      "the [another country]",
+      "the [another country] Navy",
+      "the International Legion",
+      "the Mutual Defense Treaty with the [another country]"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "110 kilometers from the country",
+      "80 kilometers wide",
+      "roughly 180,000 residents of the country from [another country]",
+      "November 7, 2025 statement",
+      "August 2025 statement",
+      "January 2025 cable incident",
+      "2023 cable damage",
+      "January 2026 defense pact",
+      "roughly 500,000 canceled airline tickets",
+      "four proposed mission functions"
+     ]
+    }
+   },
+   {
+    "id": "a15",
+    "publisher": "News.com.au",
+    "published": "2026-11-06",
+    "title": "‘Catastrophic’ fallout of looming war",
+    "themes": [
+     "security"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "A former head of government warned that a possible conflict over the self-governing island could cause a severe recession in a major power and prompt nuclear weapons debates or proliferation across Asia. He identified the island’s 2028 presidential election as a possible trigger and said a takeover by force could disrupt semiconductor supplies.",
+     "institutions": [
+      "The Rest is Politics",
+      "Asia Society"
+     ],
+     "direction": "deteriorating",
+     "numbers": [
+      "2028 presidential elections",
+      "23 million people",
+      "90 per cent of the world’s semiconductor chips",
+      "$US14 billion arms package",
+      "two summits in May and September 2026",
+      "1.5 million sqkm"
+     ]
+    }
+   },
+   {
+    "id": "a16",
+    "publisher": "Rest of World",
+    "published": "2026-11-05",
+    "title": "A rare strike in the country exposes labor unrest beneath the global AI rush - Rest of World",
+    "themes": [
+     "order",
+     "security"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "About a dozen workers at a semiconductor plant went on a one-day strike in October after their union and the company failed to agree on salaries and bonuses. The company reached a separate agreement with another union for higher salaries, quarterly bonuses, and larger pension contributions, but members of both unions expressed dissatisfaction; negotiations with the striking workers’ union are continuing.",
+     "institutions": [
+      "Micron Technology",
+      "Samsung Electronics",
+      "SK Hynix",
+      "National Chung Cheng University",
+      "TrendForce",
+      "Ministry of Labor"
+     ],
+     "direction": "mixed",
+     "numbers": [
+      "about a dozen workers went on strike in October",
+      "more than 15,000 workers employed in the country",
+      "over 60% of the company’s dynamic random access memory chips produced there",
+      "agreement announced October 22",
+      "more than 2,300 members in the striking union",
+      "union membership rose from around 440 to more than 13,000",
+      "about 90% of the world’s most advanced semiconductors made by a local chipmaker",
+      "99% of chips used to train frontier AI models made by a local chipmaker",
+      "19 billionaires created by major-power startups over the past year",
+      "combined billionaire wealth of US dollars 59 billion",
+      "nearly US dollars 2 trillion potential valuation for an AI company’s initial public offering",
+      "semiconductor sector makes up more than a fifth of gross domestic product"
+     ]
+    }
+   },
+   {
+    "id": "a17",
+    "publisher": "South China Morning Post",
+    "published": "2026-11-06",
+    "title": "Democratic Congress to guard US policy toward the island and press the head of government on arms sales",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The article says Democratic lawmakers may press the head of government to speed approval of a weapons sale and introduce bills supporting the island. Analysts say broader policy is unlikely to change fundamentally; one also warned of strong countermeasures if the likely next House speaker crosses a stated red line.",
+     "institutions": [
+      "US Congress",
+      "Institute for [the country], [another country] and Macau Studies",
+      "Centre for American Studies",
+      "Shanghai Institutes for International Studies"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "US$14 billion arms sale",
+      "4-minute read"
+     ]
+    }
+   },
+   {
+    "id": "a18",
+    "publisher": "Focus Taiwan",
+    "published": "2026-11-06",
+    "title": "Lawmaker indicted on national security, corruption charges",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "A lawmaker and three others were indicted on national security and corruption charges over allegations of acting on behalf of a major power and receiving its funding. Prosecutors sought prison sentences for two defendants; the lawmaker denied the allegations and said she would defend herself at trial.",
+     "institutions": [
+      "High Prosecutors Office",
+      "National Security Act",
+      "Anti-Corruption Act",
+      "District Prosecutors Office"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "three others indicted",
+      "activities alleged to have occurred between 2005 and 2016",
+      "more than 170 million local currency (US$5.17 million) in alleged funding",
+      "14-year prison sentence sought for the lawmaker",
+      "15-year prison sentence sought for a former office director",
+      "23 others indicted in a separate case",
+      "seven consecutive terms served",
+      "24 years visiting Indigenous communities",
+      "more than 20 years under surveillance, according to the lawmaker",
+      "indicted a decade later, according to the lawmaker"
+     ]
+    }
+   },
+   {
+    "id": "a19",
+    "publisher": "Focus Taiwan",
+    "published": "2026-11-06",
+    "title": "Second batch of 3 fighter jets to arrive in the country soon: defense minister",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The defense minister said a second batch of three fighter jets is expected to arrive soon, but did not give an exact arrival time. The article says delivery of 66 jets and related equipment has been delayed by technical issues, pushing back the expected timetable.",
+     "institutions": [
+      "Ministry of National Defense",
+      "[the country]"
+     ],
+     "direction": "mixed",
+     "numbers": [
+      "second batch of three fighter jets expected to arrive soon",
+      "first batch of two jets delivered on Oct. 2",
+      "66 jets and related equipment approved for sale in 2019",
+      "around US$8 billion",
+      "delivery expected to begin in 2023 and be completed by 2026"
+     ]
+    }
+   },
+   {
+    "id": "a20",
+    "publisher": "Focus Taiwan",
+    "published": "2026-11-06",
+    "title": "The country's ties with a South American ally unaffected by its president's resignation: foreign ministry",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The foreign ministry said the Paraguayan president’s resignation amid a financial crisis would not affect diplomatic ties or cooperation with the country. The president resigned after a bank collapse left roughly 3 million customers unable to access their accounts; the vice president was set to succeed him.",
+     "institutions": [
+      "Ministry of Foreign Affairs",
+      "Ueno Bank"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "roughly 3 million customers unable to access their accounts",
+      "diplomatic relations established in July 1957",
+      "presidential election held on April 30, 2023"
+     ]
+    }
+   }
+  ],
+  "full_texts": [
+   {
+    "id": "a1",
+    "title": "Food And Grocery Retail Stocks That Could Hold Up To Inflation",
+    "publisher": "Simply Wall St",
+    "body_status": "full",
+    "chars_read": 4647,
+    "chars_original": 4647,
+    "text": "Inflation in the country is no longer a background statistic. With CPI and PPI both running hot, costs are pressing into every aisle of the supermarket and every refrigerated truck on the highway, which can either squeeze profits or reward businesses that handle pricing power well. This article walks through three food and grocery retail and cold-chain logistics beneficiary stocks in the country exposed to these trends, and why their stories may belong on your watchlist today.\nThe three food and grocery retail and cold-chain logistics beneficiary stocks in the country below are only a starting sample, and the full idea screen surfaced 0 more companies with equally compelling narratives that are not covered in this article.\nOverview: A large food and beverage group in the country supplies instant noodles, drinks, and packaged foods across Asian grocery channels.\nMarket Cap: local currency 436.4b\nThe group fits into the screener theme as a scale player that helps stock the country's shelves with branded noodles, drinks, and frozen foods, while also running its own logistics and distribution services. That reach gives the group meaningful room to adjust prices as CPI and PPI remain elevated. However, grocery investors may still monitor what happens if one unseen pressure on input costs and pricing power changes.\nIf you want to see how that pressure shows up in the numbers, go straight to the analysis report for the group to see the pricing power and cost risks clearly presented.\nOverview: A food group in the country produces animal feed, breeds poultry and livestock, and processes meat and food products for the country's supply chain.\nOperations: The group generates roughly local currency 13.8b from feed, local currency 7.4b from meat processing, local currency 6.2b from food processing, primarily across the country.\nMarket Cap: local currency 30.7b\nThe food group in the country sits closer to the farm and factory than the checkout line. It feeds the country's supermarkets through local currency 29.7b in local revenue while PPI and food costs keep rising. Investors watching its P/E discount and high dividend may focus less on that headline yield and more on what happens if one unseen pressure on cash generation persists.\nOverview: A retail group runs convenience stores and related grocery, supermarket, and logistics formats in the country, linking everyday staples to nationwide convenience spending.\nOperations: The retail group earns most revenue from convenience stores of about local currency 226.5b, plus local currency 115.3b from distribution and local currency 23.9b from logistics.\nMarket Cap: local currency 218.8b\nThe retail group gives you direct exposure to the country's inflation resilient convenience-store ecosystem. Essential groceries, convenience services, and logistics infrastructure combine with steady foot traffic and pricing power. Recent CPI and PPI data suggest that small shifts in how far customers absorb higher shelf and energy costs could matter a lot if one unseen pressure on spending habits changes.\nIf those spending shifts are what interest you, go straight to the 3 key rewards and 1 important warning sign to see whether the retail group's resilience is masking something bigger.\nSeeking Fresh Alternatives Before They Fly\nSome opportunities only look obvious once the breakout is already underway. Explore these fresh, curated stock ideas while the data is still relevant and the momentum remains under the radar for now.\nFocus on income potential with a curated pool of companies that appear built for resilience in tougher markets through the 228 dividend fortresses.\nIdentify early movers in machine learning infrastructure by scanning the curated 53 AI infrastructure stocks before the crowd identifies the next wave of demand.\nNew: Manage All Your Stock Portfolios in One Place\nWe've created the ultimate portfolio companion for stock investors, and it's free.\n• Connect an unlimited number of Portfolios and see your total in one currency • Be alerted to new Warning Signs or Risks via email or mobile • Track the Fair Value of your stocks\nBailey is an Equity Analyst at Simply Wall St with 4 years of experience as an Associate Adviser at a financial group, where he helped with client portfolio management, investment strategy and research. He completed a Bachelor of Commerce majoring in Finance from a university overseas. As an equity analyst, Bailey provides the team with valuable insights, helping guide the creation of article content and new features like Narratives.\nOperates and manages convenience stores, restaurants, drugstores, department stores, supermarkets, and online shopping stores in the country and internationally."
+   },
+   {
+    "id": "a2",
+    "title": "US cites regional rival in PNG closure of representative office",
+    "publisher": "Taipei Times",
+    "body_status": "full",
+    "chars_read": 5845,
+    "chars_original": 5845,
+    "text": "The US government has expressed concern over the closure of the country’s representative office in a neighbouring country under pressure from the neighbouring country’s government, saying that the incident is another example of a major power’s intimidation of the country.\n“We are deeply concerned by reports that the government of a neighbouring country has unilaterally ordered the closure of the country’s economic office in the capital,” an unnamed US Department of State spokesman said on Saturday.\n“The country is a reliable, like-minded and democratic partner, and its relationships around the world provide significant benefits to the citizens of those countries, including the neighbouring country,” the spokesman said.\nPhoto: Reuters\n“This is yet another example of a major power’s intimidation campaign against the country and its supporters around the world, which undermines the sovereign decisions of countries choosing to partner with the country and threatens international peace and prosperity,” the spokesman added.\nThe US Department of State made the remarks in response to a request for comment on the country’s decision on Friday to close its representative office in a neighbouring country, which was established in 1990 despite the absence of official diplomatic ties.\nThe decision came after the neighbouring country’s government renewed its unilateral demands that personnel of the country’s economic office in the capital leave the country and that the office be shut down, the Ministry of Foreign Affairs (MOFA) said.\n“In consideration of national dignity, diplomatic autonomy and overall national interests, and following a comprehensive assessment, the country’s government has made the decision to close the office, withdraw all stationed personnel, and conduct a full review and adjustment of bilateral ties,” the ministry said in a statement issued on Friday.\nThe dispute began after the neighbouring country’s minister of foreign affairs announced on July 16 that the government had ordered the immediate closure of the country’s representative office in the country, citing the neighbouring country’s adherence to the “one [another country]” policy.\nThe country promptly lodged a formal protest with the neighbouring country’s government, but maintained that its representative office remained operational despite the unilateral announcement.\nThe country also suspended spot purchases of liquefied natural gas from the neighbouring country in July in response to the country’s plans to close the country’s representative office.\nA major power has long used political coercion, economic incentives and diplomatic pressure to force other countries to accept its political claims, while seeking to limit the country’s international presence, MOFA said.\nThe neighbouring country’s government’s decision is another example of a major power using political and economic leverage to interfere in other countries’ diplomatic decisions, undermining international trust and fairness, it said, urging the international community to recognize the major power’s efforts to isolate the country on the global stage.\nAdditional reporting by a reporter\nRESTRICTING THE COUNTRY: A major power is using coercion and economic incentives to force other countries to accept its claims on the country, the MOFA said The Ministry of Foreign Affairs (MOFA) said yesterday it would close its representative office in a neighbouring country and stop buying liquefied natural gas (LNG) from the country, citing pressure from a major power. The neighbouring country’s minister of foreign affairs in July said the government had decided to close the country’s representative office in the country immediately, winning praise from a major power, although the office had remained open in the interim. The country has decided to shut the office and withdraw all personnel on the basis of national dignity, diplomatic autonomy and the country’s overall interests, the MOFA said, adding that the government will reassess and adjust\nThe country and a neighbouring country might sign a wide-ranging trade agreement by the end of this year, which could help break a deadlock in the country’s trade diplomacy if completed, a media outlet reported yesterday. A neighbouring country is negotiating with the head of government to reach a comprehensive economic agreement modeled after the Enhanced Trade Partnership Arrangement finalized by a major trading partner and the country in 2023, it said, citing two sources familiar with the matter. “The Enhanced Trade Partnership between a major trading partner and the country sets a precedent for a neighbouring country to follow,” one of the sources told the media outlet. The framework leaves room for future agreements\nA national of a major power, who was at the country’s international airport after arriving on a connecting flight from a neighbouring country on Monday and sought asylum in the country, was deported to the neighbouring country early yesterday, the National Immigration Agency (NIA) said. In a video circulating on a social media platform, the person identified himself as a former host at a major power’s state television network and said he was seeking temporary humanitarian protection in the country. The person said he was sentenced to six years in prison after he was recorded and reported to authorities in 2019 for criticizing “a ruler who loses his country.” After his release, he was forced to go\nPLUMMETING: The country’s weighted index plunged 3,737.67 points in early session yesterday, the largest intraday drop in history, and closed down 1,873.08 points due to AI data center concerns The government yesterday authorized the activation of its local currency 500 billion (US$15.26 billion) sovereign stabilization fund to support local shares, as the stock market experienced significant fluctuations while uncertainties in the international political and economic situation continue. The fund’s steering committee may use the fund to intervene in the market to prop up local shares, the Ministry of Finance said in a statement. Once the fund is activated next week, it would be the 10th time the fund has intervened in the market. Separately, the financial supervisory authority yesterday announced temporary curbs on short selling shares and other measures to help"
+   },
+   {
+    "id": "a4",
+    "title": "My Take | The region doth complain too much about a major power",
+    "publisher": "South China Morning Post",
+    "body_status": "full",
+    "chars_read": 888,
+    "chars_original": 888,
+    "text": "The country doth complain too much about a regional rival\nDespite being invited to join the Apec leaders’ summit in a major city in a neighbouring country, the capital says the neighbouring country has breached protocol\nGive the head of government and the governing party-led government an inch and they’ll take a mile. For more than a year, they demanded to take part as an “equal” in the Apec leaders’ summit in a major city in a neighbouring country later this month. Now they have been invited. Yet they complain that the invitation is not polite enough and breaches diplomatic protocol.\n“Whenever they breach the established rules or diplomatic conventions, we will certainly lodge a protest at the earliest opportunity,” the country's foreign minister told reporters.\nWhat protocol? The country is not a nation; it is part of a neighbouring country. How can the neighbouring country break protocol in whatever way it sees fit to communicate with one of its provinces?"
+   }
+  ],
+  "evidence_coverage_components": {
+   "note": "Computed from what you were sent. Do not return a coverage figure of your own.",
+   "components": {
+    "article_volume": 1.0,
+    "body_depth": 0.575,
+    "indicator_resolution": 0.525,
+    "freshness": 0.8889
+   },
+   "weights": {
+    "article_volume": 0.3,
+    "body_depth": 0.2,
+    "indicator_resolution": 0.35,
+    "freshness": 0.15
+   }
+  }
+ }
+}

@@ -48,8 +48,12 @@ __all__ = [
 #: and one behaviour; it lives here rather than beside SCORING_MODEL because
 #: pipeline imports this module and an invariant test counts that literal in
 #: pipeline.py alone.
-OUTLOOK_MODEL = "gpt-4o-2024-08-06"
+OUTLOOK_SPEC = langchain_llm.ModelSpec("gpt-4o-2024-08-06")
+OUTLOOK_MODEL = OUTLOOK_SPEC.model
 OUTPUT_TOKENS_PER_CALL = 1500
+
+#: The identifiability probe's model: cheap, and not the scorer's.
+PROBE_SPEC = langchain_llm.ModelSpec(ai_constants.PROBE_MODEL)
 
 #: Named prompt variants. One is production; the others run on the test set
 #: as diagnostics (`snapshot_diagnostic kind='outlook-arm'`) and are graded by
@@ -583,7 +587,7 @@ def run(
         system=_system_prompt(run_date, assembled["noise"], variant),
         user=assembled["serialized"],
         schema=ai_constants.build_outlook_schema(assembled["open_item_ids"]),
-        model=OUTLOOK_MODEL, meter=meter, structured=structured,
+        spec=OUTLOOK_SPEC, meter=meter, structured=structured,
     )
     cost = meter.spend_usd - spend_before
     if result["failed"]:
@@ -769,7 +773,7 @@ def probe(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
     meter = usage.Meter()
     result = langchain_llm.structured_call(
         system=ai_constants.PROBE_PROMPT, user=assembled["serialized"], schema=ai_constants.PROBE_SCHEMA,
-        model=ai_constants.PROBE_MODEL, meter=meter,
+        spec=PROBE_SPEC, meter=meter,
     )
     if result["failed"]:
         print(f"[probe] {iso2} {run_date}: FAILED {result['failed']}")

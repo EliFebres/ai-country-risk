@@ -1,0 +1,290 @@
+{
+ "model": "gpt-6-luna@none",
+ "params": {
+  "model": "gpt-6-luna",
+  "temperature": 0.0,
+  "seed": 42,
+  "reasoning_effort": "none",
+  "reasoning_budget": 0,
+  "endpoint": "chat",
+  "libraries": {
+   "langchain-openai": "1.2.2",
+   "openai": "2.41.0"
+  }
+ },
+ "run_date": "2026-11-09",
+ "roles": {
+  "story_check": {
+   "per_country": {
+    "US": {
+     "eligible": 34,
+     "method": "llm",
+     "problem": null,
+     "multi_clusters": 2,
+     "second_tellings": 2,
+     "stored_second_tellings": 1,
+     "stored_method": "llm",
+     "agree_on_second_tellings": 0,
+     "luna_only": [
+      "https://abcnews.com/International/wireStory/carney-unveils-budget-strengthen-canadas-economy-trumps-trade-137894318",
+      "https://www.pbs.org/newshour/politics/the-election-brought-a-wave-of-historic-firsts-here-are-some-groundbreaking-winners"
+     ],
+     "stored_only": [
+      "https://www.cnbc.com/2026/11/05/emocratic-midterm-economy.html"
+     ]
+    },
+    "PT": {
+     "eligible": 19,
+     "method": "llm",
+     "problem": null,
+     "multi_clusters": 0,
+     "second_tellings": 0,
+     "stored_second_tellings": 5,
+     "stored_method": "llm",
+     "agree_on_second_tellings": 0,
+     "luna_only": [],
+     "stored_only": [
+      "https://www.chinadaily.com.cn/a/202610/22/WS6ad948f4e4b06d4aa0564125.html",
+      "https://www.hjnews.com/world/portugal-housing-protest/image_7cde93eb-3392-59a7-bc7a-f2db4718b06f.html",
+      "https://www.lemonde.fr/en/international/article/2026/10/20/italy-spain-belgium-portugal-social-unrest-spreads-across-europe-amid-soaring-energy-prices-and-a-housing-crisis_6759435_4.html",
+      "https://www.pbs.org/newshour/world/from-france-to-albania-how-social-unrest-is-fueling-protests-across-europe",
+      "https://www.reuters.com/world/europe/thousands-rally-outside-portugals-parliament-over-housing-crisis-police-2026-10-27/"
+     ]
+    },
+    "KW": {
+     "eligible": 28,
+     "method": "llm",
+     "problem": null,
+     "multi_clusters": 2,
+     "second_tellings": 6,
+     "stored_second_tellings": 6,
+     "stored_method": "llm",
+     "agree_on_second_tellings": 5,
+     "luna_only": [
+      "https://www.news18.com/world/pakistan-gives-nod-to-landmark-5-year-defence-cooperation-deal-with-kuwait-to-broaden-military-ties-ws-l-10414775.html"
+     ],
+     "stored_only": [
+      "https://abbtakk.tv/cabinet-approves-pakistan-kuwait-defence-pact-new-currency-designs/"
+     ]
+    },
+    "HK": {
+     "eligible": 37,
+     "method": "llm",
+     "problem": null,
+     "multi_clusters": 4,
+     "second_tellings": 17,
+     "stored_second_tellings": 16,
+     "stored_method": "llm",
+     "agree_on_second_tellings": 11,
+     "luna_only": [
+      "https://news.brgbuildingsolutions.com/post/hong-kong-economy-grows-5-2-in-q3-2026-supported-by-strong-exports-and-domestic-demand",
+      "https://www.businesstimes.com.sg/companies-markets/energy-commodities/china-tax-crackdown-pushes-wealthy-gold-safe-haven-lifting-hong-kong-jewellery-sales",
+      "https://www.scmp.com/news/hong-kong/politics/article/3373677/hong-kong-must-build-reassuring-environment-amid-political-criticism-paul-lam",
+      "https://www.scmp.com/video/hong-kong/3373399/joshua-wong-jailed-10-years-over-bid-instigate-sanctions-beijing-hong-kong",
+      "https://www.tokenpost.com/news/regulation/51251"
+     ],
+     "stored_only": [
+      "https://biz.chosun.com/en/en-international/2026/11/06/MLZMHNJHGZDFPPMPN3AWEAENRY/",
+      "https://en.bloomingbit.io/feed/news/123806",
+      "https://vietnamnews.vn/media-outreach/1803726/unionpay-international-and-tencent-s-tenpay-global-sign-memorandum-of-understanding-to-collaborate-on-cross-border-remittances.html",
+      "https://www.bloomberg.com/news/articles/2026-11-03/hong-kong-gdp-q3-economic-growth-exports-surge-electronics-ai",
+      "https://www.reuters.com/world/china/hong-kongs-joshua-wong-teenage-protest-leader-decade-behind-bars-2026-11-05/"
+     ]
+    },
+    "TW": {
+     "eligible": 38,
+     "method": "llm",
+     "problem": null,
+     "multi_clusters": 6,
+     "second_tellings": 6,
+     "stored_second_tellings": 7,
+     "stored_method": "llm",
+     "agree_on_second_tellings": 2,
+     "luna_only": [
+      "https://focustaiwan.tw/politics/202611060010",
+      "https://www.bloomberg.com/news/articles/2026-11-05/micron-pauses-work-on-4-5-billion-taiwan-plant-after-labor-spat",
+      "https://www.ledgerinsights.com/taiwan-thailand-and-nigeria-progress-stablecoin-regulation/",
+      "https://www.tmgm.com/en-in/analysis/market-news/article/taiwan-dollar-cbc-intervention-and-inflation-risks-commerzbank-202611062058"
+     ],
+     "stored_only": [
+      "https://coingeek.com/taiwan-bhutan-france-split-on-crypto-regulation/",
+      "https://restofworld.org/2026/taiwan-labor-strike-ai-profits/",
+      "https://www.bloomberg.com/news/articles/2026-11-06/taiwan-s-currency-weakens-past-33-per-us-dollar-on-ai-jitters",
+      "https://www.chinadaily.com.cn/a/202611/06/WS6aed2f7be4b03ebf8519aba7.html",
+      "https://www.taipeitimes.com/News/biz/archives/2026/10/29/2003866788"
+     ]
+    }
+   },
+   "meta": {
+    "model": "gpt-6-luna",
+    "input_tokens": 1624,
+    "output_tokens": 240,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop"
+   }
+  },
+  "alerts_ranker": {
+   "pool": 15,
+   "returned": 15,
+   "stored": 15,
+   "same_urls_in_top": 15,
+   "topic_agreement_on_overlap": 10,
+   "severity_agreement_on_overlap": 11,
+   "luna_top5": [
+    [
+     "US",
+     "US task force to cut off Iran’s transport of advanced weapons: What we",
+     "Conflict",
+     "Caution",
+     0.94
+    ],
+    [
+     "US",
+     "Trump’s $1.5 Trillion Defense Budget to Be Blocked by Democrats - Bloo",
+     "Politics",
+     "Watch",
+     0.82
+    ],
+    [
+     "US",
+     "U.S. sanctions Canadian money-exchange businesses allegedly connected ",
+     "Sanctions",
+     "Watch",
+     0.68
+    ],
+    [
+     "TW",
+     "US cites China in PNG closure of Taiwan site - Taipei Times",
+     "Politics",
+     "Watch",
+     0.55
+    ],
+    [
+     "TW",
+     "Uni President Stock And Taiwan Staples That Could Hold Up To Inflation",
+     "Macro",
+     "Watch",
+     0.46
+    ]
+   ],
+   "stored_top5": [
+    [
+     "https://www.bloomberg.com/news/articles/2026-11-08/trump-s-1-5-trillion-defense-budget-to-be-blocked-by-democrats",
+     "Politics",
+     "Caution",
+     0.9
+    ],
+    [
+     "https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "Security",
+     "Caution",
+     0.85
+    ],
+    [
+     "https://www.cbc.ca/news/canada/us-government-sanctions-canadian-businesses-iran-transactions-9.7413168",
+     "Sanctions",
+     "Caution",
+     0.7
+    ],
+    [
+     "https://www.taipeitimes.com/News/front/archives/2026/11/09/2003867398",
+     "Politics",
+     "Caution",
+     0.6
+    ],
+    [
+     "https://www.scmp.com/opinion/china-opinion/article/3373516/taiwan-doth-complain-too-much-about-beijing",
+     "Politics",
+     "Watch",
+     0.5
+    ]
+   ],
+   "meta": {
+    "model": "gpt-6-luna",
+    "input_tokens": 2477,
+    "output_tokens": 655,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop"
+   }
+  },
+  "calendar_ranker": {
+   "events": 80,
+   "scored": 80,
+   "in_range": true,
+   "rationales_empty": 0,
+   "with_stored_ai_importance": 80,
+   "mean_abs_diff_vs_stored": 0.205,
+   "fmp_high_mean": 0.673,
+   "fmp_low_mean": 0.0,
+   "sample": [
+    [
+     "Australia",
+     "RBA Hunter Speech",
+     "m",
+     {
+      "importance": 0.31,
+      "rationale": "RBA commentary may affect Australian rates, with modest relevance to US positioning."
+     }
+    ],
+    [
+     "China",
+     "Inflation Rate YoY (Oct)",
+     "h",
+     {
+      "importance": 0.57,
+      "rationale": "China CPI is a major-economy inflation signal, though US-market transmission is indirect."
+     }
+    ],
+    [
+     "China",
+     "Producer Price Index YoY (Oct)",
+     "m",
+     {
+      "importance": 0.45,
+      "rationale": "China producer prices inform industrial demand and commodity pricing."
+     }
+    ],
+    [
+     "China",
+     "Inflation Rate MoM (Oct)",
+     "m",
+     {
+      "importance": 0.43,
+      "rationale": "China monthly CPI adds detail on domestic price pressures and policy needs."
+     }
+    ],
+    [
+     "Germany",
+     "Balance of Trade (Sep)",
+     "h",
+     {
+      "importance": 0.46,
+      "rationale": "German trade data matter for European growth, but have limited direct US-market impact."
+     }
+    ]
+   ],
+   "meta": {
+    "model": "gpt-6-luna",
+    "input_tokens": 5435,
+    "output_tokens": 3646,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop"
+   }
+  }
+ },
+ "spend_usd": 0.00409,
+ "meter": {
+  "gpt-6-luna": {
+   "calls": 7,
+   "input_tokens": 14454,
+   "output_tokens": 5297,
+   "reasoning_tokens": 0
+  }
+ }
+}

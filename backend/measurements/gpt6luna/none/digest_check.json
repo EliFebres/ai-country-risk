@@ -1,0 +1,956 @@
+{
+ "model": "gpt-6-luna@none",
+ "params": {
+  "model": "gpt-6-luna",
+  "temperature": 0.0,
+  "seed": 42,
+  "reasoning_effort": "none",
+  "reasoning_budget": 0,
+  "endpoint": "chat",
+  "libraries": {
+   "langchain-openai": "1.2.2",
+   "openai": "2.41.0"
+  }
+ },
+ "countries": {
+  "US": {
+   "articles_with_body": 20,
+   "full_texts": 3,
+   "digest": {
+    "generated": 20,
+    "cached": 0,
+    "truncated_retry": 0,
+    "failed": 0,
+    "no_body": 0
+   },
+   "masked_digest": {
+    "generated": 20,
+    "cached": 0,
+    "failed": 0,
+    "truncated_retry": 0,
+    "no_body": 0
+   },
+   "mask": {
+    "hits": 51,
+    "regenerated": 15,
+    "replaced_by_code": 31
+   },
+   "mask_terms": [
+    {
+     "where": "digest:https://www.usnews.com/news/news/articles/2026-11-04/federal-judge-dismisses-case-against-russian-born-scientist-accused-of-smuggling-frog-embryos",
+     "term": "U.S.",
+     "kind": "code"
+    },
+    {
+     "where": "digest:https://www.bloomberg.com/news/articles/2026-11-08/trump-s-1-5-trillion-defense-budget-to-be-blocked-by-democrats",
+     "term": "Democrats",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://www.bloomberg.com/news/articles/2026-11-08/trump-s-1-5-trillion-defense-budget-to-be-blocked-by-democrats",
+     "term": "$",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://www.cbc.ca/news/canada/us-government-sanctions-canadian-businesses-iran-transactions-9.7413168",
+     "term": "United States",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.cbc.ca/news/canada/us-government-sanctions-canadian-businesses-iran-transactions-9.7413168",
+     "term": "U.S.",
+     "kind": "code"
+    },
+    {
+     "where": "digest:https://www.cbc.ca/news/canada/us-government-sanctions-canadian-businesses-iran-transactions-9.7413168",
+     "term": "dollars",
+     "kind": "currency"
+    },
+    {
+     "where": "digest:https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "term": "US",
+     "kind": "code"
+    },
+    {
+     "where": "digest:https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "term": "United States",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "term": "Qatar",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "term": "American",
+     "kind": "demonym"
+    },
+    {
+     "where": "digest:https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "term": "Washington",
+     "kind": "capital"
+    },
+    {
+     "where": "digest:https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "term": "Washington",
+     "kind": "city"
+    },
+    {
+     "where": "digest:https://www.aljazeera.com/news/2026/11/8/us-task-force-to-cut-off-irans-transport-of-advanced-weapons-what-we-know",
+     "term": "Wall Street",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://abcnews.com/International/wireStory/carney-unveils-budget-strengthen-canadas-economy-trumps-trade-137894318",
+     "term": "Canada",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://abcnews.com/International/wireStory/carney-unveils-budget-strengthen-canadas-economy-trumps-trade-137894318",
+     "term": "England",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://abcnews.com/International/wireStory/carney-unveils-budget-strengthen-canadas-economy-trumps-trade-137894318",
+     "term": "US$",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://abcnews.com/International/wireStory/carney-unveils-budget-strengthen-canadas-economy-trumps-trade-137894318",
+     "term": "US",
+     "kind": "code"
+    },
+    {
+     "where": "digest:https://thehill.com/policy/defense/6205977-trump-launches-iran-limited-strikes/",
+     "term": "U.S.",
+     "kind": "code"
+    },
+    {
+     "where": "digest:https://thehill.com/policy/defense/6205977-trump-launches-iran-limited-strikes/",
+     "term": "Pentagon",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://thehill.com/policy/defense/6205977-trump-launches-iran-limited-strikes/",
+     "term": "Senate",
+     "kind": "extra"
+    }
+   ],
+   "rewrite": {
+    "generated": 3,
+    "cached": 0,
+    "failed": 0
+   },
+   "rewrite_mask": {
+    "hits": 2,
+    "regenerated": 0,
+    "replaced_by_code": 2
+   },
+   "fallback_digests": 0,
+   "fallback_texts": 0,
+   "payload_leaks": [],
+   "payload_leaks_n": 0,
+   "body_quality_agreement": 16,
+   "body_quality_compared": 20,
+   "body_quality_disagreements": [
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ]
+   ],
+   "digest_chars_mean": {
+    "gpt-4o-mini": 618,
+    "gpt-6-luna@none": 949
+   },
+   "usd": 0.0168,
+   "seconds": 131.2,
+   "frozen_mask": {
+    "hits": 28,
+    "regenerated": 13,
+    "replaced_by_code": 20,
+    "fallback_digests": 0,
+    "fallback_texts": 0,
+    "publisher_mentions": 5,
+    "digests_generated": 20,
+    "digests_cached": 0,
+    "rewrites_generated": 3,
+    "rewrites_cached": 0,
+    "payload_leaks": []
+   }
+  },
+  "PT": {
+   "articles_with_body": 12,
+   "full_texts": 3,
+   "digest": {
+    "generated": 12,
+    "cached": 0,
+    "truncated_retry": 0,
+    "failed": 0,
+    "no_body": 0
+   },
+   "masked_digest": {
+    "generated": 12,
+    "cached": 0,
+    "failed": 0,
+    "truncated_retry": 0,
+    "no_body": 0
+   },
+   "mask": {
+    "hits": 9,
+    "regenerated": 6,
+    "replaced_by_code": 4
+   },
+   "mask_terms": [
+    {
+     "where": "digest:https://safeabroad.com/advisories/university-students-will-march-from-largo-do-carmo-in-lisbon-portugal-at-230-pm-on-november-18/",
+     "term": "Assembleia da República",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://www.essential-business.pt/2026/11/06/portugals-golden-visa-funds-emerge-as-a-driver-for-business-investment/",
+     "term": "€",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://atoday.org/news-briefs-from-la-sierra-portugal-ecuador-ghana-and-the-philippines/",
+     "term": "the Philippines",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://atoday.org/news-briefs-from-la-sierra-portugal-ecuador-ghana-and-the-philippines/",
+     "term": "Philippines",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://ca.news.yahoo.com/portugal-housing-protesters-return-lisbon-101936915.html",
+     "term": "Lisbon",
+     "kind": "capital"
+    },
+    {
+     "where": "digest:https://ca.news.yahoo.com/portugal-housing-protesters-return-lisbon-101936915.html",
+     "term": "Lisbon",
+     "kind": "city"
+    },
+    {
+     "where": "digest:https://www.theportugalnews.com/news/2026-11-03/italys-exit-tax-affect-wealthy-residents-considering-portugal/1110786",
+     "term": "€",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://www.theportugalnews.com/news/2026-11-03/italys-exit-tax-affect-wealthy-residents-considering-portugal/1110786",
+     "term": "Italy",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://www.nato.int/en/news-and-events/articles/news/2026/10/21/the-chair-of-the-nato-military-committee-visits-portugal",
+     "term": "Portugal",
+     "kind": "name"
+    }
+   ],
+   "rewrite": {
+    "generated": 3,
+    "cached": 0,
+    "failed": 0
+   },
+   "rewrite_mask": {
+    "hits": 2,
+    "regenerated": 0,
+    "replaced_by_code": 2
+   },
+   "fallback_digests": 0,
+   "fallback_texts": 0,
+   "payload_leaks": [],
+   "payload_leaks_n": 0,
+   "body_quality_agreement": 12,
+   "body_quality_compared": 12,
+   "body_quality_disagreements": [],
+   "digest_chars_mean": {
+    "gpt-4o-mini": 591,
+    "gpt-6-luna@none": 855
+   },
+   "usd": 0.0094,
+   "seconds": 68.7,
+   "frozen_mask": {
+    "hits": 14,
+    "regenerated": 5,
+    "replaced_by_code": 4,
+    "fallback_digests": 0,
+    "fallback_texts": 0,
+    "publisher_mentions": 3,
+    "digests_generated": 12,
+    "digests_cached": 0,
+    "rewrites_generated": 3,
+    "rewrites_cached": 0,
+    "payload_leaks": []
+   }
+  },
+  "KW": {
+   "articles_with_body": 16,
+   "full_texts": 3,
+   "digest": {
+    "generated": 16,
+    "cached": 0,
+    "truncated_retry": 0,
+    "failed": 0,
+    "no_body": 0
+   },
+   "masked_digest": {
+    "generated": 15,
+    "cached": 0,
+    "failed": 1,
+    "truncated_retry": 0,
+    "no_body": 0
+   },
+   "mask": {
+    "hits": 10,
+    "regenerated": 7,
+    "replaced_by_code": 3
+   },
+   "mask_terms": [
+    {
+     "where": "digest:https://kuwaittimes.com/article/53258/kuwait/kisr-develops-polymer-fibers-to-improve-reinforced-concrete/",
+     "term": "KUNA",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://www.arabtimesonline.com/news/kuwait-economic-zones-67-pct-complete/",
+     "term": "KDIPA",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://africa.businessinsider.com/local/markets/africas-most-powerful-military-joins-bahrain-kuwait-and-syria-in-fierce-backlash-over/2ee22cn",
+     "term": "Saudi",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://www.law.com/international-edition/2026/11/06/baker-mckenzie-scores-win-for-kuwait-wealth-fund-in-london-case-involving-sovereign-immunity/",
+     "term": "Kuwait",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://kw.usembassy.gov/travel-advisory-kuwait-october-2026/",
+     "term": "Kuwaiti",
+     "kind": "demonym"
+    },
+    {
+     "where": "digest:https://kuwaittimes.com/article/53225/kuwait/private-universities-council-approves-new-auk-masters-programs/",
+     "term": "Kuwait",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.zawya.com/en/press-release/companies-news/markaz-wins-best-investment-bank-in-kuwait-at-meed-mena-banking-excellence-awards-2026-2126428",
+     "term": "Boursa Kuwait",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://www.zawya.com/en/press-release/companies-news/markaz-wins-best-investment-bank-in-kuwait-at-meed-mena-banking-excellence-awards-2026-2126428",
+     "term": "Kuwait",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.zawya.com/en/press-release/companies-news/markaz-wins-best-investment-bank-in-kuwait-at-meed-mena-banking-excellence-awards-2026-2126428",
+     "term": "KD",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://www.zawya.com/en/press-release/companies-news/markaz-wins-best-investment-bank-in-kuwait-at-meed-mena-banking-excellence-awards-2026-2126428",
+     "term": "Markaz",
+     "kind": "extra"
+    }
+   ],
+   "rewrite": {
+    "generated": 3,
+    "cached": 0,
+    "failed": 0
+   },
+   "rewrite_mask": {
+    "hits": 0,
+    "regenerated": 0,
+    "replaced_by_code": 0
+   },
+   "fallback_digests": 1,
+   "fallback_texts": 0,
+   "payload_leaks": [],
+   "payload_leaks_n": 0,
+   "body_quality_agreement": 13,
+   "body_quality_compared": 16,
+   "body_quality_disagreements": [
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ]
+   ],
+   "digest_chars_mean": {
+    "gpt-4o-mini": 556,
+    "gpt-6-luna@none": 816
+   },
+   "usd": 0.0094,
+   "seconds": 84.3,
+   "frozen_mask": {
+    "hits": 28,
+    "regenerated": 10,
+    "replaced_by_code": 10,
+    "fallback_digests": 0,
+    "fallback_texts": 0,
+    "publisher_mentions": 12,
+    "digests_generated": 16,
+    "digests_cached": 0,
+    "rewrites_generated": 3,
+    "rewrites_cached": 0,
+    "payload_leaks": []
+   }
+  },
+  "HK": {
+   "articles_with_body": 16,
+   "full_texts": 3,
+   "digest": {
+    "generated": 16,
+    "cached": 0,
+    "truncated_retry": 0,
+    "failed": 0,
+    "no_body": 0
+   },
+   "masked_digest": {
+    "generated": 16,
+    "cached": 0,
+    "failed": 0,
+    "truncated_retry": 0,
+    "no_body": 0
+   },
+   "mask": {
+    "hits": 36,
+    "regenerated": 9,
+    "replaced_by_code": 21
+   },
+   "mask_terms": [
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "mainland",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "Mainland",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "Chinese",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "Hong Kong",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "Hong Kong",
+     "kind": "capital"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "Hang Seng",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "HK$",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+     "term": "HK",
+     "kind": "code"
+    },
+    {
+     "where": "digest:https://www.crowdfundinsider.com/2026/11/321177-hong-kong-steps-up-ai-investment-push-targets-3-8bn-in-private-capital/",
+     "term": "HK$",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://www.crowdfundinsider.com/2026/11/321177-hong-kong-steps-up-ai-investment-push-targets-3-8bn-in-private-capital/",
+     "term": "HK",
+     "kind": "code"
+    },
+    {
+     "where": "digest:https://www.crowdfundinsider.com/2026/11/321177-hong-kong-steps-up-ai-investment-push-targets-3-8bn-in-private-capital/",
+     "term": "Hong Kong",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.crowdfundinsider.com/2026/11/321177-hong-kong-steps-up-ai-investment-push-targets-3-8bn-in-private-capital/",
+     "term": "Hong Kong",
+     "kind": "capital"
+    },
+    {
+     "where": "digest:https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+     "term": "mainland",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+     "term": "Mainland",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+     "term": "Hong Kong",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+     "term": "Hong Kong",
+     "kind": "capital"
+    },
+    {
+     "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+     "term": "Mainland China",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+     "term": "mainland",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+     "term": "Mainland",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+     "term": "China",
+     "kind": "other_country"
+    }
+   ],
+   "rewrite": {
+    "generated": 3,
+    "cached": 0,
+    "failed": 0
+   },
+   "rewrite_mask": {
+    "hits": 4,
+    "regenerated": 0,
+    "replaced_by_code": 4
+   },
+   "fallback_digests": 0,
+   "fallback_texts": 0,
+   "payload_leaks": [],
+   "payload_leaks_n": 0,
+   "body_quality_agreement": 12,
+   "body_quality_compared": 16,
+   "body_quality_disagreements": [
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ]
+   ],
+   "digest_chars_mean": {
+    "gpt-4o-mini": 663,
+    "gpt-6-luna@none": 939
+   },
+   "usd": 0.0121,
+   "seconds": 97.5,
+   "frozen_mask": {
+    "hits": 36,
+    "regenerated": 10,
+    "replaced_by_code": 28,
+    "fallback_digests": 0,
+    "fallback_texts": 0,
+    "publisher_mentions": 7,
+    "digests_generated": 16,
+    "digests_cached": 0,
+    "rewrites_generated": 3,
+    "rewrites_cached": 0,
+    "payload_leaks": []
+   }
+  },
+  "TW": {
+   "articles_with_body": 20,
+   "full_texts": 3,
+   "digest": {
+    "generated": 20,
+    "cached": 0,
+    "truncated_retry": 0,
+    "failed": 0,
+    "no_body": 0
+   },
+   "masked_digest": {
+    "generated": 20,
+    "cached": 0,
+    "failed": 0,
+    "truncated_retry": 0,
+    "no_body": 0
+   },
+   "mask": {
+    "hits": 29,
+    "regenerated": 14,
+    "replaced_by_code": 20
+   },
+   "mask_terms": [
+    {
+     "where": "digest:https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+     "term": "NT$",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://simplywall.st/stocks/tw/food-beverage-tobacco/twse-1216/uni-president-enterprises-shares/news/uni-president-stock-and-taiwan-staples-that-could-hold-up-to",
+     "term": "Taiwan",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.ledgerinsights.com/taiwan-thailand-and-nigeria-progress-stablecoin-regulation/",
+     "term": "Thailand",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://focustaiwan.tw/society/202611080009",
+     "term": "NT$",
+     "kind": "symbol"
+    },
+    {
+     "where": "digest:https://finance.biggo.com/news/065e0031-1dcf-4a09-9c60-1d4c4375a86d",
+     "term": "dollars",
+     "kind": "currency"
+    },
+    {
+     "where": "digest:https://abcnews.com/International/wireStory/taiwan-detains-communist-party-leader-alleged-chinese-sponsorship-137951046",
+     "term": "Taiwan",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+     "term": "People's Liberation Army",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+     "term": "Taiwan",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+     "term": "Chinese",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://timesofindia.indiatimes.com/world/rest-of-world/taiwan-detects-4-chinese-military-aircraft-8-ships-around-island-in-24-hours/articleshow/135649926.cms",
+     "term": "India",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://www.taiwannews.com.tw/en/news/6473259",
+     "term": "China",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://www.tmgm.com/en-in/analysis/market-news/article/taiwan-dollar-cbc-intervention-and-inflation-risks-commerzbank-202611062058",
+     "term": "Republic of China",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://www.tmgm.com/en-in/analysis/market-news/article/taiwan-dollar-cbc-intervention-and-inflation-risks-commerzbank-202611062058",
+     "term": "China",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://asia.nikkei.com/politics/taiwan-s-kmt-old-guard-fights-for-power-base-in-tight-taipei-mayoral-races",
+     "term": "Kuomintang",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://asia.nikkei.com/politics/taiwan-s-kmt-old-guard-fights-for-power-base-in-tight-taipei-mayoral-races",
+     "term": "KMT",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://think.ing.com/articles/asia-week-ahead-061126/",
+     "term": "Japan",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://think.ing.com/articles/asia-week-ahead-061126/",
+     "term": "China",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+     "term": "Japan",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+     "term": "PLA",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://smallwarsjournal.com/2026/11/06/expanding-taiwans-resistance-area-complex-by-way-of-japan-and-the-philippines/",
+     "term": "United States",
+     "kind": "other_country"
+    }
+   ],
+   "rewrite": {
+    "generated": 3,
+    "cached": 0,
+    "failed": 0
+   },
+   "rewrite_mask": {
+    "hits": 1,
+    "regenerated": 0,
+    "replaced_by_code": 1
+   },
+   "fallback_digests": 0,
+   "fallback_texts": 0,
+   "payload_leaks": [],
+   "payload_leaks_n": 0,
+   "body_quality_agreement": 17,
+   "body_quality_compared": 20,
+   "body_quality_disagreements": [
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ]
+   ],
+   "digest_chars_mean": {
+    "gpt-4o-mini": 591,
+    "gpt-6-luna@none": 752
+   },
+   "usd": 0.0151,
+   "seconds": 118.0,
+   "frozen_mask": {
+    "hits": 44,
+    "regenerated": 17,
+    "replaced_by_code": 27,
+    "fallback_digests": 0,
+    "fallback_texts": 0,
+    "publisher_mentions": 12,
+    "digests_generated": 20,
+    "digests_cached": 0,
+    "rewrites_generated": 3,
+    "rewrites_cached": 0,
+    "payload_leaks": []
+   }
+  },
+  "RU": {
+   "articles_with_body": 20,
+   "full_texts": 3,
+   "digest": {
+    "generated": 20,
+    "cached": 0,
+    "truncated_retry": 0,
+    "failed": 0,
+    "no_body": 0
+   },
+   "masked_digest": {
+    "generated": 19,
+    "cached": 0,
+    "failed": 1,
+    "truncated_retry": 0,
+    "no_body": 0
+   },
+   "mask": {
+    "hits": 23,
+    "regenerated": 9,
+    "replaced_by_code": 12
+   },
+   "mask_terms": [
+    {
+     "where": "digest:https://247wallst.com/investing/cryptocurrency/2026/11/08/russia-is-opening-bitcoin-and-ethereum-to-retail-investors-this-month-can-a-300000-ruble-cap-move-the-btc-and-eth-price/",
+     "term": "Russia",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://247wallst.com/investing/cryptocurrency/2026/11/08/russia-is-opening-bitcoin-and-ethereum-to-retail-investors-this-month-can-a-300000-ruble-cap-move-the-btc-and-eth-price/",
+     "term": "Sberbank",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://247wallst.com/investing/cryptocurrency/2026/11/08/russia-is-opening-bitcoin-and-ethereum-to-retail-investors-this-month-can-a-300000-ruble-cap-move-the-btc-and-eth-price/",
+     "term": "Moscow",
+     "kind": "capital"
+    },
+    {
+     "where": "digest:https://247wallst.com/investing/cryptocurrency/2026/11/08/russia-is-opening-bitcoin-and-ethereum-to-retail-investors-this-month-can-a-300000-ruble-cap-move-the-btc-and-eth-price/",
+     "term": "Moscow",
+     "kind": "city"
+    },
+    {
+     "where": "digest:https://www.latintimes.com/russian-strikes-kyiv-energy-infrastructure-dnipro-bridge-601033",
+     "term": "Ukraine",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://www.latintimes.com/russian-strikes-kyiv-energy-infrastructure-dnipro-bridge-601033",
+     "term": "Moscow",
+     "kind": "capital"
+    },
+    {
+     "where": "digest:https://www.latintimes.com/russian-strikes-kyiv-energy-infrastructure-dnipro-bridge-601033",
+     "term": "Moscow",
+     "kind": "city"
+    },
+    {
+     "where": "digest:https://www.theguardian.com/world/2026/nov/04/small-norwegian-news-outlet-russia-wanted-list-barents-observer",
+     "term": "Russian",
+     "kind": "demonym"
+    },
+    {
+     "where": "digest:https://unn.ua/en/news/russia-is-intensifying-attacks-on-ukraines-economy-ahead-of-the-talks-what-tactics-has-the-kremlin-chosen",
+     "term": "Ukraine",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://unn.ua/en/news/russia-is-intensifying-attacks-on-ukraines-economy-ahead-of-the-talks-what-tactics-has-the-kremlin-chosen",
+     "term": "Russian",
+     "kind": "demonym"
+    },
+    {
+     "where": "digest:https://cepa.org/article/europes-sanctions-on-russia-riddled-with-loopholes/",
+     "term": "Russia",
+     "kind": "name"
+    },
+    {
+     "where": "digest:https://cepa.org/article/europes-sanctions-on-russia-riddled-with-loopholes/",
+     "term": "Russian",
+     "kind": "demonym"
+    },
+    {
+     "where": "digest:https://cepa.org/article/europes-sanctions-on-russia-riddled-with-loopholes/",
+     "term": "India",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://cepa.org/article/europes-sanctions-on-russia-riddled-with-loopholes/",
+     "term": "Italy",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://cepa.org/article/europes-sanctions-on-russia-riddled-with-loopholes/",
+     "term": "Greece",
+     "kind": "other_country"
+    },
+    {
+     "where": "digest:https://havanatimes.org/news/what-the-us-election-results-could-mean-for-ukraine-russia/",
+     "term": "Ukraine",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://havanatimes.org/news/what-the-us-election-results-could-mean-for-ukraine-russia/",
+     "term": "Kremlin",
+     "kind": "extra"
+    },
+    {
+     "where": "digest:https://www.rferl.org/a/serbia-s-new-government-will-face-old-economic-dilemmas-as-deadlines-loom/33891691.html",
+     "term": "Russian",
+     "kind": "demonym"
+    },
+    {
+     "where": "digest:https://www.militarytimes.com/industry/techwatch/2026/11/06/russia-using-own-version-of-starlink-for-military-comms-over-ukraine-kyiv-says/",
+     "term": "Ukraine",
+     "kind": "rival"
+    },
+    {
+     "where": "digest:https://www.militarytimes.com/industry/techwatch/2026/11/06/russia-using-own-version-of-starlink-for-military-comms-over-ukraine-kyiv-says/",
+     "term": "Russia",
+     "kind": "name"
+    }
+   ],
+   "rewrite": {
+    "generated": 3,
+    "cached": 0,
+    "failed": 0
+   },
+   "rewrite_mask": {
+    "hits": 3,
+    "regenerated": 0,
+    "replaced_by_code": 3
+   },
+   "fallback_digests": 1,
+   "fallback_texts": 0,
+   "payload_leaks": [],
+   "payload_leaks_n": 0,
+   "body_quality_agreement": 18,
+   "body_quality_compared": 20,
+   "body_quality_disagreements": [
+    [
+     "full",
+     "partial"
+    ],
+    [
+     "full",
+     "partial"
+    ]
+   ],
+   "digest_chars_mean": {
+    "gpt-4o-mini": 668,
+    "gpt-6-luna@none": 884
+   },
+   "usd": 0.017,
+   "seconds": 128.2,
+   "frozen_mask": {
+    "hits": 37,
+    "regenerated": 15,
+    "replaced_by_code": 29,
+    "fallback_digests": 0,
+    "fallback_texts": 0,
+    "publisher_mentions": 2,
+    "digests_generated": 20,
+    "digests_cached": 0,
+    "rewrites_generated": 3,
+    "rewrites_cached": 0,
+    "payload_leaks": []
+   }
+  }
+ },
+ "spend_usd": 0.0798,
+ "meter": {
+  "gpt-6-luna": {
+   "calls": 284,
+   "input_tokens": 456790,
+   "output_tokens": 68166,
+   "reasoning_tokens": 0
+  }
+ }
+}

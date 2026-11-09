@@ -20,16 +20,20 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from backend.util import env
+from backend.util import env, usage
 env.load()
 
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage
 
 import backend.util.constants as constants
 import backend.llm.constants as ai_constants
+from backend.llm import langchain_llm
 
 logger = logging.getLogger(__name__)
+
+#: The ranker's model with its request parameters. The scorer's model, so a
+#: ranking and a score come from one behaviour.
+DEFAULT_SPEC = langchain_llm.ModelSpec("gpt-4o-2024-08-06")
 
 # Cap how much summary text reaches the prompt (keeps the single call bounded).
 _SUMMARY_CHARS = 300
@@ -67,9 +71,8 @@ def rank_global_alerts(
     articles: List[Dict[str, Any]],
     *,
     top_n: Optional[int] = None,
-    model: str = "gpt-4o-2024-08-06",
-    temperature: float = 0.0,
-    seed: int = 42,
+    spec: langchain_llm.ModelSpec = DEFAULT_SPEC,
+    meter: Optional[usage.Meter] = None,
     api_key: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Rank pooled country articles by importance to the global economy.
@@ -113,14 +116,8 @@ def rank_global_alerts(
     if not compact:
         return []
 
-    llm = ChatOpenAI(
-        model=model,
-        temperature=temperature,
-        max_retries=0,
-        api_key=api_key,
-        seed=seed,
-    )
-    structured_llm = llm.with_structured_output(schema=ai_constants.ALERTS_RANK_SCHEMA, strict=True)
+    structured_llm = langchain_llm.make_client(spec, api_key=api_key).with_structured_output(
+        schema=ai_constants.ALERTS_RANK_SCHEMA, strict=True, include_raw=True)
 
     import json
     today = datetime.now(timezone.utc).date().isoformat()
@@ -130,10 +127,13 @@ def rank_global_alerts(
     )
 
     try:
-        data = structured_llm.invoke([SystemMessage(content=prompt)])
+        response = structured_llm.invoke([SystemMessage(content=prompt)])
     except Exception as exc:  # noqa: BLE001 - graceful degradation by design
         logger.warning("Global alert ranking failed (%d articles): %s", len(compact), exc)
         return []
+    if meter is not None:
+        meter.add_response(spec.model, response)
+    data = response.get("parsed") if isinstance(response, dict) else response
 
     alerts = (data or {}).get("alerts") if isinstance(data, dict) else None
     if not isinstance(alerts, list):

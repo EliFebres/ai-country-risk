@@ -39,7 +39,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from langchain_core.messages import SystemMessage
 
 from backend.data_upsert import store
-from backend.llm import digest_engine
+from backend.llm import digest_engine, langchain_llm
 from backend.util import gazetteer, usage
 from backend.util.hashing import content_hash
 
@@ -52,6 +52,7 @@ __all__ = [
 ]
 
 DEFAULT_MODEL = digest_engine.DEFAULT_MODEL
+DEFAULT_SPEC = digest_engine.DEFAULT_SPEC
 
 #: The brief's masking instruction, verbatim.
 MASK_BLOCK = (
@@ -107,6 +108,16 @@ REWRITE_PROMPT = (
       "not the headline itself."
 )
 REWRITE_PROMPT_VERSION = content_hash(REWRITE_PROMPT + "\n" + gazetteer.GAZETTEER_VERSION)
+
+
+def masked_cache_version(spec: langchain_llm.ModelSpec = DEFAULT_SPEC) -> str:
+    """The masked digest cache's version: its prompt, the gazetteer, the model."""
+    return content_hash(f"{MASKED_DIGEST_PROMPT_VERSION}\n{spec.tag()}")
+
+
+def rewrite_cache_version(spec: langchain_llm.ModelSpec = DEFAULT_SPEC) -> str:
+    """The rewrite cache's version: its prompt, the gazetteer, the model."""
+    return content_hash(f"{REWRITE_PROMPT_VERSION}\n{spec.tag()}")
 REWRITE_SCHEMA: Dict[str, Any] = {
     "name": "article_rewrite_masked",
     "schema": {
@@ -199,6 +210,7 @@ def masked_digest_articles(
     model: str = DEFAULT_MODEL,
     api_key: Optional[str] = None,
     seed: int = 42,
+    spec: Optional[langchain_llm.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     use_cache: bool = True,
     structured: Any = None,
@@ -215,6 +227,8 @@ def masked_digest_articles(
         ``{"digests": {url: digest}, "counts": {generated, cached, failed,
         no_body, truncated_retry}, "mask": MaskCounts}``.
     """
+    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    version = masked_cache_version(spec)
     counts = {"generated": 0, "cached": 0, "failed": 0, "truncated_retry": 0, "no_body": 0}
     mask = MaskCounts()
     digests: Dict[str, Any] = {}
@@ -233,7 +247,7 @@ def masked_digest_articles(
         try:
             cached = store.read_artifacts(
                 [h for h, _, _ in keyed.values()], kind="digest",
-                version=MASKED_DIGEST_PROMPT_VERSION, mode="masked", country_iso2=iso2,
+                version=version, mode="masked", country_iso2=iso2,
             )
         except Exception as e:
             logger.warning("masked digest cache unavailable: %s", e)
@@ -251,10 +265,10 @@ def masked_digest_articles(
                 logger.error("OPENAI_API_KEY not set; cannot digest.")
                 break
             structured = digest_engine._client(
-                model, api_key, seed, digest_engine.MAX_OUTPUT_TOKENS
+                spec, api_key, digest_engine.MAX_OUTPUT_TOKENS
             ).with_structured_output(schema=MASKED_DIGEST_SCHEMA, strict=True, include_raw=True)
 
-        got = _digest_once(structured, model, prompt, title, body, meter)
+        got = _digest_once(structured, spec.model, prompt, title, body, meter)
         if got is None:
             counts["failed"] += 1
             continue
@@ -265,7 +279,7 @@ def masked_digest_articles(
             mask.hit(f"digest:{url}", hits)
             named = ", ".join(sorted({t for t, _ in hits}))
             again = _digest_once(
-                structured, model,
+                structured, spec.model,
                 prompt + f"\n\nYour previous answer named these terms, which identify the country: {named}. "
                          f"Do not write them or any form of them.",
                 title, body, meter,
@@ -284,8 +298,8 @@ def masked_digest_articles(
 
     if fresh and use_cache:
         try:
-            store.write_artifacts(fresh, kind="digest", version=MASKED_DIGEST_PROMPT_VERSION,
-                                  model=model, mode="masked", country_iso2=iso2)
+            store.write_artifacts(fresh, kind="digest", version=version,
+                                  model=spec.model, mode="masked", country_iso2=iso2)
         except Exception as e:
             logger.warning("could not cache masked digests: %s", e)
 
@@ -312,6 +326,7 @@ def rewrite_full_texts(
     model: str = DEFAULT_MODEL,
     api_key: Optional[str] = None,
     seed: int = 42,
+    spec: Optional[langchain_llm.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     use_cache: bool = True,
     structured: Any = None,
@@ -334,12 +349,14 @@ def rewrite_full_texts(
         if body.strip():
             keyed[url] = (content_hash(body), (a.get("title") or "").strip(), body)
 
+    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    version = rewrite_cache_version(spec)
     cached: Dict[str, Any] = {}
     if use_cache and keyed:
         try:
             cached = store.read_artifacts(
                 [h for h, _, _ in keyed.values()], kind="rewrite",
-                version=REWRITE_PROMPT_VERSION, mode="masked", country_iso2=iso2,
+                version=version, mode="masked", country_iso2=iso2,
             )
         except Exception as e:
             logger.warning("rewrite cache unavailable: %s", e)
@@ -357,7 +374,7 @@ def rewrite_full_texts(
                 logger.error("OPENAI_API_KEY not set; cannot rewrite.")
                 break
             structured = digest_engine._client(
-                model, api_key, seed, REWRITE_MAX_OUTPUT_TOKENS
+                spec, api_key, REWRITE_MAX_OUTPUT_TOKENS
             ).with_structured_output(schema=REWRITE_SCHEMA, strict=True, include_raw=True)
         try:
             response = structured.invoke([SystemMessage(content=f"{prompt}\n\nHEADLINE:\n{title}\n\nARTICLE:\n{body}")])
@@ -366,7 +383,7 @@ def rewrite_full_texts(
             counts["failed"] += 1
             continue
         if meter is not None:
-            meter.add_response(model, response)
+            meter.add_response(spec.model, response)
         parsed = response.get("parsed") if isinstance(response, dict) else response
         text = (parsed or {}).get("text") if isinstance(parsed, dict) else None
         if not text or digest_engine._finished_on_length(response):
@@ -386,8 +403,8 @@ def rewrite_full_texts(
 
     if fresh and use_cache:
         try:
-            store.write_artifacts(fresh, kind="rewrite", version=REWRITE_PROMPT_VERSION,
-                                  model=model, mode="masked", country_iso2=iso2)
+            store.write_artifacts(fresh, kind="rewrite", version=version,
+                                  model=spec.model, mode="masked", country_iso2=iso2)
         except Exception as e:
             logger.warning("could not cache rewrites: %s", e)
 

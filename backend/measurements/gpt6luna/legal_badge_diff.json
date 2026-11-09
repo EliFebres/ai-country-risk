@@ -1,0 +1,272 @@
+{
+ "rules": {
+  "RU": {
+   "effective_from": "2022-06-06",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2022-06-06"
+  },
+  "IR": {
+   "effective_from": "2012-10-22",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2012-10-22"
+  },
+  "KP": {
+   "effective_from": "2017-09-21",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2017-09-21"
+  },
+  "CU": {
+   "effective_from": "1963-07-08",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "1963-07-08"
+  },
+  "UA-CRIMEA": {
+   "effective_from": "2014-12-19",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2014-12-19"
+  },
+  "UA-DONETSK": {
+   "effective_from": "2022-02-21",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2022-02-21"
+  },
+  "UA-LUHANSK": {
+   "effective_from": "2022-02-21",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2022-02-21"
+  },
+  "UA-KHERSON": {
+   "effective_from": "2022-09-30",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2022-09-30"
+  },
+  "UA-ZAPORIZHZHIA": {
+   "effective_from": "2022-09-30",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2022-09-30"
+  },
+  "CN": {
+   "effective_from": "2021-06-03",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2021-06-03"
+  },
+  "BY": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "VE": {
+   "effective_from": "2018-05-21",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2018-05-21"
+  },
+  "SY": {
+   "effective_from": "2025-07-01",
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "2025-07-01"
+  },
+  "AF": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "MM": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "CF": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "CD": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "ET": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "HK": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "IQ": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "LB": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "LY": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "ML": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "NI": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "SO": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "SS": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "SD": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "YE": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  },
+  "BALKANS-REGION": {
+   "effective_from": null,
+   "parsed_now": "0001-01-01",
+   "parsed_fixed": "0001-01-01"
+  }
+ },
+ "rows": [
+  {
+   "iso2": "HK",
+   "run_date": "2026-09-25",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "KW",
+   "run_date": "2026-09-25",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "PT",
+   "run_date": "2026-09-25",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "TW",
+   "run_date": "2026-09-25",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "US",
+   "run_date": "2026-09-25",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "HK",
+   "run_date": "2026-11-07",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "KW",
+   "run_date": "2026-11-07",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "PT",
+   "run_date": "2026-11-07",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "TW",
+   "run_date": "2026-11-07",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "US",
+   "run_date": "2026-11-07",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "HK",
+   "run_date": "2026-11-09",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "KW",
+   "run_date": "2026-11-09",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "PT",
+   "run_date": "2026-11-09",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "TW",
+   "run_date": "2026-11-09",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  },
+  {
+   "iso2": "US",
+   "run_date": "2026-11-09",
+   "stored": null,
+   "fixed": null,
+   "today_code_path": null,
+   "same": true
+  }
+ ],
+ "differing": []
+}

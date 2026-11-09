@@ -42,9 +42,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from langchain_core.messages import SystemMessage
-from langchain_openai import ChatOpenAI
 
 from backend.data_upsert import store
+from backend.llm import langchain_llm
 from backend.util import usage
 from backend.util.hashing import content_hash
 
@@ -112,6 +112,9 @@ FULL_TEXT_K = 3
 # Leaving the ceiling at the model's default lets a degenerate input burn
 # thousands of tokens producing nothing usable.
 MAX_OUTPUT_TOKENS = 400
+
+#: The gate's model with its request parameters, in one place.
+DEFAULT_SPEC = langchain_llm.ModelSpec(DEFAULT_MODEL)
 
 # What each country is exposed to, for the spillover test (T5). Built by
 # `data_fetching.exposure_cards_build` from the CIA World Factbook.
@@ -322,15 +325,8 @@ def relevance_key(article: Dict[str, Any], iso2: str, input_mode: str = DEFAULT_
     return content_hash(f"{iso2}\n\n{article_input_text(article, input_mode)}")
 
 
-def _client(model: str, api_key: Optional[str], seed: int) -> Any:
-    return ChatOpenAI(
-        model=model,
-        temperature=0.0,
-        seed=seed,
-        max_retries=0,
-        max_tokens=MAX_OUTPUT_TOKENS,
-        api_key=api_key,
-    )
+def _client(spec: langchain_llm.ModelSpec, api_key: Optional[str]) -> Any:
+    return langchain_llm.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS)
 
 
 def _listed(values: Sequence[str]) -> str:
@@ -378,6 +374,7 @@ def classify(
     run_date: Optional[dt.date] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
+    spec: Optional[langchain_llm.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     use_cache: bool = True,
     mode: str = "named",
@@ -388,7 +385,9 @@ def classify(
         articles: The candidate pool from `news_fetching.core.fetch_candidates`.
         country_name: Display name, put to the model.
         iso2: Roster code, part of the cache key, and whose exposure card is sent.
-        model: Dated model id. Part of the cache version.
+        model: Dated model id. Part of the cache version. `spec` overrides it
+            and carries the request parameters; its tag is what the version
+            hashes, so a reasoning effort gets its own cache.
         input_mode: 'snippet' or 'body'. Part of the cache version.
         run_date: "Today" in the prompt; defaults to the current date.
         meter: Records real token usage if supplied.
@@ -405,8 +404,9 @@ def classify(
     if not articles:
         return {}
 
+    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
     keys = {id(a): relevance_key(a, iso2, input_mode) for a in articles}
-    version = cache_version(model, input_mode)
+    version = cache_version(spec.tag(), input_mode)
 
     cached: Dict[str, Any] = {}
     if use_cache:
@@ -435,7 +435,7 @@ def classify(
         logger.error("OPENAI_API_KEY not set; the relevance gate cannot run.")
         return out
 
-    llm = _client(model, api_key, seed)
+    llm = _client(spec, api_key)
     structured = llm.with_structured_output(
         schema=RELEVANCE_SCHEMA, strict=True, include_raw=True
     )
@@ -452,7 +452,7 @@ def classify(
             continue
 
         if meter is not None:
-            meter.add_response(model, response)
+            meter.add_response(spec.model, response)
 
         parsed = response.get("parsed") if isinstance(response, dict) else response
         if not isinstance(parsed, dict) or parsed.get("exclusion") not in EXCLUSIONS \
@@ -478,7 +478,7 @@ def classify(
                 fresh,
                 kind="relevance",
                 version=version,
-                model=model,
+                model=spec.model,
                 mode=mode,
                 # The country is already inside the hash; as a column it makes
                 # "every verdict for PT" a query rather than a recomputation.
@@ -803,6 +803,7 @@ def refill(gate: Dict[str, Any], *, exclude: Dict[str, str]) -> List[Dict[str, A
 # before the budget is filled, and one article per story goes forward.
 
 STORY_MODEL = DEFAULT_MODEL
+STORY_SPEC = DEFAULT_SPEC
 STORY_MAX_OUTPUT_TOKENS = 2000
 
 # The fallback, when the model's answer cannot be read as one story per id.
@@ -902,6 +903,7 @@ def story_clusters(
     model: str = STORY_MODEL,
     api_key: Optional[str] = None,
     seed: int = 42,
+    spec: Optional[langchain_llm.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     line_of: Optional[Any] = None,
 ) -> Dict[str, Any]:
@@ -927,20 +929,20 @@ def story_clusters(
 
     ids = [f"s{i + 1}" for i in range(len(items))]
     problem: Optional[str] = None
+    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
     api_key = api_key or os.getenv("OPENAI_API_KEY")
     if not api_key:
         problem = "OPENAI_API_KEY not set"
     else:
         lines = "\n".join(f"{sid}: {line_of(a)}" for sid, a in zip(ids, items))
-        structured = ChatOpenAI(
-            model=model, temperature=0.0, seed=seed, max_retries=0,
-            max_tokens=STORY_MAX_OUTPUT_TOKENS, api_key=api_key,
+        structured = langchain_llm.make_client(
+            spec, api_key=api_key, max_tokens=STORY_MAX_OUTPUT_TOKENS,
         ).with_structured_output(schema=_story_schema(ids), strict=True, include_raw=True)
         prompt = STORY_PROMPT.replace("{country}", country_name).replace("{items}", lines)
         try:
             response = structured.invoke([SystemMessage(content=prompt)])
             if meter is not None:
-                meter.add_response(model, response)
+                meter.add_response(spec.model, response)
             parsed = response.get("parsed") if isinstance(response, dict) else response
             links = parsed.get("same_story_as") if isinstance(parsed, dict) else None
             clusters = _clusters_from_links(links, ids)

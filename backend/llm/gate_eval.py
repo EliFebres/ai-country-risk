@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from backend.data_upsert import store
-from backend.llm import digest_engine, relevance
+from backend.llm import digest_engine, langchain_llm, relevance
 from backend.util import constants, usage
 
 __all__ = ["load_set", "run_cell", "score"]
@@ -81,7 +81,7 @@ def load_set(labels_csv: Path, key_json: Path, ids: Optional[Sequence[str]] = No
     return out
 
 
-def run_cell(rows: Sequence[Dict[str, Any]], model: str, input_mode: str,
+def run_cell(rows: Sequence[Dict[str, Any]], spec: langchain_llm.ModelSpec, input_mode: str,
              meter: usage.Meter, cap_usd: float, use_cache: bool = False) -> Dict[str, Dict[str, Any]]:
     """Ask the gate about every row, uncached unless `use_cache`."""
     verdicts: Dict[str, Dict[str, Any]] = {}
@@ -89,7 +89,7 @@ def run_cell(rows: Sequence[Dict[str, Any]], model: str, input_mode: str,
         iso2 = r["iso2"]
         got = relevance.classify(
             [r["item"]], constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), iso2,
-            model=model, input_mode=input_mode, meter=meter, use_cache=use_cache,
+            spec=spec, input_mode=input_mode, meter=meter, use_cache=use_cache,
         )
         verdicts[r["id"]] = got.get(relevance.relevance_key(r["item"], iso2, input_mode)) or {}
         meter.check(cap_usd)
@@ -116,14 +116,15 @@ def score(rows: Sequence[Dict[str, Any]], verdicts: Dict[str, Dict[str, Any]]) -
     }
 
 
-def _parse_cells(spec: str) -> List[Tuple[str, str]]:
+def _parse_cells(text: str) -> List[Tuple[langchain_llm.ModelSpec, str]]:
+    """``model:mode`` or ``model:mode:effort`` cells, comma-separated."""
     cells = []
-    for part in spec.split(","):
-        model, mode = part.strip().rsplit(":", 1)
+    for part in text.split(","):
+        model, mode, *effort = part.strip().split(":")
         usage.price_of(model)          # an unpriced model fails before any call
         if mode not in relevance.INPUT_MODES:
             raise ValueError(f"unknown input mode {mode!r}")
-        cells.append((model, mode))
+        cells.append((langchain_llm.ModelSpec(model, reasoning_effort=effort[0] if effort else None), mode))
     return cells
 
 
@@ -133,7 +134,7 @@ def main() -> None:
                     help="labels.csv:key.json; repeat for several sets")
     ap.add_argument("--ids", default="", help="comma-separated subset of ids")
     ap.add_argument("--cells", default=f"{relevance.DEFAULT_MODEL}:{relevance.DEFAULT_INPUT_MODE}",
-                    help="model:mode,model:mode,...")
+                    help="model:mode[:effort],model:mode[:effort],...")
     ap.add_argument("--repeats", type=int, default=1,
                     help="passes; the first reads and writes the cache, the rest bypass it")
     ap.add_argument("--out", required=True, help="JSON file for per-article verdicts")
@@ -148,8 +149,8 @@ def main() -> None:
     held = [r for r in rows if r["id"] not in relevance.EXAMPLE_IDS]
     cells = _parse_cells(args.cells)
 
-    for model, mode in cells:
-        usage.project(f"gate eval {model}:{mode}", model=model, calls=len(rows) * args.repeats,
+    for spec, mode in cells:
+        usage.project(f"gate eval {spec.tag()}:{mode}", model=spec.model, calls=len(rows) * args.repeats,
                       input_tokens_per_call=EST_INPUT_TOKENS[mode],
                       output_tokens_per_call=EST_OUTPUT_TOKENS, cap_usd=args.cap_usd)
 
@@ -157,25 +158,28 @@ def main() -> None:
                               "example_ids": list(relevance.EXAMPLE_IDS),
                               "prompt_version": relevance.RELEVANCE_PROMPT_VERSION,
                               "cells": {}}
-    for model, mode in cells:
+    for spec, mode in cells:
         meter = usage.Meter()
-        passes = [run_cell(rows, model, mode, meter, args.cap_usd, use_cache=(i == 0))
+        passes = [run_cell(rows, spec, mode, meter, args.cap_usd, use_cache=(i == 0))
                   for i in range(args.repeats)]
         verdicts = passes[0]
         flipped = [r["id"] for r in rows
                    if len({(p.get(r["id"]) or {}).get("label", "irrelevant") for p in passes}) > 1]
         s_all, s_held = score(rows, verdicts), score(held, verdicts)
-        report["cells"][f"{model}:{mode}"] = {
+        label = f"{spec.tag()}:{mode}"
+        report["cells"][label] = {
+            "params": spec.params(),
             "score": {"all": s_all, "not_examples": s_held, "flipped": flipped,
                       "spend_usd": meter.spend_usd, "calls": meter.calls,
-                      "tokens": {"input": meter.input_tokens, "output": meter.output_tokens}},
+                      "tokens": {"input": meter.input_tokens, "output": meter.output_tokens,
+                                 "reasoning": meter.reasoning_tokens}},
             "verdicts": verdicts, "passes": passes,
         }
         for name, sc in (("not examples", s_held), ("all", s_all)):
-            print(f"[eval] {model}:{mode} {name}: agree {sc['agree']}/{sc['n']}  "
+            print(f"[eval] {label} {name}: agree {sc['agree']}/{sc['n']}  "
                   f"recall {sc['tp']}/{sc['tp'] + sc['fn']}  precision {sc['tp']}/{sc['tp'] + sc['fp']}  "
                   f"failed {sc['failed_calls']}")
-        print(f"[eval] {model}:{mode} flipped across {args.repeats} passes: "
+        print(f"[eval] {label} flipped across {args.repeats} passes: "
               f"{len(flipped)} of {len(rows)}  ${meter.spend_usd:.4f} over {meter.calls} calls")
 
     Path(args.out).write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")

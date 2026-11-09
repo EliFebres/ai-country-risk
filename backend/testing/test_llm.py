@@ -220,7 +220,7 @@ class TestClassifyCaching:
         def boom(*a, **kw):
             raise AssertionError("constructed a model client for a fully cached country")
 
-        monkeypatch.setattr(relevance, "ChatOpenAI", boom)
+        monkeypatch.setattr(relevance.langchain_llm, "ChatOpenAI", boom)
 
         out = relevance.classify(arts, "Portugal", "PT")
         assert len(out) == 3
@@ -425,7 +425,7 @@ class TestDigestArticles:
         def boom(*a, **kw):
             raise AssertionError("constructed a client for a cached digest")
 
-        monkeypatch.setattr(digest_engine, "ChatOpenAI", boom)
+        monkeypatch.setattr(digest_engine.langchain_llm, "ChatOpenAI", boom)
 
         out = digest_engine.digest_articles([art])
         assert out["counts"]["cached"] == 1

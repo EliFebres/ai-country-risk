@@ -287,9 +287,11 @@ def _imf_series_rows(iso2: str, recent: Dict) -> List[Dict]:
     return rows
 
 
-# The scoring model, named once. Four call sites used to carry this string
-# and one of them had already drifted to the undated alias.
-SCORING_MODEL = "gpt-4o-2024-08-06"
+# The scoring model, named once, with the request parameters that go with it.
+# Four call sites used to carry this string and one of them had already
+# drifted to the undated alias.
+SCORING_SPEC = langchain_llm.ModelSpec("gpt-4o-2024-08-06")
+SCORING_MODEL = SCORING_SPEC.model
 
 
 def seed_roster() -> int:
@@ -946,7 +948,7 @@ def run_etl(
             for i, ev in enumerate(subset, start=1):
                 ev["_rank_id"] = f"e{i}"
             try:
-                scores = calendar_ranker.rank_calendar_events(subset)
+                scores = calendar_ranker.rank_calendar_events(subset, meter=run_meter)
                 scored_at = datetime.now(timezone.utc)
                 for ev in subset:
                     s = scores.get(ev.get("_rank_id"))
@@ -1032,8 +1034,7 @@ def run_etl(
                     iso2=iso2,
                     payload=scoring_payload,
                     article_ids=article_ids,
-                    model=SCORING_MODEL,
-                    seed=42,
+                    spec=SCORING_SPEC,
                     meter=run_meter,
                     run_date=run_as_of,
                     country_label=ai_constants.MASKED_COUNTRY_LABEL,
@@ -1311,7 +1312,7 @@ def run_etl(
     #    global economy and persist the top-N. Guarded so a failure here never
     #    affects the per-country snapshots already written above.
     try:
-        ranked_alerts = alerts_ranker.rank_global_alerts(global_alert_pool)
+        ranked_alerts = alerts_ranker.rank_global_alerts(global_alert_pool, meter=run_meter)
         if ranked_alerts:
             data_push.upsert_news_alerts(ranked_alerts, run_date=run_as_of)
             print(f"[alerts] ranked {len(ranked_alerts)}/{len(global_alert_pool)} pooled articles, stored {len(ranked_alerts)}")

@@ -1,0 +1,548 @@
+[db] target=dev  host=ep-round-brook-b5w0nzpy-pooler.c-7.us-east-2.aws.neon.tech  database=neondb
+
+=== Reconstruction — United States (US), run 2026-09-25 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 6 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 17/17 found (1 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 13/13 found
+  [ok  ] prompt hash recorded  — 360a84838ecddc01
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 37dd3095b452dea7c87b572da98a74d628577547
+  [ok  ] payload_fingerprint recorded  — 609990ee9cd938881d5555de44e9ec7b05b5eee9
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 10239
+  [ok  ] manifest article count matches the census  — manifest 18 vs census 18
+  [ok  ] manifest indicator count matches the census  — manifest 13 vs census 13
+  [ok  ] coverage column matches the census  — column 86 vs census 86
+  [ok  ] rejected articles kept with labels and reasons  — 31 rejections recorded
+  [FAIL] payload rebuilt  — an older instrument: no manifest.scoring
+
+  rebuilt from the manifest alone: 18 articles, 13 indicators
+    a1   [full       ] Al Jazeera             US court upholds Pentagon’s blacklisting of Anthropic - Al Jazee
+    a2   [full       ] SCOTUSblog             Supreme Court clears way for Trump administration to use modifie
+    a3   [full       ] Senate Committee on Ve Chairman Moran Leads Nomination Hearing for Chair of the Board o
+    a4   [digest-only] Deloitte               What’s happening this week in economics? - Deloitte
+    a5   [digest-only] inkl                   A Michigan family lost a home of $194,400 over a $2,242 tax bill
+    ... and 13 more
+
+  => FAIL
+
+=== Reconstruction — Portugal (PT), run 2026-09-25 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 6 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 14/14 found (1 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 13/13 found
+  [ok  ] prompt hash recorded  — 360a84838ecddc01
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 37dd3095b452dea7c87b572da98a74d628577547
+  [ok  ] payload_fingerprint recorded  — 2c52c3c0abf75331bc176287f05c72c652076c19
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 8386
+  [ok  ] manifest article count matches the census  — manifest 15 vs census 15
+  [ok  ] manifest indicator count matches the census  — manifest 13 vs census 13
+  [ok  ] coverage column matches the census  — column 81 vs census 81
+  [ok  ] rejected articles kept with labels and reasons  — 33 rejections recorded
+  [FAIL] payload rebuilt  — an older instrument: no manifest.scoring
+
+  rebuilt from the manifest alone: 15 articles, 13 indicators
+    a1   [full       ] The Portugal News      Portugal as an investment destination: insights from Jordi Vilan
+    a2   [full       ] Portugal Resident      PS insistence leads government to concede that some of Portugal’
+    a3   [full       ] Yahoo Finance UK       Portugal says entry into grid operator REN won't affect China's 
+    a4   [digest-only] mtv.com.lb             Portugal proposes diesel subsidy to mitigate US-Israel war on Ir
+    a5   [digest-only] AOL.com                Portugal approves $918 million pension bonus, tax cuts package -
+    ... and 10 more
+
+  => FAIL
+
+=== Reconstruction — Kuwait (KW), run 2026-09-25 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 6 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 15/15 found (0 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 10/10 found
+  [ok  ] prompt hash recorded  — 360a84838ecddc01
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 37dd3095b452dea7c87b572da98a74d628577547
+  [ok  ] payload_fingerprint recorded  — 71fcf19623ebbbf856f97fee097b946bc140b88f
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 8172
+  [ok  ] manifest article count matches the census  — manifest 15 vs census 15
+  [ok  ] manifest indicator count matches the census  — manifest 10 vs census 10
+  [ok  ] coverage column matches the census  — column 77 vs census 77
+  [ok  ] rejected articles kept with labels and reasons  — 41 rejections recorded
+  [FAIL] payload rebuilt  — an older instrument: no manifest.scoring
+
+  rebuilt from the manifest alone: 15 articles, 10 indicators
+    a1   [full       ] Kuwait Times           Nazaha trains teachers to promote positive values - Kuwait Times
+    a2   [full       ] Arabian Gulf Business  Kuwait sukuk law widens government financing options - Arabian G
+    a3   [full       ] Arab Times Kuwait News Boursa Kuwait cites transparency, integrity as keys to investor 
+    a4   [digest-only] saba.ye                Kuwait University Hospital Board discusses measures to improve p
+    a5   [digest-only] Middle East Forum      Can Kuwait Protect Its Welfare State by Redefining Citizenship? 
+    ... and 10 more
+
+  => FAIL
+
+=== Reconstruction — Hong Kong SAR, China (HK), run 2026-09-25 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 6 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 20/20 found (0 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 10/10 found
+  [ok  ] prompt hash recorded  — 360a84838ecddc01
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 37dd3095b452dea7c87b572da98a74d628577547
+  [ok  ] payload_fingerprint recorded  — ffb93d37ccbb5239a633de384de752ff9cb0658b
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 9675
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 10 vs census 10
+  [ok  ] coverage column matches the census  — column 81 vs census 81
+  [ok  ] rejected articles kept with labels and reasons  — 29 rejections recorded
+  [FAIL] payload rebuilt  — an older instrument: no manifest.scoring
+
+  rebuilt from the manifest alone: 20 articles, 10 indicators
+    a1   [full       ] chinadailyasia.com     Tailored strategy needed to extend border crossing operations - 
+    a2   [full       ] South China Morning Po Opinion | How Hong Kong is remapping the future of higher educat
+    a3   [full       ] JLL                    Hong Kong remains among the world's most transparent real estate
+    a4   [digest-only] Finimize               HSBC Is Dropping A Hong Kong Club Subsidy For Bankers - Finimize
+    a5   [digest-only] TradingView            Policy Address by Hong Kong SAR’s Chief Executive John Lee: Deep
+    ... and 15 more
+
+  => FAIL
+
+=== Reconstruction — Taiwan (TW), run 2026-09-25 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 6 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 17/17 found (3 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 5/5 found
+  [ok  ] prompt hash recorded  — 360a84838ecddc01
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 37dd3095b452dea7c87b572da98a74d628577547
+  [ok  ] payload_fingerprint recorded  — faa607c3848f9172b2428a4ca037ac9b7307ce81
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 9287
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 5 vs census 5
+  [ok  ] coverage column matches the census  — column 66 vs census 66
+  [ok  ] rejected articles kept with labels and reasons  — 24 rejections recorded
+  [FAIL] payload rebuilt  — an older instrument: no manifest.scoring
+
+  rebuilt from the manifest alone: 20 articles, 5 indicators
+    a1   [full       ] geopoliticalmonitor.co China and Taiwan Battle for Influence at the PIF Summit - geopol
+    a2   [full       ] Caliber.Az             WSJ: Beijing sees "rare window" to shape Taiwan’s politics - Cal
+    a3   [full       ] Taiwan News            Lai touts economy at World Taiwanese Chambers of Commerce event 
+    a4   [digest-only] Taipei Times           ADB raises GDP growth for Taiwan to 11% this year - Taipei Times
+    a5   [digest-only] The Jerusalem Post     Taipei says Beijing is ‘true disruptor’ after Xi raises Taiwan i
+    ... and 15 more
+
+  => FAIL
+
+=== Reconstruction — United States (US), run 2026-11-07 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 13/13 found (7 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 17/17 found
+  [ok  ] prompt hash recorded  — 982172f001dc8d00
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — d3b3e506ab7ce7381f57080e353e4f3b0302517d
+  [ok  ] payload_fingerprint recorded  — 8d9c1305f9c00f4cf99e454ed9facbbcb80f8a03
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 6485
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 17 vs census 17
+  [ok  ] coverage column matches the census  — column 87 vs census 87
+  [ok  ] rejected articles kept with labels and reasons  — 10 rejections recorded
+  [ok  ] payload rebuilt  — named, 20 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 8d9c1305f9c00f4c vs 8d9c1305f9c00f4c
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 6512 vs stamped 6485
+
+  rebuilt from the manifest alone: 20 articles, 17 indicators
+    a1   [title-only ] upi                    U.S. sanctions relatives of Cuban military business leaders - up
+    a2   [full       ] The St Kitts Nevis Obs United States: U.S. Sanctions Cripple Financial Networks Sustain
+    a3   [full       ] Bipartisan Policy Cent Submission to Request for Comments on the Effect of the European
+    a4   [full       ] ABC7 Chicago           Assessing the Threat: 2026 midterm Election Day interference att
+    a5   [digest-only] Vinetur                Greek wine exports to the United States fell 6% under the new U.
+    ... and 15 more
+
+  => FAIL
+
+=== Reconstruction — Portugal (PT), run 2026-11-07 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 16/16 found (4 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 17/17 found
+  [ok  ] prompt hash recorded  — 982172f001dc8d00
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — d3b3e506ab7ce7381f57080e353e4f3b0302517d
+  [ok  ] payload_fingerprint recorded  — 5b572e3bfb8ba7713a27b97a5718beb11454adab
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 6825
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 17 vs census 17
+  [ok  ] coverage column matches the census  — column 87 vs census 87
+  [ok  ] rejected articles kept with labels and reasons  — 12 rejections recorded
+  [ok  ] payload rebuilt  — named, 20 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 5b572e3bfb8ba771 vs 5b572e3bfb8ba771
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 6933 vs stamped 6825
+
+  rebuilt from the manifest alone: 20 articles, 17 indicators
+    a1   [full       ] Essential Business     Portugal’s golden visa funds emerge as a driver for business inv
+    a2   [full       ] The Portugal News      Web Summit contributes €2.5 billion to Portuguese economy - The 
+    a3   [title-only ] Dataconomy             Portugal Consumer Group Seeks Court Review Of LG TV Privacy Clai
+    a4   [full       ] Benchmark Mineral Inte Why is EV adoption in Portugal so much greater than in Spain? - 
+    a5   [title-only ] The Herald Journal     Portugal Housing Protest - The Herald Journal
+    ... and 15 more
+
+  => FAIL
+
+=== Reconstruction — Kuwait (KW), run 2026-11-07 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 16/16 found (4 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 14/14 found
+  [ok  ] prompt hash recorded  — 982172f001dc8d00
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — d3b3e506ab7ce7381f57080e353e4f3b0302517d
+  [ok  ] payload_fingerprint recorded  — 0e0631101a7ca97499a2c3b717456e6540bb62b5
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 4753
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 14 vs census 14
+  [ok  ] coverage column matches the census  — column 84 vs census 84
+  [ok  ] rejected articles kept with labels and reasons  — 12 rejections recorded
+  [ok  ] payload rebuilt  — named, 20 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 0e0631101a7ca974 vs 0e0631101a7ca974
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 4871 vs stamped 4753
+
+  rebuilt from the manifest alone: 20 articles, 14 indicators
+    a1   [full       ] Law.com                Baker McKenzie Scores Win for Kuwait Wealth Fund in London Case 
+    a2   [title-only ] TV ONE USA             federal-cabinet-approves-kp-governor-powers-transfer-kuwait-defe
+    a3   [title-only ] Global Investigations  Kuwait pension fund victim of “breathtaking” corruption - Global
+    a4   [full       ] Zawya                  Direct investment inflows into Kuwait reach $3.04bln: KDIPA - Za
+    a5   [full       ] Kuwait Times           Indonesia economy picks up pace in third quarter - Kuwait Times
+    ... and 15 more
+
+  => FAIL
+
+=== Reconstruction — Hong Kong SAR, China (HK), run 2026-11-07 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 18/18 found (1 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 14/14 found
+  [ok  ] prompt hash recorded  — 982172f001dc8d00
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — d3b3e506ab7ce7381f57080e353e4f3b0302517d
+  [ok  ] payload_fingerprint recorded  — 3d0a0f0454f7b1e943c918af6a2fd9b6018fbe32
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 6495
+  [ok  ] manifest article count matches the census  — manifest 19 vs census 19
+  [ok  ] manifest indicator count matches the census  — manifest 14 vs census 14
+  [ok  ] coverage column matches the census  — column 83 vs census 83
+  [ok  ] rejected articles kept with labels and reasons  — 6 rejections recorded
+  [ok  ] payload rebuilt  — named, 19 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 3d0a0f0454f7b1e9 vs 3d0a0f0454f7b1e9
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 6522 vs stamped 6495
+
+  rebuilt from the manifest alone: 19 articles, 14 indicators
+    a1   [full       ] South China Morning Po Hong Kong draws growing interest from Irish firms seeking expans
+    a2   [full       ] VOA - Voice of America US condemns Hong Kong Court’s sentencing of pro-democracy activi
+    a3   [full       ] www.tokenpost.com      Hong Kong Passes Crypto Reporting Law, With Collection Starting 
+    a4   [digest-only] The Straits Times      Is Hong Kong back? - The Straits Times
+    a5   [digest-only] Fortune                Globevisa Conference in Hong Kong Examines Shifts in Investment 
+    ... and 14 more
+
+  => FAIL
+
+=== Reconstruction — Taiwan (TW), run 2026-11-07 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 18/18 found (2 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 9/9 found
+  [ok  ] prompt hash recorded  — 982172f001dc8d00
+  [FAIL] prompt hash still matches the prompt in the tree  — THE PROMPT HAS CHANGED — this week is a step in the series
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — d3b3e506ab7ce7381f57080e353e4f3b0302517d
+  [ok  ] payload_fingerprint recorded  — 5666b891ff3e5309a630c277a3a7bd32bdbbe1c5
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 8381
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 9 vs census 9
+  [ok  ] coverage column matches the census  — column 72 vs census 72
+  [ok  ] rejected articles kept with labels and reasons  — 10 rejections recorded
+  [ok  ] payload rebuilt  — named, 20 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 5666b891ff3e5309 vs 5666b891ff3e5309
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 8406 vs stamped 8381
+
+  rebuilt from the manifest alone: 20 articles, 9 indicators
+    a1   [digest-only] Ledger Insights        Taiwan, Thailand and Nigeria progress stablecoin regulation - Le
+    a2   [full       ] The Diplomat – Asia-Pa The Taipei Mayor Election Is Not About China - The Diplomat – As
+    a3   [full       ] The Quantum Insider    ITIC Develops Taiwan-UK Partnership to Support Deep Tech Busines
+    a4   [full       ] Asia Times             Japan, Taiwan, China and the emerging 2028 strategic test - Asia
+    a5   [title-only ] Bloomberg              Micron Pauses Work on $4.5 Billion Taiwan Plant After Labor Spat
+    ... and 15 more
+
+  => FAIL
+
+=== Reconstruction — United States (US), run 2026-11-09 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 20/20 found (0 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 17/17 found
+  [ok  ] prompt hash recorded  — 77c7868787e3c842
+  [ok  ] prompt hash still matches the prompt in the tree  — unchanged since the run
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 345131028f9c05d474313c54410e66575c6c715b
+  [ok  ] payload_fingerprint recorded  — 94738aa8fd1196bba77d1f264a1770296ff3f954
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 6950
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 17 vs census 17
+  [ok  ] coverage column matches the census  — column 90 vs census 90
+  [ok  ] rejected articles kept with labels and reasons  — 13 rejections recorded
+  [ok  ] payload rebuilt  — masked, 20 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 94738aa8fd1196bb vs 94738aa8fd1196bb
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 6950 vs stamped 6950
+  [ok  ] masked digests and texts from the cache, fallbacks as the run had  — fallback digests 0 (run 0), texts 0 (run 0)
+  [ok  ] no gazetteer leak in the rebuilt payload  — 0 leak(s)
+
+  rebuilt from the manifest alone: 20 articles, 17 indicators
+    a1   [full       ] Bloomberg              Trump’s $1.5 Trillion Defense Budget to Be Blocked by Democrats 
+    a2   [full       ] CBC                    U.S. sanctions Canadian money-exchange businesses allegedly conn
+    a3   [full       ] Al Jazeera             US task force to cut off Iran’s transport of advanced weapons: W
+    a4   [digest-only] ABC News - Breaking Ne Carney unveils budget to strengthen Canada's economy as Trump's 
+    a5   [digest-only] IraqiNews              Iraq restricts airspace as United States calls for Iran border c
+    ... and 15 more
+
+  => PASS
+
+=== Reconstruction — Portugal (PT), run 2026-11-09 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 12/12 found (0 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 17/17 found
+  [ok  ] prompt hash recorded  — 77c7868787e3c842
+  [ok  ] prompt hash still matches the prompt in the tree  — unchanged since the run
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 345131028f9c05d474313c54410e66575c6c715b
+  [ok  ] payload_fingerprint recorded  — 21905d4fe394ca05df9ef8df10a1b7d89e28ed84
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 5105
+  [ok  ] manifest article count matches the census  — manifest 12 vs census 12
+  [ok  ] manifest indicator count matches the census  — manifest 17 vs census 17
+  [ok  ] coverage column matches the census  — column 78 vs census 78
+  [ok  ] rejected articles kept with labels and reasons  — 14 rejections recorded
+  [ok  ] payload rebuilt  — masked, 12 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 21905d4fe394ca05 vs 21905d4fe394ca05
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 5105 vs stamped 5105
+  [ok  ] masked digests and texts from the cache, fallbacks as the run had  — fallback digests 0 (run 0), texts 0 (run 0)
+  [ok  ] no gazetteer leak in the rebuilt payload  — 0 leak(s)
+
+  rebuilt from the manifest alone: 12 articles, 17 indicators
+    a1   [full       ] SafeAbroad             University students will march from Largo do Carmo in Lisbon, Po
+    a2   [full       ] Essential Business     Portugal’s golden visa funds emerge as a driver for business inv
+    a3   [full       ] Adventist Today        News Briefs from La Sierra, Portugal, Ecuador, Ghana, and the Ph
+    a4   [digest-only] Benchmark Mineral Inte Why is EV adoption in Portugal so much greater than in Spain? - 
+    a5   [digest-only] Tax Foundation         Portugal Tax Rankings | 2026 International Tax Index - Tax Found
+    ... and 7 more
+
+  => PASS
+
+=== Reconstruction — Kuwait (KW), run 2026-11-09 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 16/16 found (0 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 14/14 found
+  [ok  ] prompt hash recorded  — 77c7868787e3c842
+  [ok  ] prompt hash still matches the prompt in the tree  — unchanged since the run
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 345131028f9c05d474313c54410e66575c6c715b
+  [ok  ] payload_fingerprint recorded  — 5f20e6969f48f45275cd2b3bf3ac768987a2e39b
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 5228
+  [ok  ] manifest article count matches the census  — manifest 16 vs census 16
+  [ok  ] manifest indicator count matches the census  — manifest 14 vs census 14
+  [ok  ] coverage column matches the census  — column 80 vs census 80
+  [ok  ] rejected articles kept with labels and reasons  — 11 rejections recorded
+  [ok  ] payload rebuilt  — masked, 16 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 5f20e6969f48f452 vs 5f20e6969f48f452
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 5228 vs stamped 5228
+  [ok  ] masked digests and texts from the cache, fallbacks as the run had  — fallback digests 0 (run 0), texts 0 (run 0)
+  [ok  ] no gazetteer leak in the rebuilt payload  — 0 leak(s)
+
+  rebuilt from the manifest alone: 16 articles, 14 indicators
+    a1   [full       ] Kuwait Times           KISR develops polymer fibers to improve reinforced concrete - Ku
+    a2   [full       ] Arab Times Kuwait News Kuwait economic zones 67 pct complete - Arab Times Kuwait News
+    a3   [full       ] Times Kuwait           Kuwait moves to turn seven historic landmarks into investment, h
+    a4   [digest-only] Business Insider Afric Africa’s most powerful military joins Bahrain, Kuwait and Syria 
+    a5   [digest-only] Law.com                Baker McKenzie Scores Win for Kuwait Wealth Fund in London Case 
+    ... and 11 more
+
+  => PASS
+
+=== Reconstruction — Hong Kong SAR, China (HK), run 2026-11-09 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 17/17 found (0 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 14/14 found
+  [ok  ] prompt hash recorded  — 77c7868787e3c842
+  [ok  ] prompt hash still matches the prompt in the tree  — unchanged since the run
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 345131028f9c05d474313c54410e66575c6c715b
+  [ok  ] payload_fingerprint recorded  — fba0ad40b6e13956e4f2058cf56abeb50d7d71de
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 5792
+  [ok  ] manifest article count matches the census  — manifest 17 vs census 17
+  [ok  ] manifest indicator count matches the census  — manifest 14 vs census 14
+  [ok  ] coverage column matches the census  — column 80 vs census 80
+  [ok  ] rejected articles kept with labels and reasons  — 12 rejections recorded
+  [ok  ] payload rebuilt  — masked, 17 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — fba0ad40b6e13956 vs fba0ad40b6e13956
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 5792 vs stamped 5792
+  [ok  ] masked digests and texts from the cache, fallbacks as the run had  — fallback digests 0 (run 0), texts 0 (run 0)
+  [ok  ] no gazetteer leak in the rebuilt payload  — 0 leak(s)
+
+  rebuilt from the manifest alone: 17 articles, 14 indicators
+    a1   [full       ] South China Morning Po Editorial | The real test begins for Hong Kong’s new drug regula
+    a2   [full       ] BigGo Finance          Hong Kong Fintech Week Wraps Up: Mainland Chinese AI Solutions G
+    a3   [full       ] TOKENPOST              Hong Kong Forms Team to Support Crypto-Asset Reporting Rules - T
+    a4   [digest-only] Crowdfund Insider      Hong Kong Steps Up AI Investment Push, Targets $3.8bn In Private
+    a5   [digest-only] The Straits Times      Is Hong Kong back? - The Straits Times
+    ... and 12 more
+
+  => PASS
+
+=== Reconstruction — Taiwan (TW), run 2026-11-09 ===
+
+  [ok  ] snapshot exists
+  [ok  ] manifest present and non-empty  — 8 top-level keys
+  [ok  ] every article read with a body names its hash  — 0 without one
+  [ok  ] a stored body exists for every article the manifest says was read  — 20/20 found (0 title-only)
+  [ok  ] every manifest indicator is in `indicator_series` at its own vintage  — 9/9 found
+  [ok  ] prompt hash recorded  — 77c7868787e3c842
+  [ok  ] prompt hash still matches the prompt in the tree  — unchanged since the run
+  [ok  ] scoring_model recorded  — gpt-4o-2024-08-06
+  [ok  ] digest_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] gate_model recorded  — gpt-4o-mini-2024-07-18
+  [ok  ] git_sha recorded  — 345131028f9c05d474313c54410e66575c6c715b
+  [ok  ] payload_fingerprint recorded  — 8ba0588196b51d84f67f998e5565bcb55634e04b
+  [ok  ] seed recorded  — 42
+  [ok  ] payload_tokens recorded  — 6581
+  [ok  ] manifest article count matches the census  — manifest 20 vs census 20
+  [ok  ] manifest indicator count matches the census  — manifest 9 vs census 9
+  [ok  ] coverage column matches the census  — column 73 vs census 73
+  [ok  ] rejected articles kept with labels and reasons  — 7 rejections recorded
+  [ok  ] payload rebuilt  — masked, 20 articles, 3 full texts
+  [ok  ] article ids match the manifest
+  [ok  ] fingerprint recomputed from the manifest matches the stamp  — 8ba0588196b51d84 vs 8ba0588196b51d84
+  [ok  ] every digest found at the stamped version  — 0 missing
+  [ok  ] token count within 3% of the stamp  — rebuilt 6581 vs stamped 6581
+  [ok  ] masked digests and texts from the cache, fallbacks as the run had  — fallback digests 0 (run 0), texts 0 (run 0)
+  [ok  ] no gazetteer leak in the rebuilt payload  — 0 leak(s)
+
+  rebuilt from the manifest alone: 20 articles, 9 indicators
+    a1   [full       ] Simply Wall St         Uni President Stock And Taiwan Staples That Could Hold Up To Inf
+    a2   [full       ] Taipei Times           US cites China in PNG closure of Taiwan site - Taipei Times
+    a3   [digest-only] Ledger Insights        Taiwan, Thailand and Nigeria progress stablecoin regulation - Le
+    a4   [full       ] South China Morning Po My Take | Taiwan doth complain too much about Beijing - South Ch
+    a5   [digest-only] Bloomberg              Micron Pauses Work on $4.5 Billion Taiwan Plant After Labor Spat
+    ... and 15 more
+
+  => PASS
+
+=== summary
+US 2026-09-25: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)', 'payload rebuilt (an older instrument: no manifest.scoring)']
+PT 2026-09-25: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)', 'payload rebuilt (an older instrument: no manifest.scoring)']
+KW 2026-09-25: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)', 'payload rebuilt (an older instrument: no manifest.scoring)']
+HK 2026-09-25: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)', 'payload rebuilt (an older instrument: no manifest.scoring)']
+TW 2026-09-25: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)', 'payload rebuilt (an older instrument: no manifest.scoring)']
+US 2026-11-07: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)']
+PT 2026-11-07: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)']
+KW 2026-11-07: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)']
+HK 2026-11-07: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)']
+TW 2026-11-07: FAIL  ['prompt hash still matches the prompt in the tree (THE PROMPT HAS CHANGED — this week is a step in the series)']
+US 2026-11-09: PASS  []
+PT 2026-11-09: PASS  []
+KW 2026-11-09: PASS  []
+HK 2026-11-09: PASS  []
+TW 2026-11-09: PASS  []

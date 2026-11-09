@@ -20,16 +20,20 @@ import logging
 from datetime import datetime, date, timezone, timedelta
 from typing import Any, Dict, List, Optional
 
-from backend.util import env
+from backend.util import env, usage
 env.load()
 
-from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage
 
 import backend.util.constants as constants
 import backend.llm.constants as ai_constants
+from backend.llm import langchain_llm
 
 logger = logging.getLogger(__name__)
+
+#: The ranker's model with its request parameters. The scorer's model, so a
+#: ranking and a score come from one behaviour.
+DEFAULT_SPEC = langchain_llm.ModelSpec("gpt-4o-2024-08-06")
 
 # Events per LLM call — bounds prompt/output size on busy weeks.
 _BATCH_SIZE = 80
@@ -73,7 +77,8 @@ def _compact(events: List[Dict[str, Any]]) -> List[Dict[str, str]]:
     return out
 
 
-def _rank_batch(structured_llm, today: str, period: str, batch: List[Dict[str, str]]) -> Dict[str, Dict[str, Any]]:
+def _rank_batch(structured_llm, today: str, period: str, batch: List[Dict[str, str]], *,
+                spec: langchain_llm.ModelSpec, meter: Optional[usage.Meter]) -> Dict[str, Dict[str, Any]]:
     """Rank a single batch; returns {} on any error (logged)."""
     import json
 
@@ -83,10 +88,13 @@ def _rank_batch(structured_llm, today: str, period: str, batch: List[Dict[str, s
         events_json=json.dumps(batch, ensure_ascii=False),
     )
     try:
-        data = structured_llm.invoke([SystemMessage(content=prompt)])
+        response = structured_llm.invoke([SystemMessage(content=prompt)])
     except Exception as exc:  # noqa: BLE001 - graceful degradation by design
         logger.warning("Calendar ranking batch failed (%d events): %s", len(batch), exc)
         return {}
+    if meter is not None:
+        meter.add_response(spec.model, response)
+    data = response.get("parsed") if isinstance(response, dict) else response
 
     rankings = (data or {}).get("rankings") if isinstance(data, dict) else None
     if not isinstance(rankings, list):
@@ -116,9 +124,8 @@ def rank_calendar_events(
     events: List[Dict[str, Any]],
     *,
     week_days: Optional[int] = None,
-    model: str = "gpt-4o-2024-08-06",
-    temperature: float = 0.0,
-    seed: int = 42,
+    spec: langchain_llm.ModelSpec = DEFAULT_SPEC,
+    meter: Optional[usage.Meter] = None,
     api_key: Optional[str] = None,
 ) -> Dict[str, Dict[str, Any]]:
     """Score each event's investor importance (US-tilted) with a one-line rationale.
@@ -148,14 +155,8 @@ def rank_calendar_events(
 
     week_days = week_days or constants.CAL_RANK_WEEK_DAYS
 
-    llm = ChatOpenAI(
-        model=model,
-        temperature=temperature,
-        max_retries=0,
-        api_key=api_key,
-        seed=seed,
-    )
-    structured_llm = llm.with_structured_output(schema=ai_constants.CAL_RANK_SCHEMA, strict=True)
+    structured_llm = langchain_llm.make_client(spec, api_key=api_key).with_structured_output(
+        schema=ai_constants.CAL_RANK_SCHEMA, strict=True, include_raw=True)
 
     today = datetime.now(timezone.utc).date()
 
@@ -180,7 +181,8 @@ def rank_calendar_events(
         period = f"{start_date.isoformat()} to {end_date.isoformat()}"
         for start in range(0, len(compact), _BATCH_SIZE):
             batch = compact[start:start + _BATCH_SIZE]
-            scores.update(_rank_batch(structured_llm, today.isoformat(), period, batch))
+            scores.update(_rank_batch(structured_llm, today.isoformat(), period, batch,
+                                      spec=spec, meter=meter))
 
     logger.info("AI-ranked %d/%d calendar events across %d week(s).", len(scores), total, len(buckets))
     return scores

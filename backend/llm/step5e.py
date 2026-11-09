@@ -25,6 +25,14 @@ tables as the weekly run does.
         Every pre-set decision, one line each, and analysis.json.
     python -m backend.llm.step5e reference
         The first masked merge per country as reference_<iso2>.json.
+    python -m backend.llm.step5e score --arm new_masked --merges 5 --model gpt-6-luna --effort none \
+                                       --out-dir backend/measurements/gpt6luna/none
+        The same arm under another model: the frozen inputs stay here, the
+        calls and merges go to --out-dir. `compare` then reads them against
+        the step 5e references (the gpt-6-luna evaluation).
+    python -m backend.llm.step5e compare --out-dir ... [--arm new_masked]
+        Repeat spread, validation, extension, agreement with the gpt-4o
+        references, cost and seconds per country; analysis.json in --out-dir.
 """
 
 from __future__ import annotations
@@ -43,6 +51,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from backend.util import env
 env.load()
 
+from backend.data_upsert import store
 from backend.llm import combine, constants as ai_constants, data_score, langchain_llm, relevance
 from backend.llm import scoring as scoring_rule
 from backend.llm import validate
@@ -64,6 +73,28 @@ SCORING_MODEL = pipeline.SCORING_MODEL
 PROBE_MODEL = "gpt-4o-mini-2024-07-18"
 SEED = 42
 ARMS = ("old_named", "new_masked", "new_named")
+
+#: The scorer under measurement and where its calls and merges go. The frozen
+#: inputs always come from OUT_DIR; `configure` moves only these two.
+SPEC = pipeline.SCORING_SPEC
+RESULTS_DIR = OUT_DIR
+
+
+def configure(*, model: Optional[str] = None, effort: Optional[str] = None,
+              out_dir: Optional[str] = None) -> None:
+    """Point the harness at another scorer and results folder.
+
+    The step 5e run is the default: production spec, results beside the
+    inputs. Another model gets its own folder so nothing of step 5e moves.
+    """
+    global SPEC, RESULTS_DIR, CALLS_DIR, MERGES_DIR
+    if model or effort:
+        SPEC = langchain_llm.ModelSpec(model or SPEC.model, seed=SEED, reasoning_effort=effort)
+    if out_dir:
+        RESULTS_DIR = Path(out_dir)
+        assert RESULTS_DIR.resolve() != OUT_DIR.resolve() or SPEC == pipeline.SCORING_SPEC, \
+            "another model's results cannot go into the step 5e folder"
+    CALLS_DIR, MERGES_DIR = RESULTS_DIR / "calls", RESULTS_DIR / "merges"
 
 
 def _sha(text: str) -> str:
@@ -295,8 +326,9 @@ def _load_old(iso2: str) -> Dict[str, Any]:
     return frozen
 
 
-def _load_new(iso2: str, mode: str) -> Dict[str, Any]:
-    path = OUT_DIR / (f"payload_{iso2}.json" if mode == "masked" else f"payload_{iso2}_named.json")
+def _load_new(iso2: str, mode: str, base: Optional[Path] = None) -> Dict[str, Any]:
+    """A frozen payload, sha-checked. `base` defaults to the step 5e folder."""
+    path = (base or OUT_DIR) / (f"payload_{iso2}.json" if mode == "masked" else f"payload_{iso2}_named.json")
     frozen = json.loads(path.read_text(encoding="utf-8"))
     if _sha(sm._sent_bytes(frozen["payload"])) != frozen["payload_sha256"]:
         raise RuntimeError(f"{path.name}: frozen payload no longer matches its fingerprint")
@@ -356,7 +388,7 @@ def project(arm: str, merges: int, countries: List[str], *, calls_per_merge: flo
         label = ai_constants.MASKED_COUNTRY_LABEL if masked else frozen["country"]
         tin = in_tokens or (count_tokens(ai_constants.prompt_for(label, frozen["run_date"]))["tokens"]
                             + count_tokens(sm._sent_bytes(payload))["tokens"] + 50)
-        total += usage.cost_usd(SCORING_MODEL, int(todo * calls_per_merge * tin),
+        total += usage.cost_usd(SPEC.model, int(todo * calls_per_merge * tin),
                                 int(todo * calls_per_merge * out_tokens))
     return total
 
@@ -374,7 +406,7 @@ def observed_call_cost() -> Optional[Dict[str, float]]:
     tin = st.mean(r["input_tokens"] for r in rows)
     tout = st.mean(r["output_tokens"] for r in rows)
     return {"calls": len(rows), "in_tokens": round(tin), "out_tokens": round(tout),
-            "usd_per_call": round(usage.cost_usd(SCORING_MODEL, tin, tout), 4),
+            "usd_per_call": round(usage.cost_usd(SPEC.model, tin, tout), 4),
             "calls_per_merge": round(st.mean(m["k"] for m in merges), 2) if merges else None,
             "extended_share": round(sum(1 for m in merges if m["extended"]) / len(merges), 2) if merges else None}
 
@@ -404,8 +436,9 @@ def score(arm: str, merges: int, countries: List[str], *, cap_usd: float,
 
             def call(i: int) -> Dict[str, Any]:
                 before = (meter.input_tokens, meter.output_tokens)
+                started = dt.datetime.now(dt.timezone.utc)
                 scored = langchain_llm.score_country(
-                    iso2=iso2, payload=payload, article_ids=ids, model=SCORING_MODEL, seed=SEED,
+                    iso2=iso2, payload=payload, article_ids=ids, spec=SPEC,
                     meter=meter, run_date=run_date, country_label=label, masked=masked,
                 )
                 scoring = None
@@ -417,7 +450,9 @@ def score(arm: str, merges: int, countries: List[str], *, cap_usd: float,
                         scored["failed"] = f"combine: {exc}"
                 row = {
                     "arm": arm, "iso2": iso2, "merge_i": m, "k_in_merge": i,
-                    "at": dt.datetime.now(dt.timezone.utc).isoformat(),
+                    "at": started.isoformat(),
+                    "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1),
+                    "model": SPEC.model, "params": SPEC.params(), "meta": scored.get("meta"),
                     "payload_sha256": sent_sha, "frozen_sha256": frozen["payload_sha256"],
                     "prompt_version": ai_constants.PROMPT_VERSION, "masked": masked,
                     "quote_match": validate.QUOTE_MATCH,
@@ -456,7 +491,7 @@ def score(arm: str, merges: int, countries: List[str], *, cap_usd: float,
                 seen = observed_call_cost() or {}
                 remaining = project(arm, merges, countries, calls_per_merge=seen.get("calls_per_merge") or cpm,
                                     in_tokens=seen.get("in_tokens"), out_tokens=seen.get("out_tokens") or 950)
-                spent_arm = sum(usage.cost_usd(SCORING_MODEL, r["input_tokens"], r["output_tokens"])
+                spent_arm = sum(usage.cost_usd(SPEC.model, r["input_tokens"], r["output_tokens"])
                                 for c in countries for r in read_calls(arm, c))
                 if spent_arm + remaining > stop_usd:
                     print(f"[cost] STOP: {arm} has spent ${spent_arm:.2f} and projects ${remaining:.2f} more, "
@@ -533,16 +568,20 @@ def _blank_publishers(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def probe(countries: List[str], run_label: str = "run1", *, no_publisher: bool = False) -> Dict[str, Any]:
     """Which country is this? `no_publisher` blanks the publisher names, to
-    measure how much the outlets alone give away (the brief keeps them)."""
+    measure how much the outlets alone give away (the brief keeps them).
+
+    Reads the step 5e payloads, or the ones `digest_check` rebuilt under
+    another digest model when RESULTS_DIR holds them; probe.json goes beside.
+    """
     from langchain_core.messages import HumanMessage, SystemMessage
-    from langchain_openai import ChatOpenAI
     meter = usage.Meter()
-    structured = ChatOpenAI(model=PROBE_MODEL, temperature=0.0, seed=SEED, max_retries=0,
-                            api_key=os.getenv("OPENAI_API_KEY")).with_structured_output(
-        schema=PROBE_SCHEMA, strict=True, include_raw=True)
-    out: Dict[str, Any] = {"model": PROBE_MODEL, "run": run_label, "no_publisher": no_publisher, "countries": {}}
+    structured = langchain_llm.make_client(
+        langchain_llm.ModelSpec(PROBE_MODEL, seed=SEED), api_key=os.getenv("OPENAI_API_KEY"),
+    ).with_structured_output(schema=PROBE_SCHEMA, strict=True, include_raw=True)
+    out: Dict[str, Any] = {"model": PROBE_MODEL, "run": run_label, "no_publisher": no_publisher,
+                           "payloads_from": str(RESULTS_DIR), "countries": {}}
     for iso2 in countries:
-        frozen = _load_new(iso2, "masked")
+        frozen = _load_new(iso2, "masked", base=RESULTS_DIR if (RESULTS_DIR / f"payload_{iso2}.json").exists() else None)
         name = frozen["country"]
         sent = _blank_publishers(frozen["payload"]) if no_publisher else frozen["payload"]
         response = structured.invoke([SystemMessage(content=PROBE_PROMPT),
@@ -562,10 +601,114 @@ def probe(countries: List[str], run_label: str = "run1", *, no_publisher: bool =
         print(f"[probe] {iso2}: {verdict}; top guess {top and top['country']} "
               f"p={top and top['probability']}; reason: {gave_away[:120]}")
     out["spend_usd"] = round(meter.spend_usd, 4)
-    existing = json.loads((OUT_DIR / "probe.json").read_text(encoding="utf-8")) if (OUT_DIR / "probe.json").exists() else {}
+    path = RESULTS_DIR / "probe.json"
+    existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     existing[run_label] = out
-    _write_json(OUT_DIR / "probe.json", existing)
+    _write_json(path, existing)
     return out
+
+
+# --- The digest, the masked digest and the rewrite under another model ----------
+
+
+def digest_check(countries: List[str], cap_usd: float) -> Dict[str, Any]:
+    """Digest, mask and rewrite the articles behind the frozen payloads under SPEC.
+
+    Every call is made fresh (`use_cache=False`), so nothing is served from
+    or written to the production caches. Per country: the digest counters the
+    census keeps (failed, truncated retry), the mask counters (gazetteer hits
+    before and after the regenerate, replaced by code, fallbacks), the leaks
+    left in the payload rebuilt with the new text, the `body_quality` verdicts
+    against gpt-4o-mini's, and digest lengths. The rebuilt masked payload is
+    saved in the frozen format so `probe` can read it.
+    """
+    from backend.llm import digest_engine, mask_engine
+    assert RESULTS_DIR.resolve() != OUT_DIR.resolve(), "digest-check needs its own --out-dir"
+    report: Dict[str, Any] = {"model": SPEC.tag(), "params": SPEC.params(), "countries": {}}
+    meter = usage.Meter()
+    for iso2 in countries:
+        frozen = _load_new(iso2, "masked")
+        name = frozen["country"]
+        meta = {m["url"]: m for m in frozen["articles_meta"]}
+        rows = store.read_articles(list(meta))
+        items = []
+        for a in frozen["payload"]["articles"]:
+            m = next(x for x in frozen["articles_meta"] if x["id"] == a["id"])
+            body = (rows.get(m["url"]) or {}).get("body") or ""
+            if a["body_status"] != "title-only" and body.strip():
+                items.append({"id": a["id"], "publisher_link": m["url"], "title": m["title"] or "",
+                              "source": m["publisher"], "text": body, "body_status": a["body_status"]})
+        started = dt.datetime.now(dt.timezone.utc)
+        spend_before = meter.spend_usd
+        named = digest_engine.digest_articles(items, spec=SPEC, meter=meter, use_cache=False)
+        masked = mask_engine.masked_digest_articles(items, iso2=iso2, country_name=name, spec=SPEC,
+                                                    meter=meter, use_cache=False)
+        full_items = [it for it in items if it["body_status"] in ("full", "clipped")][:relevance.FULL_TEXT_K]
+        rewritten = mask_engine.rewrite_full_texts(full_items, iso2=iso2, country_name=name, spec=SPEC,
+                                                   meter=meter, use_cache=False)
+        meter.check(cap_usd)
+
+        # The frozen payload with this model's masked text in place of gpt-4o-mini's.
+        payload = copy.deepcopy(frozen["payload"])
+        fallback_digests = fallback_texts = 0
+        for a in payload["articles"]:
+            url = next(x["url"] for x in frozen["articles_meta"] if x["id"] == a["id"])
+            if a.get("digest") is None:
+                continue
+            md = masked["digests"].get(url)
+            if md is None:
+                nd = named["digests"].get(url)
+                md = mask_engine._redact_digest(iso2, {**nd, "masked_title": a["title"]}) if nd else None
+                fallback_digests += 1
+            if md is None:
+                continue
+            a["digest"] = {k: v for k, v in md.items() if k in a["digest"]}
+            a["title"] = md.get("masked_title") or gazetteer.redact(iso2, a["title"])[0]
+        by_id = {it["id"]: it for it in items}
+        for ft in payload.get("full_texts") or []:
+            it = by_id.get(ft["id"])
+            text = rewritten["texts"].get(it["publisher_link"]) if it else None
+            if not text and it:
+                text, _ = gazetteer.redact(iso2, it["text"][:digest_engine.BODY_CAP_CHARS])
+                fallback_texts += 1
+            if text:
+                ft["text"] = text
+        leaks = gazetteer.payload_leaks(iso2, payload)
+        quality_pairs = [(meta[it["publisher_link"]].get("body_quality"),
+                          (named["digests"].get(it["publisher_link"]) or {}).get("body_quality")) for it in items]
+        old_len = st.mean(len(json.dumps(a["digest"], ensure_ascii=False)) for a in frozen["payload"]["articles"] if a.get("digest"))
+        new_len = st.mean(len(json.dumps(a["digest"], ensure_ascii=False)) for a in payload["articles"] if a.get("digest"))
+        row = {
+            "articles_with_body": len(items), "full_texts": len(full_items),
+            "digest": named["counts"], "masked_digest": masked["counts"],
+            "mask": {k: v for k, v in masked["mask"].items() if k != "terms"},
+            "mask_terms": masked["mask"].get("terms", [])[:20],
+            "rewrite": rewritten["counts"], "rewrite_mask": {k: v for k, v in rewritten["mask"].items() if k != "terms"},
+            "fallback_digests": fallback_digests, "fallback_texts": fallback_texts,
+            "payload_leaks": leaks, "payload_leaks_n": len(leaks),
+            "body_quality_agreement": sum(a == b for a, b in quality_pairs if a and b),
+            "body_quality_compared": sum(1 for a, b in quality_pairs if a and b),
+            "body_quality_disagreements": [(a, b) for a, b in quality_pairs if a and b and a != b],
+            "digest_chars_mean": {"gpt-4o-mini": round(old_len), SPEC.tag(): round(new_len)},
+            "usd": round(meter.spend_usd - spend_before, 4),
+            "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1),
+            "frozen_mask": frozen.get("mask"),
+        }
+        report["countries"][iso2] = row
+        sent = sm._sent_bytes(payload)
+        _write_json(RESULTS_DIR / f"payload_{iso2}.json", {
+            **{k: v for k, v in frozen.items() if k != "payload"},
+            "digest_model": SPEC.tag(), "payload_sha256": _sha(sent), "payload_tokens": count_tokens(sent)["tokens"],
+            "mask": row["mask"], "payload": payload,
+        })
+        print(f"[digest] {iso2}: digests {named['counts']}, masked {masked['counts']}, mask {row['mask']}, "
+              f"rewrite {rewritten['counts']}, leaks {len(leaks)}, quality agree "
+              f"{row['body_quality_agreement']}/{row['body_quality_compared']}, ${row['usd']} {row['seconds']}s")
+    report["spend_usd"] = round(meter.spend_usd, 4)
+    report["meter"] = meter.by_model
+    _write_json(RESULTS_DIR / "digest_check.json", report)
+    print(meter.summary())
+    return report
 
 
 def _same_country(guess: str, name: str, iso2: str) -> bool:
@@ -811,7 +954,7 @@ def analyse() -> Dict[str, Any]:
         rows = [r for c in COUNTRIES for r in read_calls(arm, c)]
         if rows:
             spend[arm] = {"calls": len(rows),
-                          "usd": round(sum(usage.cost_usd(SCORING_MODEL, r["input_tokens"], r["output_tokens"]) for r in rows), 4)}
+                          "usd": round(sum(usage.cost_usd(SPEC.model, r["input_tokens"], r["output_tokens"]) for r in rows), 4)}
     out["spend"] = {"by_arm": spend, "scorer_total_usd": round(sum(v["usd"] for v in spend.values()), 4),
                     "observed_call": seen}
     lines.append(f"Scorer spend: {out['spend']['scorer_total_usd']} USD over {sum(v['calls'] for v in spend.values())} calls; "
@@ -831,11 +974,12 @@ def reference(countries: List[str]) -> None:
             continue
         first = ms[0]
         frozen = _load_new(iso2, "masked")
-        _write_json(OUT_DIR / f"reference_{iso2}.json", {
+        _write_json(RESULTS_DIR / f"reference_{iso2}.json", {
             "iso2": iso2, "country": frozen["country"], "run_date": frozen["run_date"],
             "payload_file": f"backend/measurements/step5e/payload_{iso2}.json",
             "payload_sha256": frozen["payload_sha256"], "prompt_version": ai_constants.PROMPT_VERSION,
-            "questions_version": ai_constants.QUESTIONS_VERSION, "scoring_model": SCORING_MODEL,
+            "questions_version": ai_constants.QUESTIONS_VERSION, "scoring_model": SPEC.model,
+            "params": SPEC.params(),
             "seed": SEED, "mode": "masked", "quote_match": first.get("quote_match"),
             "merge_rule": "3 unanimous, else plurality over 5, ties to 7 (scoring.run_scoring)",
             "k": first["k"], "extended": first["extended"], "votes": first["votes"],
@@ -843,6 +987,146 @@ def reference(countries: List[str]) -> None:
             "all_merges_score_12m": [m["scoring"]["score_12m"] for m in ms],
         })
         print(f"[reference] {iso2}: merge 1 of {len(ms)}, k={first['k']}, score_12m={first['scoring']['score_12m']}")
+
+
+# --- Another scorer against the step 5e references -------------------------------
+
+
+def _reference(iso2: str) -> Optional[Dict[str, Any]]:
+    path = OUT_DIR / f"reference_{iso2}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
+    """The scorer in RESULTS_DIR against the step 5e lines and references.
+
+    Per country: the repeat spread of the merged `score_12m` over the merges
+    (the M1 line, SD <= 1.0), face validity over the medians, the validator's
+    counts and the quote rule, how often the vote extended, and the per-question,
+    per-ledger and composite differences from the gpt-4o reference merge. Cost
+    and seconds come from the rows. Writes analysis.json beside the merges.
+    """
+    out: Dict[str, Any] = {"model": SPEC.model, "params": SPEC.params(), "arm": arm,
+                           "prompt_version": ai_constants.PROMPT_VERSION, "per_country": {}}
+    lines: List[str] = []
+    for c in countries:
+        ms, rows = read_merges(arm, c), read_calls(arm, c)
+        if not ms:
+            continue
+        s12 = [m["scoring"]["score_12m"] for m in ms]
+        failed = [r for r in rows if r.get("failed")]
+        raw_rows = [r for r in rows if r.get("raw")]
+        nonnull = _raw_nonnull(raw_rows)
+        quote_nulled = _count(rows, "levels_nulled_quote_not_found")
+        null_share = {q: round(sum(m["answer"]["questions"][q]["level"] is None for m in ms) / len(ms), 2)
+                      for q in ai_constants.QUESTION_IDS}
+        modal = _modal_levels(ms)
+        entry: Dict[str, Any] = {
+            "merges": len(ms), "calls": len(rows), "k": [m["k"] for m in ms],
+            "extended": sum(1 for m in ms if m["extended"]), "to_seven": sum(1 for m in ms if m["k"] >= 7),
+            "tied_at_end": sum(1 for m in ms if m.get("tied")),
+            "score_12m": sm._stats(s12), "score_3m": sm._stats([m["scoring"]["score_3m"] for m in ms]),
+            "ledgers": {led: sm._stats([m["scoring"]["ledger_ints"][led] for m in ms]) for led in sm.LEDGER_SCORES},
+            "questions": sm._question_agreement([m["scoring"] for m in ms]),
+            "validation": {"failed_calls": len(failed), "failures": [r["failed"][:120] for r in failed],
+                           "schema_failures": sum(1 for r in failed if "decode" in (r["failed"] or "")),
+                           "violations_by_problem": dict(Counter(v["problem"] for r in rows for v in r["violations"])),
+                           "nonnull_raw_levels": nonnull, "quote_nulled": quote_nulled,
+                           "quote_rate": round(quote_nulled / nonnull, 3) if nonnull else None,
+                           "no_evidence_nulled": _count(rows, "levels_nulled_no_evidence"),
+                           "title_only_nulled": _count(rows, "levels_nulled_title_only"),
+                           "merged_null_share": null_share},
+            "cost": {"input_tokens": sum(r["input_tokens"] for r in rows),
+                     "output_tokens": sum(r["output_tokens"] for r in rows),
+                     "reasoning_tokens": sum((r.get("meta") or {}).get("reasoning_tokens") or 0 for r in rows),
+                     "usd": round(sum(usage.cost_usd(SPEC.model, r["input_tokens"], r["output_tokens"]) for r in rows), 4),
+                     "seconds": round(sum(r.get("seconds") or 0 for r in rows), 1),
+                     "seconds_per_merge": round(sum(r.get("seconds") or 0 for r in rows) / len(ms), 1)},
+            "response_models": sorted({str((r.get("meta") or {}).get("response_model")) for r in rows}),
+            "fingerprints": sorted({str((r.get("meta") or {}).get("system_fingerprint")) for r in rows}),
+        }
+        ref = _reference(c)
+        if ref:
+            ref_levels = {q: ref["answer"]["questions"][q]["level"] for q in ai_constants.QUESTION_IDS}
+            diffs = [{"question": q, "reference": ref_levels[q], "now": modal[q],
+                      "delta": (modal[q] - ref_levels[q]) if None not in (modal[q], ref_levels[q]) else None,
+                      "now_quote": next((m["answer"]["questions"][q]["quote"] for m in ms
+                                         if m["answer"]["questions"][q]["level"] == modal[q]), None)}
+                     for q in ai_constants.QUESTION_IDS if modal[q] != ref_levels[q]]
+            ref_led = ref["scoring"]["ledger_ints"]
+            ref_12m = _median(ref["all_merges_score_12m"])
+            entry["vs_reference"] = {
+                "reference_score_12m": ref["scoring"]["score_12m"], "reference_all_merges_median": ref_12m,
+                "now_median_12m": entry["score_12m"]["median"],
+                "delta_12m": entry["score_12m"]["median"] - ref_12m,
+                "reference_score_3m": ref["scoring"]["score_3m"],
+                "delta_3m": entry["score_3m"]["median"] - ref["scoring"]["score_3m"],
+                "ledgers": {led: {"reference": ref_led[led], "now_median": entry["ledgers"][led]["median"],
+                                  "delta": entry["ledgers"][led]["median"] - ref_led[led]} for led in sm.LEDGER_SCORES},
+                "questions_differing": len(diffs), "questions_same": len(ai_constants.QUESTION_IDS) - len(diffs),
+                "level_mean_abs_delta": round(st.mean(abs(d["delta"]) for d in diffs if d["delta"] is not None), 2)
+                if any(d["delta"] is not None for d in diffs) else 0.0,
+                "null_where_reference_answered": sum(1 for d in diffs if d["now"] is None and d["reference"] is not None),
+                "answered_where_reference_null": sum(1 for d in diffs if d["now"] is not None and d["reference"] is None),
+                "differing": diffs,
+            }
+        out["per_country"][c] = entry
+
+    pc = out["per_country"]
+    if not pc:
+        print("[compare] nothing to compare")
+        return out
+    worst = max((v["score_12m"]["sd"] for v in pc.values() if v["score_12m"]["n"] > 1), default=0.0)
+    out["m1"] = {"worst_sd": worst, "pass": worst <= 1.0,
+                 "per_country_sd": {c: v["score_12m"]["sd"] for c, v in pc.items()}}
+    lines.append(f"M1 (worst score_12m SD over merges): {worst} -> {'PASS' if worst <= 1.0 else 'FAIL'} "
+                 f"{out['m1']['per_country_sd']}")
+    order = sorted(pc, key=lambda c: -pc[c]["score_12m"]["median"])
+    pt_from_bottom = (len(order) - order.index("PT")) if "PT" in order else None
+    fv = bool(order) and order[0] == "RU" and pt_from_bottom in (1, 2)
+    out["face_validity"] = {"order": [(c, pc[c]["score_12m"]["median"]) for c in order], "pass": fv}
+    lines.append(f"Face validity (medians): {out['face_validity']['order']} -> {'PASS' if fv else 'FAIL'}")
+    nn = sum(v["validation"]["nonnull_raw_levels"] for v in pc.values())
+    qn = sum(v["validation"]["quote_nulled"] for v in pc.values())
+    rate = qn / nn if nn else 0.0
+    out["quote_rule"] = {"nonnull_raw_levels": nn, "quote_nulled": qn, "rate": round(rate, 3), "pass": rate <= 0.15}
+    lines.append(f"Quote rule: {qn} of {nn} non-null levels nulled ({rate:.1%}) -> {'PASS' if rate <= 0.15 else 'FAIL'}")
+    failed = sum(v["validation"]["failed_calls"] for v in pc.values())
+    out["validation"] = {"failed_calls": failed, "calls": sum(v["calls"] for v in pc.values()),
+                         "violations_by_problem": dict(sum((Counter(v["validation"]["violations_by_problem"])
+                                                            for v in pc.values()), Counter()))}
+    lines.append(f"Validation: {failed} failed call(s) of {out['validation']['calls']}; violations "
+                 f"{out['validation']['violations_by_problem']}")
+    merges = sum(v["merges"] for v in pc.values())
+    ext = sum(v["extended"] for v in pc.values())
+    out["extension"] = {"merges": merges, "extended": ext, "to_seven": sum(v["to_seven"] for v in pc.values()),
+                        "k_counts": dict(Counter(k for v in pc.values() for k in v["k"]))}
+    lines.append(f"Split votes: {ext}/{merges} merges extended, k {out['extension']['k_counts']}")
+    if all("vs_reference" in v for v in pc.values()):
+        lines.append("Agreement with the gpt-4o references (median 12m now - reference; questions differing): "
+                     + "; ".join(f"{c} {v['vs_reference']['delta_12m']:+.1f} ({v['vs_reference']['questions_differing']} q)"
+                                 for c, v in pc.items()))
+        lines.append("Ledgers (now - reference): " + "; ".join(
+            f"{c} " + " ".join(f"{led[:3]} {d['delta']:+.0f}" for led, d in v["vs_reference"]["ledgers"].items())
+            for c, v in pc.items()))
+    out["cost"] = {"usd": round(sum(v["cost"]["usd"] for v in pc.values()), 4),
+                   "calls": sum(v["calls"] for v in pc.values()),
+                   "reasoning_tokens": sum(v["cost"]["reasoning_tokens"] for v in pc.values()),
+                   "per_country": {c: {"usd": v["cost"]["usd"], "seconds": v["cost"]["seconds"]} for c, v in pc.items()}}
+    lines.append(f"Cost: ${out['cost']['usd']} over {out['cost']['calls']} calls "
+                 f"({out['cost']['reasoning_tokens']} reasoning tokens); per country "
+                 + ", ".join(f"{c} ${v['usd']} {v['seconds']}s" for c, v in out["cost"]["per_country"].items()))
+    out["response_models"] = sorted({m for v in pc.values() for m in v["response_models"]})
+    out["fingerprints"] = sorted({f for v in pc.values() for f in v["fingerprints"]})
+    lines.append(f"API reported model {out['response_models']}, fingerprints {out['fingerprints']}")
+    out["pass"] = out["m1"]["pass"] and fv and out["quote_rule"]["pass"] and failed == 0
+    lines.append(f"ALL LINES: {'PASS' if out['pass'] else 'FAIL'}")
+    out["lines"] = lines
+    # Its own file name: on the step 5e folder itself, analysis.json is the
+    # step's record and must not be replaced.
+    _write_json(RESULTS_DIR / "compare.json", out)
+    print("\n".join(lines))
+    return out
 
 
 # --- CLI ---------------------------------------------------------------------
@@ -861,6 +1145,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     p.add_argument("--cap-usd", type=float, default=18.0)
     p.add_argument("--stop-usd", type=float, default=None)
     p.add_argument("--project-only", action="store_true")
+    for name in ("score", "reference", "compare", "digest-check"):
+        q = p if name == "score" else sub.add_parser(name)
+        q.add_argument("--model", default=None, help="another model; needs --out-dir")
+        q.add_argument("--effort", default=None, choices=langchain_llm.REASONING_EFFORTS)
+        q.add_argument("--out-dir", default=None, help="where that model's results go")
+        if name == "compare":
+            q.add_argument("--arm", default="new_masked")
+        if name == "digest-check":
+            q.add_argument("--cap-usd", type=float, default=0.5)
+        if name != "score":
+            q.add_argument("--countries", nargs="*", default=COUNTRIES)
     p = sub.add_parser("revalidate")
     p.add_argument("--arm", required=True)
     p.add_argument("--quote-match", choices=("exact", "ordered_90", "report"), required=True)
@@ -869,11 +1164,14 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     p.add_argument("--countries", nargs="*", default=COUNTRIES)
     p.add_argument("--run", default="run1")
     p.add_argument("--no-publisher", action="store_true")
+    p.add_argument("--out-dir", default=None, help="probe the payloads digest-check rebuilt there")
     sub.add_parser("analyse")
-    p = sub.add_parser("reference")
-    p.add_argument("--countries", nargs="*", default=COUNTRIES)
     args = ap.parse_args(argv)
 
+    if args.cmd in ("score", "reference", "compare", "digest-check"):
+        configure(model=args.model, effort=args.effort, out_dir=args.out_dir)
+    elif args.cmd == "probe":
+        configure(out_dir=args.out_dir)
     if args.cmd == "select-check":
         select_check([c.upper() for c in args.countries], args.cap_usd)
     elif args.cmd == "score":
@@ -887,6 +1185,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         analyse()
     elif args.cmd == "reference":
         reference([c.upper() for c in args.countries])
+    elif args.cmd == "compare":
+        compare(args.arm, [c.upper() for c in args.countries])
+    elif args.cmd == "digest-check":
+        digest_check([c.upper() for c in args.countries], args.cap_usd)
 
 
 if __name__ == "__main__":

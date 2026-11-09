@@ -1,9 +1,12 @@
 # backend/llm/langchain_llm.py
+import hashlib
 import os
 import json
 import logging
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import lru_cache
+from importlib import metadata
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
@@ -18,6 +21,133 @@ from backend.llm import validate
 from backend.util import usage
 
 logger = logging.getLogger(__name__)
+
+# -------------------------
+# One model, its request parameters, and the client built from them
+# -------------------------
+
+#: OpenAI's reasoning effort levels. `None` means the parameter is not sent,
+#: which is what a non-reasoning model such as gpt-4o needs.
+REASONING_EFFORTS = ("none", "low", "medium", "high", "xhigh", "max")
+
+
+@lru_cache(maxsize=1)
+def library_versions() -> Dict[str, str]:
+    """The installed client libraries, stamped beside every answer."""
+    return {name: metadata.version(name) for name in ("langchain-openai", "openai")}
+
+
+@dataclass(frozen=True)
+class ModelSpec:
+    """One role's model and every request parameter that can change its answer.
+
+    A role (scorer, gate, digest, ...) names one of these instead of a bare model
+    id, so the parameters travel with the model and are stamped with the result.
+    The client's shape follows the fields, never the model's name: a spec with a
+    reasoning effort above `none` drops `temperature`, because the API rejects
+    it there, and adds `reasoning_budget` to any output ceiling so the reasoning
+    tokens (billed as output) cannot eat the answer.
+
+    Args:
+        model: The model id. Dated where OpenAI publishes one.
+        temperature: Sent only when the model is not reasoning.
+        seed: Sent when set. Best effort on the provider's side.
+        reasoning_effort: One of `REASONING_EFFORTS`, or None to not send it.
+        reasoning_budget: Output tokens added to a role's ceiling for reasoning.
+        endpoint: `chat` (Chat Completions). The only endpoint the code uses.
+    """
+
+    model: str
+    temperature: Optional[float] = 0.0
+    seed: Optional[int] = 42
+    reasoning_effort: Optional[str] = None
+    reasoning_budget: int = 0
+    endpoint: str = "chat"
+
+    def __post_init__(self) -> None:
+        assert self.model, "a spec needs a model id"
+        assert self.endpoint == "chat", f"unsupported endpoint {self.endpoint!r}"
+        assert self.reasoning_effort in (None, *REASONING_EFFORTS), self.reasoning_effort
+        assert self.reasoning_budget >= 0
+
+    @property
+    def reasons(self) -> bool:
+        """Whether reasoning tokens are produced, so sampling parameters are refused."""
+        return self.reasoning_effort not in (None, "none")
+
+    def tag(self) -> str:
+        """`model@effort`, or the bare model id when no effort is sent.
+
+        The bare id keeps every existing cache version string unchanged.
+        """
+        return self.model if self.reasoning_effort is None else f"{self.model}@{self.reasoning_effort}"
+
+    def params(self) -> Dict[str, Any]:
+        """What was asked for, as stamped into a census or a diagnostic row."""
+        return {
+            "model": self.model,
+            "temperature": None if self.reasons else self.temperature,
+            "seed": self.seed,
+            "reasoning_effort": self.reasoning_effort,
+            "reasoning_budget": self.reasoning_budget,
+            "endpoint": self.endpoint,
+            "libraries": library_versions(),
+        }
+
+    def with_effort(self, effort: Optional[str], *, budget: Optional[int] = None) -> "ModelSpec":
+        """The same role under another reasoning effort."""
+        return replace(self, reasoning_effort=effort,
+                       reasoning_budget=self.reasoning_budget if budget is None else budget)
+
+    def client_kwargs(self, api_key: Optional[str], max_tokens: Optional[int] = None) -> Dict[str, Any]:
+        """The `ChatOpenAI` constructor arguments this spec resolves to."""
+        kw: Dict[str, Any] = {"model": self.model, "max_retries": 0, "api_key": api_key,
+                              "use_responses_api": False}
+        if self.seed is not None:
+            kw["seed"] = self.seed
+        if not self.reasons and self.temperature is not None:
+            kw["temperature"] = self.temperature
+        if self.reasoning_effort is not None:
+            kw["reasoning_effort"] = self.reasoning_effort
+        if max_tokens:
+            kw["max_tokens"] = max_tokens + (self.reasoning_budget if self.reasons else 0)
+        return kw
+
+
+def make_client(spec: ModelSpec, *, api_key: Optional[str], max_tokens: Optional[int] = None) -> Any:
+    """The chat client for `spec`, with an optional output ceiling."""
+    return ChatOpenAI(**spec.client_kwargs(api_key, max_tokens))
+
+
+def sent_bytes(payload: Dict[str, Any]) -> str:
+    """The exact serialisation of a payload as it goes into the user turn."""
+    return json.dumps(payload, ensure_ascii=False, default=str)
+
+
+def sent_sha256(text: str) -> str:
+    """The content address of a serialised payload: a plain sha256 of its UTF-8."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def response_record(response: Any) -> Dict[str, Any]:
+    """What the provider reported back for one call: tokens, model, fingerprint.
+
+    Read from the raw message a structured call returns with `include_raw=True`.
+    Every field is optional, so a fake in a test and a call that failed both
+    yield an empty record rather than an error.
+    """
+    raw = response.get("raw") if isinstance(response, dict) else response
+    use = getattr(raw, "usage_metadata", None) or {}
+    meta = getattr(raw, "response_metadata", None) or {}
+    details = use.get("output_token_details") or {}
+    return {
+        "input_tokens": use.get("input_tokens"),
+        "output_tokens": use.get("output_tokens"),
+        "reasoning_tokens": details.get("reasoning"),
+        "response_model": meta.get("model_name"),
+        "system_fingerprint": meta.get("system_fingerprint"),
+        "finish_reason": meta.get("finish_reason"),
+    }
 
 # -------------------------
 # The sanctions / investability rules
@@ -98,7 +228,8 @@ def structured_call(
     system: str,
     user: str,
     schema: Dict,
-    model: str,
+    model: Optional[str] = None,
+    spec: Optional[ModelSpec] = None,
     meter: Optional["usage.Meter"] = None,
     seed: int = 42,
     temperature: float = 0.0,
@@ -112,33 +243,38 @@ def structured_call(
     the scorer's validation, which belongs to the caller. `score_country` is
     left as it is: the scorer is a frozen instrument.
 
+    The model comes as a `spec`, or as the older `model`/`seed`/`temperature`
+    trio, which is read as a spec with no reasoning effort.
+
     Returns:
-        ``{"parsed", "raw", "failed"}``. On a failed call or an undecodable
-        answer `parsed` is None and `failed` says why.
+        ``{"parsed", "raw", "failed", "meta"}``. On a failed call or an
+        undecodable answer `parsed` is None and `failed` says why. `meta` is
+        `response_record` plus the request parameters.
     """
+    spec = spec or ModelSpec(model, temperature=temperature, seed=seed)
     if structured is None:
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
-            return {"parsed": None, "raw": None, "failed": "OPENAI_API_KEY not set"}
-        structured = ChatOpenAI(
-            model=model, temperature=temperature, seed=seed, max_retries=0, api_key=api_key,
-        ).with_structured_output(schema=schema, strict=True, include_raw=True)
+            return {"parsed": None, "raw": None, "failed": "OPENAI_API_KEY not set", "meta": {}}
+        structured = make_client(spec, api_key=api_key).with_structured_output(
+            schema=schema, strict=True, include_raw=True)
 
     try:
         response = structured.invoke([SystemMessage(content=system), HumanMessage(content=user)])
     except Exception as exc:
         logger.error("structured call failed: %s", exc)
-        return {"parsed": None, "raw": None, "failed": str(exc)}
+        return {"parsed": None, "raw": None, "failed": str(exc), "meta": {"request": spec.params()}}
 
     if meter is not None:
-        meter.add_response(model, response)
+        meter.add_response(spec.model, response)
 
     parsed = response.get("parsed") if isinstance(response, dict) else response
     failed = None
     if parsed is None:
         err = response.get("parsing_error") if isinstance(response, dict) else None
         failed = f"answer did not decode: {err}" if err else "answer did not decode"
-    return {"parsed": parsed, "raw": response, "failed": failed}
+    return {"parsed": parsed, "raw": response, "failed": failed,
+            "meta": {**response_record(response), "request": spec.params()}}
 
 
 def score_country(
@@ -149,6 +285,7 @@ def score_country(
     model: str = "gpt-4o-2024-08-06",
     temperature: float = 0.0,
     seed: int = 42,
+    spec: Optional[ModelSpec] = None,
     api_key: Optional[str] = None,
     meter: Optional["usage.Meter"] = None,
     structured: Any = None,
@@ -176,11 +313,18 @@ def score_country(
     arithmetic, and the violations and counts are returned so the census can
     count them.
 
+    The model comes as a `spec`, or as the older `model`/`temperature`/`seed`
+    trio, which is read as a spec with no reasoning effort.
+
     Returns:
-        ``{"answer", "violations", "counts", "badge", "raw", "failed"}``. On a
-        failed call `answer` is None and `failed` carries the reason — a
-        country with no score is better than a country with a fabricated one.
+        ``{"answer", "violations", "counts", "badge", "raw", "failed", "meta",
+        "sent_sha256"}``. On a failed call `answer` is None and `failed` carries
+        the reason — a country with no score is better than a country with a
+        fabricated one. `meta` is what the provider reported (tokens, model,
+        fingerprint) plus the request parameters; `sent_sha256` addresses the
+        exact user turn.
     """
+    spec = spec or ModelSpec(model, temperature=temperature, seed=seed)
     if country_label is None:
         country_label = ((payload.get("country") or {}).get("name")
                          or ai_constants.MASKED_COUNTRY_LABEL)
@@ -190,18 +334,14 @@ def score_country(
     if masked:
         from backend.util import gazetteer
         gazetteer.assert_clean(iso2, payload)
+    sent = sent_bytes(payload)
+    empty = {"answer": None, "violations": [], "counts": {}, "badge": None, "raw": None,
+             "meta": {"request": spec.params()}, "sent_sha256": sent_sha256(sent)}
     if structured is None:
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
-            return {"answer": None, "violations": [], "counts": {}, "badge": None,
-                    "raw": None, "failed": "OPENAI_API_KEY not set"}
-        structured = ChatOpenAI(
-            model=model,
-            temperature=temperature,
-            seed=seed,
-            max_retries=0,
-            api_key=api_key,
-        ).with_structured_output(
+            return {**empty, "failed": "OPENAI_API_KEY not set"}
+        structured = make_client(spec, api_key=api_key).with_structured_output(
             # Every question is a required key, so an answer that skips one
             # cannot be decoded.
             schema=ai_constants.build_checklist_schema(article_ids), strict=True,
@@ -211,15 +351,14 @@ def score_country(
     try:
         response = structured.invoke([
             SystemMessage(content=ai_constants.prompt_for(country_label, as_of)),
-            HumanMessage(content=json.dumps(payload, ensure_ascii=False, default=str)),
+            HumanMessage(content=sent),
         ])
     except Exception as exc:
         logger.error("scoring call failed for %s: %s", iso2, exc)
-        return {"answer": None, "violations": [], "counts": {}, "badge": None,
-                "raw": None, "failed": str(exc)}
+        return {**empty, "failed": str(exc)}
 
     if meter is not None:
-        meter.add_response(model, response)
+        meter.add_response(spec.model, response)
 
     parsed = response.get("parsed") if isinstance(response, dict) else response
     checked = validate.validate(parsed, article_ids=article_ids, run_date=run_date,
@@ -227,10 +366,12 @@ def score_country(
                                 title_only=validate.title_only_ids(payload))
 
     return {
+        **empty,
         "answer": checked["answer"],
         "violations": checked["violations"],
         "counts": checked["counts"],
         "badge": legal_badge(iso2),
         "raw": parsed,
         "failed": None,
+        "meta": {**response_record(response), "request": spec.params()},
     }

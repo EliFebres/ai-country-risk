@@ -1,0 +1,16 @@
+{
+ "items": {
+  "A1 api probes": 0.00464,
+  "A2 scorer arm none (145 calls)": 0.2058,
+  "A4 digest check none": 0.0798,
+  "A4 probe on none payloads (gpt-4o-mini)": 0.007,
+  "A2 scorer arm low (155 calls)": 0.2447,
+  "A4 digest check low": 0.0924,
+  "A4 probe on low payloads (gpt-4o-mini)": 0.007,
+  "A3 gate gpt-6-luna@none:body": 0.0765,
+  "A3 gate gpt-6-luna@low:body": 0.0755,
+  "A5 small roles": 0.00409
+ },
+ "total_usd": 0.7974,
+ "cap_usd": 5.0
+}

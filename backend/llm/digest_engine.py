@@ -31,9 +31,9 @@ import os
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from langchain_core.messages import SystemMessage
-from langchain_openai import ChatOpenAI
 
 from backend.data_upsert import store
+from backend.llm import langchain_llm
 from backend.util import usage
 from backend.util.hashing import content_hash
 
@@ -59,6 +59,10 @@ __all__ = [
 # otherwise: one model across both stages is one fewer noise profile to
 # understand. Dated id, never an alias.
 DEFAULT_MODEL = "gpt-4o-mini-2024-07-18"
+
+#: The digest's model with its request parameters, in one place. The mask
+#: engine shares it.
+DEFAULT_SPEC = langchain_llm.ModelSpec(DEFAULT_MODEL)
 
 # The schema is four small fields — a couple of hundred tokens of real output.
 # A few times that is room to work; the model's own default ceiling is not a
@@ -151,6 +155,17 @@ DIGEST_SCHEMA: Dict[str, Any] = {
 DIGEST_PROMPT_VERSION = content_hash(DIGEST_PROMPT)
 
 
+def cache_version(spec: langchain_llm.ModelSpec = DEFAULT_SPEC) -> str:
+    """The cache's version column: the prompt and the model with its parameters.
+
+    The model is in the key so that a digest another model wrote is never
+    served as this one's, and a replay through another model never overwrites
+    the production digests. Rows written before the model joined the key stay
+    readable by the version their week's census stamped.
+    """
+    return content_hash(f"{DIGEST_PROMPT_VERSION}\n{spec.tag()}")
+
+
 def body_status_for(
     article: Dict[str, Any], *, full_text: bool, quality: Optional[str] = None,
 ) -> Tuple[str, bool, int]:
@@ -176,15 +191,8 @@ def body_status_for(
     return "digest-only", clipped, original
 
 
-def _client(model: str, api_key: Optional[str], seed: int, max_tokens: int) -> Any:
-    return ChatOpenAI(
-        model=model,
-        temperature=0.0,
-        seed=seed,
-        max_retries=0,
-        max_tokens=max_tokens,
-        api_key=api_key,
-    )
+def _client(spec: langchain_llm.ModelSpec, api_key: Optional[str], max_tokens: int) -> Any:
+    return langchain_llm.make_client(spec, api_key=api_key, max_tokens=max_tokens)
 
 
 def _finished_on_length(response: Any) -> bool:
@@ -203,6 +211,7 @@ def digest_text(
     model: str = DEFAULT_MODEL,
     api_key: Optional[str] = None,
     seed: int = 42,
+    spec: Optional[langchain_llm.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     structured: Any = None,
 ) -> Optional[Dict[str, Any]]:
@@ -212,12 +221,13 @@ def digest_text(
         The digest, carrying ``truncated_retry`` when the second attempt was
         needed, or None if both attempts failed.
     """
+    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
     if structured is None:
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
             logger.error("OPENAI_API_KEY not set; cannot digest.")
             return None
-        structured = _client(model, api_key, seed, MAX_OUTPUT_TOKENS).with_structured_output(
+        structured = _client(spec, api_key, MAX_OUTPUT_TOKENS).with_structured_output(
             schema=DIGEST_SCHEMA, strict=True, include_raw=True
         )
 
@@ -233,7 +243,7 @@ def digest_text(
             continue
 
         if meter is not None:
-            meter.add_response(model, response)
+            meter.add_response(spec.model, response)
 
         parsed = response.get("parsed") if isinstance(response, dict) else response
         hit_ceiling = _finished_on_length(response)
@@ -257,6 +267,7 @@ def cached_body_quality(
     articles: Sequence[Dict[str, Any]],
     *,
     mode: str = "named",
+    spec: langchain_llm.ModelSpec = DEFAULT_SPEC,
 ) -> Dict[str, str]:
     """`body_quality` for the articles already digested, from the cache alone.
 
@@ -276,7 +287,7 @@ def cached_body_quality(
         return {}
     try:
         cached = store.read_artifacts(
-            list(keyed.values()), kind="digest", version=DIGEST_PROMPT_VERSION, mode=mode,
+            list(keyed.values()), kind="digest", version=cache_version(spec), mode=mode,
         )
     except Exception as e:
         logger.warning("digest cache unavailable: %s", e)
@@ -294,6 +305,7 @@ def digest_articles(
     model: str = DEFAULT_MODEL,
     api_key: Optional[str] = None,
     seed: int = 42,
+    spec: Optional[langchain_llm.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     use_cache: bool = True,
     mode: str = "named",
@@ -302,6 +314,7 @@ def digest_articles(
 
     Args:
         articles: The selected articles, each carrying ``text``.
+        spec: The model and its parameters; overrides `model`/`seed`.
 
     Returns:
         ``{"digests": {url: digest}, "counts": {...}}``. The counts separate
@@ -309,6 +322,8 @@ def digest_articles(
         because "the cache is working" and "nothing was cached" look identical
         from the outside.
     """
+    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    version = cache_version(spec)
     with_body = [a for a in articles if (a.get("text") or "").strip()]
     if not with_body:
         return {"digests": {}, "counts": {"generated": 0, "cached": 0,
@@ -327,7 +342,7 @@ def digest_articles(
             cached = store.read_artifacts(
                 [h for h, _ in keyed.values()],
                 kind="digest",
-                version=DIGEST_PROMPT_VERSION,
+                version=version,
                 mode=mode,
             )
         except Exception as e:
@@ -351,10 +366,10 @@ def digest_articles(
                 logger.error("OPENAI_API_KEY not set; cannot digest.")
                 break
             structured = _client(
-                model, api_key, seed, MAX_OUTPUT_TOKENS
+                spec, api_key, MAX_OUTPUT_TOKENS
             ).with_structured_output(schema=DIGEST_SCHEMA, strict=True, include_raw=True)
 
-        got = digest_text(body, model=model, meter=meter, structured=structured)
+        got = digest_text(body, spec=spec, meter=meter, structured=structured)
         if got is None:
             counts["failed"] += 1
             continue
@@ -367,8 +382,8 @@ def digest_articles(
     if fresh and use_cache:
         try:
             store.write_artifacts(
-                fresh, kind="digest", version=DIGEST_PROMPT_VERSION,
-                model=model, mode=mode,
+                fresh, kind="digest", version=version,
+                model=spec.model, mode=mode,
             )
         except Exception as e:
             logger.warning("could not cache digests: %s", e)

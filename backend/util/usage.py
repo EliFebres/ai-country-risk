@@ -31,15 +31,18 @@ __all__ = [
 ]
 
 
-# USD per 1,000,000 tokens, (input, output). Dated model ids only: an alias
-# moves under you, and a step that silently changes model is a step that
-# silently changes both its cost and its answers.
+# USD per 1,000,000 tokens, (input, output). Dated model ids where OpenAI
+# publishes one: an alias moves under you, and a step that silently changes
+# model is a step that silently changes both its cost and its answers.
+# gpt-6-luna has no dated snapshot (verified 2026-11-09 on the model page), so
+# the weekly canary watches it instead. Reasoning tokens are billed as output.
 PRICES_USD_PER_1M: Dict[str, Tuple[float, float]] = {
     "gpt-4o-2024-08-06":       (2.50, 10.00),
     "gpt-4o-mini-2024-07-18":  (0.15,  0.60),
     "gpt-4.1-2025-04-14":      (2.00,  8.00),
     "gpt-4.1-mini-2025-04-14": (0.40,  1.60),
     "gpt-4.1-nano-2025-04-14": (0.10,  0.40),
+    "gpt-6-luna":              (0.10,  0.50),
 }
 
 
@@ -118,19 +121,29 @@ class Meter:
     calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    # Reasoning tokens are inside `output_tokens` (that is how they are billed);
+    # they are also counted apart so a reasoning model's bill can be read.
+    reasoning_tokens: int = 0
     by_model: Dict[str, Dict[str, int]] = field(default_factory=dict)
     unmetered_calls: int = 0
+    #: What the provider said about the last metered call: tokens, the model id
+    #: it answered as, its system fingerprint. A model with no dated snapshot
+    #: can change under the same id, and this is where that would show.
+    last: Optional[Dict[str, Any]] = None
 
-    def add(self, model: str, input_tokens: int, output_tokens: int) -> None:
+    def add(self, model: str, input_tokens: int, output_tokens: int,
+            reasoning_tokens: int = 0) -> None:
         self.calls += 1
         self.input_tokens += input_tokens
         self.output_tokens += output_tokens
+        self.reasoning_tokens += reasoning_tokens
         slot = self.by_model.setdefault(
-            model, {"calls": 0, "input_tokens": 0, "output_tokens": 0}
+            model, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0}
         )
         slot["calls"] += 1
         slot["input_tokens"] += input_tokens
         slot["output_tokens"] += output_tokens
+        slot["reasoning_tokens"] += reasoning_tokens
 
     def add_response(self, model: str, response: Any) -> bool:
         """Meter one LangChain response. Returns whether usage was found.
@@ -150,7 +163,14 @@ class Meter:
             self.unmetered_calls += 1
             self.calls += 1
             return False
-        self.add(model, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)))
+        reasoning = int((usage.get("output_token_details") or {}).get("reasoning") or 0)
+        self.add(model, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)), reasoning)
+        meta = getattr(raw, "response_metadata", None) or {}
+        self.last = {"model": model, "input_tokens": int(usage.get("input_tokens", 0)),
+                     "output_tokens": int(usage.get("output_tokens", 0)), "reasoning_tokens": reasoning,
+                     "response_model": meta.get("model_name"),
+                     "system_fingerprint": meta.get("system_fingerprint"),
+                     "finish_reason": meta.get("finish_reason")}
         return True
 
     @property
@@ -174,8 +194,9 @@ class Meter:
     def summary(self) -> str:
         parts = [
             f"{m}: {s['calls']} calls, "
-            f"{s['input_tokens']}+{s['output_tokens']} tok, "
-            f"${cost_usd(m, s['input_tokens'], s['output_tokens']):.4f}"
+            f"{s['input_tokens']}+{s['output_tokens']} tok"
+            + (f" ({s['reasoning_tokens']} reasoning)" if s.get("reasoning_tokens") else "")
+            + f", ${cost_usd(m, s['input_tokens'], s['output_tokens']):.4f}"
             for m, s in sorted(self.by_model.items())
         ]
         tail = f" ({self.unmetered_calls} calls reported no usage)" if self.unmetered_calls else ""
