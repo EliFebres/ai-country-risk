@@ -33,10 +33,80 @@ by the time anyone looked there was no way to tell which weeks were involved.
 | **Retrieval queries** | `git_sha`; `country.query_name` for the name | Step. The six theme queries and a country's query name both determine the pool. Hong Kong went from 1 article to 60 on a query-name change alone. |
 | **Source mix** | `article.source_system` | Step if a new source is added; the pool's composition changes. |
 | **`as_of` lags** | `indicator_series.as_of_scheme`, `util/vintage.py` at `git_sha` | Step. A changed lag moves every staleness figure and therefore the freshness weighting. |
+| **Request parameters** (added 2026-11-09) | `scoring_params`: the model id, temperature, seed, reasoning effort and endpoint as one string, plus `manifest.census.versions.scoring_params` | Step. A reasoning model answers differently at each effort; the same id with a different effort is a different instrument. |
+| **The exact scorer input** (added 2026-11-09) | `scorer_input_sha256`, the sha256 of the user turn as sent, kept whole in `llm_artifact` (kind `scorer_input`, version = `prompt_version`) | Not a step by itself; it is what makes a replay byte for byte. Rows before 2026-11-09 have no stamp and are rebuilt from the manifest instead (`reconstruct.rebuild_payload`), with the rebuild checked against the fingerprint, the token count and the gazetteer. |
 
 **Not a step:** a country's underlying data being revised. `indicator_series`
 keys on `as_of`, so a revision arrives as a new row and the old score remains
 readable against the numbers as they stood.
+
+### What else the record keeps, since 2026-11-09
+
+The audit for the model replacement (`docs/gpt-6-luna-evaluation.md`) found
+four things a replay would need that the record did not hold. Each is now
+written by the weekly run; none changes a stamp that already exists.
+
+- **The prompt text**, content-addressed: `llm_artifact` kind `prompt`,
+  `content_sha256 = prompt_version`, payload = the checklist prompt, the schema
+  template, the scoring constants and the questions version. Written once per
+  version; before this the text lived only in git at `git_sha`.
+- **Every raw scorer call**, not only the merged answer: `snapshot_diagnostic`
+  kind `scorer-calls`, `model` = the scoring model, `variant` = its request
+  tag, payload = each call's answer, violations, counts, token usage, the model
+  id the API answered as and its system fingerprint, plus the merge record.
+  `manifest.scoring.merge.votes` keeps only the levels per call.
+- **The candidate pool with body hashes**: every entry of
+  `manifest.census.articles.gate_labels` now carries `content_sha256`, so a
+  gate replay reads the body the gate read even when the URL was stored again
+  later with a different body.
+- **The cache key carries the model**: the digest, masked-digest and rewrite
+  caches hash the model tag (`model`, or `model@effort`) into `version`, as the
+  relevance cache already did. A digest another model wrote is never served as
+  this one's, and a replay never overwrites the production digests. The
+  versions in use are stamped as `digest_cache_version`,
+  `masked_digest_cache_version` and `rewrite_cache_version` in
+  `census.versions`; rows written before carry the old versions and stay
+  readable by them.
+
+Also stamped in `census.versions`: `structural_facts_version` (the payload's
+first block was not hashed before) and `libraries` (langchain-openai, openai).
+
+### Replaying a stored week
+
+    python -m backend.main replay --model gpt-6-luna --params none \
+        --countries US PT --from 2026-11-07 --to 2026-11-09 --cap-usd 1
+
+Reads the database only. Each country's weeks run in date order; the replay
+carries its own answers forward, never the original model's. The input is the
+stored `scorer_input` when the row stamps one, else the rebuild. Rows go to
+`snapshot_diagnostic` kind `replay` under the model and the parameter variant;
+`risk_snapshot` is never written. The command prints per-question level
+differences, ledger and composite differences, and the two series side by
+side. `--role gate` re-classifies the stored pool instead and reports label
+agreement (kind `replay-gate`). A digest replay is not built: its inputs are
+stored, but it only means something chained into a scorer replay.
+
+### The canary
+
+The production scorer has no dated snapshot (OpenAI publishes none for
+`gpt-6-luna`, and its API reports no system fingerprint), so the same id can
+change without any stamp moving. Every weekly run re-scores one frozen payload
+(Kuwait, step 5e) with the production settings and compares the merged
+`score_12m` with the reference merges (`backend/llm/canary.py`). A difference
+beyond the instrument's measured repeat spread (one point: the worst five-merge
+SD, rounded up) prints a WARN line in the run summary and is recorded in
+`snapshot_diagnostic` kind `canary` and in `run_ledger` as job `canary`. It
+never stops the run. After a model switch, re-freeze the reference under the
+new model (`python -m backend.llm.step5e reference --model ... --out-dir ...`)
+so the canary measures drift of the live model and not the migration delta.
+
+### Retirement of gpt-4o
+
+OpenAI retires `gpt-4o-2024-08-06` and `gpt-4o-mini-2024-07-18` on
+**2027-01-14** (deprecations page, read 2026-11-09). After that date neither can
+be asked again, so the stored answers, raw calls and inputs are the only
+baseline those models will ever have. Anything wanted from them as a reference
+for the replacement has to be in the database before then.
 
 ## 2. Are two stored weeks comparable?
 

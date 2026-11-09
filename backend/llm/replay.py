@@ -1,0 +1,290 @@
+"""
+Replay stored weeks through another model, from the database alone.
+
+    python -m backend.main replay --model gpt-6-luna --params none --countries US PT \
+        --from 2026-11-07 --to 2026-11-09 [--cap-usd 1] [--role scorer|gate] [--project-only]
+
+Nothing is fetched, gated or digested again unless that role is the one being
+replayed. Each country's weeks run in date order and the replay carries its
+own answers forward, never the original model's, so the replayed series is
+what that model would have produced on its own. Every result goes to
+`snapshot_diagnostic` under the model and the parameter variant;
+`risk_snapshot` is never written.
+
+`--params` is a reasoning effort (`none`, `low`, ...) or `gpt4o` for the
+legacy request shape (temperature 0, seed 42, no effort). It is the row's
+`variant`, so two efforts of one model sit side by side.
+
+The scorer role needs the exact input (`scorer_input_sha256`, stamped from
+2026-11-09) or a rebuild that passes `reconstruct.rebuild_payload`'s checks;
+the prompt is the tree's, and a week scored under an older prompt says so in
+its row. The gate role re-classifies the stored candidate pool and reports
+label agreement; the bodies it reads are the latest stored version of each
+URL, which is approximate for a URL stored more than once.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import statistics as st
+from typing import Any, Dict, List, Optional, Sequence
+
+from backend.util import env
+env.load()
+
+from backend.data_upsert import store
+from backend.llm import combine, constants as ai_constants, langchain_llm, reconstruct, relevance
+from backend.llm import scoring as scoring_rule
+from backend.llm.payload import count_tokens
+from backend.util import constants, db, usage
+
+__all__ = ["run_replay", "KIND", "GATE_KIND", "LEGACY_PARAMS"]
+
+KIND = "replay"
+GATE_KIND = "replay-gate"
+LEGACY_PARAMS = "gpt4o"
+CALLS_PER_MERGE = 4.2      # step 5e's mean
+OUTPUT_TOKENS_PER_CALL = 1500
+
+
+def spec_for(model: str, params: str) -> langchain_llm.ModelSpec:
+    """The request shape a `--params` value names."""
+    if params == LEGACY_PARAMS:
+        return langchain_llm.ModelSpec(model)
+    return langchain_llm.ModelSpec(model, reasoning_effort=params)
+
+
+def _run_dates(iso2: str, from_date: dt.date, to_date: dt.date) -> List[dt.date]:
+    conn = db.connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT run_date FROM risk_snapshot WHERE country_iso2 = %s AND run_date BETWEEN %s AND %s "
+                        "ORDER BY run_date", (iso2, from_date, to_date))
+            return [r[0] for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def _own_history(iso2: str, spec: langchain_llm.ModelSpec, variant: str, before: dt.date) -> List[Dict[str, Any]]:
+    """The replay's earlier weeks, newest first, in the shape carry-forward reads."""
+    rows = store.read_diagnostics(kind=KIND, variant=variant, country_iso2=iso2)
+    own = [r for r in rows if r["model"] == spec.model and r["run_date"] < before and (r["payload"] or {}).get("scoring")]
+    return [{"run_date": r["run_date"], "evidence_coverage": None, "manifest": {"scoring": r["payload"]["scoring"]}}
+            for r in sorted(own, key=lambda r: r["run_date"], reverse=True)]
+
+
+def _diff(stored: Dict[str, Any], now: Dict[str, Any]) -> Dict[str, Any]:
+    """Stored scoring against the replay's: questions, ledgers, composites, flags."""
+    sq, nq = stored.get("questions") or {}, now.get("questions") or {}
+    questions = []
+    for q in ai_constants.QUESTION_IDS:
+        a, b = (sq.get(q) or {}), (nq.get(q) or {})
+        if a.get("level") != b.get("level") or bool(a.get("carried")) != bool(b.get("carried")):
+            questions.append({"question": q, "stored": a.get("level"), "stored_carried": bool(a.get("carried")),
+                              "now": b.get("level"), "now_carried": bool(b.get("carried"))})
+    deltas = [x["now"] - x["stored"] for x in questions if None not in (x["now"], x["stored"])]
+    sl, nl = stored.get("ledger_ints") or {}, now.get("ledger_ints") or {}
+    sf, nf = stored.get("condition_flags") or {}, now.get("condition_flags") or {}
+    return {
+        "score_12m": {"stored": stored.get("score_12m"), "now": now.get("score_12m"),
+                      "delta": now.get("score_12m") - stored.get("score_12m")},
+        "score_3m": {"stored": stored.get("score_3m"), "now": now.get("score_3m"),
+                     "delta": now.get("score_3m") - stored.get("score_3m")},
+        "ledgers": {led: {"stored": sl.get(led), "now": nl.get(led), "delta": nl.get(led) - sl.get(led)}
+                    for led in ("friction", "order", "information", "edge") if led in sl and led in nl},
+        "questions": questions, "questions_differing": len(questions),
+        "level_mean_abs_delta": round(st.mean(abs(d) for d in deltas), 2) if deltas else 0.0,
+        "null_where_stored_answered": sum(1 for x in questions if x["now"] is None and x["stored"] is not None),
+        "answered_where_stored_null": sum(1 for x in questions if x["now"] is not None and x["stored"] is None),
+        "flags_differing": sorted(k for k in set(sf) | set(nf) if sf.get(k) != nf.get(k)),
+    }
+
+
+def _print_week(iso2: str, d: dt.date, diff: Dict[str, Any], source: str, prompt_mismatch: bool) -> None:
+    led = " ".join(f"{k[:3]} {v['stored']}->{v['now']} ({v['delta']:+d})" for k, v in diff["ledgers"].items())
+    qs = ", ".join(f"{x['question']} {x['stored']}{'c' if x['stored_carried'] else ''}->{x['now']}{'c' if x['now_carried'] else ''}"
+                   for x in diff["questions"])
+    s12, s3 = diff["score_12m"], diff["score_3m"]
+    print(f"[replay] {iso2} {d}: 12m {s12['stored']}->{s12['now']} ({s12['delta']:+d}) | 3m {s3['stored']}->{s3['now']} "
+          f"({s3['delta']:+d}) | {led} | {diff['questions_differing']} q changed"
+          + (f": {qs}" if qs else "") + f" | input {source}"
+          + (" | PROMPT DIFFERS from the stored week's" if prompt_mismatch else ""))
+
+
+def _print_series(iso2: str, rows: List[Dict[str, Any]]) -> None:
+    """Stored and replayed `score_12m` side by side, with week-to-week moves."""
+    print(f"\n[replay] {iso2}: stored vs replayed series")
+    print(f"  {'run_date':<12}{'stored':>8}{'move':>7}{'replay':>8}{'move':>7}{'delta':>7}")
+    prev_s = prev_n = None
+    for r in rows:
+        s, n = r["stored_12m"], r["now_12m"]
+        ms = f"{s - prev_s:+d}" if prev_s is not None else ""
+        mn = f"{n - prev_n:+d}" if prev_n is not None else ""
+        print(f"  {str(r['run_date']):<12}{s:>8}{ms:>7}{n:>8}{mn:>7}{n - s:>+7d}")
+        prev_s, prev_n = s, n
+
+
+def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.ModelSpec, variant: str,
+                   meter: usage.Meter, cap_usd: float, project_only: bool) -> List[Dict[str, Any]]:
+    series = []
+    prepared = []
+    for d in dates:
+        snapshot = store.read_snapshot(iso2, d)
+        stored = (snapshot.get("manifest") or {}).get("scoring") or {}
+        if not stored.get("questions"):
+            print(f"[replay] {iso2} {d}: skipped, an older instrument with no manifest.scoring")
+            continue
+        built = reconstruct.rebuild_payload(iso2, d, snapshot=snapshot)
+        if not built.get("payload"):
+            print(f"[replay] {iso2} {d}: skipped, the input could not be rebuilt: "
+                  + "; ".join(c["detail"] for c in built["checks"] if not c["ok"]))
+            continue
+        failed = [c["check"] for c in built["checks"] if not c["ok"]]
+        if failed:
+            print(f"[replay] {iso2} {d}: rebuilt input fails {failed}; replaying it anyway, recorded as unverified")
+        prepared.append((d, snapshot, stored, built))
+
+    tokens = sum(count_tokens(langchain_llm.sent_bytes(b["payload"]))["tokens"] for _, _, _, b in prepared)
+    prompt_tokens = count_tokens(ai_constants.prompt_for(ai_constants.MASKED_COUNTRY_LABEL, "2026-01-01"))["tokens"]
+    usage.project(f"replay {iso2} scorer {spec.tag()}", model=spec.model,
+                  calls=int(len(prepared) * CALLS_PER_MERGE) or 1,
+                  input_tokens_per_call=(tokens // max(len(prepared), 1)) + prompt_tokens,
+                  output_tokens_per_call=OUTPUT_TOKENS_PER_CALL, cap_usd=cap_usd)
+    if project_only:
+        return []
+
+    for d, snapshot, stored, built in prepared:
+        payload, ids = built["payload"], built["article_ids"]
+        masked = built["mode"] == "masked"
+        prompt_mismatch = snapshot.get("prompt_version") != ai_constants.PROMPT_VERSION
+        calls: List[Dict[str, Any]] = []
+        started = dt.datetime.now(dt.timezone.utc)
+
+        def call(i: int) -> Dict[str, Any]:
+            got = langchain_llm.score_country(
+                iso2=iso2, payload=payload, article_ids=ids, spec=spec, meter=meter, run_date=d,
+                country_label=built["country_label"], masked=masked,
+            )
+            calls.append({"i": i, "failed": got["failed"], "answer": got["answer"], "raw": got["raw"],
+                          "violations": got["violations"], "counts": got["counts"], "meta": got["meta"]})
+            meter.check(cap_usd)
+            return got
+
+        try:
+            result = scoring_rule.run_scoring(call)
+        except usage.BudgetExhausted:
+            raise
+        except Exception as exc:
+            print(f"[replay] {iso2} {d}: FAILED {str(exc)[:160]}")
+            store.write_diagnostic(country_iso2=iso2, run_date=d, kind=KIND, model=spec.model, variant=variant,
+                                   payload={"status": "failed", "error": str(exc)[:300], "calls": calls,
+                                            "request": spec.params(), "source": built["source"]})
+            continue
+        data = {"data_scores": stored.get("data_scores") or {}, "indicators": stored.get("indicators") or {},
+                "unscored": stored.get("unscored_indicators") or [],
+                "n_by_ledger": stored.get("n_indicators_by_ledger") or {}}
+        violations = [v for c in calls for v in c["violations"]]
+        counts: Dict[str, int] = {}
+        for c in calls:
+            for k, v in (c.get("counts") or {}).items():
+                counts[k] = counts.get(k, 0) + v
+        scoring = combine.combine(answer=result["answer"], data=data, article_ids=ids, run_date=d,
+                                  history=_own_history(iso2, spec, variant, d),
+                                  validation={"violations": violations, "counts": counts})
+        diff = _diff(stored, scoring)
+        row = {
+            "status": "ok", "request": spec.params(), "prompt_version": ai_constants.PROMPT_VERSION,
+            "stored_prompt_version": snapshot.get("prompt_version"), "prompt_mismatch": prompt_mismatch,
+            "source": built["source"], "input_sha256": built["sent_sha256"], "input_checks": built["checks"],
+            "stored_model": snapshot.get("scoring_model"), "merge": result["merge"], "calls": calls,
+            "scoring": scoring, "diff": diff,
+            "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1),
+            "response_models": sorted({str(c["meta"].get("response_model")) for c in calls}),
+        }
+        store.write_diagnostic(country_iso2=iso2, run_date=d, kind=KIND, model=spec.model, variant=variant, payload=row)
+        _print_week(iso2, d, diff, built["source"], prompt_mismatch)
+        series.append({"run_date": d, "stored_12m": stored["score_12m"], "now_12m": scoring["score_12m"], "diff": diff})
+    if series:
+        _print_series(iso2, series)
+    return series
+
+
+def _replay_gate(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.ModelSpec, variant: str,
+                 meter: usage.Meter, cap_usd: float, project_only: bool) -> List[Dict[str, Any]]:
+    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    out = []
+    prepared = []
+    for d in dates:
+        snapshot = store.read_snapshot(iso2, d)
+        census = (snapshot.get("manifest") or {}).get("census") or {}
+        labels = (census.get("articles") or {}).get("gate_labels") or []
+        if not labels:
+            print(f"[replay] {iso2} {d}: skipped, no candidate pool in the census")
+            continue
+        rows = store.read_articles(g.get("url") for g in labels)
+        items = []
+        for g in labels:
+            a = rows.get(g.get("url")) or {}
+            items.append({"publisher_link": g["url"], "title": a.get("title") or "", "source": a.get("publisher") or "",
+                          "text": a.get("body") or "", "snippet": a.get("abstract") or "", "themes": g.get("themes") or [],
+                          "page_published_at": a.get("page_published_at") or a.get("published_at")})
+        prepared.append((d, snapshot, labels, items, (census.get("versions") or {}).get("gate_input_mode") or relevance.DEFAULT_INPUT_MODE))
+
+    calls = sum(len(items) for _, _, _, items, _ in prepared)
+    usage.project(f"replay {iso2} gate {spec.tag()}", model=spec.model, calls=calls or 1,
+                  input_tokens_per_call=4200, output_tokens_per_call=130, cap_usd=cap_usd)
+    if project_only:
+        return []
+    for d, snapshot, labels, items, input_mode in prepared:
+        verdicts = relevance.classify(items, name, iso2, spec=spec, input_mode=input_mode, run_date=d,
+                                      meter=meter, use_cache=False)
+        meter.check(cap_usd)
+        per_url = {}
+        agree = {"label": 0, "test": 0, "ledger": 0}
+        for g, it in zip(labels, items):
+            v = verdicts.get(relevance.relevance_key(it, iso2, input_mode)) or {}
+            per_url[g["url"]] = {"stored": {k: g.get(k) for k in ("label", "test", "ledger")},
+                                 "now": {k: v.get(k) for k in ("label", "test", "ledger")}, "failed": not v}
+            for k in agree:
+                agree[k] += (g.get(k) or "") == (v.get(k) or "")
+        row = {"status": "ok", "request": spec.params(), "stored_model": snapshot.get("gate_model"),
+               "input_mode": input_mode, "candidates": len(labels), "failed_calls": sum(1 for p in per_url.values() if p["failed"]),
+               "agreement": agree, "relevant_stored": sum(1 for g in labels if g.get("label") == "relevant"),
+               "relevant_now": sum(1 for p in per_url.values() if p["now"]["label"] == "relevant"),
+               "per_url": per_url}
+        store.write_diagnostic(country_iso2=iso2, run_date=d, kind=GATE_KIND, model=spec.model, variant=variant, payload=row)
+        print(f"[replay] {iso2} {d} gate: {len(labels)} candidates, label agreement {agree['label']}/{len(labels)}, "
+              f"test {agree['test']}, ledger {agree['ledger']}; relevant {row['relevant_stored']} stored -> "
+              f"{row['relevant_now']} now; {row['failed_calls']} failed")
+        out.append(row)
+    return out
+
+
+def run_replay(*, model: str, params: str = "none", countries: Sequence[str], from_date: str, to_date: str,
+               cap_usd: float = 1.0, role: str = "scorer", project_only: bool = False) -> Dict[str, Any]:
+    """Replay every stored week of `countries` in `[from_date, to_date]` through `model`.
+
+    Returns:
+        ``{"spec", "variant", "role", "per_country": {iso2: [...]}, "spend_usd"}``.
+    """
+    spec = spec_for(model, params)
+    usage.price_of(spec.model)
+    first, last = dt.date.fromisoformat(from_date), dt.date.fromisoformat(to_date)
+    assert first <= last, "--from must not be after --to"
+    db.announce()
+    print(f"[replay] {role} through {spec.tag()} ({json.dumps(spec.params())}) for {list(countries)} "
+          f"from {first} to {last}; results to snapshot_diagnostic kind={KIND if role == 'scorer' else GATE_KIND} "
+          f"variant={params}")
+    meter = usage.Meter()
+    out: Dict[str, Any] = {"spec": spec.params(), "variant": params, "role": role, "per_country": {}}
+    for iso2 in [c.upper() for c in countries]:
+        dates = _run_dates(iso2, first, last)
+        if not dates:
+            print(f"[replay] {iso2}: no stored weeks between {first} and {last}")
+            continue
+        runner = _replay_scorer if role == "scorer" else _replay_gate
+        out["per_country"][iso2] = runner(iso2, dates, spec, params, meter, cap_usd, project_only)
+    out["spend_usd"] = round(meter.spend_usd, 4)
+    print(meter.summary())
+    return out

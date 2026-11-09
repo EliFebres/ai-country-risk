@@ -1,31 +1,27 @@
 """The one executable.
 
     python -m backend.main etl              # the weekly ETL
-    python -m backend.main prices           # the live-prices poll loop
-    python -m backend.main prices --once    # a single tick, for verification
+    python -m backend.main prices           # the live-prices poll loop (--once for a single tick)
     python -m backend.main run              # the supervisor: both, one process
     python -m backend.main forecast-report  # the forecast ledger (also: bootstrap, report, forecast-export)
+    python -m backend.main replay ...       # stored weeks through another model (--help for the flags)
 
 This file is argument parsing and dispatch. It holds no business logic: each
-command is a few lines that hand off to a function in the folder that owns the
-work. If a handler here grows past that, it is in the wrong file.
+command is a row in two tables that hand off to a function in the folder that
+owns the work. If a handler here grows past that, it is in the wrong file.
 
-Handlers are named as strings and imported only when their command is chosen.
-That is deliberate: --help, and the test that checks it, pull in argparse and
-dotenv and nothing else - not pandas, duckdb, psycopg2 or langchain. It also
-means a broken import in one command cannot stop another from running.
+Handlers are named as strings and imported only when their command is chosen,
+so --help pulls in argparse and dotenv alone and one broken import stops nothing else.
 
-Before any command does anything it prints what it resolved - the command, the
-project root, and the database it is pointed at, with the password stripped. Two
-databases with confusable names cost a day once; naming the target on every run
-line is the fix that stuck.
+Every command first prints what it resolved: the command, the project root and
+the database, password stripped. Two confusable database names cost a day once.
 """
 
 import argparse
 import pathlib
 import sys
 from importlib import import_module
-from typing import Callable, Dict, NamedTuple
+from typing import Any, Callable, Dict, List, NamedTuple, Tuple
 
 # --- Make "backend/" importable ----------------------------------------------
 # Anchored on this file, never on the working directory. The package has no
@@ -71,6 +67,25 @@ COMMANDS: Dict[str, Command] = {
                                "the forecast ledger: grade matured outlooks, then hit rates, Brier, calibration, systematic errors"),
     "forecast-export": Command("backend.llm.forecast_eval", "run_export",
                                "the matured outlooks with payloads and grades, as JSONL under backend/data/exports/"),
+    "replay": Command("backend.llm.replay", "run_replay",
+                      "re-score stored weeks through another model from the database alone, into snapshot_diagnostic"),
+}
+
+# Each command's flags, passed to its handler by name. A command absent here
+# takes none.
+FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
+    "prices": [("--once", {"action": "store_true", "help": "run a single tick and exit, instead of looping"})],
+    "etl": [("--test-set", {"action": "store_true", "help": "run only the test-set countries (constants.TEST_SET)"})],
+    "replay": [
+        ("--model", {"required": True, "help": "the model id to replay through"}),
+        ("--params", {"default": "none", "help": "reasoning effort, or gpt4o for the legacy request shape"}),
+        ("--countries", {"nargs": "+", "required": True, "help": "ISO-2 codes"}),
+        ("--from", {"dest": "from_date", "required": True, "help": "first run_date, inclusive"}),
+        ("--to", {"dest": "to_date", "required": True, "help": "last run_date, inclusive"}),
+        ("--cap-usd", {"type": float, "default": 1.0, "help": "metered spend ceiling for the whole replay"}),
+        ("--role", {"choices": ("scorer", "gate"), "default": "scorer", "help": "which model's role is replayed"}),
+        ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
+    ],
 }
 
 
@@ -83,21 +98,13 @@ def _resolve(command: str) -> Callable:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m backend.main",
-        description="AI Country Risk backend. One executable, seven commands.",
+        description="AI Country Risk backend. One executable, eight commands.",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="command", required=True)
     for name, spec in COMMANDS.items():
         sub = subparsers.add_parser(name, help=spec.help, description=spec.help)
-        if name == "prices":
-            sub.add_argument(
-                "--once", action="store_true",
-                help="run a single tick and exit, instead of looping",
-            )
-        if name == "etl":
-            sub.add_argument(
-                "--test-set", action="store_true",
-                help="run only the test-set countries (constants.TEST_SET)",
-            )
+        for flag, options in FLAGS.get(name, ()):
+            sub.add_argument(flag, **options)
     return parser
 
 
@@ -112,14 +119,11 @@ def main(argv: list[str] | None = None) -> None:
     env.require(args.command)
     env.announce(args.command, paths.PROJECT_ROOT)
 
-    handler = _resolve(args.command)
-    if args.command == "prices":
-        handler(once=args.once)
-    elif args.command == "etl" and args.test_set:
+    options = {k: v for k, v in vars(args).items() if k != "command"}
+    if args.command == "etl":
         from backend.util import constants
-        handler(only=list(constants.TEST_SET))
-    else:
-        handler()
+        options = {"only": list(constants.TEST_SET)} if options.pop("test_set") else {}
+    _resolve(args.command)(**options)
 
 
 if __name__ == "__main__":

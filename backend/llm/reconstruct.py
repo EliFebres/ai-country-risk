@@ -21,13 +21,19 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 from typing import Any, Dict, List, Optional, Tuple
 
+from backend.data_fetching import structural_facts
 from backend.data_upsert import data_push, store
-from backend.llm import constants as ai_constants
-from backend.util import constants, db
+from backend.llm import constants as ai_constants, digest_engine, langchain_llm, mask_engine, relevance
+from backend.llm import payload as payload_builder
+from backend.llm.payload import count_tokens
+from backend.news_fetching import core
+from backend.util import constants, db, gazetteer
+from backend.util.hashing import content_hash
 
-__all__ = ["reconstruct", "report"]
+__all__ = ["reconstruct", "rebuild_payload", "report"]
 
 
 def _check(name: str, ok: bool, detail: str = "") -> Dict[str, Any]:
@@ -142,6 +148,13 @@ def reconstruct(iso2: str, run_date: dt.date) -> Dict[str, Any]:
         f"{len(manifest.get('rejected') or [])} rejections recorded",
     ))
 
+    # --- can the scorer's input itself be put back together? ---------------
+    if (manifest.get("scoring") or {}).get("questions"):
+        built = rebuild_payload(iso2, run_date, snapshot=snapshot)
+        checks += built["checks"]
+    else:
+        checks.append(_check("payload rebuilt", False, "an older instrument: no manifest.scoring"))
+
     rebuilt = {
         "country": iso2,
         "run_date": str(run_date),
@@ -160,6 +173,156 @@ def reconstruct(iso2: str, run_date: dt.date) -> Dict[str, Any]:
         },
     }
     return {"ok": all(c["ok"] for c in checks), "checks": checks, "rebuilt": rebuilt}
+
+
+def _fingerprint_from_manifest(manifest: Dict[str, Any]) -> str:
+    """`payload_health.payload_fingerprint` recomputed from the manifest alone."""
+    parts = [f"{i['code']}@{i['period']}~{str(i['as_of'])[:10]}" for i in manifest.get("indicators") or []]
+    parts.append("|")
+    parts += [s.get("url") or "" for s in manifest.get("selected") or []]
+    return content_hash("\n".join(parts))
+
+
+def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """The payload a stored week sent to the scorer, from the record alone.
+
+    A row stamped with `scorer_input_sha256` gives back the exact bytes (kind
+    `scorer_input` in `llm_artifact`). An older row is rebuilt the way the run
+    built it: the selected articles in manifest order, their bodies by hash,
+    the digests, masked digests and rewrites at the versions the census
+    stamped, the coverage counts from the census, today's structural facts.
+    A masked digest or text the cache does not hold is redacted by code, as
+    the run would have done. The rebuilt bytes are checked against the stamps
+    the row carries (fingerprint, token count, leaks) and reported as such,
+    never claimed to be what was sent.
+
+    Returns:
+        ``{"ok", "source": "stored" | "rebuilt", "payload", "mode",
+        "country_label", "article_ids", "sent_sha256", "checks", "versions"}``.
+        `payload` is None when the rebuild failed.
+    """
+    snapshot = snapshot or store.read_snapshot(iso2, run_date)
+    if not snapshot:
+        return {"ok": False, "payload": None, "checks": [_check("snapshot exists", False)]}
+    manifest = snapshot.get("manifest") or {}
+    census = manifest.get("census") or {}
+    versions = census.get("versions") or {}
+    mode = versions.get("scorer_input") or "named"
+    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    label = ai_constants.MASKED_COUNTRY_LABEL if mode == "masked" else name
+    checks: List[Dict[str, Any]] = []
+
+    sha = snapshot.get("scorer_input_sha256")
+    if sha:
+        stored = store.read_artifacts([sha], kind="scorer_input", version=snapshot.get("prompt_version") or "",
+                                      mode=mode, country_iso2=iso2)
+        if sha in stored:
+            sent = stored[sha]["sent"]
+            assert langchain_llm.sent_sha256(sent) == sha, "the stored scorer input does not match its hash"
+            payload = json.loads(sent)
+            checks.append(_check("scorer input stored byte for byte", True, sha[:16]))
+            return {"ok": True, "source": "stored", "payload": payload, "mode": mode, "country_label": label,
+                    "article_ids": [a["id"] for a in payload["articles"]], "sent_sha256": sha,
+                    "checks": checks, "versions": versions}
+        checks.append(_check("scorer input stored byte for byte", False, f"stamped {sha[:16]} but no artifact; rebuilding"))
+
+    selected = manifest.get("selected") or []
+    labels = {g.get("url"): g for g in (census.get("articles") or {}).get("gate_labels") or []}
+    by_hash = store.read_articles_by_hash(s.get("content_sha256") for s in selected)
+    by_url = store.read_articles(s.get("url") for s in selected)
+    hashes = [s["content_sha256"] for s in selected if s.get("content_sha256")]
+    digests = store.read_artifacts(hashes, kind="digest", version=versions.get("digest_prompt_version") or "", mode="named")
+    masked_digests: Dict[str, Any] = {}
+    rewrites: Dict[str, Any] = {}
+    if mode == "masked":
+        cap = digest_engine.BODY_CAP_CHARS
+        keys = {}
+        for s in selected:
+            row = by_hash.get(s.get("content_sha256") or "") or {}
+            if row.get("body"):
+                keys[s["url"]] = mask_engine._masked_key((row.get("title") or "").strip(), row["body"][:cap])
+        masked_digests = {u: d for u, k in keys.items() for h, d in store.read_artifacts(
+            [k], kind="digest", version=versions.get("masked_digest_prompt_version") or "",
+            mode="masked", country_iso2=iso2).items()}
+        rewrites = store.read_artifacts(hashes, kind="rewrite", version=versions.get("rewrite_prompt_version") or "",
+                                        mode="masked", country_iso2=iso2)
+
+    articles, fallback_digests, fallback_texts, missing_digests = [], 0, 0, 0
+    for s in selected:
+        row = by_hash.get(s.get("content_sha256") or "") or by_url.get(s.get("url")) or {}
+        body = (row.get("body") or "")[:digest_engine.BODY_CAP_CHARS]
+        g = labels.get(s.get("url")) or {}
+        a: Dict[str, Any] = {
+            "publisher_link": s.get("url"), "source": row.get("publisher"), "title": row.get("title"),
+            "page_published_at": str(row.get("page_published_at") or row.get("published_at") or "")[:10],
+            "themes": s.get("themes") or [], "relevance": {"ledgers": g.get("ledgers") or []},
+            "body_status": s.get("body_status"), "body_quality": s.get("body_quality"),
+            "text": body, "body_chars_original": row.get("body_chars_original"),
+            "digest": digests.get(s.get("content_sha256") or ""),
+        }
+        if body and a["digest"] is None and s.get("body_status") != "title-only":
+            missing_digests += 1
+        if mode == "masked":
+            md = masked_digests.get(s.get("url"))
+            if md is None and a["digest"]:
+                md = mask_engine._redact_digest(iso2, {**a["digest"], "masked_title": a["title"] or ""})
+                fallback_digests += 1
+            a["masked_digest"] = md
+            a["masked_title"] = (md or {}).get("masked_title") or gazetteer.redact(iso2, a["title"] or "")[0]
+            text = (rewrites.get(s.get("content_sha256") or "") or {}).get("text")
+            if not text and body and s.get("body_status") in ("full", "clipped"):
+                text, _ = gazetteer.redact(iso2, body)
+                fallback_texts += 1
+            a["masked_text"] = text
+        articles.append(a)
+
+    art = census.get("articles") or {}
+    gate = {"selected": articles, "per_theme": art.get("per_theme_selected") or {},
+            "per_ledger": art.get("per_ledger_selected") or {},
+            "counts": {"eligible": art.get("passed_gate", 0), "selected": art.get("selected", 0),
+                       "budget": art.get("budget", 0)}}
+    pool_report = {"per_theme": art.get("per_theme_fetched") or {}, "fetched": art.get("fetched", 0)}
+    try:
+        payload = payload_builder.build_scoring_payload(
+            iso2, name, structural=structural_facts.for_country(iso2), economics={}, pool_report=pool_report,
+            gate=gate, coverage=snapshot.get("coverage_components") or {}, full_text_k=relevance.FULL_TEXT_K,
+            body_cap_chars=digest_engine.BODY_CAP_CHARS, as_of=run_date, mode=mode, window_days=core.WINDOW_DAYS,
+        )
+    except ValueError as exc:
+        checks.append(_check("payload rebuilt", False, str(exc)[:160]))
+        return {"ok": False, "source": "rebuilt", "payload": None, "mode": mode, "checks": checks, "versions": versions}
+
+    sent = langchain_llm.sent_bytes(payload)
+    ids = [a["id"] for a in payload["articles"]]
+    tokens = count_tokens(sent)["tokens"]
+    stamped_tokens = snapshot.get("payload_tokens") or 0
+    fp = _fingerprint_from_manifest(manifest)
+    leaks = gazetteer.payload_leaks(iso2, payload) if mode == "masked" else []
+    run_mask = census.get("mask") or {}
+    checks += [
+        _check("payload rebuilt", True, f"{mode}, {len(ids)} articles, {len(payload['full_texts'])} full texts"),
+        _check("article ids match the manifest", ids == [s.get("id") for s in selected]),
+        _check("fingerprint recomputed from the manifest matches the stamp", fp == snapshot.get("payload_fingerprint"),
+               f"{fp[:16]} vs {str(snapshot.get('payload_fingerprint'))[:16]}"),
+        _check("every digest found at the stamped version", missing_digests == 0, f"{missing_digests} missing"),
+        _check("token count within 3% of the stamp", abs(tokens - stamped_tokens) <= 0.03 * max(stamped_tokens, 1),
+               f"rebuilt {tokens} vs stamped {stamped_tokens}"),
+    ]
+    if mode == "masked":
+        checks += [
+            _check("masked digests and texts from the cache, fallbacks as the run had",
+                   fallback_digests == run_mask.get("fallback_digests", 0) and fallback_texts == run_mask.get("fallback_texts", 0),
+                   f"fallback digests {fallback_digests} (run {run_mask.get('fallback_digests')}), "
+                   f"texts {fallback_texts} (run {run_mask.get('fallback_texts')})"),
+            _check("no gazetteer leak in the rebuilt payload", not leaks, f"{len(leaks)} leak(s)"),
+        ]
+    facts_version = versions.get("structural_facts_version")
+    if facts_version:
+        now = content_hash(json.dumps(structural_facts.for_country(iso2), sort_keys=True, default=str))
+        checks.append(_check("structural facts unchanged since the run", now == facts_version))
+    return {"ok": all(c["ok"] for c in checks), "source": "rebuilt", "payload": payload, "mode": mode,
+            "country_label": label, "article_ids": ids, "sent_sha256": langchain_llm.sent_sha256(sent),
+            "checks": checks, "versions": versions}
 
 
 def report(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:

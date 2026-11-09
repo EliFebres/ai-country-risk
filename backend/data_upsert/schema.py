@@ -51,6 +51,7 @@ __all__ = [
     "TABLES",
     "INDEXES",
     "RECONCILIATIONS",
+    "COLUMN_RECONCILIATIONS",
     "STAMPED_FIELDS",
     "OUTLOOK_STAMPED_FIELDS",
     "BODY_STATUSES",
@@ -78,6 +79,10 @@ STAMPED_FIELDS: Tuple[str, ...] = (
     "gate_model",
     "git_sha",
     "payload_fingerprint",
+    # Added 2026-11-09: the exact scorer input and the request parameters, so
+    # a week can be replayed byte for byte after its model is retired.
+    "scorer_input_sha256",
+    "scoring_params",
 )
 
 # The outlook's own stamps. `lessons_version` is here because the calibration
@@ -98,7 +103,7 @@ BODY_STATUSES = ("full", "clipped", "digest-only", "title-only")
 # `rewrite` is the masking layer's kind. `lessons` is the forecast ledger's
 # calibration memo, keyed by the hash of its own text so an unchanged memo keeps
 # its version. The CHECK is reconciled on an existing table by RECONCILIATIONS.
-ARTIFACT_KINDS = ("relevance", "digest", "rewrite", "lessons")
+ARTIFACT_KINDS = ("relevance", "digest", "rewrite", "lessons", "scorer_input", "prompt")
 _KINDS_SQL = ", ".join(f"'{k}'" for k in ARTIFACT_KINDS)
 
 #: What a watch item is. `scheduled_event` comes from the scorer's dated
@@ -276,6 +281,12 @@ CREATE TABLE IF NOT EXISTS risk_snapshot (
     seed                INTEGER,
     git_sha             TEXT,
     payload_tokens      INTEGER,
+    -- The sha256 of the user turn exactly as sent, kept whole in llm_artifact
+    -- (kind scorer_input), and the request parameters it went with
+    -- (temperature, seed, reasoning effort, endpoint). Null on rows written
+    -- before 2026-11-09; those weeks can be rebuilt but not proven byte for byte.
+    scorer_input_sha256 TEXT,
+    scoring_params      TEXT,
 
     restricted_badge    JSONB,
     -- Everything needed to reconstruct the payload: selected article ids with
@@ -566,7 +577,7 @@ RECONCILIATIONS: Tuple[str, ...] = (
             SELECT 1 FROM pg_constraint
              WHERE conname = 'llm_artifact_kind_check'
                AND conrelid = 'llm_artifact'::regclass
-               AND pg_get_constraintdef(oid) LIKE '%lessons%'
+               AND pg_get_constraintdef(oid) LIKE '%{ARTIFACT_KINDS[-1]}%'
         ) THEN
             ALTER TABLE llm_artifact DROP CONSTRAINT IF EXISTS llm_artifact_kind_check;
             ALTER TABLE llm_artifact ADD CONSTRAINT llm_artifact_kind_check
@@ -574,6 +585,15 @@ RECONCILIATIONS: Tuple[str, ...] = (
         END IF;
     END $$
     """,
+)
+
+
+# Columns added to a table after it first shipped. `drift()` would report an
+# existing table as missing them, so these run before it; each is IF NOT
+# EXISTS and a no-op once applied.
+COLUMN_RECONCILIATIONS: Tuple[str, ...] = (
+    "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS scorer_input_sha256 TEXT",
+    "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS scoring_params TEXT",
 )
 
 
@@ -653,7 +673,7 @@ def create_all(cur) -> List[str]:
         cur.execute(ddl)
     for idx in INDEXES:
         cur.execute(idx)
-    for stmt in RECONCILIATIONS:
+    for stmt in COLUMN_RECONCILIATIONS + RECONCILIATIONS:
         cur.execute(stmt)
     return table_names()
 
@@ -680,6 +700,12 @@ def bootstrap(conn) -> Dict[str, bool]:
     try:
         conn.autocommit = False
         with conn.cursor() as cur:
+            # Columns added since a table shipped go in first, or the drift
+            # check below would refuse the table for lacking them.
+            cur.execute("SELECT to_regclass('public.risk_snapshot')")
+            if cur.fetchone()[0] is not None:
+                for stmt in COLUMN_RECONCILIATIONS:
+                    cur.execute(stmt)
             drifted = drift(cur)
             if drifted:
                 lines = [

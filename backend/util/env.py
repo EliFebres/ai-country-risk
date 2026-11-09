@@ -41,6 +41,7 @@ REQUIRED = {
     "run": ("RISK_DB_TARGET", "OPENAI_API_KEY", "FMP_API_KEY"),
     "bootstrap": ("RISK_DB_TARGET",),
     "report": ("RISK_DB_TARGET",),
+    "replay": ("RISK_DB_TARGET", "OPENAI_API_KEY"),
 }
 
 #: Absent, these degrade a feature rather than stopping the run. Reported, not enforced.

@@ -94,6 +94,15 @@ class ModelSpec:
             "libraries": library_versions(),
         }
 
+    def stamp(self) -> str:
+        """The parameters as one immutable line for `risk_snapshot.scoring_params`.
+
+        Library versions are left out on purpose: they belong beside the row
+        (census.versions.libraries), not in the key two weeks are compared on.
+        """
+        return (f"{self.tag()};temperature={None if self.reasons else self.temperature};seed={self.seed};"
+                f"budget={self.reasoning_budget};endpoint={self.endpoint}")
+
     def with_effort(self, effort: Optional[str], *, budget: Optional[int] = None) -> "ModelSpec":
         """The same role under another reasoning effort."""
         return replace(self, reasoning_effort=effort,

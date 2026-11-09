@@ -393,7 +393,8 @@ _SNAPSHOT_COLUMNS = (
     "bullet_summary", "subscore_evidence", "article_scores", "top_articles",
     "evidence_coverage", "coverage_components", "payload_fingerprint",
     "prompt_version", "scoring_model", "digest_model", "gate_model", "seed",
-    "git_sha", "payload_tokens", "restricted_badge", "manifest",
+    "git_sha", "payload_tokens", "scorer_input_sha256", "scoring_params",
+    "restricted_badge", "manifest",
 )
 
 _JSON_COLUMNS = {

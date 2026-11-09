@@ -45,7 +45,7 @@ from backend.llm import quality_report
 from backend.llm import relevance
 from backend.llm import calendar_ranker
 from backend.llm import alerts_ranker
-from backend.llm import forecast_eval, outlook, watch
+from backend.llm import canary, forecast_eval, outlook, watch
 from backend.data_upsert import data_push, store
 from backend.news_fetching import core
 from backend.data_fetching import fetch_metrics
@@ -765,6 +765,19 @@ def assemble_country(
                 "rewrite_prompt_version": _mask_versions()["rewrite_prompt_version"],
                 "gazetteer_version": _mask_versions()["gazetteer_version"],
                 "scorer_input": "masked",
+                # Added 2026-11-09: the request parameters per role, the
+                # cache versions the digests were read under (they carry the
+                # model since this date), the structural facts' hash, and the
+                # client libraries. What a replay needs beyond the model ids.
+                "scoring_params": SCORING_SPEC.stamp(),
+                "gate_params": relevance.DEFAULT_SPEC.stamp(),
+                "digest_params": digest_engine.DEFAULT_SPEC.stamp(),
+                "digest_cache_version": digest_engine.cache_version(),
+                "masked_digest_cache_version": _mask_versions()["masked_digest_cache_version"],
+                "rewrite_cache_version": _mask_versions()["rewrite_cache_version"],
+                "structural_facts_version": hashing.content_hash(
+                    json.dumps(structural_facts.for_country(iso2), sort_keys=True, default=str)),
+                "libraries": langchain_llm.library_versions(),
             },
         ),
         budget=relevance.ARTICLE_BUDGET,
@@ -863,6 +876,8 @@ def _mask_versions() -> Dict[str, str]:
     return {
         "masked_digest_prompt_version": mask_engine.MASKED_DIGEST_PROMPT_VERSION,
         "rewrite_prompt_version": mask_engine.REWRITE_PROMPT_VERSION,
+        "masked_digest_cache_version": mask_engine.masked_cache_version(),
+        "rewrite_cache_version": mask_engine.rewrite_cache_version(),
         "gazetteer_version": gazetteer.GAZETTEER_VERSION,
     }
 
@@ -924,6 +939,21 @@ def run_etl(
     #     provisions, because a CREATE TABLE IF NOT EXISTS that returns without
     #     raising is not evidence that the table is there.
     store.ensure_schema()
+
+    # 0c) The prompt text, content-addressed by its own version, so a stored
+    #     week's prompt can be read back without the commit that wrote it.
+    #     Written once per version; the cache's DO NOTHING keeps it idempotent.
+    try:
+        store.write_artifacts(
+            [(ai_constants.PROMPT_VERSION, {
+                "prompt": ai_constants.CHECKLIST_PROMPT, "schema_template": ai_constants.SCHEMA_TEMPLATE,
+                "schema_version": ai_constants.SCHEMA_VERSION, "scoring": ai_constants.SCORING,
+                "questions_version": ai_constants.QUESTIONS_VERSION, "git_sha": run_git_sha,
+            })],
+            kind="prompt", version=ai_constants.PROMPT_VERSION, model="code",
+        )
+    except Exception as e:
+        print(f"[run] prompt text not recorded: {e}")
 
     # 0) Ensure/Backfill panels per country (incremental, idempotent)
     #    World Bank indicators are fetched per-country; non-WB indicators
@@ -1025,6 +1055,26 @@ def run_etl(
             scoring_payload, article_ids = built["scoring_payload"], built["article_ids"]
             payload_tokens = built["payload_tokens"]
 
+            # The user turn exactly as it is about to be sent, kept whole and
+            # content-addressed, before the scorer runs: a week whose scorer
+            # failed still records what it was asked. The row's
+            # `scorer_input_sha256` points at it. JSONB would reorder the
+            # keys, so the serialised string is what is stored.
+            sent = langchain_llm.sent_bytes(scoring_payload)
+            input_sha = langchain_llm.sent_sha256(sent)
+            try:
+                store.write_artifacts(
+                    [(input_sha, {"sent": sent, "sha256": input_sha, "tokens": payload_tokens,
+                                  "run_date": run_as_of.isoformat(), "mode": "masked",
+                                  "country_label": ai_constants.MASKED_COUNTRY_LABEL,
+                                  "payload_fingerprint": census["payload_fingerprint"]})],
+                    kind="scorer_input", version=ai_constants.PROMPT_VERSION, model=SCORING_SPEC.model,
+                    mode="masked", country_iso2=iso2,
+                )
+            except Exception as e:
+                print(f"[score] {iso2}: scorer input not recorded: {e}")
+            census["versions"]["scorer_input_sha256"] = input_sha
+
             # The model answers the checklist; it is never asked for a score.
             # It reads the masked payload under the masked label. Three calls
             # merged by per-question median when unanimous; a split vote gets
@@ -1044,6 +1094,7 @@ def run_etl(
             calls = result["calls"]
             scored = calls[-1]
             merge = result["merge"]
+            assert all(c["sent_sha256"] == input_sha for c in calls), "the scorer was sent other bytes than recorded"
             print(f"[score] {iso2}: {merge['k']} call(s), "
                   f"{'unanimous at 3' if not merge['extended'] else 'split vote, extended'}"
                   + (f", tied at the end: {merge['tied']}" if merge.get("tied") else ""))
@@ -1172,6 +1223,8 @@ def run_etl(
                 "seed": versions.get("seed"),
                 "git_sha": versions.get("git_sha"),
                 "payload_tokens": payload_tokens,
+                "scorer_input_sha256": input_sha,
+                "scoring_params": SCORING_SPEC.stamp(),
                 "restricted_badge": scored["badge"],
                 "manifest": {
                     "census": census,
@@ -1204,6 +1257,22 @@ def run_etl(
                     "scoring": scoring,
                 },
             })
+
+            # 7a) Every raw call behind the merge, beside the row rather than in
+            #     it: the manifest keeps the levels per call, this keeps the
+            #     answers, the validator's findings and what the API reported.
+            try:
+                store.write_diagnostic(
+                    country_iso2=iso2, run_date=run_as_of, kind="scorer-calls",
+                    model=SCORING_SPEC.model, variant=SCORING_SPEC.tag(),
+                    payload={"scorer_input_sha256": input_sha, "prompt_version": ai_constants.PROMPT_VERSION,
+                             "request": SCORING_SPEC.params(), "merge": merge,
+                             "calls": [{"i": i, "failed": c["failed"], "answer": c["answer"], "raw": c["raw"],
+                                        "violations": c["violations"], "counts": c["counts"], "meta": c["meta"]}
+                                       for i, c in enumerate(calls)]},
+                )
+            except Exception as e:
+                print(f"[score] {iso2}: raw calls not recorded: {e}")
 
             li = scoring["ledger_ints"]
             print(
@@ -1279,7 +1348,17 @@ def run_etl(
         except Exception as e:
             print(f"[ledger] {iso2} not recorded: {e}")
 
-    # 7b) The run's own shape, printed as a table. A weekly job that cannot say
+    # 7b) The canary: one frozen payload re-scored with the production scorer
+    #     and held against its stored reference. The model has no dated
+    #     snapshot, so this is the only place a change under the same id would
+    #     show. It warns; it never stops the run.
+    canary_row: Dict[str, Any] = {}
+    try:
+        canary_row = canary.run_canary(SCORING_SPEC, run_meter, run_as_of)
+    except Exception as e:
+        print(f"[run] canary ERROR: {e}")
+
+    # 7c) The run's own shape, printed as a table. A weekly job that cannot say
     #     what it cost or where it spent its time is one nobody can budget for.
     if per_country:
         ok = [c for c in per_country if c["outcome"] == "ok"]
@@ -1307,6 +1386,8 @@ def run_etl(
         if failed:
             for c in failed:
                 print(f"[run] FAILED {c['iso2']}: {c['outcome'][:120]}")
+        if canary_row.get("line"):
+            print(canary_row["line"])
 
     # 8) Global news alerts: rank the pooled Top-3 articles by importance to the
     #    global economy and persist the top-N. Guarded so a failure here never
@@ -1335,7 +1416,8 @@ def run_etl(
             spend_usd=round(run_meter.spend_usd, 6),
             detail={"countries": len(per_country),
                     "failed": [c["iso2"] for c in per_country
-                               if c["outcome"] != "ok"]},
+                               if c["outcome"] != "ok"],
+                    "canary": canary_row.get("status")},
         )
     except Exception as e:
         print(f"[ledger] run not recorded: {e}")
