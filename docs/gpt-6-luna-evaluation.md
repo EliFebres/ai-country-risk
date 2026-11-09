@@ -161,7 +161,45 @@ switch.
    for most countries in the rebuilt payloads and is a second-order change to
    the evidence.
 
-## 5. Raw outputs
+## 5. Part B: can a stored week be replayed through another model?
+
+The audit, against the code and the fifteen stored rows in dev (2026-09-25,
+2026-11-07 and 2026-11-09, five countries each; the brief said two weeks and
+ten tables, the database has three dates and twelve tables).
+
+| # | Item | Finding | Fix (built this session) |
+|---|---|---|---|
+| 1 | The exact scorer input | **Not stored.** `payload_fingerprint` hashes indicator ids and article links, never the sent bytes; `reconstruct` checked that the parts exist. Test: `reconstruct.rebuild_payload` rebuilt all 10 November rows from the record alone; the recomputed fingerprint matched the stamp on every row, the ids matched, every digest was found at its stamped version, the token count was within 3% (KW: 5228 rebuilt vs 5228 stamped), the masked fallbacks equalled the run's and no leak survived. The five 2026-09-25 rows are an older instrument (no `manifest.scoring`) and cannot be rebuilt. | The run now stores the user turn as sent, content-addressed (`llm_artifact` kind `scorer_input`, ~27 KB per country-week) and stamps `scorer_input_sha256`; the scorer asserts it sent those bytes. Old rows: rebuilt on the fly and marked `rebuilt`, never stamped as if sent. |
+| 2 | The prompt text | **Only the hash.** Recoverable through `git show <git_sha>:backend/llm/constants.py` without a checkout, and only if the hash reproduces. | Kind `prompt`, keyed by `prompt_version`, written once per run. Backfilled for the two November versions (hash reproduced from git); the 2026-09-25 version does not reproduce (the hash formula at that commit differs) and is listed as not backfillable. |
+| 3 | Every raw scorer call | **Not stored**: `manifest.scoring.merge.votes` keeps the levels per call only. | `snapshot_diagnostic` kind `scorer-calls` per country-week: each call's answer, raw levels, violations, counts, tokens, the model the API answered as, its fingerprint, plus the merge record (~35 KB compressed). Old rows: not backfillable. |
+| 4 | The full candidate pool | **Stored but not enough.** Every candidate is in `gate_labels` (label, reason, test, ledger, themes) and every URL has an `article` row, but non-selected candidates carried no body hash and up to 13 stored versions of one URL (TW) make the gated body ambiguous. | Every `gate_labels` entry now carries `content_sha256`. The gate replay on old rows reads the latest stored body and says it is approximate. |
+| 5 | Artifact cache keys | **Confirmed gap.** Digest, masked-digest and rewrite versions excluded the model; with `ON CONFLICT DO NOTHING` a replay would be served the old model's digests and its own dropped. Relevance had the model, not the effort. | The three versions hash the spec tag (`model` or `model@effort`); the relevance version hashes the tag too. gpt-4o-mini's version strings are byte-identical, so nothing in production misses. Stamped as `*_cache_version` in `census.versions`. |
+| 6 | Request parameters | Only `seed` was stamped; temperature, effort, endpoint and the API's reported model and fingerprint were not. | `scoring_params` stamp (immutable, in `STAMPED_FIELDS`), `scoring_params`/`gate_params`/`digest_params` and `libraries` in `census.versions`, the reported model and fingerprint per call in `scorer-calls`. Backfilled on all 15 rows from the code at their SHAs. |
+| 7 | Carry-forward | A replay must run a country's weeks in date order and carry its own answers. | `replay` feeds `combine` its own earlier diagnostic rows, never the stored model's; the 2026-11-09 replays show levels carried from the 2026-11-07 replays. |
+| 8 | Everything else | Exposure cards: hashed and in git at `git_sha`. Legal badge: stored per row; two bugs fixed in their own commit (0 of 15 rows differ). Structural facts: in the payload but not hashed. Data scores: in `manifest.scoring`. `country.query_name`: fetch-time only. | `structural_facts_version` stamped in `census.versions` and checked by the rebuild. |
+
+**Storage added per country-week** (measured on the 2026-11-09 rows): scorer
+input ~27 KB, raw calls ~35 KB compressed, pool hashes ~3 KB; the prompt is
+~5 KB once per version. About 65 KB per country-week, **~165 MB a year for 48
+countries**, against ~27 KB per manifest today.
+
+**The replay, proven on the stored weeks.** `replay --model gpt-6-luna
+--params none --countries US PT KW HK TW --from 2026-11-07 --to 2026-11-09`:
+10 weeks, 48 calls, $0.07, every input rebuilt and checked, results in
+`snapshot_diagnostic` kind `replay` variant `none`. Composite deltas against
+the stored gpt-4o rows: US +1/−1, PT +1/−2, KW 0/−1, HK +2/0, TW +2/+2; the
+`edge` ledger +12 to +25 on every 2026-11-09 row (E1 again); the 2026-11-07
+rows are marked `PROMPT DIFFERS` because they ran under the previous prompt.
+`--role gate` on US 2026-11-09: 47 candidates, label agreement 41/47, 34
+relevant stored against 30 now, $0.02. The canary ran once with the production
+gpt-4o spec: Kuwait 40 against reference 40, k=3, $0.075, one `canary` row and
+one ledger row.
+
+**Not done.** Raw calls and exact bytes for weeks before 2026-11-09 (not
+recorded then); the prompt text for 2026-09-25; a digest replay role; the
+2026-09-25 rows in any replay.
+
+## 6. Raw outputs
 
 Under `backend/measurements/gpt6luna/`: `a1_api.json`; `none/` and `low/`
 (`calls/`, `merges/`, `compare.json`, `digest_check.json`, `probe.json`, the

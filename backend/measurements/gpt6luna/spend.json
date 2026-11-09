@@ -9,8 +9,11 @@
   "A4 probe on low payloads (gpt-4o-mini)": 0.007,
   "A3 gate gpt-6-luna@none:body": 0.0765,
   "A3 gate gpt-6-luna@low:body": 0.0755,
-  "A5 small roles": 0.00409
+  "A5 small roles": 0.00409,
+  "B3 replay scorer, 10 weeks (gpt-6-luna)": 0.0695,
+  "B3 replay gate, US 2026-11-09 (gpt-6-luna)": 0.0194,
+  "B4 canary proof (gpt-4o, 3 calls)": 0.0753
  },
- "total_usd": 0.7974,
+ "total_usd": 0.9616,
  "cap_usd": 5.0
 }

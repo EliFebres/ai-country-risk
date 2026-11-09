@@ -1,0 +1,41 @@
+{
+ "scoring_params": {
+  "HK 2026-09-25": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "KW 2026-09-25": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "PT 2026-09-25": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "TW 2026-09-25": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "US 2026-09-25": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "HK 2026-11-07": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "KW 2026-11-07": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "PT 2026-11-07": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "TW 2026-11-07": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "US 2026-11-07": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "HK 2026-11-09": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "KW 2026-11-09": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "PT 2026-11-09": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "TW 2026-11-09": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+  "US 2026-11-09": "kept gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat"
+ },
+ "prompts": {
+  "360a84838ecddc01bcad98fcd02d48890ba05499180362b005fd794b1b07f081": {
+   "git_sha": "37dd3095b452dea7c87b572da98a74d628577547",
+   "status": "hash does not reproduce",
+   "recomputed": "534919d620add97e9fac55486aaace9c7956215c9281a3e427fcac0571e25321"
+  },
+  "982172f001dc8d008650c0e3359ad76ba6313752949a9ade939b7f294c9b7188": {
+   "git_sha": "d3b3e506ab7ce7381f57080e353e4f3b0302517d",
+   "status": "stored",
+   "prompt_chars": 5668
+  },
+  "77c7868787e3c842ad4e27a1b045476f37c3185d69946ff630eb855cda570307": {
+   "git_sha": "345131028f9c05d474313c54410e66575c6c715b",
+   "status": "stored",
+   "prompt_chars": 6183
+  }
+ },
+ "rows_stamped": [
+  15,
+  15
+ ],
+ "prompt_artifacts": 2
+}
