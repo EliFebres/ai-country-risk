@@ -4,7 +4,7 @@ import os
 import json
 import logging
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, datetime
 from functools import lru_cache
 from importlib import metadata
 from pathlib import Path
@@ -370,7 +370,8 @@ def score_country(
         "answer": checked["answer"],
         "violations": checked["violations"],
         "counts": checked["counts"],
-        "badge": legal_badge(iso2),
+        # The badge is read as of the week scored, not the day the code runs.
+        "badge": legal_badge(iso2, as_of=run_date or date.fromisoformat(str(as_of)[:10])),
         "raw": parsed,
         "failed": None,
         "meta": {**response_record(response), "request": spec.params()},
