@@ -1,0 +1,2819 @@
+{
+ "model": "gpt-6-luna",
+ "params": {
+  "model": "gpt-6-luna",
+  "temperature": 0.0,
+  "seed": 42,
+  "reasoning_effort": "none",
+  "reasoning_budget": 0,
+  "endpoint": "chat",
+  "libraries": {
+   "langchain-openai": "1.2.2",
+   "openai": "2.41.0"
+  }
+ },
+ "arm": "new_masked",
+ "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+ "instrument": "candidate-iso-event-dates",
+ "per_country": {
+  "US": {
+   "merges": 5,
+   "calls": 25,
+   "k": [
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "extended": 5,
+   "to_seven": 0,
+   "tied_at_end": 0,
+   "score_12m": {
+    "n": 5,
+    "distinct": [
+     26
+    ],
+    "range": 0,
+    "sd": 0.0,
+    "median": 26,
+    "mean": 26
+   },
+   "score_3m": {
+    "n": 5,
+    "distinct": [
+     23
+    ],
+    "range": 0,
+    "sd": 0.0,
+    "median": 23,
+    "mean": 23
+   },
+   "ledgers": {
+    "friction": {
+     "n": 5,
+     "distinct": [
+      28
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 28,
+     "mean": 28
+    },
+    "order": {
+     "n": 5,
+     "distinct": [
+      27
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 27,
+     "mean": 27
+    },
+    "information": {
+     "n": 5,
+     "distinct": [
+      21
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 21,
+     "mean": 21
+    },
+    "edge": {
+     "n": 5,
+     "distinct": [
+      32
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 32,
+     "mean": 32
+    }
+   },
+   "questions": {
+    "F1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F2": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F3": {
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "modal": 0,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F4": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F5": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O2": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O3": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O4": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O5": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O6": {
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "modal": 0,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "I1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "E1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    }
+   },
+   "validation": {
+    "failed_calls": 0,
+    "failures": [],
+    "schema_failures": 0,
+    "violations_by_problem": {
+     "quote not found": 8
+    },
+    "calls_with_events_dropped": 0,
+    "calls_with_unparseable_date": 0,
+    "events_dropped_by_problem": {},
+    "events_returned": 25,
+    "events_dropped": 0,
+    "dropped_examples": [],
+    "gap_3m": {
+     "merges_with_gap": 5,
+     "differences": [
+      -3,
+      -3,
+      -3,
+      -3,
+      -3
+     ]
+    },
+    "nonnull_raw_levels": 262,
+    "quote_nulled": 8,
+    "quote_rate": 0.031,
+    "no_evidence_nulled": 0,
+    "title_only_nulled": 0,
+    "merged_null_share": {
+     "F1": 0.0,
+     "F2": 0.0,
+     "F3": 0.0,
+     "F4": 0.0,
+     "F5": 1.0,
+     "F6": 1.0,
+     "O1": 0.0,
+     "O2": 0.0,
+     "O3": 0.0,
+     "O4": 1.0,
+     "O5": 0.0,
+     "O6": 0.0,
+     "I1": 1.0,
+     "I2": 1.0,
+     "I3": 1.0,
+     "E1": 0.0
+    }
+   },
+   "cost": {
+    "input_tokens": 196975,
+    "output_tokens": 31885,
+    "reasoning_tokens": 0,
+    "usd": 0.0356,
+    "seconds": 201.3,
+    "seconds_per_merge": 40.3
+   },
+   "response_models": [
+    "gpt-6-luna"
+   ],
+   "fingerprints": [
+    "None"
+   ],
+   "vs_reference": {
+    "differs_in_merges": {
+     "F2": 5,
+     "F3": 5,
+     "F4": 5,
+     "F5": 5,
+     "F6": 5,
+     "O1": 5,
+     "O4": 5,
+     "E1": 5
+    },
+    "questions_differing_in_more_than_one_merge": [
+     "E1",
+     "F2",
+     "F3",
+     "F4",
+     "F5",
+     "F6",
+     "O1",
+     "O4"
+    ],
+    "reference_score_12m": 28,
+    "reference_all_merges_median": 28,
+    "now_median_12m": 26,
+    "delta_12m": -2,
+    "reference_score_3m": 25,
+    "delta_3m": -2,
+    "ledgers": {
+     "friction": {
+      "reference": 31,
+      "now_median": 28,
+      "delta": -3
+     },
+     "order": {
+      "reference": 29,
+      "now_median": 27,
+      "delta": -2
+     },
+     "information": {
+      "reference": 21,
+      "now_median": 21,
+      "delta": 0
+     },
+     "edge": {
+      "reference": 19,
+      "now_median": 32,
+      "delta": 13
+     }
+    },
+    "questions_differing": 8,
+    "questions_same": 8,
+    "level_mean_abs_delta": 1.2,
+    "null_where_reference_answered": 3,
+    "answered_where_reference_null": 0,
+    "differing": [
+     {
+      "question": "F2",
+      "reference": 1,
+      "now": 2,
+      "delta": 1,
+      "now_quote": "Consumer inflation expectations for the next year registered at 4.3% in November"
+     },
+     {
+      "question": "F3",
+      "reference": 2,
+      "now": 0,
+      "delta": -2,
+      "now_quote": "The strength of the local currency may be influenced by rising oil prices and economic stability"
+     },
+     {
+      "question": "F4",
+      "reference": 2,
+      "now": 1,
+      "delta": -1,
+      "now_quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa"
+     },
+     {
+      "question": "F5",
+      "reference": 1,
+      "now": null,
+      "delta": null,
+      "now_quote": ""
+     },
+     {
+      "question": "F6",
+      "reference": 1,
+      "now": null,
+      "delta": null,
+      "now_quote": ""
+     },
+     {
+      "question": "O1",
+      "reference": 2,
+      "now": 1,
+      "delta": -1,
+      "now_quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday"
+     },
+     {
+      "question": "O4",
+      "reference": 1,
+      "now": null,
+      "delta": null,
+      "now_quote": ""
+     },
+     {
+      "question": "E1",
+      "reference": 0,
+      "now": 1,
+      "delta": 1,
+      "now_quote": "A federal programme has designated 6,576 census tracts as Qualified Opportunity Zones to encourage private investment"
+     }
+    ]
+   }
+  },
+  "PT": {
+   "merges": 5,
+   "calls": 25,
+   "k": [
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "extended": 5,
+   "to_seven": 0,
+   "tied_at_end": 0,
+   "score_12m": {
+    "n": 5,
+    "distinct": [
+     19
+    ],
+    "range": 0,
+    "sd": 0.0,
+    "median": 19,
+    "mean": 19
+   },
+   "score_3m": {
+    "n": 5,
+    "distinct": [
+     19
+    ],
+    "range": 0,
+    "sd": 0.0,
+    "median": 19,
+    "mean": 19
+   },
+   "ledgers": {
+    "friction": {
+     "n": 5,
+     "distinct": [
+      21
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 21,
+     "mean": 21
+    },
+    "order": {
+     "n": 5,
+     "distinct": [
+      26
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 26,
+     "mean": 26
+    },
+    "information": {
+     "n": 5,
+     "distinct": [
+      3
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 3,
+     "mean": 3
+    },
+    "edge": {
+     "n": 5,
+     "distinct": [
+      27,
+      29
+     ],
+     "range": 2,
+     "sd": 0.894,
+     "median": 27,
+     "mean": 27.4
+    }
+   },
+   "questions": {
+    "F1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F4": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F5": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O4": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O5": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "E1": {
+     "levels": [
+      1,
+      null,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 0.8,
+     "null_share": 0.2,
+     "flips": 1
+    }
+   },
+   "validation": {
+    "failed_calls": 0,
+    "failures": [],
+    "schema_failures": 0,
+    "violations_by_problem": {
+     "quote not found": 4
+    },
+    "calls_with_events_dropped": 0,
+    "calls_with_unparseable_date": 0,
+    "events_dropped_by_problem": {},
+    "events_returned": 50,
+    "events_dropped": 0,
+    "dropped_examples": [],
+    "gap_3m": {
+     "merges_with_gap": 0,
+     "differences": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "nonnull_raw_levels": 108,
+    "quote_nulled": 4,
+    "quote_rate": 0.037,
+    "no_evidence_nulled": 0,
+    "title_only_nulled": 0,
+    "merged_null_share": {
+     "F1": 0.0,
+     "F2": 1.0,
+     "F3": 1.0,
+     "F4": 0.0,
+     "F5": 1.0,
+     "F6": 1.0,
+     "O1": 1.0,
+     "O2": 1.0,
+     "O3": 1.0,
+     "O4": 0.0,
+     "O5": 1.0,
+     "O6": 1.0,
+     "I1": 1.0,
+     "I2": 1.0,
+     "I3": 1.0,
+     "E1": 0.2
+    }
+   },
+   "cost": {
+    "input_tokens": 187075,
+    "output_tokens": 27996,
+    "reasoning_tokens": 0,
+    "usd": 0.0327,
+    "seconds": 180.0,
+    "seconds_per_merge": 36.0
+   },
+   "response_models": [
+    "gpt-6-luna"
+   ],
+   "fingerprints": [
+    "None"
+   ],
+   "vs_reference": {
+    "differs_in_merges": {
+     "F4": 5,
+     "E1": 5
+    },
+    "questions_differing_in_more_than_one_merge": [
+     "E1",
+     "F4"
+    ],
+    "reference_score_12m": 20,
+    "reference_all_merges_median": 20,
+    "now_median_12m": 19,
+    "delta_12m": -1,
+    "reference_score_3m": 23,
+    "delta_3m": -4,
+    "ledgers": {
+     "friction": {
+      "reference": 23,
+      "now_median": 21,
+      "delta": -2
+     },
+     "order": {
+      "reference": 26,
+      "now_median": 26,
+      "delta": 0
+     },
+     "information": {
+      "reference": 3,
+      "now_median": 3,
+      "delta": 0
+     },
+     "edge": {
+      "reference": 15,
+      "now_median": 27,
+      "delta": 12
+     }
+    },
+    "questions_differing": 2,
+    "questions_same": 14,
+    "level_mean_abs_delta": 1,
+    "null_where_reference_answered": 0,
+    "answered_where_reference_null": 0,
+    "differing": [
+     {
+      "question": "F4",
+      "reference": 2,
+      "now": 1,
+      "delta": -1,
+      "now_quote": "warning that regulatory uncertainty could undermine its appeal"
+     },
+     {
+      "question": "E1",
+      "reference": 0,
+      "now": 1,
+      "delta": 1,
+      "now_quote": "helping channel international capital into companies, healthcare, energy and industry"
+     }
+    ]
+   }
+  },
+  "KW": {
+   "merges": 5,
+   "calls": 26,
+   "k": [
+    5,
+    5,
+    5,
+    5,
+    6
+   ],
+   "extended": 5,
+   "to_seven": 0,
+   "tied_at_end": 0,
+   "score_12m": {
+    "n": 5,
+    "distinct": [
+     40
+    ],
+    "range": 0,
+    "sd": 0.0,
+    "median": 40,
+    "mean": 40
+   },
+   "score_3m": {
+    "n": 5,
+    "distinct": [
+     40
+    ],
+    "range": 0,
+    "sd": 0.0,
+    "median": 40,
+    "mean": 40
+   },
+   "ledgers": {
+    "friction": {
+     "n": 5,
+     "distinct": [
+      27,
+      28
+     ],
+     "range": 1,
+     "sd": 0.548,
+     "median": 27,
+     "mean": 27.4
+    },
+    "order": {
+     "n": 5,
+     "distinct": [
+      40
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 40,
+     "mean": 40
+    },
+    "information": {
+     "n": 5,
+     "distinct": [
+      66
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 66,
+     "mean": 66
+    },
+    "edge": {
+     "n": 5,
+     "distinct": [
+      36
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 36,
+     "mean": 36
+    }
+   },
+   "questions": {
+    "F1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F2": {
+     "levels": [
+      null,
+      1,
+      1,
+      null,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 0.6,
+     "null_share": 0.4,
+     "flips": 2
+    },
+    "F3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F4": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F5": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O4": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O5": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "E1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    }
+   },
+   "validation": {
+    "failed_calls": 0,
+    "failures": [],
+    "schema_failures": 0,
+    "violations_by_problem": {},
+    "calls_with_events_dropped": 0,
+    "calls_with_unparseable_date": 0,
+    "events_dropped_by_problem": {},
+    "events_returned": 0,
+    "events_dropped": 0,
+    "dropped_examples": [],
+    "gap_3m": {
+     "merges_with_gap": 0,
+     "differences": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "nonnull_raw_levels": 90,
+    "quote_nulled": 0,
+    "quote_rate": 0.0,
+    "no_evidence_nulled": 0,
+    "title_only_nulled": 0,
+    "merged_null_share": {
+     "F1": 0.0,
+     "F2": 0.4,
+     "F3": 1.0,
+     "F4": 1.0,
+     "F5": 1.0,
+     "F6": 1.0,
+     "O1": 1.0,
+     "O2": 1.0,
+     "O3": 1.0,
+     "O4": 1.0,
+     "O5": 0.0,
+     "O6": 1.0,
+     "I1": 1.0,
+     "I2": 1.0,
+     "I3": 1.0,
+     "E1": 0.0
+    }
+   },
+   "cost": {
+    "input_tokens": 196664,
+    "output_tokens": 26119,
+    "reasoning_tokens": 0,
+    "usd": 0.0327,
+    "seconds": 178.1,
+    "seconds_per_merge": 35.6
+   },
+   "response_models": [
+    "gpt-6-luna"
+   ],
+   "fingerprints": [
+    "None"
+   ],
+   "vs_reference": {
+    "differs_in_merges": {
+     "F2": 2,
+     "E1": 5
+    },
+    "questions_differing_in_more_than_one_merge": [
+     "E1",
+     "F2"
+    ],
+    "reference_score_12m": 40,
+    "reference_all_merges_median": 40,
+    "now_median_12m": 40,
+    "delta_12m": 0,
+    "reference_score_3m": 40,
+    "delta_3m": 0,
+    "ledgers": {
+     "friction": {
+      "reference": 27,
+      "now_median": 27,
+      "delta": 0
+     },
+     "order": {
+      "reference": 40,
+      "now_median": 40,
+      "delta": 0
+     },
+     "information": {
+      "reference": 66,
+      "now_median": 66,
+      "delta": 0
+     },
+     "edge": {
+      "reference": 24,
+      "now_median": 36,
+      "delta": 12
+     }
+    },
+    "questions_differing": 1,
+    "questions_same": 15,
+    "level_mean_abs_delta": 1,
+    "null_where_reference_answered": 0,
+    "answered_where_reference_null": 0,
+    "differing": [
+     {
+      "question": "E1",
+      "reference": 0,
+      "now": 1,
+      "delta": 1,
+      "now_quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026"
+     }
+    ]
+   }
+  },
+  "HK": {
+   "merges": 5,
+   "calls": 26,
+   "k": [
+    5,
+    6,
+    5,
+    5,
+    5
+   ],
+   "extended": 5,
+   "to_seven": 0,
+   "tied_at_end": 0,
+   "score_12m": {
+    "n": 5,
+    "distinct": [
+     25,
+     26,
+     27,
+     28
+    ],
+    "range": 3,
+    "sd": 1.304,
+    "median": 27,
+    "mean": 26.8
+   },
+   "score_3m": {
+    "n": 5,
+    "distinct": [
+     25,
+     26,
+     27,
+     28
+    ],
+    "range": 3,
+    "sd": 1.304,
+    "median": 27,
+    "mean": 26.8
+   },
+   "ledgers": {
+    "friction": {
+     "n": 5,
+     "distinct": [
+      9,
+      13,
+      15
+     ],
+     "range": 6,
+     "sd": 2.683,
+     "median": 13,
+     "mean": 11.8
+    },
+    "order": {
+     "n": 5,
+     "distinct": [
+      20,
+      23
+     ],
+     "range": 3,
+     "sd": 1.643,
+     "median": 20,
+     "mean": 21.2
+    },
+    "information": {
+     "n": 5,
+     "distinct": [
+      67
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 67,
+     "mean": 67
+    },
+    "edge": {
+     "n": 5,
+     "distinct": [
+      22
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 22,
+     "mean": 22
+    }
+   },
+   "questions": {
+    "F1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F3": {
+     "levels": [
+      2,
+      3,
+      2,
+      null,
+      null
+     ],
+     "modal": 2,
+     "modal_share": 0.4,
+     "null_share": 0.4,
+     "flips": 3
+    },
+    "F4": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F5": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O3": {
+     "levels": [
+      2,
+      1,
+      1,
+      2,
+      null
+     ],
+     "modal": 2,
+     "modal_share": 0.4,
+     "null_share": 0.2,
+     "flips": 3
+    },
+    "O4": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O5": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "E1": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    }
+   },
+   "validation": {
+    "failed_calls": 0,
+    "failures": [],
+    "schema_failures": 0,
+    "violations_by_problem": {
+     "date not in article": 7
+    },
+    "calls_with_events_dropped": 7,
+    "calls_with_unparseable_date": 0,
+    "events_dropped_by_problem": {
+     "date not in article": 7
+    },
+    "events_returned": 7,
+    "events_dropped": 7,
+    "dropped_examples": [
+     {
+      "article_id": "a3",
+      "date": "2027-01-01",
+      "event": "Crypto-asset reporting requirements are scheduled to start in 2027; the article gives no exact start date, so no dated event can be listed.",
+      "question": "F4",
+      "direction": "unclear"
+     },
+     {
+      "article_id": "a3",
+      "date": "2027-01-01",
+      "event": "Crypto-asset reporting requirements are scheduled to start in 2027; the article gives no more specific date.",
+      "question": "F1",
+      "direction": "unclear"
+     },
+     {
+      "article_id": "a3",
+      "date": "2027-01-01",
+      "event": "Crypto-asset reporting requirements are scheduled to start in 2027; the article gives no more specific date.",
+      "question": "F1",
+      "direction": "unclear"
+     }
+    ],
+    "gap_3m": {
+     "merges_with_gap": 0,
+     "differences": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "nonnull_raw_levels": 109,
+    "quote_nulled": 0,
+    "quote_rate": 0.0,
+    "no_evidence_nulled": 0,
+    "title_only_nulled": 0,
+    "merged_null_share": {
+     "F1": 0.0,
+     "F2": 1.0,
+     "F3": 0.4,
+     "F4": 0.0,
+     "F5": 1.0,
+     "F6": 1.0,
+     "O1": 1.0,
+     "O2": 1.0,
+     "O3": 0.2,
+     "O4": 1.0,
+     "O5": 1.0,
+     "O6": 1.0,
+     "I1": 1.0,
+     "I2": 1.0,
+     "I3": 1.0,
+     "E1": 0.0
+    }
+   },
+   "cost": {
+    "input_tokens": 210678,
+    "output_tokens": 28458,
+    "reasoning_tokens": 0,
+    "usd": 0.0353,
+    "seconds": 194.5,
+    "seconds_per_merge": 38.9
+   },
+   "response_models": [
+    "gpt-6-luna"
+   ],
+   "fingerprints": [
+    "None"
+   ],
+   "vs_reference": {
+    "differs_in_merges": {
+     "F3": 3,
+     "O3": 4,
+     "E1": 5
+    },
+    "questions_differing_in_more_than_one_merge": [
+     "E1",
+     "F3",
+     "O3"
+    ],
+    "reference_score_12m": 25,
+    "reference_all_merges_median": 25,
+    "now_median_12m": 27,
+    "delta_12m": 2,
+    "reference_score_3m": 25,
+    "delta_3m": 2,
+    "ledgers": {
+     "friction": {
+      "reference": 9,
+      "now_median": 13,
+      "delta": 4
+     },
+     "order": {
+      "reference": 20,
+      "now_median": 20,
+      "delta": 0
+     },
+     "information": {
+      "reference": 67,
+      "now_median": 67,
+      "delta": 0
+     },
+     "edge": {
+      "reference": 10,
+      "now_median": 22,
+      "delta": 12
+     }
+    },
+    "questions_differing": 3,
+    "questions_same": 13,
+    "level_mean_abs_delta": 1,
+    "null_where_reference_answered": 0,
+    "answered_where_reference_null": 2,
+    "differing": [
+     {
+      "question": "F3",
+      "reference": null,
+      "now": 2,
+      "delta": null,
+      "now_quote": "wealthy individuals turn to gold and gemstones to protect their wealth amid government restrictions on offshore investments"
+     },
+     {
+      "question": "O3",
+      "reference": null,
+      "now": 2,
+      "delta": null,
+      "now_quote": "a joint statement from 10 countries condemning a jail sentence for an opposition activist"
+     },
+     {
+      "question": "E1",
+      "reference": 0,
+      "now": 1,
+      "delta": 1,
+      "now_quote": "The economy grew by 5.2% year-on-year in the third quarter of 2026, marking the 15th consecutive quarter of growth"
+     }
+    ]
+   }
+  },
+  "TW": {
+   "merges": 5,
+   "calls": 23,
+   "k": [
+    5,
+    5,
+    3,
+    5,
+    5
+   ],
+   "extended": 4,
+   "to_seven": 0,
+   "tied_at_end": 0,
+   "score_12m": {
+    "n": 5,
+    "distinct": [
+     20,
+     21
+    ],
+    "range": 1,
+    "sd": 0.447,
+    "median": 20,
+    "mean": 20.2
+   },
+   "score_3m": {
+    "n": 5,
+    "distinct": [
+     20,
+     21
+    ],
+    "range": 1,
+    "sd": 0.447,
+    "median": 20,
+    "mean": 20.2
+   },
+   "ledgers": {
+    "friction": {
+     "n": 5,
+     "distinct": [
+      24,
+      26
+     ],
+     "range": 2,
+     "sd": 0.894,
+     "median": 24,
+     "mean": 24.4
+    },
+    "order": {
+     "n": 5,
+     "distinct": [
+      19
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 19,
+     "mean": 19
+    },
+    "information": {
+     "n": 5,
+     "distinct": [
+      14
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 14,
+     "mean": 14
+    },
+    "edge": {
+     "n": 5,
+     "distinct": [
+      0
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 0,
+     "mean": 0
+    }
+   },
+   "questions": {
+    "F1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F2": {
+     "levels": [
+      1,
+      1,
+      1,
+      2,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 0.8,
+     "null_share": 0.0,
+     "flips": 1
+    },
+    "F3": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F4": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F5": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O2": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O4": {
+     "levels": [
+      null,
+      null,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 0.6,
+     "null_share": 0.4,
+     "flips": 2
+    },
+    "O5": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "E1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    }
+   },
+   "validation": {
+    "failed_calls": 0,
+    "failures": [],
+    "schema_failures": 0,
+    "violations_by_problem": {},
+    "calls_with_events_dropped": 0,
+    "calls_with_unparseable_date": 0,
+    "events_dropped_by_problem": {},
+    "events_returned": 0,
+    "events_dropped": 0,
+    "dropped_examples": [],
+    "gap_3m": {
+     "merges_with_gap": 0,
+     "differences": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "nonnull_raw_levels": 133,
+    "quote_nulled": 0,
+    "quote_rate": 0.0,
+    "no_evidence_nulled": 0,
+    "title_only_nulled": 0,
+    "merged_null_share": {
+     "F1": 1.0,
+     "F2": 0.0,
+     "F3": 0.0,
+     "F4": 1.0,
+     "F5": 0.0,
+     "F6": 1.0,
+     "O1": 1.0,
+     "O2": 0.0,
+     "O3": 1.0,
+     "O4": 0.4,
+     "O5": 0.0,
+     "O6": 1.0,
+     "I1": 1.0,
+     "I2": 1.0,
+     "I3": 1.0,
+     "E1": 1.0
+    }
+   },
+   "cost": {
+    "input_tokens": 207667,
+    "output_tokens": 22810,
+    "reasoning_tokens": 0,
+    "usd": 0.0322,
+    "seconds": 161.8,
+    "seconds_per_merge": 32.4
+   },
+   "response_models": [
+    "gpt-6-luna"
+   ],
+   "fingerprints": [
+    "None"
+   ],
+   "vs_reference": {
+    "differs_in_merges": {
+     "F2": 4,
+     "F5": 5,
+     "O1": 5,
+     "O2": 5,
+     "O4": 5,
+     "O5": 5
+    },
+    "questions_differing_in_more_than_one_merge": [
+     "F2",
+     "F5",
+     "O1",
+     "O2",
+     "O4",
+     "O5"
+    ],
+    "reference_score_12m": 23,
+    "reference_all_merges_median": 23,
+    "now_median_12m": 20,
+    "delta_12m": -3,
+    "reference_score_3m": 23,
+    "delta_3m": -3,
+    "ledgers": {
+     "friction": {
+      "reference": 28,
+      "now_median": 24,
+      "delta": -4
+     },
+     "order": {
+      "reference": 24,
+      "now_median": 19,
+      "delta": -5
+     },
+     "information": {
+      "reference": 14,
+      "now_median": 14,
+      "delta": 0
+     },
+     "edge": {
+      "reference": 0,
+      "now_median": 0,
+      "delta": 0
+     }
+    },
+    "questions_differing": 6,
+    "questions_same": 10,
+    "level_mean_abs_delta": 1,
+    "null_where_reference_answered": 1,
+    "answered_where_reference_null": 1,
+    "differing": [
+     {
+      "question": "F2",
+      "reference": 2,
+      "now": 1,
+      "delta": -1,
+      "now_quote": "CPI 2.33% year-on-year in October"
+     },
+     {
+      "question": "F5",
+      "reference": 2,
+      "now": 1,
+      "delta": -1,
+      "now_quote": "An independent lawmaker and three others were indicted on national security and corruption charges"
+     },
+     {
+      "question": "O1",
+      "reference": 2,
+      "now": null,
+      "delta": null,
+      "now_quote": ""
+     },
+     {
+      "question": "O2",
+      "reference": 2,
+      "now": 1,
+      "delta": -1,
+      "now_quote": "Fraud cases related to upcoming local elections have resulted in financial losses totaling 20.15 million local currency"
+     },
+     {
+      "question": "O4",
+      "reference": 2,
+      "now": 1,
+      "delta": -1,
+      "now_quote": "Workers at a semiconductor plant went on strike for the first time in the industry"
+     },
+     {
+      "question": "O5",
+      "reference": null,
+      "now": 2,
+      "delta": null,
+      "now_quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone."
+     }
+    ]
+   }
+  },
+  "RU": {
+   "merges": 5,
+   "calls": 25,
+   "k": [
+    5,
+    5,
+    5,
+    5,
+    5
+   ],
+   "extended": 5,
+   "to_seven": 0,
+   "tied_at_end": 0,
+   "score_12m": {
+    "n": 5,
+    "distinct": [
+     56,
+     57
+    ],
+    "range": 1,
+    "sd": 0.447,
+    "median": 57,
+    "mean": 56.8
+   },
+   "score_3m": {
+    "n": 5,
+    "distinct": [
+     56,
+     57
+    ],
+    "range": 1,
+    "sd": 0.447,
+    "median": 57,
+    "mean": 56.8
+   },
+   "ledgers": {
+    "friction": {
+     "n": 5,
+     "distinct": [
+      40
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 40,
+     "mean": 40
+    },
+    "order": {
+     "n": 5,
+     "distinct": [
+      66,
+      70
+     ],
+     "range": 4,
+     "sd": 1.789,
+     "median": 70,
+     "mean": 69.2
+    },
+    "information": {
+     "n": 5,
+     "distinct": [
+      66
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 66,
+     "mean": 66
+    },
+    "edge": {
+     "n": 5,
+     "distinct": [
+      64
+     ],
+     "range": 0,
+     "sd": 0.0,
+     "median": 64,
+     "mean": 64
+    }
+   },
+   "questions": {
+    "F1": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F3": {
+     "levels": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "modal": 0,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F4": {
+     "levels": [
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "modal": 1,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "F5": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "F6": {
+     "levels": [
+      null,
+      2,
+      null,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 0.6,
+     "null_share": 0.4,
+     "flips": 2
+    },
+    "O1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O3": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      1
+     ],
+     "modal": null,
+     "modal_share": 0.8,
+     "null_share": 0.8,
+     "flips": 1
+    },
+    "O4": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "O5": {
+     "levels": [
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "modal": 4,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "O6": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I1": {
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "modal": 3,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "I2": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    },
+    "I3": {
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "modal": 2,
+     "modal_share": 1.0,
+     "null_share": 0.0,
+     "flips": 0
+    },
+    "E1": {
+     "levels": [
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "modal": null,
+     "modal_share": 1.0,
+     "null_share": 1.0,
+     "flips": 0
+    }
+   },
+   "validation": {
+    "failed_calls": 0,
+    "failures": [],
+    "schema_failures": 0,
+    "violations_by_problem": {
+     "date not in article": 18,
+     "quote not found": 14
+    },
+    "calls_with_events_dropped": 18,
+    "calls_with_unparseable_date": 0,
+    "events_dropped_by_problem": {
+     "date not in article": 18
+    },
+    "events_returned": 71,
+    "events_dropped": 18,
+    "dropped_examples": [
+     {
+      "article_id": "a2",
+      "date": "2026-11-11",
+      "event": "Scheduled trilateral peace talks in Abu Dhabi",
+      "question": "O5",
+      "direction": "unclear"
+     },
+     {
+      "article_id": "a2",
+      "date": "2026-11-11",
+      "event": "Scheduled trilateral peace talks in Abu Dhabi",
+      "question": "O5",
+      "direction": "down"
+     },
+     {
+      "article_id": "a2",
+      "date": "2026-11-11",
+      "event": "Scheduled trilateral peace talks in Abu Dhabi",
+      "question": "O5",
+      "direction": "unclear"
+     }
+    ],
+    "gap_3m": {
+     "merges_with_gap": 0,
+     "differences": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "nonnull_raw_levels": 179,
+    "quote_nulled": 14,
+    "quote_rate": 0.078,
+    "no_evidence_nulled": 0,
+    "title_only_nulled": 0,
+    "merged_null_share": {
+     "F1": 0.0,
+     "F2": 1.0,
+     "F3": 0.0,
+     "F4": 0.0,
+     "F5": 1.0,
+     "F6": 0.4,
+     "O1": 1.0,
+     "O2": 1.0,
+     "O3": 0.8,
+     "O4": 1.0,
+     "O5": 0.0,
+     "O6": 1.0,
+     "I1": 0.0,
+     "I2": 1.0,
+     "I3": 0.0,
+     "E1": 1.0
+    }
+   },
+   "cost": {
+    "input_tokens": 270675,
+    "output_tokens": 31144,
+    "reasoning_tokens": 0,
+    "usd": 0.0426,
+    "seconds": 193.9,
+    "seconds_per_merge": 38.8
+   },
+   "response_models": [
+    "gpt-6-luna"
+   ],
+   "fingerprints": [
+    "None"
+   ],
+   "vs_reference": {
+    "differs_in_merges": {
+     "F1": 5,
+     "F4": 5,
+     "F6": 3,
+     "O3": 5,
+     "O5": 5,
+     "I3": 5
+    },
+    "questions_differing_in_more_than_one_merge": [
+     "F1",
+     "F4",
+     "F6",
+     "I3",
+     "O3",
+     "O5"
+    ],
+    "reference_score_12m": 56,
+    "reference_all_merges_median": 56,
+    "now_median_12m": 57,
+    "delta_12m": 1,
+    "reference_score_3m": 56,
+    "delta_3m": 1,
+    "ledgers": {
+     "friction": {
+      "reference": 41,
+      "now_median": 40,
+      "delta": -1
+     },
+     "order": {
+      "reference": 64,
+      "now_median": 70,
+      "delta": 6
+     },
+     "information": {
+      "reference": 68,
+      "now_median": 66,
+      "delta": -2
+     },
+     "edge": {
+      "reference": 64,
+      "now_median": 64,
+      "delta": 0
+     }
+    },
+    "questions_differing": 6,
+    "questions_same": 10,
+    "level_mean_abs_delta": 2,
+    "null_where_reference_answered": 1,
+    "answered_where_reference_null": 4,
+    "differing": [
+     {
+      "question": "F1",
+      "reference": null,
+      "now": 2,
+      "delta": null,
+      "now_quote": "budget deficit that is expected to be roughly twice as large as anticipated"
+     },
+     {
+      "question": "F4",
+      "reference": null,
+      "now": 1,
+      "delta": null,
+      "now_quote": "Under a new regulation, investors who aren’t classified as professional buyers can start buying Bitcoin"
+     },
+     {
+      "question": "F6",
+      "reference": null,
+      "now": 2,
+      "delta": null,
+      "now_quote": "a significant financing gap projected for 2027"
+     },
+     {
+      "question": "O3",
+      "reference": 2,
+      "now": null,
+      "delta": null,
+      "now_quote": ""
+     },
+     {
+      "question": "O5",
+      "reference": 2,
+      "now": 4,
+      "delta": 2,
+      "now_quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7"
+     },
+     {
+      "question": "I3",
+      "reference": null,
+      "now": 2,
+      "delta": null,
+      "now_quote": "making it a crime for people in the country to speak with its journalists"
+     }
+    ]
+   }
+  }
+ },
+ "m1": {
+  "worst_sd": 1.304,
+  "pass": false,
+  "per_country_sd": {
+   "US": 0.0,
+   "PT": 0.0,
+   "KW": 0.0,
+   "HK": 1.304,
+   "TW": 0.447,
+   "RU": 0.447
+  }
+ },
+ "face_validity": {
+  "order": [
+   [
+    "RU",
+    57
+   ],
+   [
+    "KW",
+    40
+   ],
+   [
+    "HK",
+    27
+   ],
+   [
+    "US",
+    26
+   ],
+   [
+    "TW",
+    20
+   ],
+   [
+    "PT",
+    19
+   ]
+  ],
+  "pass": true
+ },
+ "quote_rule": {
+  "nonnull_raw_levels": 881,
+  "quote_nulled": 26,
+  "rate": 0.03,
+  "pass": true
+ },
+ "validation": {
+  "failed_calls": 0,
+  "calls": 150,
+  "violations_by_problem": {
+   "quote not found": 26,
+   "date not in article": 25
+  }
+ },
+ "extension": {
+  "merges": 30,
+  "extended": 29,
+  "to_seven": 0,
+  "k_counts": {
+   "5": 27,
+   "6": 2,
+   "3": 1
+  },
+  "disagreement_by_question": {
+   "O3": 12,
+   "F2": 11,
+   "O5": 11,
+   "E1": 11,
+   "F1": 10,
+   "F3": 10,
+   "F6": 10,
+   "O6": 8,
+   "F5": 7,
+   "F4": 6,
+   "O2": 4,
+   "O4": 3,
+   "O1": 2,
+   "I1": 1
+  }
+ },
+ "events": {
+  "calls_with_events_dropped": 25,
+  "calls": 150,
+  "calls_with_unparseable_date": 0,
+  "events_dropped_by_problem": {
+   "date not in article": 25
+  },
+  "events_returned": 153,
+  "events_dropped": 25,
+  "dropped_examples": [
+   {
+    "article_id": "a3",
+    "date": "2027-01-01",
+    "event": "Crypto-asset reporting requirements are scheduled to start in 2027; the article gives no exact start date, so no dated event can be listed.",
+    "question": "F4",
+    "direction": "unclear"
+   },
+   {
+    "article_id": "a3",
+    "date": "2027-01-01",
+    "event": "Crypto-asset reporting requirements are scheduled to start in 2027; the article gives no more specific date.",
+    "question": "F1",
+    "direction": "unclear"
+   },
+   {
+    "article_id": "a3",
+    "date": "2027-01-01",
+    "event": "Crypto-asset reporting requirements are scheduled to start in 2027; the article gives no more specific date.",
+    "question": "F1",
+    "direction": "unclear"
+   }
+  ],
+  "merges_with_3m_gap": 5,
+  "gap_differences": [
+   -3,
+   -3,
+   -3,
+   -3,
+   -3
+  ]
+ },
+ "cost": {
+  "usd": 0.2111,
+  "calls": 150,
+  "reasoning_tokens": 0,
+  "per_country": {
+   "US": {
+    "usd": 0.0356,
+    "seconds": 201.3
+   },
+   "PT": {
+    "usd": 0.0327,
+    "seconds": 180.0
+   },
+   "KW": {
+    "usd": 0.0327,
+    "seconds": 178.1
+   },
+   "HK": {
+    "usd": 0.0353,
+    "seconds": 194.5
+   },
+   "TW": {
+    "usd": 0.0322,
+    "seconds": 161.8
+   },
+   "RU": {
+    "usd": 0.0426,
+    "seconds": 193.9
+   }
+  }
+ },
+ "response_models": [
+  "gpt-6-luna"
+ ],
+ "fingerprints": [
+  "None"
+ ],
+ "pass": false,
+ "lines": [
+  "M1 (worst score_12m SD over merges): 1.304 -> FAIL {'US': 0.0, 'PT': 0.0, 'KW': 0.0, 'HK': 1.304, 'TW': 0.447, 'RU': 0.447}",
+  "Face validity (medians): [('RU', 57), ('KW', 40), ('HK', 27), ('US', 26), ('TW', 20), ('PT', 19)] -> PASS",
+  "Quote rule: 26 of 881 non-null levels nulled (3.0%) -> PASS",
+  "Validation: 0 failed call(s) of 150; violations {'quote not found': 26, 'date not in article': 25}",
+  "Split votes: 29/30 merges extended, k {5: 27, 6: 2, 3: 1}; questions disagreed on (count over extended merges): {'O3': 12, 'F2': 11, 'O5': 11, 'E1': 11, 'F1': 10, 'F3': 10, 'F6': 10, 'O6': 8, 'F5': 7, 'F4': 6, 'O2': 4, 'O4': 3, 'O1': 2, 'I1': 1}",
+  "Events: 25/150 calls had an event dropped by the validator (25 of 153 returned, by problem {'date not in article': 25}); unparseable date in 0/150 calls; score_3m differs from score_12m in 5/30 merges, differences [-3, -3, -3, -3, -3]",
+  "Agreement with the gpt-4o references (median 12m now - reference; questions differing): US -2.0 (8 q); PT -1.0 (2 q); KW +0.0 (1 q); HK +2.0 (3 q); TW -3.0 (6 q); RU +1.0 (6 q)",
+  "Ledgers (now - reference): US fri -3 ord -2 inf +0 edg +13; PT fri -2 ord +0 inf +0 edg +12; KW fri +0 ord +0 inf +0 edg +12; HK fri +4 ord +0 inf +0 edg +12; TW fri -4 ord -5 inf +0 edg +0; RU fri -1 ord +6 inf -2 edg +0",
+  "Cost: $0.2111 over 150 calls (0 reasoning tokens); per country US $0.0356 201.3s, PT $0.0327 180.0s, KW $0.0327 178.1s, HK $0.0353 194.5s, TW $0.0322 161.8s, RU $0.0426 193.9s",
+  "API reported model ['gpt-6-luna'], fingerprints ['None']",
+  "ALL LINES: FAIL"
+ ]
+}

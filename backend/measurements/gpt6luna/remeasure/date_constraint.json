@@ -1,0 +1,112 @@
+{
+ "at": "2026-11-10T00:12:49.758955+00:00",
+ "results": {
+  "gpt-4o-2024-08-06|pattern": {
+   "accepted": true,
+   "events": [
+    {
+     "article_id": "a1",
+     "date": "2026-12-01",
+     "event": "Final vote on the 2027 budget",
+     "question": "F1",
+     "direction": "up"
+    },
+    {
+     "article_id": "a2",
+     "date": "2027-01-15",
+     "event": "Court ruling on election law",
+     "question": "O3",
+     "direction": "unclear"
+    }
+   ],
+   "parsing_error": "None",
+   "dates_iso": true,
+   "meta": {
+    "model": "gpt-4o-2024-08-06",
+    "input_tokens": 2722,
+    "output_tokens": 665,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-4o-2024-08-06",
+    "system_fingerprint": "fp_f89046aead",
+    "finish_reason": "stop"
+   }
+  },
+  "gpt-4o-2024-08-06|format_date": {
+   "accepted": true,
+   "events": [
+    {
+     "article_id": "a1",
+     "date": "2026-12-01",
+     "event": "Final vote on the 2027 budget",
+     "question": "F1",
+     "direction": "unclear"
+    }
+   ],
+   "parsing_error": "None",
+   "dates_iso": true,
+   "meta": {
+    "model": "gpt-4o-2024-08-06",
+    "input_tokens": 2722,
+    "output_tokens": 632,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-4o-2024-08-06",
+    "system_fingerprint": "fp_f89046aead",
+    "finish_reason": "stop"
+   }
+  },
+  "gpt-6-luna@none|pattern": {
+   "accepted": true,
+   "events": [
+    {
+     "article_id": "a1",
+     "date": "2026-12-01",
+     "event": "Final vote on the 2027 budget; failure would delay debt payments.",
+     "question": "F6",
+     "direction": "unclear"
+    }
+   ],
+   "parsing_error": "None",
+   "dates_iso": true,
+   "meta": {
+    "model": "gpt-6-luna",
+    "input_tokens": 2715,
+    "output_tokens": 951,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop"
+   }
+  },
+  "gpt-6-luna@none|format_date": {
+   "accepted": true,
+   "events": [
+    {
+     "article_id": "a1",
+     "date": "2026-12-01",
+     "event": "Final vote on the 2027 budget; failure would delay debt payments.",
+     "question": "F6",
+     "direction": "unclear"
+    },
+    {
+     "article_id": "a2",
+     "date": "2027-01-15",
+     "event": "Constitutional court ruling on the disputed election law.",
+     "question": "O2",
+     "direction": "unclear"
+    }
+   ],
+   "parsing_error": "None",
+   "dates_iso": true,
+   "meta": {
+    "model": "gpt-6-luna",
+    "input_tokens": 2715,
+    "output_tokens": 994,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop"
+   }
+  }
+ },
+ "spend_usd": 0.0281
+}

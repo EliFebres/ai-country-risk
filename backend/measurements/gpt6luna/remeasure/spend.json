@@ -1,0 +1,9 @@
+{
+ "items": {
+  "Step 1 date-constraint probes (2 gpt-4o + 2 luna calls)": 0.0281,
+  "Step 2 gpt-6-luna@none, candidate instrument (150 calls)": 0.2112,
+  "Step 3 gpt-4o, candidate instrument (74 calls)": 2.1402
+ },
+ "total_usd": 2.3795,
+ "cap_usd": 4.0
+}

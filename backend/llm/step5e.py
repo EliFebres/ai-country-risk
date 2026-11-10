@@ -1049,6 +1049,14 @@ def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
                            "violations_by_problem": dict(Counter(v["problem"] for r in rows for v in r["violations"])),
                            "calls_with_events_dropped": sum(
                                1 for r in rows if any(v["field"].startswith("scheduled_events") for v in r["violations"])),
+                           # The format gap apart from the evidence rule: an unparseable
+                           # date is the contract; "date not in article" and "past" are
+                           # the validator doing its standing job.
+                           "calls_with_unparseable_date": sum(
+                               1 for r in rows if any(v["field"].startswith("scheduled_events")
+                                                      and v["problem"] == "unparseable date" for v in r["violations"])),
+                           "events_dropped_by_problem": dict(Counter(
+                               v["problem"] for r in rows for v in r["violations"] if v["field"].startswith("scheduled_events"))),
                            "events_returned": sum(len((r.get("raw") or {}).get("scheduled_events") or []) for r in rows),
                            "events_dropped": sum(1 for r in rows for v in r["violations"]
                                                  if v["field"].startswith("scheduled_events")),
@@ -1080,7 +1088,14 @@ def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
                      for q in ai_constants.QUESTION_IDS if modal[q] != ref_levels[q]]
             ref_led = ref["scoring"]["ledger_ints"]
             ref_12m = _median(ref["all_merges_score_12m"])
+            # Per question, the merges whose level is not the reference's: a
+            # question that differs in more than one merge moved, one that
+            # differs in a single merge is vote noise.
+            differs_in = {q: sum(1 for m in ms if m["answer"]["questions"][q]["level"] != ref_levels[q])
+                          for q in ai_constants.QUESTION_IDS}
             entry["vs_reference"] = {
+                "differs_in_merges": {q: n for q, n in differs_in.items() if n},
+                "questions_differing_in_more_than_one_merge": sorted(q for q, n in differs_in.items() if n > 1),
                 "reference_score_12m": ref["scoring"]["score_12m"], "reference_all_merges_median": ref_12m,
                 "now_median_12m": entry["score_12m"]["median"],
                 "delta_12m": entry["score_12m"]["median"] - ref_12m,
@@ -1131,13 +1146,18 @@ def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
                  f"questions disagreed on (count over extended merges): {dict(disagreement.most_common())}")
     dropped_calls = sum(v["validation"]["calls_with_events_dropped"] for v in pc.values())
     out["events"] = {"calls_with_events_dropped": dropped_calls, "calls": sum(v["calls"] for v in pc.values()),
+                     "calls_with_unparseable_date": sum(v["validation"]["calls_with_unparseable_date"] for v in pc.values()),
+                     "events_dropped_by_problem": dict(sum((Counter(v["validation"]["events_dropped_by_problem"])
+                                                            for v in pc.values()), Counter())),
                      "events_returned": sum(v["validation"]["events_returned"] for v in pc.values()),
                      "events_dropped": sum(v["validation"]["events_dropped"] for v in pc.values()),
                      "dropped_examples": [e for v in pc.values() for e in v["validation"]["dropped_examples"]][:3],
                      "merges_with_3m_gap": sum(v["validation"]["gap_3m"]["merges_with_gap"] for v in pc.values()),
                      "gap_differences": sorted(d for v in pc.values() for d in v["validation"]["gap_3m"]["differences"] if d)}
     lines.append(f"Events: {dropped_calls}/{out['events']['calls']} calls had an event dropped by the validator "
-                 f"({out['events']['events_dropped']} of {out['events']['events_returned']} returned); "
+                 f"({out['events']['events_dropped']} of {out['events']['events_returned']} returned, by problem "
+                 f"{out['events']['events_dropped_by_problem']}); unparseable date in "
+                 f"{out['events']['calls_with_unparseable_date']}/{out['events']['calls']} calls; "
                  f"score_3m differs from score_12m in {out['events']['merges_with_3m_gap']}/{merges} merges, "
                  f"differences {out['events']['gap_differences']}")
     if all("vs_reference" in v for v in pc.values()):
