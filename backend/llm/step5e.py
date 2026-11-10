@@ -77,23 +77,28 @@ ARMS = ("old_named", "new_masked", "new_named")
 #: The scorer under measurement and where its calls and merges go. The frozen
 #: inputs always come from OUT_DIR; `configure` moves only these two.
 SPEC = pipeline.SCORING_SPEC
+INSTRUMENT = ai_constants.PRODUCTION
 RESULTS_DIR = OUT_DIR
 
 
 def configure(*, model: Optional[str] = None, effort: Optional[str] = None,
-              out_dir: Optional[str] = None) -> None:
-    """Point the harness at another scorer and results folder.
+              out_dir: Optional[str] = None, instrument: Optional[str] = None) -> None:
+    """Point the harness at another scorer, instrument and results folder.
 
-    The step 5e run is the default: production spec, results beside the
-    inputs. Another model gets its own folder so nothing of step 5e moves.
+    The step 5e run is the default: production spec and instrument, results
+    beside the inputs. Another model or instrument gets its own folder so
+    nothing of step 5e moves.
     """
-    global SPEC, RESULTS_DIR, CALLS_DIR, MERGES_DIR
+    global SPEC, INSTRUMENT, RESULTS_DIR, CALLS_DIR, MERGES_DIR
     if model or effort:
         SPEC = langchain_llm.ModelSpec(model or SPEC.model, seed=SEED, reasoning_effort=effort)
+    if instrument:
+        INSTRUMENT = ai_constants.INSTRUMENTS[instrument]
     if out_dir:
         RESULTS_DIR = Path(out_dir)
-        assert RESULTS_DIR.resolve() != OUT_DIR.resolve() or SPEC == pipeline.SCORING_SPEC, \
-            "another model's results cannot go into the step 5e folder"
+        assert RESULTS_DIR.resolve() != OUT_DIR.resolve() or (
+            SPEC == pipeline.SCORING_SPEC and INSTRUMENT is ai_constants.PRODUCTION), \
+            "another model's or instrument's results cannot go into the step 5e folder"
     CALLS_DIR, MERGES_DIR = RESULTS_DIR / "calls", RESULTS_DIR / "merges"
 
 
@@ -386,7 +391,7 @@ def project(arm: str, merges: int, countries: List[str], *, calls_per_merge: flo
         if not todo:
             continue
         label = ai_constants.MASKED_COUNTRY_LABEL if masked else frozen["country"]
-        tin = in_tokens or (count_tokens(ai_constants.prompt_for(label, frozen["run_date"]))["tokens"]
+        tin = in_tokens or (count_tokens(INSTRUMENT.prompt_for(label, frozen["run_date"]))["tokens"]
                             + count_tokens(sm._sent_bytes(payload))["tokens"] + 50)
         total += usage.cost_usd(SPEC.model, int(todo * calls_per_merge * tin),
                                 int(todo * calls_per_merge * out_tokens))
@@ -438,7 +443,7 @@ def score(arm: str, merges: int, countries: List[str], *, cap_usd: float,
                 before = (meter.input_tokens, meter.output_tokens)
                 started = dt.datetime.now(dt.timezone.utc)
                 scored = langchain_llm.score_country(
-                    iso2=iso2, payload=payload, article_ids=ids, spec=SPEC,
+                    iso2=iso2, payload=payload, article_ids=ids, spec=SPEC, instrument=INSTRUMENT,
                     meter=meter, run_date=run_date, country_label=label, masked=masked,
                 )
                 scoring = None
@@ -454,7 +459,7 @@ def score(arm: str, merges: int, countries: List[str], *, cap_usd: float,
                     "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1),
                     "model": SPEC.model, "params": SPEC.params(), "meta": scored.get("meta"),
                     "payload_sha256": sent_sha, "frozen_sha256": frozen["payload_sha256"],
-                    "prompt_version": ai_constants.PROMPT_VERSION, "masked": masked,
+                    "prompt_version": INSTRUMENT.prompt_version, "instrument": INSTRUMENT.name, "masked": masked,
                     "quote_match": validate.QUOTE_MATCH,
                     "failed": scored["failed"], "answer": scored["answer"], "raw": scored["raw"],
                     "violations": scored["violations"], "counts": scored.get("counts"),
@@ -478,7 +483,8 @@ def score(arm: str, merges: int, countries: List[str], *, cap_usd: float,
                 "arm": arm, "iso2": iso2, "merge_i": m, "k": result["merge"]["k"],
                 "extended": result["merge"]["extended"], "tied": result["merge"].get("tied", []),
                 "unanimous": result["merge"].get("unanimous"), "votes": result["merge"]["votes"],
-                "payload_sha256": sent_sha, "prompt_version": ai_constants.PROMPT_VERSION,
+                "payload_sha256": sent_sha, "prompt_version": INSTRUMENT.prompt_version,
+                "instrument": INSTRUMENT.name,
                 "quote_match": validate.QUOTE_MATCH, "masked": masked,
                 "answer": result["answer"], "scoring": merged_scoring,
                 "input_tokens": sum(r["input_tokens"] for r in rows_this_merge),
@@ -977,7 +983,8 @@ def reference(countries: List[str]) -> None:
         _write_json(RESULTS_DIR / f"reference_{iso2}.json", {
             "iso2": iso2, "country": frozen["country"], "run_date": frozen["run_date"],
             "payload_file": f"backend/measurements/step5e/payload_{iso2}.json",
-            "payload_sha256": frozen["payload_sha256"], "prompt_version": ai_constants.PROMPT_VERSION,
+            "payload_sha256": frozen["payload_sha256"], "prompt_version": INSTRUMENT.prompt_version,
+            "instrument": INSTRUMENT.name,
             "questions_version": ai_constants.QUESTIONS_VERSION, "scoring_model": SPEC.model,
             "params": SPEC.params(),
             "seed": SEED, "mode": "masked", "quote_match": first.get("quote_match"),
@@ -1007,13 +1014,22 @@ def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
     and seconds come from the rows. Writes analysis.json beside the merges.
     """
     out: Dict[str, Any] = {"model": SPEC.model, "params": SPEC.params(), "arm": arm,
-                           "prompt_version": ai_constants.PROMPT_VERSION, "per_country": {}}
+                           "prompt_version": INSTRUMENT.prompt_version, "instrument": INSTRUMENT.name,
+                           "per_country": {}}
     lines: List[str] = []
+    disagreement: Counter = Counter()
     for c in countries:
         ms, rows = read_merges(arm, c), read_calls(arm, c)
         if not ms:
             continue
         s12 = [m["scoring"]["score_12m"] for m in ms]
+        # Where a split vote lives: the questions whose calls disagreed, over
+        # the merges that extended. Reported, never acted on.
+        for m in ms:
+            if m["extended"]:
+                for qid, votes in m["votes"].items():
+                    if len(set(votes)) > 1:
+                        disagreement[qid] += 1
         failed = [r for r in rows if r.get("failed")]
         raw_rows = [r for r in rows if r.get("raw")]
         nonnull = _raw_nonnull(raw_rows)
@@ -1031,6 +1047,15 @@ def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
             "validation": {"failed_calls": len(failed), "failures": [r["failed"][:120] for r in failed],
                            "schema_failures": sum(1 for r in failed if "decode" in (r["failed"] or "")),
                            "violations_by_problem": dict(Counter(v["problem"] for r in rows for v in r["violations"])),
+                           "calls_with_events_dropped": sum(
+                               1 for r in rows if any(v["field"].startswith("scheduled_events") for v in r["violations"])),
+                           "events_returned": sum(len((r.get("raw") or {}).get("scheduled_events") or []) for r in rows),
+                           "events_dropped": sum(1 for r in rows for v in r["violations"]
+                                                 if v["field"].startswith("scheduled_events")),
+                           "dropped_examples": [v["raw"] for r in rows for v in r["violations"]
+                                                if v["field"].startswith("scheduled_events")][:3],
+                           "gap_3m": {"merges_with_gap": sum(1 for m in ms if m["scoring"]["score_12m"] != m["scoring"]["score_3m"]),
+                                      "differences": sorted(m["scoring"]["score_3m"] - m["scoring"]["score_12m"] for m in ms)},
                            "nonnull_raw_levels": nonnull, "quote_nulled": quote_nulled,
                            "quote_rate": round(quote_nulled / nonnull, 3) if nonnull else None,
                            "no_evidence_nulled": _count(rows, "levels_nulled_no_evidence"),
@@ -1100,8 +1125,21 @@ def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
     merges = sum(v["merges"] for v in pc.values())
     ext = sum(v["extended"] for v in pc.values())
     out["extension"] = {"merges": merges, "extended": ext, "to_seven": sum(v["to_seven"] for v in pc.values()),
-                        "k_counts": dict(Counter(k for v in pc.values() for k in v["k"]))}
-    lines.append(f"Split votes: {ext}/{merges} merges extended, k {out['extension']['k_counts']}")
+                        "k_counts": dict(Counter(k for v in pc.values() for k in v["k"])),
+                        "disagreement_by_question": dict(disagreement.most_common())}
+    lines.append(f"Split votes: {ext}/{merges} merges extended, k {out['extension']['k_counts']}; "
+                 f"questions disagreed on (count over extended merges): {dict(disagreement.most_common())}")
+    dropped_calls = sum(v["validation"]["calls_with_events_dropped"] for v in pc.values())
+    out["events"] = {"calls_with_events_dropped": dropped_calls, "calls": sum(v["calls"] for v in pc.values()),
+                     "events_returned": sum(v["validation"]["events_returned"] for v in pc.values()),
+                     "events_dropped": sum(v["validation"]["events_dropped"] for v in pc.values()),
+                     "dropped_examples": [e for v in pc.values() for e in v["validation"]["dropped_examples"]][:3],
+                     "merges_with_3m_gap": sum(v["validation"]["gap_3m"]["merges_with_gap"] for v in pc.values()),
+                     "gap_differences": sorted(d for v in pc.values() for d in v["validation"]["gap_3m"]["differences"] if d)}
+    lines.append(f"Events: {dropped_calls}/{out['events']['calls']} calls had an event dropped by the validator "
+                 f"({out['events']['events_dropped']} of {out['events']['events_returned']} returned); "
+                 f"score_3m differs from score_12m in {out['events']['merges_with_3m_gap']}/{merges} merges, "
+                 f"differences {out['events']['gap_differences']}")
     if all("vs_reference" in v for v in pc.values()):
         lines.append("Agreement with the gpt-4o references (median 12m now - reference; questions differing): "
                      + "; ".join(f"{c} {v['vs_reference']['delta_12m']:+.1f} ({v['vs_reference']['questions_differing']} q)"
@@ -1150,6 +1188,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         q.add_argument("--model", default=None, help="another model; needs --out-dir")
         q.add_argument("--effort", default=None, choices=langchain_llm.REASONING_EFFORTS)
         q.add_argument("--out-dir", default=None, help="where that model's results go")
+        q.add_argument("--instrument", default=None, choices=list(ai_constants.INSTRUMENTS),
+                       help="the prompt and event schema to score under (default production)")
         if name == "compare":
             q.add_argument("--arm", default="new_masked")
         if name == "digest-check":
@@ -1169,7 +1209,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     args = ap.parse_args(argv)
 
     if args.cmd in ("score", "reference", "compare", "digest-check"):
-        configure(model=args.model, effort=args.effort, out_dir=args.out_dir)
+        configure(model=args.model, effort=args.effort, out_dir=args.out_dir, instrument=args.instrument)
     elif args.cmd == "probe":
         configure(out_dir=args.out_dir)
     if args.cmd == "select-check":

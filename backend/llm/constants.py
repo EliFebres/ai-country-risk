@@ -1,4 +1,5 @@
 import json
+from dataclasses import dataclass
 from typing import Any, Dict, List, Sequence, Tuple
 
 from backend.util.hashing import content_hash
@@ -213,14 +214,16 @@ SCHEDULED_EVENT_SCHEMA: Dict = {
 }
 
 
-def build_checklist_schema(article_ids: Sequence[str] = ()) -> Dict:
+def build_checklist_schema(article_ids: Sequence[str] = (), *,
+                           event_schema: Dict = SCHEDULED_EVENT_SCHEMA) -> Dict:
     """The scorer's output schema for one call.
 
     Every question is a required key, so an answer that skips one cannot be
     decoded. The article ids are not in the grammar: evidence is free text
     that the validator checks against the ids sent, which keeps the schema
     the same shape for every call and lets a wrong citation be counted rather
-    than masked.
+    than masked. `event_schema` is the production one unless a candidate
+    instrument supplies its own.
     """
     return {
         "name": "country_risk_checklist_v1",
@@ -229,7 +232,7 @@ def build_checklist_schema(article_ids: Sequence[str] = ()) -> Dict:
             "additionalProperties": False,
             "properties": {
                 **{qid: QUESTION_ANSWER_SCHEMA for qid in QUESTION_IDS},
-                "scheduled_events": {"type": "array", "items": SCHEDULED_EVENT_SCHEMA},
+                "scheduled_events": {"type": "array", "items": event_schema},
                 "bullet_summary": {"type": "string", "maxLength": 900},
                 "condition_flags": {
                     "type": "object",
@@ -264,6 +267,66 @@ QUESTIONS_VERSION = content_hash(json.dumps(QUESTIONS))
 PROMPT_VERSION = content_hash(
     CHECKLIST_PROMPT + "\n" + SCHEMA_VERSION + "\n" + json.dumps(SCORING, sort_keys=True)
 )
+
+
+# ---------------------------------------------------------------------------
+# Instruments: the production prompt and schema, and a candidate beside it
+# ---------------------------------------------------------------------------
+# The weekly run scores on PRODUCTION and nothing else reads CANDIDATE except
+# the measurement harness, so a candidate can be measured on the frozen
+# payloads while production keeps writing comparable rows. Promoting a
+# candidate is a one-line change to PRODUCTION, a new `prompt_version`, and a
+# dated entry in docs/series-integrity.md.
+
+
+@dataclass(frozen=True)
+class Instrument:
+    """One scorer contract: the prompt text and the event schema it answers in.
+
+    `prompt_version` is computed the way the stamp always was (prompt text,
+    schema shape, scoring constants), so PRODUCTION's equals PROMPT_VERSION.
+    """
+
+    name: str
+    prompt: str
+    event_schema: Dict
+
+    def schema(self, article_ids: Sequence[str] = ()) -> Dict:
+        return build_checklist_schema(article_ids, event_schema=self.event_schema)
+
+    def prompt_for(self, country_name: str, as_of: Any = None) -> str:
+        as_of_text = as_of.isoformat() if hasattr(as_of, "isoformat") else str(as_of or "")
+        return self.prompt.replace("{country}", country_name).replace("{as_of}", as_of_text)
+
+    @property
+    def schema_version(self) -> str:
+        return content_hash(json.dumps(self.schema(["<article-id>"]), sort_keys=True))
+
+    @property
+    def prompt_version(self) -> str:
+        return content_hash(self.prompt + "\n" + self.schema_version + "\n" + json.dumps(SCORING, sort_keys=True))
+
+
+PRODUCTION = Instrument("production", CHECKLIST_PROMPT, SCHEDULED_EVENT_SCHEMA)
+assert PRODUCTION.prompt_version == PROMPT_VERSION
+
+#: The candidate of 2026-11-09: the event date is told its format and the
+#: schema refuses any other. gpt-6-luna wrote "January 1, 2027" and lost every
+#: event; the prompt had never said, and the validator reads ISO only (a parser
+#: that accepts several formats accepts ambiguous dates such as 03/04/2027).
+#: The constraint is the one both gpt-4o and gpt-6-luna accept under strict
+#: structured output (backend/measurements/gpt6luna/remeasure/date_constraint.json).
+EVENT_DATE_SENTENCE = "Write the date as YYYY-MM-DD."
+EVENT_DATE_CONSTRAINT: Dict = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
+CHECKLIST_PROMPT_CANDIDATE = CHECKLIST_PROMPT.replace(
+    "Never invent a date.", EVENT_DATE_SENTENCE + " Never invent a date.", 1)
+assert CHECKLIST_PROMPT_CANDIDATE != CHECKLIST_PROMPT, "the anchor sentence moved"
+SCHEDULED_EVENT_SCHEMA_CANDIDATE: Dict = {
+    **SCHEDULED_EVENT_SCHEMA,
+    "properties": {**SCHEDULED_EVENT_SCHEMA["properties"], "date": EVENT_DATE_CONSTRAINT},
+}
+CANDIDATE = Instrument("candidate-iso-event-dates", CHECKLIST_PROMPT_CANDIDATE, SCHEDULED_EVENT_SCHEMA_CANDIDATE)
+INSTRUMENTS: Dict[str, Instrument] = {"production": PRODUCTION, "candidate": CANDIDATE}
 
 
 # ---------------------------------------------------------------------------

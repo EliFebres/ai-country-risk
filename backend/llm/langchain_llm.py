@@ -301,8 +301,12 @@ def score_country(
     run_date: Optional[date] = None,
     country_label: Optional[str] = None,
     masked: bool = False,
+    instrument: Optional[ai_constants.Instrument] = None,
 ) -> Dict[str, Any]:
     """Ask the checklist about one country from its assembled payload.
+
+    `instrument` is the prompt and event schema to answer under; production's
+    unless a measurement selects a candidate. Its `prompt_version` is returned.
 
     The prompt goes in the **system** role, with the country's label and the
     run date in it, and the evidence in the user turn. The model answers
@@ -334,6 +338,7 @@ def score_country(
         exact user turn.
     """
     spec = spec or ModelSpec(model, temperature=temperature, seed=seed)
+    instrument = instrument or ai_constants.PRODUCTION
     if country_label is None:
         country_label = ((payload.get("country") or {}).get("name")
                          or ai_constants.MASKED_COUNTRY_LABEL)
@@ -345,7 +350,8 @@ def score_country(
         gazetteer.assert_clean(iso2, payload)
     sent = sent_bytes(payload)
     empty = {"answer": None, "violations": [], "counts": {}, "badge": None, "raw": None,
-             "meta": {"request": spec.params()}, "sent_sha256": sent_sha256(sent)}
+             "meta": {"request": spec.params()}, "sent_sha256": sent_sha256(sent),
+             "prompt_version": instrument.prompt_version, "instrument": instrument.name}
     if structured is None:
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -353,13 +359,12 @@ def score_country(
         structured = make_client(spec, api_key=api_key).with_structured_output(
             # Every question is a required key, so an answer that skips one
             # cannot be decoded.
-            schema=ai_constants.build_checklist_schema(article_ids), strict=True,
-            include_raw=True
+            schema=instrument.schema(article_ids), strict=True, include_raw=True
         )
 
     try:
         response = structured.invoke([
-            SystemMessage(content=ai_constants.prompt_for(country_label, as_of)),
+            SystemMessage(content=instrument.prompt_for(country_label, as_of)),
             HumanMessage(content=sent),
         ])
     except Exception as exc:
