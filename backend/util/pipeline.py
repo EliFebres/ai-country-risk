@@ -1144,7 +1144,19 @@ def run_etl(
     # later from an invoice.
     per_country: List[Dict] = []
 
-    for country_name, iso2 in country_map.items():
+    # The weekly cap (step 7b). Checked before each country's paid work, so
+    # the run stops between countries, never inside one; what was scored
+    # stays scored.
+    budget_stop: Optional[str] = None
+    countries = list(country_map.items())
+    for position, (country_name, iso2) in enumerate(countries):
+        try:
+            run_meter.check(ai_constants.WEEKLY_CAP_USD)
+        except usage.BudgetExhausted as e:
+            left = [code for _, code in countries[position:]]
+            budget_stop = f"{e}; not scored: {left}"
+            print(f"[run] STOPPED at the weekly cap: {budget_stop}")
+            break
         started = time.monotonic()
         started_wall = datetime.now(timezone.utc)
         spend_before = run_meter.spend_usd
@@ -1462,7 +1474,12 @@ def run_etl(
     #     show. It warns; it never stops the run.
     canary_row: Dict[str, Any] = {}
     try:
-        canary_row = canary.run_canary(SCORING_SPEC, run_meter, run_as_of)
+        if budget_stop is None:
+            run_meter.check(ai_constants.WEEKLY_CAP_USD)
+            canary_row = canary.run_canary(SCORING_SPEC, run_meter, run_as_of)
+    except usage.BudgetExhausted as e:
+        budget_stop = f"{e}; the canary was not run"
+        print(f"[run] STOPPED at the weekly cap: {budget_stop}")
     except Exception as e:
         print(f"[run] canary ERROR: {e}")
 
@@ -1501,6 +1518,9 @@ def run_etl(
     #    global economy and persist the top-N. Guarded so a failure here never
     #    affects the per-country snapshots already written above.
     try:
+        if budget_stop is not None:
+            raise usage.BudgetExhausted(f"alerts not ranked: {budget_stop}")
+        run_meter.check(ai_constants.WEEKLY_CAP_USD)
         ranked_alerts = alerts_ranker.rank_global_alerts(global_alert_pool, meter=run_meter)
         if ranked_alerts:
             data_push.upsert_news_alerts(ranked_alerts, run_date=run_as_of)
@@ -1517,7 +1537,7 @@ def run_etl(
 
     try:
         store.write_ledger(
-            job_type="run", run_date=run_as_of, status="ok",
+            job_type="run", run_date=run_as_of, status="ok" if budget_stop is None else "budget_exhausted",
             started_at=run_started_at,
             finished_at=datetime.now(timezone.utc), git_sha=run_git_sha,
             input_tokens=run_meter.input_tokens,
@@ -1526,7 +1546,8 @@ def run_etl(
             detail={"countries": len(per_country),
                     "failed": [c["iso2"] for c in per_country
                                if c["outcome"] != "ok"],
-                    "canary": canary_row.get("status")},
+                    "canary": canary_row.get("status"),
+                    "budget": budget_stop},
         )
     except Exception as e:
         print(f"[ledger] run not recorded: {e}")

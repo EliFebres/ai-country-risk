@@ -162,6 +162,13 @@ SCORING: Dict = {
 CALLS_PER_COUNTRY = 3
 VOTE_CALLS = 5
 VOTE_MAX_CALLS = 7
+
+#: The weekly run's spend cap, in USD (step 7b, 2026-11-29). Checked before
+#: each country's paid work and before the canary and the alert ranking; a
+#: run that reaches it scores no further country and closes its ledger row as
+#: `budget_exhausted`. The first Luna week cost ~$2.1 for 48 countries, so
+#: this is about five weeks' spend: a guard against a runaway, not a budget.
+WEEKLY_CAP_USD = 10.0
 VOTE_MIN_ANSWERED = 3
 
 
