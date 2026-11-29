@@ -938,6 +938,26 @@ def run_etl(
     run_git_sha = provenance.git_sha()
     db.announce()
     print(f"[run] stamping every row for this run as_of={run_as_of}")
+    langchain_llm.announce_params()
+
+    # The same-day guard. A snapshot is immutable once stamped, so a second
+    # run on the same UTC date can only be refused by `StampConflict` — and
+    # that check sat after the scorer, so a re-run paid for every country and
+    # then refused every one. A country already written today is skipped
+    # before anything is fetched or paid for.
+    already = []
+    for c in roster:
+        try:
+            if store.read_snapshot(c["iso2"], run_as_of):
+                already.append(c["iso2"])
+        except Exception as e:
+            print(f"[run] same-day check failed for {c['iso2']} ({e}); running it")
+    if already:
+        print(f"[run] already scored on {run_as_of}, skipped: {already}. Re-run after the UTC date turns.")
+        roster = [c for c in roster if c["iso2"] not in set(already)]
+        if not roster:
+            print("[run] nothing left to run today")
+            return
 
     # The run-level row is opened before any work and closed at the end. Written
     # only at the end, an interrupted run leaves nothing at run level at all:
