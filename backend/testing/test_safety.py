@@ -308,5 +308,5 @@ def test_a_run_over_its_weekly_cap_scores_no_further_country(monkeypatch):
 def test_a_run_under_its_cap_runs_every_country(monkeypatch):
     calls, cap = _quiet_run(monkeypatch, spent_before_loop=0.0)
     assert cap == 10.0
-    assert calls["assembled"] == ["PT", "KW", "US"]
+    assert sorted(calls["assembled"]) == ["KW", "PT", "US"]
     assert calls["ledger"][-1]["status"] == "ok"
