@@ -1,0 +1,6 @@
+{
+  "source_url": "https://api.worldbank.org/v2/country/PRT/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=1000&date=2017%3A2025",
+  "fetched": "2026-11-29",
+  "trimmed": "none; the request itself asks for 2017:2025 only",
+  "rows": 9
+}

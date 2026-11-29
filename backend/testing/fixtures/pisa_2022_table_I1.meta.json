@@ -1,0 +1,5 @@
+{
+  "source_url": "https://stat.link/files/53f23881-en/d84fig.xlsx",
+  "fetched": "2026-11-29",
+  "trimmed": "sheet 'Table I.1' only, columns A-D only, all 109 rows (fetch_pisa requires all 81 country rows); other sheets and columns dropped"
+}

@@ -1,0 +1,67 @@
+[
+ {
+  "date": "2026-12-10 13:30:00",
+  "country": "US",
+  "event": "CPI s.a (Nov)",
+  "currency": "USD",
+  "previous": 337.476,
+  "estimate": null,
+  "actual": null,
+  "change": null,
+  "impact": "High",
+  "changePercentage": 0,
+  "unit": null
+ },
+ {
+  "date": "2026-12-10 13:30:00",
+  "country": "US",
+  "event": "Initial Jobless Claims (Dec/05)",
+  "currency": "USD",
+  "previous": null,
+  "estimate": null,
+  "actual": null,
+  "change": null,
+  "impact": "High",
+  "changePercentage": 0,
+  "unit": "K"
+ },
+ {
+  "date": "2026-12-13 23:50:00",
+  "country": "JP",
+  "event": "Tankan Large Manufacturers Index (Q4)",
+  "currency": "JPY",
+  "previous": 24,
+  "estimate": null,
+  "actual": null,
+  "change": null,
+  "impact": "Medium",
+  "changePercentage": null,
+  "unit": null
+ },
+ {
+  "date": "2026-12-13 23:50:00",
+  "country": "JP",
+  "event": "Tankan Large Non-Manufacturing Index (Q4)",
+  "currency": "JPY",
+  "previous": 35,
+  "estimate": 37,
+  "actual": null,
+  "change": null,
+  "impact": "Low",
+  "changePercentage": 0,
+  "unit": null
+ },
+ {
+  "date": "2026-12-12 11:00:00",
+  "country": "LV",
+  "event": "Producer Price Index YoY (Nov)",
+  "currency": "EUR",
+  "previous": null,
+  "estimate": null,
+  "actual": null,
+  "change": null,
+  "impact": "Low",
+  "changePercentage": 0,
+  "unit": "%"
+ }
+]

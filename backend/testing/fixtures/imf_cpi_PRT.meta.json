@@ -1,0 +1,5 @@
+{
+  "source_url": "https://api.imf.org/external/sdmx/2.1/data/CPI/PRT.CPI._T.YOY_PCH_PA_PT.M?startPeriod=2024",
+  "fetched": "2026-11-29",
+  "trimmed": "kept the last 6 of 31 <Obs> elements"
+}
