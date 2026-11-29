@@ -55,19 +55,16 @@ __all__ = [
 ]
 
 
-# Extractive work, and the same model as the gate unless measurement says
-# otherwise: one model across both stages is one fewer noise profile to
-# understand. Dated id, never an alias.
-DEFAULT_MODEL = "gpt-4o-mini-2024-07-18"
-
-#: The digest's model with its request parameters, in one place. The mask
-#: engine shares it.
-DEFAULT_SPEC = langchain_llm.ModelSpec(DEFAULT_MODEL)
+# Extractive work. The model and its request parameters come from
+# `constants.MODELS["digest"]`; every call that is not given a spec uses this
+# one, so the request, the census stamp and the cache version agree.
+DEFAULT_SPEC = langchain_llm.spec_for("digest")
+DEFAULT_MODEL = DEFAULT_SPEC.model
 
 # The schema is four small fields — a couple of hundred tokens of real output.
 # A few times that is room to work; the model's own default ceiling is not a
-# bound at all.
-MAX_OUTPUT_TOKENS = 800
+# bound at all. A cap on visible output: a reasoning role adds its budget.
+MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("digest")
 
 # How much of a body is digested. Documented rather than incidental: the hash
 # covers what was actually read, so this number is part of the cache key's
@@ -208,7 +205,7 @@ def _finished_on_length(response: Any) -> bool:
 def digest_text(
     text: str,
     *,
-    model: str = DEFAULT_MODEL,
+    model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
     spec: Optional[langchain_llm.ModelSpec] = None,
@@ -221,7 +218,7 @@ def digest_text(
         The digest, carrying ``truncated_retry`` when the second attempt was
         needed, or None if both attempts failed.
     """
-    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
     if structured is None:
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
@@ -302,7 +299,7 @@ def cached_body_quality(
 def digest_articles(
     articles: Sequence[Dict[str, Any]],
     *,
-    model: str = DEFAULT_MODEL,
+    model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
     spec: Optional[langchain_llm.ModelSpec] = None,
@@ -322,7 +319,7 @@ def digest_articles(
         because "the cache is working" and "nothing was cached" look identical
         from the outside.
     """
-    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
     version = cache_version(spec)
     with_body = [a for a in articles if (a.get("text") or "").strip()]
     if not with_body:

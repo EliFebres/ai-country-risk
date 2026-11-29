@@ -51,8 +51,11 @@ __all__ = [
     "masked_digest_articles", "rewrite_full_texts", "MaskCounts",
 ]
 
-DEFAULT_MODEL = digest_engine.DEFAULT_MODEL
-DEFAULT_SPEC = digest_engine.DEFAULT_SPEC
+#: The masked digest's and the rewrite's specs (`constants.MODELS`).
+MASKED_SPEC = langchain_llm.spec_for("masked_digest")
+REWRITE_SPEC = langchain_llm.spec_for("rewrite")
+DEFAULT_SPEC = MASKED_SPEC
+DEFAULT_MODEL = MASKED_SPEC.model
 
 #: The brief's masking instruction, verbatim.
 MASK_BLOCK = (
@@ -115,7 +118,7 @@ def masked_cache_version(spec: langchain_llm.ModelSpec = DEFAULT_SPEC) -> str:
     return content_hash(f"{MASKED_DIGEST_PROMPT_VERSION}\n{spec.tag()}")
 
 
-def rewrite_cache_version(spec: langchain_llm.ModelSpec = DEFAULT_SPEC) -> str:
+def rewrite_cache_version(spec: langchain_llm.ModelSpec = REWRITE_SPEC) -> str:
     """The rewrite cache's version: its prompt, the gazetteer, the model."""
     return content_hash(f"{REWRITE_PROMPT_VERSION}\n{spec.tag()}")
 REWRITE_SCHEMA: Dict[str, Any] = {
@@ -129,7 +132,8 @@ REWRITE_SCHEMA: Dict[str, Any] = {
     "strict": True,
 }
 #: A 12,000-character body is about 3,000 tokens; the rewrite is the same length.
-REWRITE_MAX_OUTPUT_TOKENS = 6000
+REWRITE_MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("rewrite")
+MASKED_MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("masked_digest")
 
 _DIGEST_FIELDS = ("what_happened", "institutions", "numbers", "masked_title")
 
@@ -207,7 +211,7 @@ def masked_digest_articles(
     *,
     iso2: str,
     country_name: str,
-    model: str = DEFAULT_MODEL,
+    model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
     spec: Optional[langchain_llm.ModelSpec] = None,
@@ -227,7 +231,7 @@ def masked_digest_articles(
         ``{"digests": {url: digest}, "counts": {generated, cached, failed,
         no_body, truncated_retry}, "mask": MaskCounts}``.
     """
-    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else MASKED_SPEC)
     version = masked_cache_version(spec)
     counts = {"generated": 0, "cached": 0, "failed": 0, "truncated_retry": 0, "no_body": 0}
     mask = MaskCounts()
@@ -265,7 +269,7 @@ def masked_digest_articles(
                 logger.error("OPENAI_API_KEY not set; cannot digest.")
                 break
             structured = digest_engine._client(
-                spec, api_key, digest_engine.MAX_OUTPUT_TOKENS
+                spec, api_key, MASKED_MAX_OUTPUT_TOKENS
             ).with_structured_output(schema=MASKED_DIGEST_SCHEMA, strict=True, include_raw=True)
 
         got = _digest_once(structured, spec.model, prompt, title, body, meter)
@@ -323,7 +327,7 @@ def rewrite_full_texts(
     iso2: str,
     country_name: str,
     body_cap_chars: int = digest_engine.BODY_CAP_CHARS,
-    model: str = DEFAULT_MODEL,
+    model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
     spec: Optional[langchain_llm.ModelSpec] = None,
@@ -349,7 +353,7 @@ def rewrite_full_texts(
         if body.strip():
             keyed[url] = (content_hash(body), (a.get("title") or "").strip(), body)
 
-    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else REWRITE_SPEC)
     version = rewrite_cache_version(spec)
     cached: Dict[str, Any] = {}
     if use_cache and keyed:

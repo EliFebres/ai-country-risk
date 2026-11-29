@@ -197,16 +197,26 @@ def subscore_text(
 
 # --- Carry-forward -------------------------------------------------------------
 
+def scorer_tag(row: Dict[str, Any]) -> Optional[str]:
+    """The scorer that wrote a snapshot: its params stamp's tag, else the model id."""
+    params = row.get("scoring_params")
+    if params:
+        return str(params).split(";", 1)[0]
+    return row.get("scoring_model")
+
+
 def usable_history(
     history: Sequence[Dict[str, Any]],
     *,
     run_date: dt.date,
     questions_version: str = ai_constants.QUESTIONS_VERSION,
 ) -> List[tuple]:
-    """The snapshots a null may be carried from: ``[(run_date, questions)]``, newest first.
+    """The snapshots a null may be carried from: ``[(run_date, questions, scorer)]``, newest first.
 
     Of the newest `carry_forward_runs` rows, those before `run_date`, no older
     than `carry_forward_max_days`, whose answers were to the same questions.
+    `scorer` is the model (and effort) that answered them, so a level carried
+    across a model switch says which model produced it.
     """
     max_age = dt.timedelta(days=S["carry_forward_max_days"])
     usable = []
@@ -219,7 +229,7 @@ def usable_history(
         scoring = ((row.get("manifest") or {}).get("scoring")) or {}
         if scoring.get("questions_version") != questions_version:
             continue
-        usable.append((when, scoring.get("questions") or {}))
+        usable.append((when, scoring.get("questions") or {}, scorer_tag(row)))
     return usable
 
 
@@ -258,7 +268,7 @@ def carry_forward(
         q.setdefault("carried_from", None)
         if q.get("level") is not None:
             continue
-        for when, past in usable:  # newest first
+        for when, past, scorer in usable:  # newest first
             prev = past.get(qid) or {}
             if prev.get("level") is None or prev.get("carried"):
                 continue
@@ -267,7 +277,9 @@ def carry_forward(
             q["note"] = prev.get("note") or ""
             q["carried"] = True
             q["carried_from"] = when.isoformat()
-            log.append({"question": qid, "level": prev["level"], "from": when.isoformat()})
+            q["carried_model"] = scorer
+            log.append({"question": qid, "level": prev["level"], "from": when.isoformat(),
+                        "model": scorer})
             break
     return out, log
 

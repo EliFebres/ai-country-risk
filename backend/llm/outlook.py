@@ -48,12 +48,12 @@ __all__ = [
 #: and one behaviour; it lives here rather than beside SCORING_MODEL because
 #: pipeline imports this module and an invariant test counts that literal in
 #: pipeline.py alone.
-OUTLOOK_SPEC = langchain_llm.ModelSpec("gpt-4o-2024-08-06")
+OUTLOOK_SPEC = langchain_llm.spec_for("outlook")
 OUTLOOK_MODEL = OUTLOOK_SPEC.model
 OUTPUT_TOKENS_PER_CALL = 1500
 
 #: The identifiability probe's model: cheap, and not the scorer's.
-PROBE_SPEC = langchain_llm.ModelSpec(ai_constants.PROBE_MODEL)
+PROBE_SPEC = langchain_llm.spec_for("probe")
 
 #: Named prompt variants. One is production; the others run on the test set
 #: as diagnostics (`snapshot_diagnostic kind='outlook-arm'`) and are graded by
@@ -493,7 +493,8 @@ def _system_prompt(run_date: dt.date, noise: Dict[str, Any], variant: str) -> st
 
 
 def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: Dict[str, Any], *,
-               variant: str, violations: List[Dict[str, Any]], counts: Dict[str, int]) -> Dict[str, Any]:
+               variant: str, violations: List[Dict[str, Any]], counts: Dict[str, int],
+               meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     suffix = OUTLOOK_VARIANTS[variant]["suffix"]
     return {
         "country_iso2": iso2,
@@ -522,6 +523,13 @@ def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: 
             "variant_suffix_hash": content_hash(suffix) if suffix else None,
             "schema_version": ai_constants.OUTLOOK_SCHEMA_VERSION,
             "model": OUTLOOK_MODEL,
+            # Added 2026-11-28: the parameters as sent, and what the API said
+            # it answered as (gpt-6-luna has no dated snapshot).
+            "params": OUTLOOK_SPEC.stamp(),
+            "request": OUTLOOK_SPEC.params(),
+            "response_model": (meta or {}).get("response_model"),
+            "system_fingerprint": (meta or {}).get("system_fingerprint"),
+            "reasoning_tokens": (meta or {}).get("reasoning_tokens"),
             "violations": violations,
             "counts": counts,
             "schema_violations": len(violations),
@@ -533,9 +541,20 @@ def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: 
 
 
 def _existing(iso2: str, run_date: dt.date, variant: str) -> Optional[Dict[str, Any]]:
+    """The row already written for this week, if any.
+
+    A production forecast is immutable, so one written by another model is
+    still the week's row (and says which model wrote it); an arm row is a
+    measurement of one model and is not served to another.
+    """
     if variant == PRODUCTION_VARIANT:
-        return store.read_outlook(iso2, run_date)
-    rows = store.read_diagnostics(kind=ARM_KIND, variant=variant, country_iso2=iso2, run_date=run_date)
+        row = store.read_outlook(iso2, run_date)
+        if row and row.get("outlook_model") != OUTLOOK_MODEL:
+            print(f"[outlook] {iso2} {run_date}: the stored row was written by {row.get('outlook_model')}, "
+                  f"not {OUTLOOK_MODEL}; kept, a forecast is immutable")
+        return row
+    rows = store.read_diagnostics(kind=ARM_KIND, variant=variant, country_iso2=iso2, run_date=run_date,
+                                  model=OUTLOOK_MODEL)
     return rows[0]["payload"] if rows else None
 
 
@@ -588,6 +607,7 @@ def run(
         user=assembled["serialized"],
         schema=ai_constants.build_outlook_schema(assembled["open_item_ids"]),
         spec=OUTLOOK_SPEC, meter=meter, structured=structured,
+        max_tokens=langchain_llm.max_tokens_for("outlook"),
     )
     cost = meter.spend_usd - spend_before
     if result["failed"]:
@@ -609,7 +629,7 @@ def run(
                 "payload_tokens": assembled["payload_tokens"], "cost_usd": cost}
 
     row = _build_row(iso2, run_date, checked["answer"], assembled, variant=variant,
-                     violations=checked["violations"], counts=checked["counts"])
+                     violations=checked["violations"], counts=checked["counts"], meta=result.get("meta"))
     if variant == PRODUCTION_VARIANT:
         store.write_outlook(row)
     else:
@@ -773,7 +793,7 @@ def probe(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
     meter = usage.Meter()
     result = langchain_llm.structured_call(
         system=ai_constants.PROBE_PROMPT, user=assembled["serialized"], schema=ai_constants.PROBE_SCHEMA,
-        spec=PROBE_SPEC, meter=meter,
+        spec=PROBE_SPEC, meter=meter, max_tokens=langchain_llm.max_tokens_for("probe"),
     )
     if result["failed"]:
         print(f"[probe] {iso2} {run_date}: FAILED {result['failed']}")

@@ -287,10 +287,10 @@ def _imf_series_rows(iso2: str, recent: Dict) -> List[Dict]:
     return rows
 
 
-# The scoring model, named once, with the request parameters that go with it.
-# Four call sites used to carry this string and one of them had already
-# drifted to the undated alias.
-SCORING_SPEC = langchain_llm.ModelSpec("gpt-4o-2024-08-06")
+# The scoring model, with the request parameters that go with it, read from
+# the one block in `llm/constants.MODELS`. Four call sites used to carry the
+# model string and one of them had already drifted to the undated alias.
+SCORING_SPEC = langchain_llm.spec_for("scorer")
 SCORING_MODEL = SCORING_SPEC.model
 
 
@@ -758,7 +758,7 @@ def assemble_country(
                 "gate_input_mode": relevance.DEFAULT_INPUT_MODE,
                 "exposure_cards_version": relevance.EXPOSURE_CARDS_VERSION,
                 "gate_cache_version": relevance.cache_version(
-                    relevance.DEFAULT_MODEL, relevance.DEFAULT_INPUT_MODE
+                    relevance.DEFAULT_SPEC.tag(), relevance.DEFAULT_INPUT_MODE
                 ),
                 "questions_version": ai_constants.QUESTIONS_VERSION,
                 "masked_digest_prompt_version": _mask_versions()["masked_digest_prompt_version"],
@@ -772,6 +772,9 @@ def assemble_country(
                 "scoring_params": SCORING_SPEC.stamp(),
                 "gate_params": relevance.DEFAULT_SPEC.stamp(),
                 "digest_params": digest_engine.DEFAULT_SPEC.stamp(),
+                # Added 2026-11-28: every other role's parameters as sent.
+                "role_params": {role: langchain_llm.spec_for(role).stamp()
+                                for role in ai_constants.ROLES},
                 "digest_cache_version": digest_engine.cache_version(),
                 "masked_digest_cache_version": _mask_versions()["masked_digest_cache_version"],
                 "rewrite_cache_version": _mask_versions()["rewrite_cache_version"],

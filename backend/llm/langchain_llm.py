@@ -8,7 +8,7 @@ from datetime import date, datetime
 from functools import lru_cache
 from importlib import metadata
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 from backend.util import env
 env.load()
@@ -72,8 +72,30 @@ class ModelSpec:
 
     @property
     def reasons(self) -> bool:
-        """Whether reasoning tokens are produced, so sampling parameters are refused."""
+        """Whether reasoning tokens are produced, so the output ceiling needs headroom."""
         return self.reasoning_effort not in (None, "none")
+
+    def dropped(self) -> Tuple[str, ...]:
+        """The request parameters the API refuses for this model at this effort.
+
+        Read from `constants.UNSUPPORTED_PARAMS`, which was filled by calling the
+        API, never inferred from the model's name: a parameter is dropped only
+        for the model and effort it was refused for.
+        """
+        table = ai_constants.UNSUPPORTED_PARAMS.get(self.model) or {}
+        return tuple(table.get(self.reasoning_effort or "", ()) or table.get("*", ()))
+
+    def sent(self) -> Dict[str, Any]:
+        """The sampling and reasoning parameters that actually go on the wire."""
+        drop = self.dropped()
+        out: Dict[str, Any] = {}
+        if self.temperature is not None and "temperature" not in drop:
+            out["temperature"] = self.temperature
+        if self.seed is not None and "seed" not in drop:
+            out["seed"] = self.seed
+        if self.reasoning_effort is not None and "reasoning_effort" not in drop:
+            out["reasoning_effort"] = self.reasoning_effort
+        return out
 
     def tag(self) -> str:
         """`model@effort`, or the bare model id when no effort is sent.
@@ -84,11 +106,13 @@ class ModelSpec:
 
     def params(self) -> Dict[str, Any]:
         """What was asked for, as stamped into a census or a diagnostic row."""
+        sent = self.sent()
         return {
             "model": self.model,
-            "temperature": None if self.reasons else self.temperature,
-            "seed": self.seed,
-            "reasoning_effort": self.reasoning_effort,
+            "temperature": sent.get("temperature"),
+            "seed": sent.get("seed"),
+            "reasoning_effort": sent.get("reasoning_effort"),
+            "dropped": list(self.dropped()),
             "reasoning_budget": self.reasoning_budget,
             "endpoint": self.endpoint,
             "libraries": library_versions(),
@@ -100,7 +124,8 @@ class ModelSpec:
         Library versions are left out on purpose: they belong beside the row
         (census.versions.libraries), not in the key two weeks are compared on.
         """
-        return (f"{self.tag()};temperature={None if self.reasons else self.temperature};seed={self.seed};"
+        sent = self.sent()
+        return (f"{self.tag()};temperature={sent.get('temperature')};seed={sent.get('seed')};"
                 f"budget={self.reasoning_budget};endpoint={self.endpoint}")
 
     def with_effort(self, effort: Optional[str], *, budget: Optional[int] = None) -> "ModelSpec":
@@ -111,13 +136,7 @@ class ModelSpec:
     def client_kwargs(self, api_key: Optional[str], max_tokens: Optional[int] = None) -> Dict[str, Any]:
         """The `ChatOpenAI` constructor arguments this spec resolves to."""
         kw: Dict[str, Any] = {"model": self.model, "max_retries": 0, "api_key": api_key,
-                              "use_responses_api": False}
-        if self.seed is not None:
-            kw["seed"] = self.seed
-        if not self.reasons and self.temperature is not None:
-            kw["temperature"] = self.temperature
-        if self.reasoning_effort is not None:
-            kw["reasoning_effort"] = self.reasoning_effort
+                              "use_responses_api": False, **self.sent()}
         if max_tokens:
             kw["max_tokens"] = max_tokens + (self.reasoning_budget if self.reasons else 0)
         return kw
@@ -126,6 +145,39 @@ class ModelSpec:
 def make_client(spec: ModelSpec, *, api_key: Optional[str], max_tokens: Optional[int] = None) -> Any:
     """The chat client for `spec`, with an optional output ceiling."""
     return ChatOpenAI(**spec.client_kwargs(api_key, max_tokens))
+
+
+def spec_for(role: str) -> ModelSpec:
+    """The production spec of one call site, from `constants.MODELS`."""
+    entry = ai_constants.MODELS[role]
+    return ModelSpec(entry["model"], reasoning_effort=entry.get("reasoning_effort"),
+                     reasoning_budget=int(entry.get("reasoning_budget") or 0))
+
+
+def max_tokens_for(role: str) -> Optional[int]:
+    """The role's visible-output ceiling; `client_kwargs` adds the reasoning budget."""
+    return ai_constants.MODELS[role].get("max_tokens")
+
+
+_ANNOUNCED = False
+
+
+def announce_params() -> Dict[str, Dict[str, Any]]:
+    """Log, once per process, each role's model, effort and dropped parameters."""
+    global _ANNOUNCED
+    table = {role: {"tag": spec_for(role).tag(), "sent": spec_for(role).sent(),
+                    "dropped": list(spec_for(role).dropped()), "max_tokens": max_tokens_for(role)}
+             for role in ai_constants.ROLES}
+    if not _ANNOUNCED:
+        _ANNOUNCED = True
+        for role, row in table.items():
+            if row["dropped"]:
+                logger.info("model %s for %s: not sending %s (refused by the API at this effort)",
+                            row["tag"], role, ", ".join(row["dropped"]))
+        print("  models: " + "; ".join(
+            f"{role}={row['tag']}" + (f" (drops {','.join(row['dropped'])})" if row["dropped"] else "")
+            for role, row in table.items()))
+    return table
 
 
 def sent_bytes(payload: Dict[str, Any]) -> str:
@@ -149,8 +201,10 @@ def response_record(response: Any) -> Dict[str, Any]:
     use = getattr(raw, "usage_metadata", None) or {}
     meta = getattr(raw, "response_metadata", None) or {}
     details = use.get("output_token_details") or {}
+    in_details = use.get("input_token_details") or {}
     return {
         "input_tokens": use.get("input_tokens"),
+        "cached_input_tokens": in_details.get("cache_read"),
         "output_tokens": use.get("output_tokens"),
         "reasoning_tokens": details.get("reasoning"),
         "response_model": meta.get("model_name"),
@@ -244,6 +298,7 @@ def structured_call(
     temperature: float = 0.0,
     api_key: Optional[str] = None,
     structured: Any = None,
+    max_tokens: Optional[int] = None,
 ) -> Dict[str, Any]:
     """One strict structured-output call, metered. The outlook's model call.
 
@@ -265,7 +320,7 @@ def structured_call(
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
             return {"parsed": None, "raw": None, "failed": "OPENAI_API_KEY not set", "meta": {}}
-        structured = make_client(spec, api_key=api_key).with_structured_output(
+        structured = make_client(spec, api_key=api_key, max_tokens=max_tokens).with_structured_output(
             schema=schema, strict=True, include_raw=True)
 
     try:
@@ -291,7 +346,7 @@ def score_country(
     iso2: str,
     payload: Dict,
     article_ids: Sequence[str] = (),
-    model: str = "gpt-4o-2024-08-06",
+    model: Optional[str] = None,
     temperature: float = 0.0,
     seed: int = 42,
     spec: Optional[ModelSpec] = None,
@@ -302,6 +357,7 @@ def score_country(
     country_label: Optional[str] = None,
     masked: bool = False,
     instrument: Optional[ai_constants.Instrument] = None,
+    max_tokens: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Ask the checklist about one country from its assembled payload.
 
@@ -337,7 +393,7 @@ def score_country(
         fingerprint) plus the request parameters; `sent_sha256` addresses the
         exact user turn.
     """
-    spec = spec or ModelSpec(model, temperature=temperature, seed=seed)
+    spec = spec or (ModelSpec(model, temperature=temperature, seed=seed) if model else spec_for("scorer"))
     instrument = instrument or ai_constants.PRODUCTION
     if country_label is None:
         country_label = ((payload.get("country") or {}).get("name")
@@ -356,7 +412,8 @@ def score_country(
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
             return {**empty, "failed": "OPENAI_API_KEY not set"}
-        structured = make_client(spec, api_key=api_key).with_structured_output(
+        structured = make_client(spec, api_key=api_key,
+                                 max_tokens=max_tokens or max_tokens_for("scorer")).with_structured_output(
             # Every question is a required key, so an answer that skips one
             # cannot be decoded.
             schema=instrument.schema(article_ids), strict=True, include_raw=True

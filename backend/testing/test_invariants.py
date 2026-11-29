@@ -366,14 +366,17 @@ def test_there_is_no_unqualified_database_url():
 
 
 def test_the_scoring_model_is_named_once_and_dated():
-    """Four call sites used to carry this string and one had already drifted to
-    the undated alias, so scores from two models were indistinguishable."""
-    src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
-    assert src.count('"gpt-4o-2024-08-06"') == 1, "the model id is repeated"
-    for module in ("llm/relevance.py", "llm/digest_engine.py"):
+    """Four call sites used to carry the model string and one had already drifted
+    to the undated alias, so scores from two models were indistinguishable.
+    Since 2026-11-28 every production model id lives in `constants.MODELS` and
+    nowhere else in the production modules. gpt-6-luna has no dated snapshot,
+    so the guard against an id moving under its name is the per-call
+    `response_model` stamp, not the literal."""
+    from backend.llm import constants as ai_constants
+    assert set(ai_constants.MODELS) >= {"scorer", "outlook", "gate", "story", "digest", "masked_digest",
+                                        "rewrite", "calendar_ranker", "alert_ranker", "probe"}
+    for module in ("util/pipeline.py", "llm/relevance.py", "llm/digest_engine.py", "llm/mask_engine.py",
+                   "llm/outlook.py", "llm/alerts_ranker.py", "llm/calendar_ranker.py"):
         text = (BACKEND / module).read_text(encoding="utf-8")
-        assert "DEFAULT_MODEL = \"gpt-4" in text
-        # A dated id, not an alias: an alias moves under you.
-        for line in text.splitlines():
-            if line.startswith("DEFAULT_MODEL"):
-                assert any(ch.isdigit() for ch in line.split("-")[-1]), line
+        for literal in ('"gpt-4o', '"gpt-6', '"gpt-4.1', '"gpt-5'):
+            assert literal not in text, f"{module} names a model ({literal}) outside constants.MODELS"

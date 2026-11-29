@@ -92,7 +92,7 @@ EDGE: is the system learning (observed only)
 E1 Business formation and investment. 0 strong and rising; 1 normal; 2 weakening, notable exits; 3 capital and firms leaving; 4 collapse of private investment.
 
 SCHEDULED EVENTS
-List every dated event in these articles that falls within the 90 days after today and could change the answers above: an election, a debt maturity, a budget deadline, a ceasefire expiry, a court ruling. For each give: the article id, the date, the event, the question it bears on (for example O2), and direction (up = more stress likely, down = less, unclear). Give an empty list if there are none. Never invent a date. Only list an event whose date is written in the article. Do not list routine, recurring deadlines such as tax filing dates, statistical releases or regular parliamentary sessions."""
+List every dated event in these articles that falls within the 90 days after today and could change the answers above: an election, a debt maturity, a budget deadline, a ceasefire expiry, a court ruling. For each give: the article id, the date, the event, the question it bears on (for example O2), and direction (up = more stress likely, down = less, unclear). Give an empty list if there are none. Write the date as YYYY-MM-DD. Never invent a date. Only list an event whose date is written in the article. Do not list routine, recurring deadlines such as tax filing dates, statistical releases or regular parliamentary sessions."""
 
 
 #: What the scorer is told the country is when its input is masked (step 5e,
@@ -200,12 +200,19 @@ QUESTION_ANSWER_SCHEMA: Dict = {
     "required": ["evidence", "quote", "note", "level"],
 }
 
+#: The event date is told its format and the schema refuses any other (promoted
+#: from the 2026-11-09 candidate on 2026-11-28, with the switch to gpt-6-luna).
+#: The validator reads ISO only, and a parser that accepts several formats
+#: accepts ambiguous dates such as 03/04/2027.
+EVENT_DATE_SENTENCE = "Write the date as YYYY-MM-DD."
+EVENT_DATE_CONSTRAINT: Dict = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
+
 SCHEDULED_EVENT_SCHEMA: Dict = {
     "type": "object",
     "additionalProperties": False,
     "properties": {
         "article_id": {"type": "string"},
-        "date": {"type": "string"},
+        "date": EVENT_DATE_CONSTRAINT,
         "event": {"type": "string"},
         "question": {"type": "string", "enum": list(QUESTION_IDS)},
         "direction": {"type": "string", "enum": list(EVENT_DIRECTIONS)},
@@ -272,11 +279,12 @@ PROMPT_VERSION = content_hash(
 # ---------------------------------------------------------------------------
 # Instruments: the production prompt and schema, and a candidate beside it
 # ---------------------------------------------------------------------------
-# The weekly run scores on PRODUCTION and nothing else reads CANDIDATE except
-# the measurement harness, so a candidate can be measured on the frozen
-# payloads while production keeps writing comparable rows. Promoting a
-# candidate is a one-line change to PRODUCTION, a new `prompt_version`, and a
-# dated entry in docs/series-integrity.md.
+# The weekly run scores on PRODUCTION. Other instruments are kept for the
+# measurement harness, so a candidate can be measured on the frozen payloads
+# (and an old week re-measured on the prompt it ran under) while production
+# keeps writing comparable rows. Promoting a candidate is a change to
+# PRODUCTION, a new `prompt_version`, and a dated entry in
+# docs/series-integrity.md.
 
 
 @dataclass(frozen=True)
@@ -310,23 +318,20 @@ class Instrument:
 PRODUCTION = Instrument("production", CHECKLIST_PROMPT, SCHEDULED_EVENT_SCHEMA)
 assert PRODUCTION.prompt_version == PROMPT_VERSION
 
-#: The candidate of 2026-11-09: the event date is told its format and the
-#: schema refuses any other. gpt-6-luna wrote "January 1, 2027" and lost every
-#: event; the prompt had never said, and the validator reads ISO only (a parser
-#: that accepts several formats accepts ambiguous dates such as 03/04/2027).
-#: The constraint is the one both gpt-4o and gpt-6-luna accept under strict
-#: structured output (backend/measurements/gpt6luna/remeasure/date_constraint.json).
-EVENT_DATE_SENTENCE = "Write the date as YYYY-MM-DD."
-EVENT_DATE_CONSTRAINT: Dict = {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"}
-CHECKLIST_PROMPT_CANDIDATE = CHECKLIST_PROMPT.replace(
-    "Never invent a date.", EVENT_DATE_SENTENCE + " Never invent a date.", 1)
-assert CHECKLIST_PROMPT_CANDIDATE != CHECKLIST_PROMPT, "the anchor sentence moved"
-SCHEDULED_EVENT_SCHEMA_CANDIDATE: Dict = {
+#: Production from 2026-11-06 to 2026-11-27 (prompt_version 77c78687…): the
+#: event date had no format and the schema took any string. gpt-6-luna wrote
+#: "January 1, 2027" and lost every event under it. Kept so the stored
+#: gpt-4o weeks can be re-measured on the prompt they ran under.
+CHECKLIST_PROMPT_PREVIOUS = CHECKLIST_PROMPT.replace(EVENT_DATE_SENTENCE + " ", "", 1)
+assert CHECKLIST_PROMPT_PREVIOUS != CHECKLIST_PROMPT, "the anchor sentence moved"
+SCHEDULED_EVENT_SCHEMA_PREVIOUS: Dict = {
     **SCHEDULED_EVENT_SCHEMA,
-    "properties": {**SCHEDULED_EVENT_SCHEMA["properties"], "date": EVENT_DATE_CONSTRAINT},
+    "properties": {**SCHEDULED_EVENT_SCHEMA["properties"], "date": {"type": "string"}},
 }
-CANDIDATE = Instrument("candidate-iso-event-dates", CHECKLIST_PROMPT_CANDIDATE, SCHEDULED_EVENT_SCHEMA_CANDIDATE)
-INSTRUMENTS: Dict[str, Instrument] = {"production": PRODUCTION, "candidate": CANDIDATE}
+PREVIOUS = Instrument("production-2026-11-06", CHECKLIST_PROMPT_PREVIOUS, SCHEDULED_EVENT_SCHEMA_PREVIOUS)
+#: `candidate` is the name the 2026-11-10 measurement used for what is now production.
+INSTRUMENTS: Dict[str, Instrument] = {"production": PRODUCTION, "candidate": PRODUCTION,
+                                      "previous": PREVIOUS}
 
 
 # ---------------------------------------------------------------------------
@@ -741,4 +746,54 @@ PROBE_SCHEMA: Dict[str, Any] = {
     },
     "strict": True,
 }
-PROBE_MODEL = "gpt-4o-mini-2024-07-18"
+PROBE_MODEL = "gpt-6-luna"   # read MODELS["probe"]; kept as a name for old imports
+
+
+# ---------------------------------------------------------------------------
+# Every production model call, in one place
+# ---------------------------------------------------------------------------
+# One entry per call site. `langchain_llm.spec_for(role)` builds the ModelSpec
+# every caller uses, so the request, the stamp and the cache version all come
+# from the same place. Measurement modules (gate_bakeoff, blind_sample, step5e's
+# historical arms) name the models of the runs they describe and are not read
+# by production.
+#
+# Switched from gpt-4o-2024-08-06 / gpt-4o-mini-2024-07-18 (retired 2027-01-14)
+# on 2026-11-28 (docs/model-switch-luna.md). gpt-6-luna has no dated snapshot,
+# so the id can change under the same name: the API's reported `model` is
+# stamped per call and the quality report flags a change between weeks.
+#
+# `max_tokens` is the visible-output ceiling (None: no ceiling); when a role
+# reasons, `reasoning_budget` is added on top, because reasoning tokens count
+# against `max_completion_tokens`. The caps come from the step 6 smoke calls
+# (backend/measurements/step6/smoke.json), with headroom: scorer 925-1483
+# output tokens of which 0-541 reasoning, outlook ~1500 (158-258 reasoning),
+# gate ~110, story ~30, digest ~180, rewrite ~840, rankers ~40 per item. The
+# rankers' caps are runaway guards sized for a 48-country pool.
+LUNA = "gpt-6-luna"
+MODELS: Dict[str, Dict[str, Any]] = {
+    # judgements: a little reasoning
+    "scorer":          {"model": LUNA, "reasoning_effort": "low",  "max_tokens": 6000, "reasoning_budget": 4000},
+    "outlook":         {"model": LUNA, "reasoning_effort": "low",  "max_tokens": 6000, "reasoning_budget": 4000},
+    # extraction and classification: none
+    "gate":            {"model": LUNA, "reasoning_effort": "none", "max_tokens": 400,  "reasoning_budget": 0},
+    "story":           {"model": LUNA, "reasoning_effort": "none", "max_tokens": 2000, "reasoning_budget": 0},
+    "digest":          {"model": LUNA, "reasoning_effort": "none", "max_tokens": 800,  "reasoning_budget": 0},
+    "masked_digest":   {"model": LUNA, "reasoning_effort": "none", "max_tokens": 800,  "reasoning_budget": 0},
+    "rewrite":         {"model": LUNA, "reasoning_effort": "none", "max_tokens": 6000, "reasoning_budget": 0},
+    "calendar_ranker": {"model": LUNA, "reasoning_effort": "none", "max_tokens": 32000, "reasoning_budget": 0},
+    "alert_ranker":    {"model": LUNA, "reasoning_effort": "none", "max_tokens": 16000, "reasoning_budget": 0},
+    "probe":           {"model": LUNA, "reasoning_effort": "none", "max_tokens": 1000, "reasoning_budget": 0},
+}
+ROLES: Tuple[str, ...] = tuple(MODELS)
+
+#: Request parameters the API refuses, by model and reasoning effort, found by
+#: calling it (step 6 smoke calls, and A1 of 2026-11-09). A parameter listed
+#: here is dropped for that model and effort only; everything else is sent.
+#: `*` is any effort. gpt-6-luna takes `temperature` only at effort none
+#: (HTTP 400 "only the default (1) value is supported" above it) and `seed`
+#: at every effort.
+UNSUPPORTED_PARAMS: Dict[str, Dict[str, Tuple[str, ...]]] = {
+    LUNA: {"low": ("temperature",), "medium": ("temperature",), "high": ("temperature",),
+           "xhigh": ("temperature",), "max": ("temperature",)},
+}

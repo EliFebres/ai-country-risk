@@ -45,6 +45,13 @@ PRICES_USD_PER_1M: Dict[str, Tuple[float, float]] = {
     "gpt-6-luna":              (0.10,  0.50),
 }
 
+#: USD per 1M cached input tokens, where the provider bills a cache hit apart.
+#: A model missing here bills cached tokens at its full input rate, which can
+#: only overstate the bill. gpt-6-luna: $0.01 (model page, read 2026-11-28).
+CACHED_INPUT_USD_PER_1M: Dict[str, float] = {
+    "gpt-6-luna": 0.01,
+}
+
 
 class BudgetExhausted(RuntimeError):
     """Raised when metered spend passes the cap the caller set."""
@@ -66,10 +73,18 @@ def price_of(model: str) -> Tuple[float, float]:
         ) from None
 
 
-def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
-    """Return the USD cost of a given number of tokens on `model`."""
+def cost_usd(model: str, input_tokens: int, output_tokens: int, cached_input_tokens: int = 0) -> float:
+    """Return the USD cost of a given number of tokens on `model`.
+
+    `cached_input_tokens` are part of `input_tokens` (that is how the API
+    reports them) and are billed at the cached rate where one is known.
+    Reasoning tokens are part of `output_tokens` and billed as output.
+    """
     inp, out = price_of(model)
-    return (input_tokens / 1_000_000) * inp + (output_tokens / 1_000_000) * out
+    cached = min(max(cached_input_tokens, 0), input_tokens)
+    cached_rate = CACHED_INPUT_USD_PER_1M.get(model, inp)
+    return (((input_tokens - cached) / 1_000_000) * inp + (cached / 1_000_000) * cached_rate
+            + (output_tokens / 1_000_000) * out)
 
 
 def project(
@@ -124,6 +139,8 @@ class Meter:
     # Reasoning tokens are inside `output_tokens` (that is how they are billed);
     # they are also counted apart so a reasoning model's bill can be read.
     reasoning_tokens: int = 0
+    #: Cache hits, inside `input_tokens`, billed at the cached rate.
+    cached_input_tokens: int = 0
     by_model: Dict[str, Dict[str, int]] = field(default_factory=dict)
     unmetered_calls: int = 0
     #: What the provider said about the last metered call: tokens, the model id
@@ -132,18 +149,21 @@ class Meter:
     last: Optional[Dict[str, Any]] = None
 
     def add(self, model: str, input_tokens: int, output_tokens: int,
-            reasoning_tokens: int = 0) -> None:
+            reasoning_tokens: int = 0, cached_input_tokens: int = 0) -> None:
         self.calls += 1
         self.input_tokens += input_tokens
         self.output_tokens += output_tokens
         self.reasoning_tokens += reasoning_tokens
+        self.cached_input_tokens += cached_input_tokens
         slot = self.by_model.setdefault(
-            model, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0}
+            model, {"calls": 0, "input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0,
+                    "cached_input_tokens": 0}
         )
         slot["calls"] += 1
         slot["input_tokens"] += input_tokens
         slot["output_tokens"] += output_tokens
         slot["reasoning_tokens"] += reasoning_tokens
+        slot["cached_input_tokens"] = slot.get("cached_input_tokens", 0) + cached_input_tokens
 
     def add_response(self, model: str, response: Any) -> bool:
         """Meter one LangChain response. Returns whether usage was found.
@@ -164,7 +184,8 @@ class Meter:
             self.calls += 1
             return False
         reasoning = int((usage.get("output_token_details") or {}).get("reasoning") or 0)
-        self.add(model, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)), reasoning)
+        cached = int((usage.get("input_token_details") or {}).get("cache_read") or 0)
+        self.add(model, int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0)), reasoning, cached)
         meta = getattr(raw, "response_metadata", None) or {}
         self.last = {"model": model, "input_tokens": int(usage.get("input_tokens", 0)),
                      "output_tokens": int(usage.get("output_tokens", 0)), "reasoning_tokens": reasoning,
@@ -176,7 +197,7 @@ class Meter:
     @property
     def spend_usd(self) -> float:
         return sum(
-            cost_usd(model, s["input_tokens"], s["output_tokens"])
+            cost_usd(model, s["input_tokens"], s["output_tokens"], s.get("cached_input_tokens", 0))
             for model, s in self.by_model.items()
         )
 
@@ -196,7 +217,8 @@ class Meter:
             f"{m}: {s['calls']} calls, "
             f"{s['input_tokens']}+{s['output_tokens']} tok"
             + (f" ({s['reasoning_tokens']} reasoning)" if s.get("reasoning_tokens") else "")
-            + f", ${cost_usd(m, s['input_tokens'], s['output_tokens']):.4f}"
+            + (f" ({s['cached_input_tokens']} cached in)" if s.get("cached_input_tokens") else "")
+            + f", ${cost_usd(m, s['input_tokens'], s['output_tokens'], s.get('cached_input_tokens', 0)):.4f}"
             for m, s in sorted(self.by_model.items())
         ]
         tail = f" ({self.unmetered_calls} calls reported no usage)" if self.unmetered_calls else ""

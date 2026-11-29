@@ -36,7 +36,8 @@ DUMP_DIR = paths.PROJECT_ROOT / "docs" / "payload-dumps"
 
 # The model the payload is sized for. Token counts are only meaningful against
 # a named encoding.
-SCORING_MODEL = "gpt-4o-2024-08-06"
+from backend.llm.constants import MODELS as _MODELS
+SCORING_MODEL = _MODELS["scorer"]["model"]
 
 
 def inspect(payload: Dict[str, Any]) -> Dict[str, Any]:

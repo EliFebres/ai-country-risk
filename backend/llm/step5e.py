@@ -70,7 +70,7 @@ OLD_ANALYSIS_PATH = paths.PROJECT_ROOT / "backend" / "measurements" / "step5d" /
 
 COUNTRIES = ["US", "PT", "KW", "HK", "TW", "RU"]
 SCORING_MODEL = pipeline.SCORING_MODEL
-PROBE_MODEL = "gpt-4o-mini-2024-07-18"
+PROBE_MODEL = "gpt-4o-mini-2024-07-18"   # the step 5e probe's model, as run; `probe` now uses MODELS["probe"]
 SEED = 42
 ARMS = ("old_named", "new_masked", "new_named")
 
@@ -100,6 +100,14 @@ def configure(*, model: Optional[str] = None, effort: Optional[str] = None,
             SPEC == pipeline.SCORING_SPEC and INSTRUMENT is ai_constants.PRODUCTION), \
             "another model's or instrument's results cannot go into the step 5e folder"
     CALLS_DIR, MERGES_DIR = RESULTS_DIR / "calls", RESULTS_DIR / "merges"
+
+
+def _refuse_step5e_folder() -> None:
+    """The step 5e results are frozen (gpt-4o, the 2026-11-06 prompt). Since the
+    production spec and instrument moved on 2026-11-28, writing beside them
+    without --out-dir would mix two instruments in one folder."""
+    if RESULTS_DIR.resolve() == OUT_DIR.resolve():
+        raise SystemExit("the step 5e folder is frozen; pass --out-dir for a new run")
 
 
 def _sha(text: str) -> str:
@@ -418,6 +426,7 @@ def observed_call_cost() -> Optional[Dict[str, float]]:
 
 def score(arm: str, merges: int, countries: List[str], *, cap_usd: float,
           stop_usd: Optional[float] = None, project_only: bool = False) -> None:
+    _refuse_step5e_folder()
     CALLS_DIR.mkdir(parents=True, exist_ok=True)
     MERGES_DIR.mkdir(parents=True, exist_ok=True)
     seen = observed_call_cost()
@@ -564,35 +573,44 @@ PROBE_PROMPT = ai_constants.PROBE_PROMPT   # shared with the outlook, see llm/co
 PROBE_SCHEMA = ai_constants.PROBE_SCHEMA
 
 
-def _blank_publishers(payload: Dict[str, Any]) -> Dict[str, Any]:
+def _blank_publishers(payload: Dict[str, Any], *, drop: bool = False) -> Dict[str, Any]:
+    """Blank the publisher names, or (`drop`) remove the key as production does from 2026-11-28."""
     p = copy.deepcopy(payload)
     for a in p.get("articles", []) + p.get("full_texts", []):
         if "publisher" in a:
-            a["publisher"] = "[publisher]"
+            if drop:
+                del a["publisher"]
+            else:
+                a["publisher"] = "[publisher]"
     return p
 
 
-def probe(countries: List[str], run_label: str = "run1", *, no_publisher: bool = False) -> Dict[str, Any]:
+def probe(countries: List[str], run_label: str = "run1", *, no_publisher: bool = False,
+          drop_publisher: bool = False, spec: Optional[langchain_llm.ModelSpec] = None) -> Dict[str, Any]:
     """Which country is this? `no_publisher` blanks the publisher names, to
     measure how much the outlets alone give away (the brief keeps them).
 
     Reads the step 5e payloads, or the ones `digest_check` rebuilt under
     another digest model when RESULTS_DIR holds them; probe.json goes beside.
     """
+    _refuse_step5e_folder()
     from langchain_core.messages import HumanMessage, SystemMessage
     meter = usage.Meter()
+    spec = spec or langchain_llm.spec_for("probe")
     structured = langchain_llm.make_client(
-        langchain_llm.ModelSpec(PROBE_MODEL, seed=SEED), api_key=os.getenv("OPENAI_API_KEY"),
+        spec, api_key=os.getenv("OPENAI_API_KEY"), max_tokens=langchain_llm.max_tokens_for("probe"),
     ).with_structured_output(schema=PROBE_SCHEMA, strict=True, include_raw=True)
-    out: Dict[str, Any] = {"model": PROBE_MODEL, "run": run_label, "no_publisher": no_publisher,
+    out: Dict[str, Any] = {"model": spec.tag(), "run": run_label, "no_publisher": no_publisher,
+                           "drop_publisher": drop_publisher,
                            "payloads_from": str(RESULTS_DIR), "countries": {}}
     for iso2 in countries:
         frozen = _load_new(iso2, "masked", base=RESULTS_DIR if (RESULTS_DIR / f"payload_{iso2}.json").exists() else None)
         name = frozen["country"]
-        sent = _blank_publishers(frozen["payload"]) if no_publisher else frozen["payload"]
+        sent = (_blank_publishers(frozen["payload"], drop=drop_publisher) if (no_publisher or drop_publisher)
+                else frozen["payload"])
         response = structured.invoke([SystemMessage(content=PROBE_PROMPT),
                                       HumanMessage(content=sm._sent_bytes(sent))])
-        meter.add_response(PROBE_MODEL, response)
+        meter.add_response(spec.model, response)
         parsed = response.get("parsed") if isinstance(response, dict) else response
         guesses = sorted(parsed.get("guesses") or [], key=lambda g: -g.get("probability", 0))
         top = guesses[0] if guesses else None
@@ -628,6 +646,7 @@ def digest_check(countries: List[str], cap_usd: float) -> Dict[str, Any]:
     against gpt-4o-mini's, and digest lengths. The rebuilt masked payload is
     saved in the frozen format so `probe` can read it.
     """
+    _refuse_step5e_folder()
     from backend.llm import digest_engine, mask_engine
     assert RESULTS_DIR.resolve() != OUT_DIR.resolve(), "digest-check needs its own --out-dir"
     report: Dict[str, Any] = {"model": SPEC.tag(), "params": SPEC.params(), "countries": {}}
@@ -973,6 +992,7 @@ def analyse() -> Dict[str, Any]:
 
 
 def reference(countries: List[str]) -> None:
+    _refuse_step5e_folder()
     for iso2 in countries:
         ms = read_merges("new_masked", iso2)
         if not ms:
@@ -1224,6 +1244,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     p.add_argument("--countries", nargs="*", default=COUNTRIES)
     p.add_argument("--run", default="run1")
     p.add_argument("--no-publisher", action="store_true")
+    p.add_argument("--drop-publisher", action="store_true", help="remove the key, as production does from 2026-11-28")
     p.add_argument("--out-dir", default=None, help="probe the payloads digest-check rebuilt there")
     sub.add_parser("analyse")
     args = ap.parse_args(argv)
@@ -1240,7 +1261,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     elif args.cmd == "revalidate":
         revalidate(args.arm, args.quote_match, [c.upper() for c in args.countries])
     elif args.cmd == "probe":
-        probe([c.upper() for c in args.countries], args.run, no_publisher=args.no_publisher)
+        probe([c.upper() for c in args.countries], args.run, no_publisher=args.no_publisher,
+              drop_publisher=args.drop_publisher)
     elif args.cmd == "analyse":
         analyse()
     elif args.cmd == "reference":

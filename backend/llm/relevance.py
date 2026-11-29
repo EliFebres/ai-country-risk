@@ -101,9 +101,11 @@ BODY_INPUT_CHARS = 1500
 # v3 grid and cleared the recall bar there (20 of 22). From here only the prompt
 # and the harness change (deferred.md §15).
 #
-# Dated id: an alias moves under you, and a gate that silently changes model
-# silently changes the evidence behind every score.
-DEFAULT_MODEL = "gpt-4o-mini-2024-07-18"
+# A gate that silently changes model silently changes the evidence behind every
+# score, so the model is read from `constants.MODELS["gate"]` and its tag is in
+# the cache version. Switched to gpt-6-luna at effort none on 2026-11-28.
+DEFAULT_SPEC = langchain_llm.spec_for("gate")
+DEFAULT_MODEL = DEFAULT_SPEC.model
 
 ARTICLE_BUDGET = 20
 FULL_TEXT_K = 3
@@ -111,10 +113,7 @@ FULL_TEXT_K = 3
 # A few times the schema's real size: five short fields and two sentences.
 # Leaving the ceiling at the model's default lets a degenerate input burn
 # thousands of tokens producing nothing usable.
-MAX_OUTPUT_TOKENS = 400
-
-#: The gate's model with its request parameters, in one place.
-DEFAULT_SPEC = langchain_llm.ModelSpec(DEFAULT_MODEL)
+MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("gate")
 
 # What each country is exposed to, for the spillover test (T5). Built by
 # `data_fetching.exposure_cards_build` from the CIA World Factbook.
@@ -369,7 +368,7 @@ def classify(
     country_name: str,
     iso2: str,
     *,
-    model: str = DEFAULT_MODEL,
+    model: Optional[str] = None,
     input_mode: str = DEFAULT_INPUT_MODE,
     run_date: Optional[dt.date] = None,
     api_key: Optional[str] = None,
@@ -404,7 +403,7 @@ def classify(
     if not articles:
         return {}
 
-    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
     keys = {id(a): relevance_key(a, iso2, input_mode) for a in articles}
     version = cache_version(spec.tag(), input_mode)
 
@@ -806,9 +805,9 @@ def refill(gate: Dict[str, Any], *, exclude: Dict[str, str]) -> List[Dict[str, A
 # the gate's own one-sentence account of each eligible article and groups them,
 # before the budget is filled, and one article per story goes forward.
 
-STORY_MODEL = DEFAULT_MODEL
-STORY_SPEC = DEFAULT_SPEC
-STORY_MAX_OUTPUT_TOKENS = 2000
+STORY_SPEC = langchain_llm.spec_for("story")
+STORY_MODEL = STORY_SPEC.model
+STORY_MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("story")
 
 # The fallback, when the model's answer cannot be read as one story per id.
 STORY_TITLE_JACCARD = 0.6
@@ -904,7 +903,7 @@ def story_clusters(
     items: Sequence[Dict[str, Any]],
     country_name: str,
     *,
-    model: str = STORY_MODEL,
+    model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
     spec: Optional[langchain_llm.ModelSpec] = None,
@@ -933,7 +932,7 @@ def story_clusters(
 
     ids = [f"s{i + 1}" for i in range(len(items))]
     problem: Optional[str] = None
-    spec = spec or langchain_llm.ModelSpec(model, seed=seed)
+    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else STORY_SPEC)
     api_key = api_key or os.getenv("OPENAI_API_KEY")
     if not api_key:
         problem = "OPENAI_API_KEY not set"

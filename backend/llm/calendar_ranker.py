@@ -31,9 +31,9 @@ from backend.llm import langchain_llm
 
 logger = logging.getLogger(__name__)
 
-#: The ranker's model with its request parameters. The scorer's model, so a
-#: ranking and a score come from one behaviour.
-DEFAULT_SPEC = langchain_llm.ModelSpec("gpt-4o-2024-08-06")
+#: The ranker's model with its request parameters, from `constants.MODELS`.
+DEFAULT_SPEC = langchain_llm.spec_for("calendar_ranker")
+MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("calendar_ranker")
 
 # Events per LLM call — bounds prompt/output size on busy weeks.
 _BATCH_SIZE = 80
@@ -155,7 +155,7 @@ def rank_calendar_events(
 
     week_days = week_days or constants.CAL_RANK_WEEK_DAYS
 
-    structured_llm = langchain_llm.make_client(spec, api_key=api_key).with_structured_output(
+    structured_llm = langchain_llm.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
         schema=ai_constants.CAL_RANK_SCHEMA, strict=True, include_raw=True)
 
     today = datetime.now(timezone.utc).date()

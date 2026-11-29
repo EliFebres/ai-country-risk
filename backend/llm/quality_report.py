@@ -84,12 +84,9 @@ def collect(run_date: dt.date) -> List[Dict[str, Any]]:
                          "state": None, "history": [], "coverage": None})
             continue
 
-        history = [
-            _manifest_state(h["manifest"])
-            for h in store.read_recent_snapshots(
-                iso2, before=run_date, limit=BASELINE_RUNS
-            )
-        ]
+        recent = store.read_recent_snapshots(iso2, before=run_date, limit=BASELINE_RUNS)
+        history = [_manifest_state(h["manifest"]) for h in recent]
+        previous = recent[0] if recent else None
         rows.append({
             "iso2": iso2,
             "name": entry["name"],
@@ -98,8 +95,21 @@ def collect(run_date: dt.date) -> List[Dict[str, Any]]:
             "coverage": snapshot.get("evidence_coverage"),
             "coverage_components": snapshot.get("coverage_components"),
             "history": history,
+            "instrument": _instrument(iso2, snapshot),
+            "previous_instrument": _instrument(iso2, previous) if previous else None,
         })
     return rows
+
+
+def _instrument(iso2: str, snapshot: Dict[str, Any]) -> Dict[str, Any]:
+    """What scored a row: the params stamp, the prompt, and the models the API
+    said it answered as (from the `scorer-calls` diagnostic, where kept)."""
+    calls = store.read_diagnostics(kind="scorer-calls", country_iso2=iso2, run_date=snapshot.get("run_date"))
+    answered = sorted({(c.get("meta") or {}).get("response_model")
+                       for row in calls for c in ((row.get("payload") or {}).get("calls") or [])
+                       if (c.get("meta") or {}).get("response_model")})
+    return {"scoring_params": snapshot.get("scoring_params"), "prompt_version": snapshot.get("prompt_version"),
+            "response_models": answered}
 
 
 def _baseline(history: Sequence[Dict[str, Any]], path: str, ledger: str = "") -> Optional[float]:
@@ -132,6 +142,21 @@ def flags_for(row: Dict[str, Any], consecutive_failures: int = 0) -> List[str]:
     violations = state.get("schema_violations") or 0
     if violations > 0:
         out.append(f"{iso2}: {violations} schema violation(s) in the scorer's answer")
+
+    # An instrument change between weeks is a step in the series that is not
+    # the country's. gpt-6-luna has no dated snapshot, so the model the API
+    # says it answered as is the only sign of a change under the same id.
+    now_i, prev_i = row.get("instrument") or {}, row.get("previous_instrument") or {}
+    if prev_i:
+        if now_i.get("scoring_params") != prev_i.get("scoring_params"):
+            out.append(f"{iso2}: scorer changed: {prev_i.get('scoring_params')} -> {now_i.get('scoring_params')}")
+        if now_i.get("prompt_version") != prev_i.get("prompt_version"):
+            out.append(f"{iso2}: prompt_version changed: {str(prev_i.get('prompt_version'))[:12]} -> "
+                       f"{str(now_i.get('prompt_version'))[:12]}")
+        if (now_i.get("response_models") and prev_i.get("response_models")
+                and now_i["response_models"] != prev_i["response_models"]):
+            out.append(f"{iso2}: the API answered as {now_i['response_models']}, last week "
+                       f"{prev_i['response_models']}")
 
     history = row["history"]
     if not history:

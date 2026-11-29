@@ -532,7 +532,7 @@ def read_recent_snapshots(
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT run_date, evidence_coverage, manifest
+                SELECT run_date, evidence_coverage, manifest, scoring_model, scoring_params, prompt_version
                   FROM risk_snapshot
                  WHERE country_iso2 = %s
                    AND (%s::date IS NULL OR run_date < %s::date)
@@ -541,7 +541,8 @@ def read_recent_snapshots(
                 (country_iso2, before, before, limit),
             )
             return [
-                {"run_date": r[0], "evidence_coverage": r[1], "manifest": r[2]}
+                {"run_date": r[0], "evidence_coverage": r[1], "manifest": r[2],
+                 "scoring_model": r[3], "scoring_params": r[4], "prompt_version": r[5]}
                 for r in cur.fetchall()
             ]
     finally:
@@ -1078,7 +1079,7 @@ def read_latest_ledger(job_type: str, *, country_iso2: str = "") -> Optional[Dic
 
 def read_diagnostics(
     *, kind: str, variant: Optional[str] = None, country_iso2: Optional[str] = None,
-    run_date: Any = None,
+    run_date: Any = None, model: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Measurements of one kind, oldest first. The ledger and the report read these."""
     cols = ("country_iso2", "run_date", "kind", "model", "variant", "payload", "created_at")
@@ -1092,9 +1093,10 @@ def read_diagnostics(
                    AND (%s::text IS NULL OR variant = %s)
                    AND (%s::text IS NULL OR country_iso2 = %s)
                    AND (%s::date IS NULL OR run_date = %s::date)
+                   AND (%s::text IS NULL OR model = %s)
                  ORDER BY run_date, country_iso2, variant
                 """,
-                (kind, variant, variant, country_iso2, country_iso2, run_date, run_date),
+                (kind, variant, variant, country_iso2, country_iso2, run_date, run_date, model, model),
             )
             return [dict(zip(cols, r)) for r in cur.fetchall()]
     finally:
