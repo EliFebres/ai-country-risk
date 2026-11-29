@@ -12,7 +12,6 @@ There is one database, the production one: its own Neon project, `ai-country-ris
 
 | Variable | Used by |
 |---|---|
-| `READONLY_DATABASE_URL` | the frontend's login, written by `readonly-role create` (below) |
 | `OPENAI_API_KEY` | every model call: `etl`, `run`, `replay`, `benchmark` |
 | `FMP_API_KEY` | the economic calendar and live prices: `etl`, `run`, `prices` |
 | the Crawlbase tokens | images for the top three articles; optional, a run without them just has fewer images |
@@ -23,9 +22,12 @@ A command stops at launch and names every required variable that is missing. `ba
 
 ## Pointing the frontend at the database
 
-The frontend reads one variable, `DATABASE_URL` in its own environment, and every route goes through that one connection pool. Set it to the value of **`READONLY_DATABASE_URL`** from `backend/.env`, wherever the frontend is deployed. The frontend never needs the owner's string.
+The frontend reads one variable, `DATABASE_URL` in its own environment, and every route goes through that one connection pool. It gets the read-only role's login, never the owner's string, and the backend does not keep a copy of it:
 
-The read-only role is `frontend_ro`. It can log in, connect, and SELECT every table, including tables the owner creates later. It cannot INSERT, UPDATE, DELETE or CREATE.
+1. Run `python -m backend.main readonly-role create --rotate`. It sets a new password on `frontend_ro`, prints the role's connection string once, and then proves the role is read-only.
+2. Copy the printed string into the frontend's environment as `DATABASE_URL`, wherever the frontend is deployed. It is not stored anywhere else and is not shown again; if it is lost, rotate again.
+
+The read-only role is `frontend_ro`. It can log in, connect, and SELECT every table, including tables the owner creates later. It cannot INSERT, UPDATE, DELETE or CREATE. The owner may act as it (`SET ROLE`), which is how `readonly-role prove` and `readonly-role outlook` check it without its password. `readonly-role create` without `--rotate` reapplies the grants and changes no password, so the frontend's login keeps working.
 
 ## What runs and when
 
@@ -114,7 +116,7 @@ Take one before anything that changes the database other than the weekly run: a 
        python -m backend.main bootstrap
        psql "<the new branch's owner URL>" -c "\copy country FROM 'backend/data/backups/<file>-country.csv' CSV HEADER"
 
-   Repeat the `\copy` for each table, `country` first, since every other table references it. Then run `readonly-role create`, because roles do not travel in CSV, and give the frontend the new `READONLY_DATABASE_URL`.
+   Repeat the `\copy` for each table, `country` first, since every other table references it. Then run `readonly-role create --rotate`, because roles do not travel in CSV, and copy the string it prints into the frontend's environment as `DATABASE_URL`.
 
 ## Running one country again
 
@@ -139,7 +141,7 @@ It runs the same ETL for that country alone; an unknown code is refused, not ski
 - **Destructive SQL without a backup in the same command line.** Any DROP, TRUNCATE, DELETE, UPDATE or migration runs as `python -m backend.main backup --label before-<what> && <the change>`, so the change cannot happen without the backup.
 - **A reset.** There is no reset command and there should not be one. `bootstrap` only creates what is missing, and refuses a table in the wrong shape rather than replacing it.
 - **`replay` without meaning to.** It re-scores stored weeks through another model from the database alone. It never writes `risk_snapshot`, but it pays for model calls and writes its results into `snapshot_diagnostic` (kind `replay` or `rescore` for the scorer, `replay-gate` for the gate) beside production's own diagnostics. Run it with `--project-only` first and a `--cap-usd`.
-- **The owner's connection string anywhere the frontend can read it.** The frontend uses `READONLY_DATABASE_URL`.
+- **The owner's connection string anywhere the frontend can read it.** The frontend's `DATABASE_URL` is the `frontend_ro` string `readonly-role create --rotate` prints.
 
 The benchmark never opens a database connection, so it is safe to run at any time.
 
@@ -190,7 +192,8 @@ Four inputs are not fetched by the weekly run and go stale on their own calendar
 |---|---|---|
 | `audit [--label <name>] [--only <checks>]` | Does the record say what the code means? Read-only checks of schema, cadence, stamps, carry-forward, rebuilds, caches, indicators, the watch list, ledgers and integrity; `--only` takes a comma-separated list of check names. Run it before and after any fix, with a label. | a JSON report in `backend/data/reports/` |
 | `week-report <date> [--log <path>]` | One week across all 48 countries, per country: scores, data and news halves, the funnel from candidates to selected, the thin-pool rule, masking, calls and cost. `--log` points at that day's run log, from which it reads the story counts. | JSON and Markdown in `backend/data/reports/` |
-| `readonly-role prove` | Connects as `frontend_ro` and shows SELECT works while INSERT, UPDATE, DELETE and CREATE are refused. Every attempt is rolled back. | nothing |
-| `readonly-role create` | Creates `frontend_ro`, or rotates its password if it exists, with SELECT on every table now and later. **The one command here that writes**: it changes roles in the database and writes `READONLY_DATABASE_URL` into `backend/.env`. It never prints the password. | the role, and one line of `backend/.env` |
+| `readonly-role prove` | Acts as `frontend_ro` through the owner's connection (`SET LOCAL ROLE`, no password needed) and shows SELECT works while INSERT, UPDATE, DELETE and CREATE are refused with a permission error. One transaction, always rolled back, never committed. | nothing |
+| `readonly-role outlook [--iso2 PT]` | Acts as `frontend_ro` the same way and runs the four queries the frontend's outlook route makes for one country: the latest outlook, the open watch items, the grade counts and the watch precision. Exits 1 if the country has no outlook. | nothing |
+| `readonly-role create [--rotate]` | Creates `frontend_ro` if it is missing, then reapplies its grants (SELECT on every table now and later, and the owner's right to act as it) and runs the proof. **The one command here that writes**: it changes roles in the database. A new role, or `--rotate`, gets a new password and prints its connection string once, for the frontend's environment; without `--rotate` an existing role's password is unchanged and nothing secret is printed. Nothing is written to `backend/.env`. | the role |
 
 `backend/data/reports/` is gitignored.

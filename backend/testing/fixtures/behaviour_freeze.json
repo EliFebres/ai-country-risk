@@ -5558,7 +5558,8 @@
      "action": "_StoreAction",
      "choices": [
       "create",
-      "prove"
+      "prove",
+      "outlook"
      ],
      "const": null,
      "default": null,
@@ -5566,6 +5567,32 @@
      "nargs": null,
      "option_strings": [],
      "required": true,
+     "type": null
+    },
+    {
+     "action": "_StoreTrueAction",
+     "choices": null,
+     "const": true,
+     "default": false,
+     "dest": "rotate",
+     "nargs": 0,
+     "option_strings": [
+      "--rotate"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": "PT",
+     "dest": "iso2",
+     "nargs": null,
+     "option_strings": [
+      "--iso2"
+     ],
+     "required": false,
      "type": null
     }
    ],
@@ -11860,6 +11887,14 @@
    ],
    "prefix": "cli",
    "reason": "S1: module renames; dispatch targets follow (prices: backend.data_fetching.prices_daemon -> prices_loop; audit: backend.llm.db_audit -> backend.data_upsert.audit; week-report: backend.llm.step7c_week -> backend.data_upsert.week_report; readonly-role: backend.util.readonly_role -> backend.data_upsert.readonly_role)"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "cli.command.readonly-role"
+   ],
+   "prefix": "cli",
+   "reason": "readonly-role: actions create/prove/outlook, --rotate, --iso2; no stored login"
   }
  ]
 }

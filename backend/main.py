@@ -81,8 +81,8 @@ COMMANDS: Dict[str, Command] = {
                            "one week, every country, from the database, read-only: JSON and Markdown under "
                            "backend/data/reports/"),
     "readonly-role": Command("backend.data_upsert.readonly_role", "run_readonly_role",
-                             "the frontend's read-only role: create it (or rotate its password), or prove what "
-                             "it cannot do"),
+                             "the frontend's read-only role: create it (or rotate its password), prove what "
+                             "it cannot do, or read an outlook as it"),
     "benchmark": Command("backend.benchmark.run", "run_benchmark",
                          "a candidate model against the production instrument's stored references: the scorer "
                          "on six frozen payloads, the gate on Eli's 60 labels; costs money, no database"),
@@ -109,9 +109,13 @@ FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
         ("run_date", {"help": "the run_date to report, YYYY-MM-DD"}),
         ("--log", {"default": "", "help": "that day's run log, from which the story counts are read"}),
     ],
-    "readonly-role": [("action", {"choices": ("create", "prove"),
-                                  "help": "create (or rotate) the role and write READONLY_DATABASE_URL, "
-                                          "or prove what it cannot do"})],
+    "readonly-role": [
+        ("action", {"choices": ("create", "prove", "outlook"),
+                    "help": "create the role (printing a new login once, never storing it), prove what it "
+                            "cannot do, or read one country's outlook as it"}),
+        ("--rotate", {"action": "store_true", "help": "with create: set a new password and print the login once"}),
+        ("--iso2", {"default": "PT", "help": "with outlook: the country to read"}),
+    ],
     "run": [("--once", {"action": "store_true",
                         "help": "one tick, then exit: the form a daily scheduled task runs"})],
     "replay": [

@@ -1,67 +1,56 @@
-"""The frontend's read-only role: create it, then prove what it cannot do.
+"""The frontend's read-only role: create it, prove what it cannot do, read as it.
 
-    python -m backend.main readonly-role create
+    python -m backend.main readonly-role create            # idempotent; no password changes
+    python -m backend.main readonly-role create --rotate   # a new password, printed once
     python -m backend.main readonly-role prove
+    python -m backend.main readonly-role outlook --iso2 PT
 
-`create` is idempotent. It makes `frontend_ro` (LOGIN, a generated password),
-grants CONNECT on the database, USAGE on `public`, SELECT on every table, and
-default privileges so a table the owner creates later is readable too. It
-writes the role's connection string to `backend/.env` as
-`READONLY_DATABASE_URL` and never prints the password. Re-running it rotates
-the password and rewrites that line; a line under the name it had before there
-was one database (`OLD_VAR`) is replaced by it.
+The backend never stores or reads the role's login: the frontend keeps it in
+its own environment. `create` makes `frontend_ro` (LOGIN, a generated
+password) if it does not exist and prints its connection string once; if the
+role exists it changes no password and prints no secret, unless `--rotate`
+asks for a new one, which is printed once the same way. Either way it
+(re)applies the grants: CONNECT on the database, USAGE on `public`, SELECT on
+every table, default privileges so a table the owner creates later is
+readable too, no CREATE on `public`, and membership of the owner in the role
+WITH SET, so the owner can act as the role. Then it runs the proof.
 
-`prove` connects as the role and shows SELECT works while INSERT, UPDATE,
-DELETE and CREATE each raise. Every attempt is in a transaction rolled back
-afterwards, so even a grant that was wrong would leave nothing behind.
+`prove` and `outlook` need no password. They connect as the owner, and inside
+one transaction run `SET LOCAL ROLE frontend_ro`, so every statement after it
+is checked against the role's privileges, not the owner's. That transaction
+is always rolled back and neither function calls commit, so nothing either
+runs can be kept, even a write the role was wrongly allowed to make.
 """
 from __future__ import annotations
 
-import os
-import re
 import secrets
+from typing import List, Tuple
 from urllib.parse import quote, urlparse, urlunparse
 
 from backend.util import env
 
 env.load()
 
-from backend.util import db, paths  # noqa: E402
+from backend.util import db  # noqa: E402
 
 ROLE = "frontend_ro"
-VAR = "READONLY_DATABASE_URL"
-#: The name `VAR` had before there was one database; `create` replaces its line.
-OLD_VAR = "PROD_" + VAR
-ENV_FILE = paths.BACKEND_DIR / ".env"
+INSTRUCTION = ("put this in the frontend's environment as DATABASE_URL; "
+               "it is not stored anywhere, and is not shown again")
 
 
 def _role_url(owner_url: str, password: str) -> str:
+    """The owner's URL with the role's user and password; host, database and query kept."""
     p = urlparse(owner_url)
     netloc = f"{ROLE}:{quote(password, safe='')}@{p.hostname}" + (f":{p.port}" if p.port else "")
     return urlunparse(p._replace(netloc=netloc))
 
 
-def _write_env(url: str) -> None:
-    """Write `VAR` into backend/.env: over its own line, else over the old name's, else appended.
+def create(rotate: bool = False) -> bool:
+    """Make the role if it is missing, apply the grants, print a new login at most once, prove it.
 
-    Either way no line under the old name is left behind.
+    Returns the proof's result.
     """
-    text = ENV_FILE.read_text(encoding="utf-8")
-    line = f"{VAR}='{url}'"
-    pattern = re.compile(rf"^{VAR}=.*$", re.MULTILINE)
-    old = re.compile(rf"^{OLD_VAR}=.*$", re.MULTILINE)
-    if pattern.search(text):
-        text = pattern.sub(lambda _m: line, text)
-    elif old.search(text):
-        text = old.sub(lambda _m: line, text, count=1)
-    else:
-        text = text.rstrip("\n") + "\n" + line + "\n"
-    text = re.sub(rf"^{OLD_VAR}=.*(\r?\n|$)", "", text, flags=re.MULTILINE)
-    ENV_FILE.write_text(text, encoding="utf-8")
-
-
-def create() -> None:
-    password = secrets.token_urlsafe(32)
+    password = None
     conn = db.connect()
     try:
         conn.autocommit = False
@@ -69,70 +58,166 @@ def create() -> None:
             cur.execute("SELECT current_database(), current_user")
             database, owner = cur.fetchone()
             cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (ROLE,))
-            verb = "ALTER" if cur.fetchone() else "CREATE"
-            cur.execute(f"{verb} ROLE {ROLE} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
-                        f"NOINHERIT PASSWORD %s", (password,))
+            exists = cur.fetchone() is not None
+            attributes = "LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT"
+            if not exists:
+                password = secrets.token_urlsafe(32)
+                cur.execute(f"CREATE ROLE {ROLE} WITH {attributes} PASSWORD %s", (password,))
+            elif rotate:
+                password = secrets.token_urlsafe(32)
+                cur.execute(f"ALTER ROLE {ROLE} WITH {attributes} PASSWORD %s", (password,))
             cur.execute(f'GRANT CONNECT ON DATABASE "{database}" TO {ROLE}')
             cur.execute(f"GRANT USAGE ON SCHEMA public TO {ROLE}")
             cur.execute(f"REVOKE CREATE ON SCHEMA public FROM {ROLE}")
             cur.execute(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {ROLE}")
             cur.execute(f'ALTER DEFAULT PRIVILEGES FOR ROLE "{owner}" IN SCHEMA public '
                         f"GRANT SELECT ON TABLES TO {ROLE}")
+            # So `prove` and `outlook` can act as the role without its password.
+            cur.execute(f'GRANT {ROLE} TO "{owner}" WITH SET TRUE')
         conn.commit()
     except Exception:
         conn.rollback()
         raise
     finally:
         conn.close()
-    _write_env(_role_url(db.database_url(), password))
-    os.environ[VAR] = _role_url(db.database_url(), password)
-    print(f"[role] {verb.lower()}d {ROLE} on {database} (owner {owner}); SELECT on all tables, "
-          f"default privileges for future tables; {VAR} written to backend/.env")
+    done = "created" if not exists else ("password rotated for" if rotate else "kept (password unchanged)")
+    print(f"[role] {done} {ROLE} on {database} (owner {owner}); SELECT on all tables, default privileges "
+          f"for future tables, {owner} may SET ROLE {ROLE}")
+    if password is not None:
+        print(f"[role] {INSTRUCTION}:")
+        print(_role_url(db.database_url(), password))
+    return prove()
+
+
+def _as_role(conn) -> str:
+    """Open the transaction and act as the role in it; return `current_user` as the server reports it."""
+    conn.autocommit = False
+    with conn.cursor() as cur:
+        cur.execute(f"SET LOCAL ROLE {ROLE}")
+        cur.execute("SELECT current_user")
+        return cur.fetchone()[0]
+
+
+ATTEMPTS: List[Tuple[str, str, bool]] = [
+    ("SELECT", "SELECT count(*) FROM risk_snapshot", True),
+    ("INSERT", "INSERT INTO country (iso2) VALUES ('ZZ')", False),
+    ("UPDATE", "UPDATE country SET iso2 = iso2 WHERE false", False),
+    ("DELETE", "DELETE FROM country WHERE false", False),
+    ("CREATE", "CREATE TABLE frontend_ro_probe (x int)", False),
+]
 
 
 def prove() -> bool:
+    """As the role, SELECT must work and INSERT, UPDATE, DELETE and CREATE must be refused (42501).
+
+    One transaction on the owner's connection, `SET LOCAL ROLE`, a savepoint per
+    attempt, and a rollback at the end whatever happened. There is no commit in
+    this function, so an attempt that was wrongly allowed cannot leave a change.
+    """
     import psycopg2
 
-    url = (os.getenv(VAR) or "").strip()
-    if not url:
-        raise SystemExit(f"{VAR} is not set; run `readonly-role create` first")
-    attempts = [
-        ("SELECT", "SELECT count(*) FROM risk_snapshot", True),
-        ("INSERT", "INSERT INTO country (iso2) VALUES ('ZZ')", False),
-        ("UPDATE", "UPDATE country SET iso2 = iso2 WHERE false", False),
-        ("DELETE", "DELETE FROM country WHERE false", False),
-        ("CREATE", "CREATE TABLE frontend_ro_probe (x int)", False),
-    ]
-    ok = True
-    conn = psycopg2.connect(url)
+    import psycopg2.errors
+
+    conn = db.connect()
     try:
-        with conn.cursor() as cur:
-            cur.execute("SELECT current_user")
-            print(f"[prove] connected as {cur.fetchone()[0]}")
-        for name, sql, allowed in attempts:
-            try:
-                with conn.cursor() as cur:
-                    cur.execute(sql)
-                    got = cur.fetchone()[0] if name == "SELECT" else None
-                outcome = "allowed" + (f" (risk_snapshot rows: {got})" if name == "SELECT" else "")
-                passed = allowed
-            except psycopg2.Error as e:
-                outcome = f"refused: {e.pgcode} {str(e).strip().splitlines()[0]}"
-                passed = not allowed
-            finally:
-                conn.rollback()
-            ok &= passed
-            print(f"[prove] {name:<6} {outcome} -> {'as expected' if passed else 'WRONG'}")
+        try:
+            user = _as_role(conn)
+        except psycopg2.Error as e:
+            user = f"nobody (SET ROLE refused: {e.pgcode} {str(e).strip().splitlines()[0]})"
+        ok = user == ROLE
+        print(f"[prove] acting as {user} through the owner connection"
+              + ("" if ok else f" -> WRONG, expected {ROLE}"))
+        if ok:
+            with conn.cursor() as cur:
+                for name, sql, allowed in ATTEMPTS:
+                    cur.execute("SAVEPOINT attempt")
+                    try:
+                        cur.execute(sql)
+                        got = cur.fetchone()[0] if name == "SELECT" else None
+                        outcome = "allowed" + (f" (risk_snapshot rows: {got})" if name == "SELECT" else "")
+                        passed = allowed
+                    except psycopg2.Error as e:
+                        outcome = f"refused: {e.pgcode} {str(e).strip().splitlines()[0]}"
+                        # Only insufficient_privilege (42501) is a refusal; any other error is not proof.
+                        passed = not allowed and isinstance(e, psycopg2.errors.InsufficientPrivilege)
+                    cur.execute("ROLLBACK TO SAVEPOINT attempt")
+                    ok = ok and passed
+                    print(f"[prove] {name:<6} {outcome} -> {'as expected' if passed else 'WRONG'}")
     finally:
+        conn.rollback()
         conn.close()
     print(f"[prove] {'PASS' if ok else 'FAIL'}")
     return ok
 
 
-def run_readonly_role(action: str) -> None:
-    """`main.py readonly-role {create,prove}`; a failed proof exits 1."""
+# The four queries the frontend's /api/outlook?iso2=XX route makes, copied
+# verbatim from frontend/app/lib/risk-server.ts, fetchOutlook. Keep them
+# identical to that file: they are here to show what the role reads there.
+OUTLOOK_SQL = ("SELECT run_date, headed_text, horizon_4w, horizon_12w, confidence, drivers, changes_since_last, "
+               "lessons_version FROM country_outlook WHERE country_iso2 = %s ORDER BY run_date DESC LIMIT 1")
+WATCH_SQL = ("SELECT title, kind, due_date, question, expected_direction, importance, first_seen_run_date "
+             "FROM watch_item WHERE country_iso2 = %s AND status = 'open' ORDER BY importance DESC NULLS LAST, "
+             "(due_date IS NULL) ASC, due_date ASC NULLS LAST, title ASC LIMIT 5")
+GRADES_SQL = ("SELECT variant, count(*) FROM snapshot_diagnostic WHERE kind = 'outlook-eval' "
+              "AND country_iso2 = %s AND variant IN ('4w','12w') GROUP BY variant")
+PRECISION_SQL = ("SELECT payload->>'precision_12w' FROM snapshot_diagnostic WHERE kind = 'watch-eval' "
+                 "AND country_iso2 = %s ORDER BY run_date DESC LIMIT 1")
+
+
+def _direction(horizon) -> str:
+    return (horizon.get("direction") or "?") if isinstance(horizon, dict) else str(horizon)
+
+
+def outlook(iso2: str) -> bool:
+    """Read one country's outlook as the role, with the frontend's SQL; False if there is none.
+
+    The same transaction shape as `prove`: `SET LOCAL ROLE`, always rolled
+    back, no commit in this function.
+    """
+    iso2 = iso2.strip().upper()
+    conn = db.connect()
+    try:
+        user = _as_role(conn)
+        if user != ROLE:
+            print(f"[outlook] acting as {user}, expected {ROLE}")
+            return False
+        with conn.cursor() as cur:
+            cur.execute(OUTLOOK_SQL, (iso2,))
+            row = cur.fetchone()
+            if row is None:
+                print(f"[outlook] no outlook row for {iso2}")
+                return False
+            cur.execute(WATCH_SQL, (iso2,))
+            watch = cur.fetchall()
+            cur.execute(GRADES_SQL, (iso2,))
+            grades = dict(cur.fetchall())
+            cur.execute(PRECISION_SQL, (iso2,))
+            precision = cur.fetchone()
+    finally:
+        conn.rollback()
+        conn.close()
+    run_date, headed, h4, h12, confidence = row[:5]
+    print(f"[outlook] {iso2} as {ROLE}: run_date {run_date}; 4w {_direction(h4)}, 12w {_direction(h12)}; "
+          f"confidence {confidence}")
+    print(f"[outlook] headed_text: {(headed or '')[:90]}")
+    print(f"[outlook] open watch items: {len(watch)}")
+    for title, kind, due, question, _direction_expected, importance, _first in watch:
+        print(f"[outlook]   {kind} importance {importance} due {due or '-'} {question or '-'}: {(title or '')[:70]}")
+    print(f"[outlook] grades: 4w {grades.get('4w', 0)}, 12w {grades.get('12w', 0)}")
+    print(f"[outlook] watch precision_12w: {precision[0] if precision and precision[0] is not None else 'none yet'}")
+    return True
+
+
+def run_readonly_role(action: str, rotate: bool = False, iso2: str = "PT") -> None:
+    """`main.py readonly-role {create,prove,outlook}`; a failed proof or a missing outlook exits 1."""
+    if rotate and action != "create":
+        raise SystemExit("--rotate goes with `readonly-role create` only")
     db.announce()
     if action == "create":
-        create()
-    elif not prove():
+        ok = create(rotate=rotate)
+    elif action == "prove":
+        ok = prove()
+    else:
+        ok = outlook(iso2)
+    if not ok:
         raise SystemExit(1)

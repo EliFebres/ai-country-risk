@@ -33,12 +33,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-#: Every variable that names a service or carries a credential. The four names
-#: the database had before there was one (the first row) stay scrubbed, so a
+#: Every variable that names a service or carries a credential. The retired
+#: names (the first row: the four the database had before there was one, and
+#: the frontend's login the backend no longer stores) stay scrubbed, so a
 #: leftover line in someone's shell cannot reach a test.
 SERVICE_VARS = (
-    "RISK_DB_TARGET", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "PROD_READONLY_DATABASE_URL",
-    "DATABASE_URL", "READONLY_DATABASE_URL",
+    "RISK_DB_TARGET", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "PROD_READONLY_DATABASE_URL", "READONLY_DATABASE_URL",
+    "DATABASE_URL",
     "OPENAI_API_KEY", "FMP_API_KEY", "CRAWLBASE_TOKEN", "CRAWLBASE_JS_TOKEN",
     "SERPAPI_API_KEY", "LANGSMITH_API_KEY", "LANGCHAIN_API_KEY",
 )

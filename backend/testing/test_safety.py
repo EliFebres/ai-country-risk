@@ -216,7 +216,6 @@ def test_a_handler_called_directly_announces_before_it_connects(monkeypatch, tmp
     monkeypatch.setattr(psycopg2, "connect", opened)
     monkeypatch.setattr(backup, "BACKUP_DIR", tmp_path)
     monkeypatch.setenv("DATABASE_URL", OWNER_URL)
-    monkeypatch.setenv("READONLY_DATABASE_URL", "postgresql://frontend_ro:x@h/neondb")
     with pytest.raises(Stop):
         _handlers()[name]()
     assert events[:2] == ["announce", "connect"]
@@ -549,17 +548,261 @@ def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch)
     assert got == [(dt.datetime.now(dt.timezone.utc).date().isoformat(), None), ("before", ["stamps", "caches"])]
 
 
-@pytest.mark.parametrize("before, after", [
-    ("A='1'\nOLD='x'\nB='2'\n", "A='1'\nNEW='u'\nB='2'\n"),          # the old name's line becomes the new one
-    ("A='1'\nNEW='old'\nOLD='x'\n", "A='1'\nNEW='u'\n"),             # both present: one line is left
-    ("A='1'\n", "A='1'\nNEW='u'\n"),                                 # neither: appended
-])
-def test_creating_the_readonly_role_leaves_one_line_under_the_new_name(monkeypatch, tmp_path, before, after):
+# --- The frontend's read-only role -------------------------------------------
+# The backend never stores the role's login: `create` prints a new one once,
+# and `prove` / `outlook` act as the role through the owner's connection, in a
+# transaction that is always rolled back.
+
+#: A password with characters a URL must quote.
+_PASSWORD = "a/b+c d:e@f"
+_QUOTED = "a%2Fb%2Bc%20d%3Ae%40f"
+_ROLE_URL = f"postgresql://frontend_ro:{_QUOTED}@ep-x.c-8.example.neon.tech/neondb?sslmode=require"
+
+
+class _RoleCursor(support.FakeCursor):
+    """The role's view: statements in `refused` raise the error given for them."""
+
+    def __init__(self, answers, refused):
+        super().__init__(answers)
+        self.refused = refused
+
+    def execute(self, sql, params=None):
+        super().execute(sql, params)
+        for start, error in self.refused.items():
+            if support.squash(sql).startswith(start):
+                raise error(f"permission denied: {start}")
+
+
+class _RoleConn(support.FakeConn):
+    def __init__(self, cur, events):
+        super().__init__(cur)
+        self.events = events
+
+    def commit(self):
+        self.events.append("commit")
+
+    def rollback(self):
+        self.events.append("rollback")
+
+    def close(self):
+        self.events.append("close")
+
+
+def _denied():
+    import psycopg2.errors
+    return psycopg2.errors.InsufficientPrivilege
+
+
+def _role_db(monkeypatch, exists=False, refused=None, answers=None):
+    """A fake database for the role, and a ban on writing any file."""
+    import builtins
+    import pathlib
+
+    refused = {s: _denied() for s in ("INSERT", "UPDATE", "DELETE", "CREATE TABLE")} if refused is None else refused
+    cur = _RoleCursor({"current_database()": ("neondb", "owner"), "pg_roles": (1,) if exists else None,
+                       "SELECT current_user": ("frontend_ro",), "count(*) FROM risk_snapshot": (0,),
+                       **(answers or {})}, refused)
+    events = []
+    monkeypatch.setattr(db, "connect", lambda *a, **kw: events.append("connect") or _RoleConn(cur, events))
+    monkeypatch.setattr(db, "announce", lambda: ("ep-x.c-8.example.neon.tech", "neondb"))
+    monkeypatch.setenv("DATABASE_URL", OWNER_URL)
+
+    def no_write(*a, **kw):
+        raise AssertionError("readonly-role wrote a file")
+    real_open = builtins.open
+
+    def guarded_open(file, mode="r", *a, **kw):
+        if any(c in mode for c in "wax+"):
+            no_write()
+        return real_open(file, mode, *a, **kw)
+    monkeypatch.setattr(pathlib.Path, "write_text", no_write)
+    monkeypatch.setattr(pathlib.Path, "write_bytes", no_write)
+    monkeypatch.setattr(builtins, "open", guarded_open)
+    return cur, events
+
+
+def _no_secret(out):
+    assert "frontend_ro:" not in out and "postgresql://" not in out and _PASSWORD not in out and _QUOTED not in out
+
+
+_GRANTS = [
+    'GRANT CONNECT ON DATABASE "neondb" TO frontend_ro',
+    "GRANT USAGE ON SCHEMA public TO frontend_ro",
+    "REVOKE CREATE ON SCHEMA public FROM frontend_ro",
+    "GRANT SELECT ON ALL TABLES IN SCHEMA public TO frontend_ro",
+    'ALTER DEFAULT PRIVILEGES FOR ROLE "owner" IN SCHEMA public GRANT SELECT ON TABLES TO frontend_ro',
+    'GRANT frontend_ro TO "owner" WITH SET TRUE',
+]
+
+
+def test_creating_a_missing_role_prints_its_login_once_and_stores_it_nowhere(monkeypatch, capsys):
     from backend.data_upsert import readonly_role
 
-    path = tmp_path / ".env"
-    path.write_text(before.replace("OLD", readonly_role.OLD_VAR).replace("NEW", readonly_role.VAR), encoding="utf-8")
-    monkeypatch.setattr(readonly_role, "ENV_FILE", path)
-    readonly_role._write_env("u")
-    assert path.read_text(encoding="utf-8") == after.replace("NEW", readonly_role.VAR)
-    assert readonly_role.VAR == "READONLY_DATABASE_URL"
+    monkeypatch.setattr(readonly_role.secrets, "token_urlsafe", lambda n: _PASSWORD)
+    cur, events = _role_db(monkeypatch, exists=False)
+    readonly_role.run_readonly_role("create")
+    out = capsys.readouterr().out
+    created = [(s, p) for s, p in cur.executed if s.startswith("CREATE ROLE")]
+    assert created == [("CREATE ROLE frontend_ro WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT "
+                        "PASSWORD %s", (_PASSWORD,))]
+    assert all(g in cur.sql() for g in _GRANTS)
+    assert out.count(_ROLE_URL) == 1 and out.count("frontend_ro:") == 1 and _PASSWORD not in out
+    assert "put this in the frontend's environment as DATABASE_URL; it is not stored anywhere" in out
+    assert events.count("commit") == 1 and "[prove] PASS" in out
+
+
+def test_creating_an_existing_role_changes_no_password_and_prints_no_secret(monkeypatch, capsys):
+    from backend.data_upsert import readonly_role
+
+    def no_password(n):
+        raise AssertionError("a password was generated for an existing role")
+    monkeypatch.setattr(readonly_role.secrets, "token_urlsafe", no_password)
+    cur, events = _role_db(monkeypatch, exists=True)
+    readonly_role.run_readonly_role("create")
+    out = capsys.readouterr().out
+    assert not [s for s in cur.sql() if "PASSWORD" in s.upper() or s.startswith(("CREATE ROLE", "ALTER ROLE"))]
+    assert {p for _, p in cur.executed} == {None, ("frontend_ro",)}   # no parameter but the role's name
+    assert all(g in cur.sql() for g in _GRANTS)
+    _no_secret(out)
+    assert "[prove] PASS" in out
+
+
+def test_rotating_sets_a_new_password_and_prints_the_login_once(monkeypatch, capsys):
+    from backend.data_upsert import readonly_role
+
+    monkeypatch.setattr(readonly_role.secrets, "token_urlsafe", lambda n: _PASSWORD)
+    cur, _ = _role_db(monkeypatch, exists=True)
+    readonly_role.run_readonly_role("create", rotate=True)
+    out = capsys.readouterr().out
+    assert [(s, p) for s, p in cur.executed if "PASSWORD" in s] == [
+        ("ALTER ROLE frontend_ro WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD %s", (_PASSWORD,))]
+    assert out.count(_ROLE_URL) == 1 and out.count("frontend_ro:") == 1
+
+
+def test_the_role_url_is_the_owners_host_and_database_with_the_role_and_a_quoted_password():
+    from urllib.parse import unquote, urlparse
+
+    from backend.data_upsert import readonly_role
+
+    url = readonly_role._role_url(OWNER_URL, _PASSWORD)
+    p = urlparse(url)
+    assert url == _ROLE_URL
+    assert (p.username, unquote(p.password), p.hostname, p.path, p.query) == (
+        "frontend_ro", _PASSWORD, "ep-x.c-8.example.neon.tech", "/neondb", "sslmode=require")
+    assert readonly_role._role_url("postgresql://o:p@h:5433/d", "x") == "postgresql://frontend_ro:x@h:5433/d"
+
+
+@pytest.mark.parametrize("action", ["prove", "outlook"])
+def test_rotate_goes_with_create_only(monkeypatch, action):
+    from backend.data_upsert import readonly_role
+
+    _, events = _role_db(monkeypatch)
+    with pytest.raises(SystemExit, match="--rotate"):
+        readonly_role.run_readonly_role(action, rotate=True)
+    assert events == []
+
+
+def test_the_proof_passes_as_the_role_and_never_commits(monkeypatch, capsys):
+    from backend.data_upsert import readonly_role
+
+    cur, events = _role_db(monkeypatch)
+    readonly_role.run_readonly_role("prove")
+    out = capsys.readouterr().out
+    assert cur.sql()[:2] == ["SET LOCAL ROLE frontend_ro", "SELECT current_user"]
+    assert cur.sql().count("SAVEPOINT attempt") == 5 and cur.sql().count("ROLLBACK TO SAVEPOINT attempt") == 5
+    assert "commit" not in events and events[-2:] == ["rollback", "close"]
+    assert [line.split()[1] for line in out.splitlines() if "-> as expected" in line] == [
+        "SELECT", "INSERT", "UPDATE", "DELETE", "CREATE"]
+    assert out.rstrip().endswith("[prove] PASS")
+    _no_secret(out)
+
+
+@pytest.mark.parametrize("refused, wrong", [
+    ({s: _denied() for s in ("INSERT", "DELETE", "CREATE TABLE")}, "UPDATE"),         # a write was allowed
+    ({s: _denied() for s in ("SELECT count", "INSERT", "UPDATE", "DELETE", "CREATE TABLE")}, "SELECT"),
+    ({"INSERT": __import__("psycopg2").errors.UniqueViolation,                          # refused, but not for privilege
+      **{s: _denied() for s in ("UPDATE", "DELETE", "CREATE TABLE")}}, "INSERT"),
+])
+def test_the_proof_fails_and_exits_non_zero_when_the_role_can_do_too_much_or_too_little(
+        monkeypatch, capsys, refused, wrong):
+    from backend.data_upsert import readonly_role
+
+    _, events = _role_db(monkeypatch, refused=refused)
+    with pytest.raises(SystemExit) as stop:
+        readonly_role.run_readonly_role("prove")
+    out = capsys.readouterr().out
+    assert stop.value.code == 1
+    assert [line.split()[1] for line in out.splitlines() if line.endswith("WRONG")] == [wrong]
+    assert out.rstrip().endswith("[prove] FAIL") and "commit" not in events and "rollback" in events
+
+
+def test_the_proof_fails_when_the_owner_cannot_act_as_the_role(monkeypatch, capsys):
+    from backend.data_upsert import readonly_role
+
+    _, events = _role_db(monkeypatch, refused={"SET LOCAL ROLE": _denied()})
+    with pytest.raises(SystemExit):
+        readonly_role.run_readonly_role("prove")
+    out = capsys.readouterr().out
+    assert "SET ROLE refused" in out and out.rstrip().endswith("[prove] FAIL") and "commit" not in events
+
+
+#: The frontend's queries (frontend/app/lib/risk-server.ts, fetchOutlook), as
+#: the brief fixed them; the module must send exactly these.
+_FRONTEND_SQL = [
+    "SELECT run_date, headed_text, horizon_4w, horizon_12w, confidence, drivers, changes_since_last, lessons_version "
+    "FROM country_outlook WHERE country_iso2 = %s ORDER BY run_date DESC LIMIT 1",
+    "SELECT title, kind, due_date, question, expected_direction, importance, first_seen_run_date FROM watch_item "
+    "WHERE country_iso2 = %s AND status = 'open' ORDER BY importance DESC NULLS LAST, (due_date IS NULL) ASC, "
+    "due_date ASC NULLS LAST, title ASC LIMIT 5",
+    "SELECT variant, count(*) FROM snapshot_diagnostic WHERE kind = 'outlook-eval' AND country_iso2 = %s "
+    "AND variant IN ('4w','12w') GROUP BY variant",
+    "SELECT payload->>'precision_12w' FROM snapshot_diagnostic WHERE kind = 'watch-eval' AND country_iso2 = %s "
+    "ORDER BY run_date DESC LIMIT 1",
+]
+
+
+def test_outlook_reads_as_the_role_with_the_frontends_four_queries(monkeypatch, capsys):
+    from backend.data_upsert import readonly_role
+
+    outlook = (dt.date(2026, 11, 29), "Portugal, 12 weeks: 24-31, flat. " * 5, {"direction": "flat"},
+               {"direction": "up"}, 0.62, [], None, "v1")
+    watch = [("Portugal: the budget vote passes parliament before the deadline set for it", "event",
+              dt.date(2026, 12, 15), "Q3", "up", 0.9, dt.date(2026, 11, 22))]
+    cur, events = _role_db(monkeypatch, answers={
+        "FROM country_outlook": outlook, "FROM watch_item": watch,
+        "'outlook-eval'": [("4w", 3)], "'watch-eval'": None})
+    readonly_role.run_readonly_role("outlook", iso2="pt")
+    out = capsys.readouterr().out
+    assert cur.sql()[:2] == ["SET LOCAL ROLE frontend_ro", "SELECT current_user"]
+    assert [(s, p) for s, p in cur.executed[2:]] == [(q, ("PT",)) for q in _FRONTEND_SQL]
+    assert "commit" not in events and events[-2:] == ["rollback", "close"]
+    assert "run_date 2026-11-29; 4w flat, 12w up; confidence 0.62" in out
+    assert f"headed_text: {outlook[1][:90]}\n" in out
+    assert "open watch items: 1" in out and "event importance 0.9 due 2026-12-15 Q3: " + watch[0][0][:70] in out
+    assert "grades: 4w 3, 12w 0" in out and "precision_12w: none yet" in out
+
+
+def test_outlook_exits_non_zero_when_the_country_has_no_outlook(monkeypatch, capsys):
+    from backend.data_upsert import readonly_role
+
+    cur, events = _role_db(monkeypatch)
+    with pytest.raises(SystemExit) as stop:
+        readonly_role.run_readonly_role("outlook", iso2="PT")
+    assert stop.value.code == 1
+    assert "no outlook row for PT" in capsys.readouterr().out
+    assert cur.sql()[2:] == [_FRONTEND_SQL[0]] and "commit" not in events and "rollback" in events
+
+
+@pytest.mark.parametrize("argv, options", [
+    (["prove"], {"action": "prove", "rotate": False, "iso2": "PT"}),
+    (["create", "--rotate"], {"action": "create", "rotate": True, "iso2": "PT"}),
+    (["outlook", "--iso2", "KW"], {"action": "outlook", "rotate": False, "iso2": "KW"}),
+])
+def test_the_readonly_role_command_passes_its_flags(monkeypatch, argv, options):
+    from backend import main
+
+    got = []
+    monkeypatch.setenv("DATABASE_URL", OWNER_URL)
+    monkeypatch.setattr(main, "_resolve", lambda c: lambda **kw: got.append(kw))
+    main.main(["readonly-role", *argv])
+    assert got == [options]

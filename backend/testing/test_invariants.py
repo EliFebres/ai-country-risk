@@ -279,9 +279,12 @@ def test_nothing_stamps_an_indicator_as_of_from_the_clock():
     assert not offenders, offenders
 
 
-#: The names the database had before there was one. Nothing outside the suite
-#: may name them: a line that read one would be a second way to a database.
-RETIRED_DATABASE_VARS = ("RISK_DB_TARGET", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "PROD_READONLY_DATABASE_URL")
+#: The names the database had before there was one, and the frontend's
+#: read-only login, which the backend no longer stores or reads. Nothing outside
+#: the suite may name them: a line that read one would be a second way to a
+#: database, or a place the frontend's login is kept.
+RETIRED_DATABASE_VARS = ("RISK_DB_TARGET", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "PROD_READONLY_DATABASE_URL",
+                         "READONLY_DATABASE_URL")
 
 
 def test_no_file_names_a_retired_database_variable():
