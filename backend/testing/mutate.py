@@ -1,0 +1,284 @@
+"""Prove every guard can fail: break it, run the suite, expect a failure.
+
+    python backend/testing/mutate.py            # every mutation
+    python backend/testing/mutate.py -k quote   # those whose guard matches
+
+A test that passes on broken code is worse than none. Each mutation below
+deletes a check, inverts a comparison or drops a key component in one guarded
+place. The script copies the git-tracked tree once into a temporary directory
+(so `backend/.env` and anything untracked never come along), applies each
+mutation there, runs the suite (`-x`, stop at the first failure), records the
+tests that failed, and restores the file before the next one. The working
+tree is never written and nothing is committed.
+
+A mutation the suite does not catch is a missing test: add one, rerun.
+The report is printed and written to the temporary directory; step 7b's
+results are in docs/testing.md.
+
+Each `old` must occur exactly once in its file, or the script stops: a
+mutation that silently stopped applying would report a guard as caught by
+a suite that never saw it broken.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+
+# (guard, file, old, new). Raw strings where the source holds a backslash.
+MUTATIONS = [
+    # --- the validator ---------------------------------------------------
+    ("quote: at least 4 words", "backend/llm/validate.py",
+     "if len(qw) < QUOTE_MIN_WORDS:", "if len(qw) < 1:"),
+    ("quote: a substring of a cited article", "backend/llm/validate.py",
+     "        if q in nt:\n            return True", "        if True:\n            return True"),
+    ("quote: normalisation straightens quotes and dashes", "backend/llm/validate.py",
+     '.translate(_CURLY).lower()', '.lower()'),
+    ("quote: the check runs on every level", "backend/llm/validate.py",
+     "if level is not None and texts is not None:", "if False:"),
+    ("title-only evidence nulls the level", "backend/llm/validate.py",
+     "if level is not None and evidence and all(aid in headline_only for aid in evidence):", "if False:"),
+    ("evidence must be ids that were sent", "backend/llm/validate.py",
+     "if text in known and text not in evidence:", "if isinstance(text, str) and text not in evidence:"),
+    ("a level with no evidence is null", "backend/llm/validate.py",
+     "if level is not None and not evidence:", "if False:"),
+    # (The ten-character check beside it is implied by the pattern; removing
+    # it alone is an equivalent mutant and is not listed.)
+    ("event date: strict ISO, the schema's pattern", "backend/llm/validate.py",
+     "if not isinstance(raw, str) or len(raw.strip()) != 10 or not _EVENT_DATE_RE.fullmatch(raw.strip()):",
+     "if not isinstance(raw, str) or len(raw.strip()) != 10:"),
+    ("event date: written in its article", "backend/llm/validate.py",
+     'elif texts is not None and not date_in_text(when, texts.get(aid, "")):', "elif False:"),
+    ("event date: within the 90-day horizon", "backend/llm/validate.py",
+     "elif when > run_date + horizon:", "elif when > run_date + horizon + horizon:"),
+    ("event date: after the run date", "backend/llm/validate.py",
+     "elif when <= run_date:", "elif when < run_date:"),
+    ("event: not a routine deadline", "backend/llm/validate.py",
+     'elif is_routine_deadline(str(ev.get("event") or "")):', "elif False:"),
+    ("outlook: due date inside the horizon", "backend/llm/outlook_validate.py",
+     "if due is not None and not (run_date < due <= horizon_end):", "if False:"),
+
+    # --- the scoring rule --------------------------------------------------
+    ("Rule A: a null takes the ledger's data score", "backend/llm/combine.py",
+     "            elif fill is not None:\n                items[qid] = fill", "            elif False:\n                pass"),
+    ("edge never enters the composite", "backend/llm/combine.py",
+     'weights = {k: v for k, v in S["composite_weights"].items() if v > 0}',
+     'weights = {k: v if v > 0 else 0.2 for k, v in S["composite_weights"].items()}'),
+    ("score_3m: events capped at +/-9", "backend/llm/combine.py",
+     '"delta": int(_clamp(total, -S["event_cap"], S["event_cap"])),', '"delta": int(total),'),
+
+    # --- the vote ----------------------------------------------------------
+    ("vote: a final tie takes the upper middle", "backend/llm/combine.py",
+     "                level = answered[len(answered) // 2]", "                level = answered[(len(answered) - 1) // 2]"),
+    ("vote: a tie extends the vote", "backend/llm/combine.py",
+     "            else:\n                tied.append(qid)", "            else:\n                level = leaders[0]"),
+    ("vote: three answers are needed", "backend/llm/combine.py",
+     "        if len(answered) >= need:", "        if len(answered) >= 1:"),
+    ("vote: an event needs a majority of calls", "backend/llm/combine.py",
+     "if len(callers[key]) * 2 > k:", "if len(callers[key]) * 2 >= k:"),
+    ("vote: a flag needs a majority", "backend/llm/combine.py",
+     "flags[name] = c[True] > c[False]", "flags[name] = c[True] >= c[False]"),
+
+    # --- the data half ---------------------------------------------------------
+    ("risk_scale: clamped at both ends", "backend/llm/data_score.py",
+     '"score": round(max(0.0, min(100.0, raw)), 2),', '"score": round(raw, 2),'),
+    ("unscored series never score", "backend/llm/data_score.py",
+     'if not spec or not spec.get("scored") or entry.get("value") is None:',
+     'if not spec or entry.get("value") is None or not spec.get("risk_scale"):'),
+    ("the 5-year age limit", "backend/llm/payload.py",
+     "if max_age and isinstance(latest_year, int) and today.year - latest_year > max_age:", "if False:"),
+    ("as_of: never after the run date", "backend/llm/payload.py",
+     "    if as_of > today:", "    if False:"),
+    ("as_of: capped at first seen", "backend/util/vintage.py",
+     "if seen is not None and seen < estimate:", "if False:"),
+
+    # --- the gate and selection -------------------------------------------------
+    ("gate label: an exclusion beats any test", "backend/llm/relevance.py",
+     'if verdict.get("exclusion") == "none" and verdict.get("test") not in (None, "none"):',
+     'if verdict.get("test") not in (None, "none"):'),
+    ("T5: at most two selected", "backend/llm/relevance.py",
+     "if t5 >= t5_cap and not", "if t5 >= t5_cap + 10 and not"),
+    ("wall: under 500 characters is a headline", "backend/llm/digest_engine.py",
+     "return bool(body) and len(body) < WALL_MIN_CHARS", "return False"),
+    ("thin pool: under 15 fetches page two", "backend/util/pipeline.py",
+     'if settled["selection"]["selected"] < THIN_POOL_MIN:', "if False:"),
+    ("story check: every id answered", "backend/llm/relevance.py",
+     "    if missing or unknown:", "    if unknown:"),
+    ("story check: three rounds at most", "backend/util/pipeline.py",
+     "            if pass_no > story_rounds:", "            if pass_no > story_rounds + 5:"),
+
+    # --- masking -------------------------------------------------------------
+    ("assert_clean raises on a leak", "backend/util/gazetteer.py",
+     "    if leaks:\n        shown", "    if False:\n        shown"),
+    ("gazetteer: currency symbols", "backend/util/gazetteer.py",
+     'out += [(t, "symbol") for t in g.get("symbols", [])]', "pass"),
+    ("gazetteer: demonyms", "backend/util/gazetteer.py",
+     'out += [(t, "demonym") for t in g.get("demonyms", [])]', "pass"),
+    ("gazetteer: cities", "backend/util/gazetteer.py",
+     'out += [(t, "city") for t in g.get("cities", [])]', "pass"),
+    ("gazetteer: other countries' names", "backend/util/gazetteer.py",
+     'out += [(t, "other_country") for t in og.get("names", []) + og.get("aliases", [])]', "pass"),
+    ("gazetteer: a money letter needs a digit", "backend/util/gazetteer.py",
+     r'tail = r"(?=\s?\d)" if term in _NEEDS_DIGIT else ""', 'tail = ""'),
+    ("gazetteer: the dollar phrases are exempt", "backend/util/gazetteer.py",
+     'def _strip_exempt(text: str, iso2: str) -> str:\n', 'def _strip_exempt(text: str, iso2: str) -> str:\n    return text\n'),
+    ("masking: a leak left after regeneration is redacted", "backend/llm/mask_engine.py",
+     '            if hits:\n                mask["replaced_by_code"]', '            if False:\n                mask["replaced_by_code"]'),
+    ("masked payload: no publisher", "backend/llm/payload.py",
+     '            **({} if masked and not masked_publishers else {"publisher": a.get("source")}),\n            "published"',
+     '            **{"publisher": a.get("source")},\n            "published"'),
+    ("published watch title: no bracket", "backend/llm/watch.py",
+     'filled = _SPACE.sub(" ", filled.replace("[", "").replace("]", "")).strip()', "filled = filled"),
+
+    # --- the caches ------------------------------------------------------------
+    ("gate cache key: the model", "backend/llm/relevance.py",
+     r'f"{RELEVANCE_PROMPT_VERSION}\n{EXPOSURE_CARDS_VERSION}\n{model}\n{input_mode}"',
+     r'f"{RELEVANCE_PROMPT_VERSION}\n{EXPOSURE_CARDS_VERSION}\n{input_mode}"'),
+    ("gate cache key: the input mode", "backend/llm/relevance.py",
+     r'f"{RELEVANCE_PROMPT_VERSION}\n{EXPOSURE_CARDS_VERSION}\n{model}\n{input_mode}"',
+     r'f"{RELEVANCE_PROMPT_VERSION}\n{EXPOSURE_CARDS_VERSION}\n{model}"'),
+    ("digest cache key: the model", "backend/llm/digest_engine.py",
+     r'return content_hash(f"{DIGEST_PROMPT_VERSION}\n{spec.tag()}")', 'return content_hash(DIGEST_PROMPT_VERSION)'),
+    ("masked digest cache key: the model", "backend/llm/mask_engine.py",
+     r'return content_hash(f"{MASKED_DIGEST_PROMPT_VERSION}\n{spec.tag()}")', 'return content_hash(MASKED_DIGEST_PROMPT_VERSION)'),
+    ("rewrite cache key: the model", "backend/llm/mask_engine.py",
+     r'return content_hash(f"{REWRITE_PROMPT_VERSION}\n{spec.tag()}")', 'return content_hash(REWRITE_PROMPT_VERSION)'),
+    ("artifact lookup: masked and named never cross", "backend/data_upsert/store.py",
+     "(kind, version, mode, country_iso2, wanted),", '(kind, version, "named", country_iso2, wanted),'),
+
+    # --- stamps and safety -------------------------------------------------------
+    ("a stamp refuses a different value", "backend/data_upsert/store.py",
+     "if new is not None and new != existing:", "if False:"),
+    ("an empty stamp does not erase a stored one", "backend/data_upsert/store.py",
+     'f"{c} = COALESCE({table}.{c}, EXCLUDED.{c})" if c in stamped else', 'f"{c} = EXCLUDED.{c}" if c in stamped else'),
+    ("schema drift refuses bootstrap", "backend/data_upsert/schema.py",
+     "            if drifted:", "            if False:"),
+    ("prod with no PROD_DATABASE_URL fails", "backend/util/db.py",
+     "    if not url:\n        raise DbTargetError(", "    if False:\n        raise DbTargetError("),
+    ("an unset target fails", "backend/util/db.py",
+     "    if not raw:\n        raise DbTargetError(", "    if False:\n        raise DbTargetError("),
+    ("the same-day guard", "backend/util/pipeline.py",
+     'if store.read_snapshot(c["iso2"], run_as_of):', "if False:"),
+    ("measurement refuses production writes", "backend/util/db.py",
+     "    if name is not None:\n        raise ProductionWriteRefused(", "    if False:\n        raise ProductionWriteRefused("),
+    ("measurement entry points run as measurements", "backend/util/db.py",
+     "            with measurement(name):\n                return entry.__wrapped__", "            if True:\n                return entry.__wrapped__"),
+    ("the weekly spend cap", "backend/util/pipeline.py",
+     "            run_meter.check(ai_constants.WEEKLY_CAP_USD)\n        except usage.BudgetExhausted as e:\n            left",
+     "            pass\n        except usage.BudgetExhausted as e:\n            left"),
+
+    # --- the forecast ledger and the watch list ---------------------------------
+    ("noise floor: at least 1 point", "backend/llm/forecast_eval.py",
+     "in_use = max(floor if floor is not None else 0, lo)", "in_use = floor if floor is not None else lo"),
+    ("-late: more than a week late is not on time", "backend/llm/forecast_eval.py",
+     'if late <= S["maturity_tolerance_days"]:', 'if late <= S["late_tolerance_days"]:'),
+    ("-late: beyond 45 days is not graded", "backend/llm/forecast_eval.py",
+     'if late <= S["late_tolerance_days"]:\n        return {"variant": horizon + LATE_SUFFIX',
+     'if True:\n        return {"variant": horizon + LATE_SUFFIX'),
+    ("-instrument: a scorer switch is marked", "backend/llm/forecast_eval.py",
+     "if origin_scorer != realized_scorer:", "if False:"),
+    ("-late and -instrument are excluded downstream", "backend/llm/forecast_eval.py",
+     'PRODUCTION_VARIANTS = tuple(S["horizons_days"])',
+     'PRODUCTION_VARIANTS = tuple(S["horizons_days"]) + ("4w-late", "12w-late", "4w-instrument", "12w-instrument")'),
+    ("the export takes production rows only", "backend/llm/forecast_eval.py",
+     "    production = _eval_rows(lambda v: v in PRODUCTION_VARIANTS)\n    n = 0",
+     "    production = _eval_rows(lambda v: True)\n    n = 0"),
+    ("watch: High calendar rows are not capped", "backend/llm/watch.py",
+     'if not item.get("question") and impact not in S["calendar_cap_exempt_impacts"]:',
+     'if not item.get("question"):'),
+    ("watch: a closed item is never re-resolved", "backend/data_upsert/store.py",
+     "WHERE country_iso2 = %s AND item_id = %s AND status = 'open'\n", "WHERE country_iso2 = %s AND item_id = %s\n"),
+
+    # --- run_ledger and the meter -----------------------------------------------
+    ("run_ledger: readers take the latest attempt", "backend/data_upsert/store.py",
+     "ORDER BY job_type, country_iso2, started_at DESC", "ORDER BY job_type, country_iso2, started_at"),
+    # Every attempt written with one start time: a retry lands on the row of
+    # the failure it retried and overwrites it.
+    ("run_ledger: every attempt is kept", "backend/data_upsert/store.py",
+     "                (job_type, country_iso2, run_date, started_at, finished_at,\n                 status, socket",
+     "                (job_type, country_iso2, run_date, dt.datetime(2000, 1, 1, tzinfo=dt.timezone.utc), finished_at,\n                 status, socket"),
+    ("meter: cached input at its own rate", "backend/util/usage.py",
+     "cached_rate = CACHED_INPUT_USD_PER_1M.get(model, inp)", "cached_rate = inp"),
+]
+
+
+def _tracked(repo: Path):
+    out = subprocess.run(["git", "ls-files", "backend", "docs", "pytest.ini"], cwd=repo, capture_output=True,
+                         text=True, check=True).stdout.splitlines()
+    return [p for p in out if p]
+
+
+def _copy_tree(dest: Path) -> None:
+    for rel in _tracked(REPO):
+        src, dst = REPO / rel, dest / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+
+
+def _run(tree: Path):
+    t0 = time.monotonic()
+    proc = subprocess.run([sys.executable, "-m", "pytest", "backend/testing", "-x", "-q", "-p", "no:cacheprovider",
+                           "-rf", "--no-header"], cwd=tree, capture_output=True, text=True)
+    failed = re.findall(r"^FAILED (\S+)", proc.stdout, flags=re.M)
+    errors = re.findall(r"^ERROR (\S+)", proc.stdout, flags=re.M)
+    return proc.returncode, failed + errors, time.monotonic() - t0, proc.stdout
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("-k", default="", help="only guards whose name contains this")
+    args = ap.parse_args(argv)
+    chosen = [m for m in MUTATIONS if args.k.lower() in m[0].lower()]
+
+    with tempfile.TemporaryDirectory(prefix="mutate-") as tmp:
+        tree = Path(tmp)
+        _copy_tree(tree)
+        code, failed, secs, out = _run(tree)
+        if code != 0:
+            print(out[-3000:])
+            print("the unmutated suite does not pass in a clean copy; fix that first")
+            return 2
+        print(f"baseline: green in {secs:.1f}s on the git-tracked tree\n")
+
+        rows = []
+        for guard, rel, old, new in chosen:
+            path = tree / rel
+            text = path.read_text(encoding="utf-8")
+            n = text.count(old)
+            if n != 1:
+                print(f"STOP: {guard!r}: the snippet occurs {n} times in {rel}")
+                return 2
+            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            try:
+                code, failed, secs, _ = _run(tree)
+            finally:
+                path.write_text(text, encoding="utf-8")
+            caught = code != 0 and bool(failed)
+            rows.append((guard, rel, caught, failed[:1], secs))
+            print(f"{'caught ' if caught else 'MISSED '} {guard:<55} {failed[0] if failed else '-'}")
+
+        lines = ["| Guard | File | Caught | First failing test |", "|---|---|---|---|"]
+        for guard, rel, caught, failed, _ in rows:
+            first = failed[0].replace("backend/testing/", "") if failed else "**none**"
+            lines.append(f"| {guard} | `{rel.replace('backend/', '')}` | {'yes' if caught else '**NO**'} | `{first}` |")
+        report = "\n".join(lines)
+        print("\n" + report)
+        missed = [r for r in rows if not r[2]]
+        print(f"\n{len(rows) - len(missed)} of {len(rows)} mutations caught"
+              + (f"; MISSED: {[r[0] for r in missed]}" if missed else ""))
+        out_md = Path(tempfile.gettempdir()) / "mutate_report.md"
+        out_md.write_text(report + "\n", encoding="utf-8")
+        print(f"report: {out_md}")
+        return 1 if missed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
