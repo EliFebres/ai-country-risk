@@ -99,8 +99,19 @@ def _nearness(kind: str, due_date: Optional[dt.date], run_date: dt.date) -> floa
     return 1.0 - (days - near) / (far - near)
 
 
+def _calendar_impact(item: Dict[str, Any]) -> float:
+    """The feed's impact as a factor: High 1.0, Medium 0.6, anything else 0.3."""
+    code = str(((item.get("source") or {}).get("importance")) or "").strip().lower()[:1]
+    factors = S["calendar_impact_factor"]
+    return factors.get(code, factors["other"])
+
+
 def importance(item: Dict[str, Any], run_date: dt.date) -> float:
-    """0.4 nearness + 0.3 question weight + 0.2 persistence + 0.1 direction clarity."""
+    """0.4 nearness + 0.3 question weight + 0.2 persistence + 0.1 direction clarity.
+
+    A calendar item is multiplied by the feed's impact (`_calendar_impact`) and,
+    with no question code, capped at `calendar_no_question_cap`.
+    """
     w = S["importance_weights"]
     due = item.get("due_date")
     if isinstance(due, str):
@@ -111,6 +122,10 @@ def importance(item: Dict[str, Any], run_date: dt.date) -> float:
              + w["question"] * _question_weight(item.get("question"))
              + w["persistence"] * persistence
              + w["clarity"] * clarity)
+    if item.get("kind") == "calendar":
+        score *= _calendar_impact(item)
+        if not item.get("question"):
+            score = min(score, S["calendar_no_question_cap"])
     return round(score, 4)
 
 

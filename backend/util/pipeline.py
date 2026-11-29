@@ -421,7 +421,8 @@ STORY_CHECK_ROUNDS = 3
 
 
 def _is_title_only(it: Dict) -> bool:
-    return not (it.get("text") or "").strip() or it.get("body_quality") == "not_article"
+    return (not (it.get("text") or "").strip() or it.get("body_quality") == "not_article"
+            or digest_engine.is_wall(it.get("text")))
 
 
 def settle_selection(
@@ -467,6 +468,7 @@ def settle_selection(
     named: Dict[str, Dict] = {}
     digest_counts = {"generated": 0, "cached": 0, "truncated_retry": 0, "failed": 0, "no_body": 0}
     title_only_dropped: List[Dict] = []
+    wall_overrides: List[Dict] = []
     blocked_dropped: List[Dict] = []
     post_same_story: List[Dict] = []
     refill_digests = 0
@@ -481,6 +483,15 @@ def settle_selection(
     def attach_digest(it: Dict) -> None:
         digest = named.get(url_of(it))
         quality = (digest or {}).get("body_quality") if (it.get("text") or "").strip() else None
+        # A wall the digest passed is overridden by length (deferred.md §17);
+        # the digest's own word is kept beside it for the census.
+        if quality and quality != "not_article" and digest_engine.is_wall(it.get("text")):
+            if not it.get("wall_override"):
+                wall_overrides.append({"url": url_of(it), "title": it.get("title"),
+                                       "digest_said": quality, "chars": len((it.get("text") or "").strip())})
+            it["wall_override"] = True
+            it["body_quality_digest"] = quality
+            quality = "not_article"
         it["body_quality"] = quality
         it["digest"] = None if quality == "not_article" else digest
 
@@ -637,6 +648,10 @@ def settle_selection(
         "t5_selected": gate["counts"].get("t5_selected", 0),
         "title_only_dropped": len(title_only_dropped),
         "title_only_dropped_articles": title_only_dropped,
+        # Added 2026-11-28: bodies the digest passed that were under
+        # digest_engine.WALL_MIN_CHARS, read as title-only and refilled.
+        "wall_override": len(wall_overrides),
+        "wall_override_articles": wall_overrides,
         "post_selection_same_story": len(post_same_story),
         "blocked_after_selection": len(blocked_dropped),
         "refill_digests": refill_digests,

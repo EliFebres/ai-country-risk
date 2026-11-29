@@ -121,6 +121,7 @@ def _normalize_event(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         return None
 
     code = (raw.get("country") or "").strip().upper()
+    code = constants.FMP_CODE_ALIASES.get(code, code)
     country_name = constants.FMP_CALENDAR_COUNTRIES.get(code)
     if not country_name:
         return None

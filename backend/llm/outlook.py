@@ -147,7 +147,7 @@ def _articles(iso2: str, manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
         out.append({
             "id": a.get("id"),
             "title": art.get("title") or "",
-            "publisher": art.get("publisher"),
+            # No publisher (2026-11-28): an outlet can name the country.
             "published": _iso(art.get("published_at") or art.get("page_published_at")),
             "themes": a.get("themes") or [],
             "body_status": a.get("body_status"),

@@ -96,6 +96,14 @@ def _resolve_one(
     if value is None:
         return None, "no row"
 
+    # A series may say how old its latest period can be before it no longer
+    # describes the country (added 2026-11-28 for RU's interest payments,
+    # whose latest World Bank year is 2020). Too old is dropped by the same
+    # route as a missing value: named in `dropped`, out of the ledger mean.
+    max_age = spec.get("max_age_years")
+    if max_age and isinstance(latest_year, int) and today.year - latest_year > max_age:
+        return None, f"stale (latest period {latest_year}, older than {max_age} years)"
+
     try:
         # A value we already hold keeps the day we first saw it; one we have
         # never seen is being seen today.
@@ -241,8 +249,10 @@ def build_scoring_payload(
     `mode` is ``"named"`` or ``"masked"`` (step 5e, Fix 8). Masked is what
     production sends: no `country` block, no `name` in the structural facts,
     each article's title and digest replaced by its `masked_title` and
-    `masked_digest`, each full text by its `masked_text`. Publishers stay.
-    Named is the twin kept for measurement. Both are built from the same
+    `masked_digest`, each full text by its `masked_text`, and no publisher
+    (removed 2026-11-28: the identifiability probe named Hong Kong from "South
+    China Morning Post"; the publisher stays in the database and the frontend).
+    Named is the twin kept for measurement and keeps its publishers. Both are built from the same
     selected list, so the ids match.
 
     The order is deliberate and is the argument of the whole session:
@@ -289,7 +299,7 @@ def build_scoring_payload(
             title = a.get("title")
         entry = {
             "id": a["id"],
-            "publisher": a.get("source"),
+            **({} if masked else {"publisher": a.get("source")}),
             "published": (a.get("page_published_at") or a.get("published") or "")[:10],
             "title": title,
             "themes": a.get("themes", []),
@@ -323,7 +333,7 @@ def build_scoring_payload(
         full_texts.append({
             "id": a["id"],
             "title": title_by_id[a["id"]],
-            "publisher": a.get("source"),
+            **({} if masked else {"publisher": a.get("source")}),
             "body_status": a.get("body_status"),
             "chars_read": len(body),
             "chars_original": a.get("body_chars_original"),

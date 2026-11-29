@@ -180,12 +180,25 @@ def body_status_for(
     """
     body = article.get("text") or ""
     original = len(body)
-    if not body.strip() or quality == "not_article":
+    if not body.strip() or quality == "not_article" or is_wall(body):
         return "title-only", False, original
     clipped = original > BODY_CAP_CHARS
     if full_text and quality != "partial":
         return ("clipped" if clipped else "full"), clipped, original
     return "digest-only", clipped, original
+
+
+#: A cleaned body shorter than this is a wall whatever the digest says
+#: (deferred.md §17: v3 h27 was 193 characters of headline, standfirst and
+#: "Previous Article Next Article", and the digest called it `full`). Read as
+#: `title-only`, so selection drops and refills it (step 5e, Fix 2).
+WALL_MIN_CHARS = 500
+
+
+def is_wall(text: Optional[str]) -> bool:
+    """A body with text, but too little of it to be the article."""
+    body = (text or "").strip()
+    return bool(body) and len(body) < WALL_MIN_CHARS
 
 
 def _client(spec: langchain_llm.ModelSpec, api_key: Optional[str], max_tokens: int) -> Any:

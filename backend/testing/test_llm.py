@@ -352,15 +352,20 @@ class TestBodyStatus:
         assert digest_engine.body_status_for({"text": ""}, full_text=False)[0] == "title-only"
 
     def test_an_article_that_was_only_digested_says_so(self):
-        got = digest_engine.body_status_for({"text": "body"}, full_text=False)
+        body = "b" * digest_engine.WALL_MIN_CHARS
+        got = digest_engine.body_status_for({"text": body}, full_text=False)
         assert got[0] == "digest-only"
 
     def test_a_short_body_read_in_full_is_full(self):
+        """Short, but over the wall floor (deferred.md §17): under it the body
+        reads as title-only whatever the digest said."""
+        body = "s" * digest_engine.WALL_MIN_CHARS
         status, clipped, original = digest_engine.body_status_for(
-            {"text": "short body"}, full_text=True
+            {"text": body}, full_text=True
         )
         assert (status, clipped) == ("full", False)
-        assert original == len("short body")
+        assert original == len(body)
+        assert digest_engine.body_status_for({"text": "short body"}, full_text=True)[0] == "title-only"
 
     def test_a_long_body_read_in_full_is_clipped_and_says_how_long_it_was(self):
         body = "x" * (digest_engine.BODY_CAP_CHARS + 500)

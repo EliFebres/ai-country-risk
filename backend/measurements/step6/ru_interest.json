@@ -1,0 +1,122 @@
+{
+ "RU": {
+  "friction_before": 44.9,
+  "n_before": 4,
+  "friction_after": 59.43,
+  "n_after": 3,
+  "interest_before": {
+   "code": "GC.XPN.INTP.RV.ZS",
+   "ledger": "friction",
+   "period": 2020,
+   "value": 2.3613,
+   "scaled_input": 2.3613,
+   "score": 1.29,
+   "clamped": false
+  },
+  "dropped_after": [
+   {
+    "code": "GC.XPN.INTP.RV.ZS",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Interest payments (% revenue)",
+    "reason": "stale (latest period 2020, older than 5 years)"
+   }
+  ]
+ },
+ "EG": {
+  "friction_before": 68.78,
+  "n_before": 4,
+  "friction_after": 58.38,
+  "n_after": 3,
+  "interest_before": {
+   "code": "GC.XPN.INTP.RV.ZS",
+   "ledger": "friction",
+   "period": 2015,
+   "value": 33.2545,
+   "scaled_input": 33.2545,
+   "score": 100.0,
+   "clamped": true
+  },
+  "dropped_after": [
+   {
+    "code": "GC.XPN.INTP.RV.ZS",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Interest payments (% revenue)",
+    "reason": "stale (latest period 2015, older than 5 years)"
+   }
+  ]
+ },
+ "ID": {
+  "friction_before": 35.63,
+  "n_before": 4,
+  "friction_after": 36.73,
+  "n_after": 3,
+  "interest_before": {
+   "code": "GC.XPN.INTP.RV.ZS",
+   "ledger": "friction",
+   "period": 2009,
+   "value": 11.0507,
+   "scaled_input": 11.0507,
+   "score": 32.32,
+   "clamped": false
+  },
+  "dropped_after": [
+   {
+    "code": "GC.XPN.INTP.RV.ZS",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Interest payments (% revenue)",
+    "reason": "stale (latest period 2009, older than 5 years)"
+   }
+  ]
+ },
+ "US": {
+  "friction_before": 29.63,
+  "n_before": 4,
+  "friction_after": 29.63,
+  "n_after": 4,
+  "interest_before": {
+   "code": "GC.XPN.INTP.RV.ZS",
+   "ledger": "friction",
+   "period": 2024,
+   "value": 20.2909,
+   "scaled_input": 20.2909,
+   "score": 65.32,
+   "clamped": false
+  },
+  "dropped_after": []
+ },
+ "PT": {
+  "friction_before": 19.71,
+  "n_before": 4,
+  "friction_after": 19.71,
+  "n_after": 4,
+  "interest_before": {
+   "code": "GC.XPN.INTP.RV.ZS",
+   "ledger": "friction",
+   "period": 2024,
+   "value": 5.4069,
+   "scaled_input": 5.4069,
+   "score": 12.17,
+   "clamped": false
+  },
+  "dropped_after": []
+ },
+ "CN": {
+  "friction_before": 27.52,
+  "n_before": 4,
+  "friction_after": 27.52,
+  "n_after": 4,
+  "interest_before": {
+   "code": "GC.XPN.INTP.RV.ZS",
+   "ledger": "friction",
+   "period": 2021,
+   "value": 3.4419,
+   "scaled_input": 3.4419,
+   "score": 5.15,
+   "clamped": false
+  },
+  "dropped_after": []
+ }
+}

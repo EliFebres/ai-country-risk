@@ -549,6 +549,12 @@ OUTLOOK_SCORING: Dict[str, Any] = {
     "development_nearness": 0.5,
     "persistence_cap": 4,
     "edge_question_weight": 0.1,
+    # Added 2026-11-28: a calendar item is scaled by the feed's impact, and one
+    # with no question code (every calendar row) is capped, so routine
+    # releases and speeches cannot fill the top five on nearness alone (the
+    # US list had four Fed speakers at 0.65).
+    "calendar_impact_factor": {"h": 1.0, "m": 0.6, "other": 0.3},
+    "calendar_no_question_cap": 0.5,
     # The three bands p_band is over, as inclusive score_12m ranges.
     "bands": {"low": [0, 33], "elevated": [34, 66], "high": [67, 100]},
     # Caps the validator enforces (strict mode has no array length keywords).

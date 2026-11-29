@@ -157,6 +157,11 @@ INDICATOR_REGISTRY: dict[str, dict] = {
         "ledger": "friction", "source": "World Bank WDI", "freq": "A",
         "panel_col": "INT_PAYM_PCT_REV",
         "scored": True, "risk_scale": {"zero_at": 2.0, "hundred_at": 30.0, "transform": None},
+        # WDI publishes this with a ~2-year lag. Older than five years is no
+        # longer the country's fiscal position: drops RU (2020, no fresher
+        # source on the WB or IMF path), EG (2015) and ID (2009); CN and PE
+        # (2021) stay (step 6, 2026-11-28).
+        "max_age_years": 5,
     },
     "OWID.VDEM.CORRUPTION": {
         "label": "Political corruption index (0-1, higher = more corrupt)",
@@ -374,10 +379,15 @@ FMP_IMPACT_TO_CODE: dict[str, str] = {"High": "h", "Medium": "m", "Low": "l"}
 # Only these impacts are kept (drop "Low"/"None" noise; the pane is small).
 FMP_CALENDAR_KEEP_IMPACTS: frozenset[str] = frozenset({"High", "Medium"})
 
-# Curated allowlist of major economies (G20 + Euro Area). Maps FMP's 2-letter
-# country code -> display name and DOUBLES AS THE COUNTRY FILTER: any event whose
-# code is not a key here is dropped. "EU" (Euro Area) is intentionally included
-# so ECB rate decisions survive — it has no entry in COUNTRY_ROSTER.
+# Allowlist. Maps the 2-letter country code -> display name and DOUBLES AS THE
+# COUNTRY FILTER: any event whose code is not a key here is dropped. "EU"
+# (Euro Area) is intentionally included so ECB rate decisions survive — it has
+# no entry in COUNTRY_ROSTER. Since 2026-11-28 every roster country is added
+# below the original G20 list (one FMP call returns every country, so this
+# costs no fetch, only ranking tokens; backend/measurements/step6/
+# calendar_coverage.json). FMP writes the United Kingdom as "UK", so
+# FMP_CODE_ALIASES maps it to GB, which before this date matched nothing.
+FMP_CODE_ALIASES: dict[str, str] = {"UK": "GB"}
 FMP_CALENDAR_COUNTRIES: dict[str, str] = {
     "US": "United States",
     "EU": "Euro Area",
@@ -555,5 +565,9 @@ COUNTRY_NAME_BY_ISO2: dict[str, str] = {c["iso2"]: c["name"] for c in COUNTRY_RO
 # The five countries week one was verified on (docs/series-integrity.md). A run
 # over these is `etl --test-set`; the full roster is a separate decision.
 TEST_SET: tuple[str, ...] = ("US", "PT", "KW", "HK", "TW")
+
+# Every roster country in the calendar allowlist (see FMP_CALENDAR_COUNTRIES).
+FMP_CALENDAR_COUNTRIES.update({c["iso2"]: c["name"] for c in COUNTRY_ROSTER
+                               if c["iso2"] not in FMP_CALENDAR_COUNTRIES})
 TIER_BY_ISO2: dict[str, str] = {c["iso2"]: c["tier"] for c in COUNTRY_ROSTER}
 

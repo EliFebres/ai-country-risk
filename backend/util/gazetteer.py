@@ -44,7 +44,9 @@ class MaskLeak(RuntimeError):
 
 
 #: Keys whose string values are never scanned. Publishers are outlets, not
-#: the country, and the brief keeps them. The structural facts keep the
+#: the country; since 2026-11-28 the masked payloads carry none (an outlet
+#: named Hong Kong to the probe), so the key is skipped only in named twins
+#: and stored manifests. The structural facts keep the
 #: income group, region and currency regime as the brief says, and "North
 #: America" or "euro area" would otherwise read as a leak.
 SKIP_KEYS: Tuple[str, ...] = ("publisher", "structural_facts")
