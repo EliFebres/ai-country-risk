@@ -202,7 +202,13 @@ def published_title(row: Dict[str, Any], iso2: str, article_titles: Dict[str, st
     masked = row.get("title_masked") or row.get("title") or ""
     if row.get("kind") == "calendar":
         return masked
-    filled = fill_placeholders(masked, iso2) or masked
+    # A title that is nothing but placeholders ("[a city]") fills to nothing;
+    # it is published as the placeholder's own words rather than as the
+    # placeholder. A stray or unclosed bracket never reaches /api/outlook.
+    filled = fill_placeholders(masked, iso2) or fill_placeholders(
+        _THE_COUNTRY.sub(constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), masked).replace("[", "").replace("]", ""),
+        iso2)
+    filled = _SPACE.sub(" ", filled.replace("[", "").replace("]", "")).strip()
     if row.get("kind") == "scheduled_event":
         ids = (row.get("source") or {}).get("article_ids") or []
         real = next((article_titles[i] for i in ids if article_titles.get(i)), None)
