@@ -244,8 +244,13 @@ def _looks_like_indicator(item: str) -> bool:
     return any(name in text for name in _INDICATOR_NAMES if len(name) > 5)
 
 
+_EVENT_DATE_RE = re.compile(ai_constants.EVENT_DATE_CONSTRAINT["pattern"])
+
+
 def _parse_date(raw: Any) -> Optional[dt.date]:
-    if not isinstance(raw, str) or len(raw.strip()) != 10:
+    # The schema's own pattern, not just its length: `date.fromisoformat`
+    # also reads ISO week dates ("2026-W51-2"), which are ten characters too.
+    if not isinstance(raw, str) or len(raw.strip()) != 10 or not _EVENT_DATE_RE.fullmatch(raw.strip()):
         return None
     try:
         return dt.date.fromisoformat(raw.strip())
