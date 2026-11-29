@@ -179,3 +179,72 @@ def test_a_later_outlook_write_that_leaves_a_stamp_empty_does_not_erase_it(monke
     store.write_outlook(_outlook())
     store.write_outlook(_outlook(**{field: None}))
     assert con.execute(f"SELECT {field} FROM country_outlook").fetchone() == (_outlook()[field],)
+
+
+# --- Measurement code never writes what the dashboard and the ledger read ----
+
+from backend.data_upsert import data_push  # noqa: E402
+
+PRODUCTION_WRITES = [
+    ("risk_snapshot", lambda: store.upsert_snapshot(_snapshot())),
+    ("country_outlook", lambda: store.write_outlook(_outlook())),
+    ("watch_item", lambda: store.upsert_watch_items([])),
+    ("watch_item", lambda: store.resolve_watch_item("PT", "x", status="happened", resolved_run_date=RUN)),
+    ("watch_item", lambda: store.update_watch_importance("PT", {"x": 0.5})),
+    ("watch_item", lambda: store.mark_watch_shown("PT", ["x"])),
+    ("run_ledger", lambda: store.write_ledger(job_type="etl", run_date=RUN, status="ok")),
+    ("economic_calendar_event", lambda: data_push.upsert_economic_events([])),
+    ("market_price", lambda: data_push.upsert_market_prices([])),
+    ("market_price", lambda: data_push.upsert_price_references({}, RUN)),
+    ("news_alert", lambda: data_push.upsert_news_alerts([], RUN)),
+]
+
+
+@pytest.mark.parametrize("table, write", PRODUCTION_WRITES, ids=[f"{t}-{i}" for i, (t, _) in enumerate(PRODUCTION_WRITES)])
+def test_measurement_code_refuses_to_write_production_tables(monkeypatch, table, write):
+    cur = support.fake_db(monkeypatch)
+    with db.measurement("step5e"):
+        with pytest.raises(db.ProductionWriteRefused, match=table):
+            write()
+    assert cur.executed == []                     # refused before anything was sent
+
+
+def test_measurement_code_may_still_write_its_evidence_and_diagnostics(monkeypatch):
+    cur = support.fake_db(monkeypatch)
+    monkeypatch.setattr(store.extras, "execute_values", lambda cur, sql, batch, **kw: cur.execute(sql))
+    with db.measurement("scorer_measure"):
+        store.write_artifacts([("h", {"x": 1})], kind="digest", version="v", model="m")
+        store.upsert_articles([{"url": "https://x.example/1", "content_sha256": "h"}])
+        store.write_diagnostic(country_iso2="PT", run_date=RUN, kind="replay", model="m", payload={})
+    assert len(cur.executed) >= 3
+
+
+def test_outside_a_measurement_production_writes_proceed(monkeypatch):
+    support.duck_db(monkeypatch, "risk_snapshot")
+    assert db.measuring() is None
+    store.upsert_snapshot(_snapshot())
+
+
+MEASUREMENT_MODULES = ("step5e", "step6", "step7a", "scorer_measure", "gate_eval", "gate_run", "gate_bakeoff",
+                       "blind_sample", "blind_draw_v3", "baseline_compare", "payload_dump")
+
+
+@pytest.mark.parametrize("name", MEASUREMENT_MODULES)
+def test_every_measurement_entry_point_runs_as_a_measurement(monkeypatch, name):
+    """Running the module's entry point puts everything it does under the
+    refusal: the body sees `db.measuring()` set, and a production write
+    inside it raises."""
+    import importlib
+    mod = importlib.import_module(f"backend.llm.{name}")
+    seen = []
+
+    def body(*a, **kw):
+        seen.append(db.measuring())
+        store.write_ledger(job_type="etl", run_date=RUN, status="ok")
+
+    monkeypatch.setattr(mod.main, "__wrapped__", body)
+    support.fake_db(monkeypatch)
+    with pytest.raises(db.ProductionWriteRefused):
+        mod.main()
+    assert seen == [name]
+    assert db.measuring() is None
