@@ -651,7 +651,12 @@ class TestCensus:
 
     def test_the_rejections_themselves_are_kept_not_just_their_counts(self):
         """"Was the gate right?" has to be answerable a week later without
-        recomputing a cache key."""
+        recomputing a cache key. The list is stored once, as the manifest's
+        `rejected` (the gate's own list, whose entries carry title, label and
+        reason: see TestSelectionEligibility); the census keeps the counts."""
+        from backend.util import paths
+        src = (paths.BACKEND_DIR / "util" / "pipeline.py").read_text(encoding="utf-8")
+        assert '"rejected": gate["rejected"],' in src, "the manifest no longer keeps the rejections"
         c = payload_health.build_census(
             "PT", _date.date(2026, 9, 22),
             economics=_econ(),
@@ -664,10 +669,8 @@ class TestCensus:
                                 "reason": "a match report"}]},
             digests={}, versions={}, budget=20,
         )
-        kept = c["articles"]["rejected"][0]
-        assert kept["title"] == "Benfica win 3-1"
-        assert kept["label"] == "irrelevant"
-        assert kept["reason"] == "a match report"
+        assert c["articles"]["rejected_by_label"] == {"irrelevant": 1}
+        assert "rejected" not in c["articles"]     # stored once, in the manifest
 
     def test_it_records_the_whole_article_funnel(self):
         art = _census()["articles"]

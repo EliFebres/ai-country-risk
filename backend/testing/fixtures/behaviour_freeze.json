@@ -7393,8 +7393,8 @@
   },
   "payload.census.KW": {
    "census": {
-    "chars": 2051,
-    "sha256": "49092ec0c67732982527eae0f9055f82e510eea7974e9f203eca35d36f341060"
+    "chars": 2037,
+    "sha256": "928c084282034e8f93c9f3169906312ab7d5c97fe535c10a3b0d2f58ba002b9d"
    },
    "coverage_components": {
     "components": {
@@ -7415,8 +7415,8 @@
   },
   "payload.census.PT": {
    "census": {
-    "chars": 1660,
-    "sha256": "e1ec628adbba8b7a045bb9b3f297337058c63e559824cbe2c1308e11728af392"
+    "chars": 1646,
+    "sha256": "71517547c1edf3cf7be9a0daf4608ba16e28efc086fe69dd1ceea3c46810e5a4"
    },
    "coverage_components": {
     "components": {
@@ -11840,6 +11840,15 @@
    ],
    "prefix": "cli",
    "reason": "3a: one database; three new commands audit, week-report and readonly-role (db_audit.run_audit, step7c_week.run_week_report, readonly_role.run_readonly_role) move the last python -m entry points into main.py"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "payload.census.KW",
+    "payload.census.PT"
+   ],
+   "prefix": "payload.census",
+   "reason": "3e: census.articles.rejected removed; it was the same gate['rejected'] list the manifest stores as manifest.rejected, and nothing read the census copy"
   }
  ]
 }

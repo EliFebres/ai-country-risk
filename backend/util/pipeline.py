@@ -911,7 +911,6 @@ def assemble_country(
     payload_tokens = payload_builder.count_tokens(
         json.dumps(scoring_payload, ensure_ascii=False, default=str)
     )["tokens"]
-    census["versions"]["payload_tokens"] = payload_tokens
 
     if dump_dir is not None:
         # Exactly the bytes the model is about to be handed, and the named twin.
@@ -1179,7 +1178,7 @@ def run_etl(
             input_sha = langchain_llm.sent_sha256(sent)
             try:
                 store.write_artifacts(
-                    [(input_sha, {"sent": sent, "sha256": input_sha, "tokens": payload_tokens,
+                    [(input_sha, {"sent": sent, "tokens": payload_tokens,
                                   "run_date": run_as_of.isoformat(), "mode": "masked",
                                   "country_label": ai_constants.MASKED_COUNTRY_LABEL,
                                   "payload_fingerprint": census["payload_fingerprint"]})],
@@ -1357,6 +1356,10 @@ def run_etl(
                          "themes": a.get("themes") or []}
                         for a in items
                     ],
+                    # The rejections themselves, not just their counts. The labels also
+                    # live in `llm_artifact`, but only under a hash nobody can join on
+                    # by eye — and "was the gate right?" is a question somebody has to
+                    # be able to ask a week later without recomputing a cache key.
                     "rejected": gate["rejected"],
                     # Eligible articles set aside as another outlet's telling of
                     # a story that was kept, and how the stories were found.
@@ -1370,8 +1373,6 @@ def run_etl(
                         for led in econ["ledgers"].values()
                         for i in led["indicators"]
                     ],
-                    "per_ledger_articles": gate["per_ledger"],
-                    "payload_tokens": payload_tokens,
                     # Every answer, percentile, carried flag and intermediate
                     # value behind the score, so the row can be re-derived.
                     "scoring": scoring,
@@ -1419,7 +1420,6 @@ def run_etl(
                     "payload_tokens": week["outlook"].get("payload_tokens"),
                     "skipped": week["outlook"].get("skipped"),
                     "arms": sorted(week["arms"]),
-                    "watch": week["watch"]["counts"],
                 }
             except Exception as outlook_err:
                 outlook_failed = str(outlook_err)

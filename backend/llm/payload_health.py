@@ -10,8 +10,7 @@ Three things live here, and keeping them apart is the point:
 
 **The census is state.** Per country per run: indicators expected against
 resolved by ledger and by source, every dropped one named with its reason, the
-article funnel with per-theme counts, every rejected article with the label and
-the reason it was rejected for, the body-status mix, digests generated against
+article funnel with per-theme counts, the body-status mix, digests generated against
 cached, and the versions of everything that could have changed the answer. Taiwan's zeros appear in every single run's table, because state that is
 always the same is still information.
 
@@ -201,11 +200,6 @@ def build_census(
             "selected": gate["counts"]["selected"],
             "budget": budget,
             "rejected_by_label": gate["counts"]["rejected_by_label"],
-            # The rejections themselves, not just their counts. The labels also
-            # live in `llm_artifact`, but only under a hash nobody can join on
-            # by eye — and "was the gate right?" is a question somebody has to
-            # be able to ask a week later without recomputing a cache key.
-            "rejected": gate.get("rejected", []),
             # What the gate said about EVERY candidate, not just the ones it
             # turned away, and why. Without it, asking "what did the classifier
             # decide about this article" means recomputing a content hash by

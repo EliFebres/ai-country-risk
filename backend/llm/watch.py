@@ -328,7 +328,7 @@ def resolve(
         if old_id in open_items and store.resolve_watch_item(
             iso2, old_id, status="superseded", resolved_run_date=run_date,
             note="a later-dated item with the same title and question arrived",
-            evidence={"superseded_by": new_id}, superseded_by=new_id,
+            evidence=None, superseded_by=new_id,
         ):
             counts["superseded"] += 1
             open_items.pop(old_id)

@@ -152,7 +152,7 @@ def _record(row: Dict[str, Any], iso2: str, run_date: dt.date, spec: langchain_l
         return
     try:
         store.write_diagnostic(country_iso2=iso2, run_date=run_date, kind=KIND, model=spec.model,
-                               variant=spec.tag(), payload=row)
+                               variant=spec.tag(), payload={k: v for k, v in row.items() if k != "line"})
         store.write_ledger(job_type=KIND, run_date=run_date, status=row["status"], country_iso2=iso2,
                            finished_at=dt.datetime.now(dt.timezone.utc), spend_usd=row.get("spend_usd", 0.0),
                            detail={"diff": row.get("diff"), "tolerance": row.get("tolerance")})
