@@ -441,6 +441,20 @@ def _check_stamps_on(
             )
 
 
+def _assignments(table: str, columns: Sequence[str], stamped: Sequence[str]) -> str:
+    """The `DO UPDATE SET` list for an upsert keyed on (country_iso2, run_date).
+
+    A stamped column keeps the value already stored when the write leaves it
+    empty: `_check_stamps_on` lets a None through (a stamp may be filled in
+    later), and without the COALESCE the upsert would then erase the stamp it
+    had just let past. Every other column takes the new value.
+    """
+    return ", ".join(
+        f"{c} = COALESCE({table}.{c}, EXCLUDED.{c})" if c in stamped else f"{c} = EXCLUDED.{c}"
+        for c in columns if c not in ("country_iso2", "run_date")
+    )
+
+
 def _check_stamps(cur, country_iso2: str, run_date: Any, incoming: Dict[str, Any]) -> None:
     """The snapshot's stamp check. See `_check_stamps_on`."""
     _check_stamps_on(
@@ -473,10 +487,7 @@ def upsert_snapshot(row: Dict[str, Any]) -> None:
         v = row.get(col)
         values.append(_json(v) if col in _JSON_COLUMNS and v is not None else v)
 
-    assignments = ", ".join(
-        f"{c} = EXCLUDED.{c}" for c in _SNAPSHOT_COLUMNS
-        if c not in ("country_iso2", "run_date")
-    )
+    assignments = _assignments("risk_snapshot", _SNAPSHOT_COLUMNS, schema.STAMPED_FIELDS)
 
     conn = db.connect()
     try:
@@ -665,10 +676,7 @@ def write_outlook(row: Dict[str, Any]) -> None:
     for col in _OUTLOOK_COLUMNS:
         v = row.get(col)
         values.append(_json(v) if col in _OUTLOOK_JSON and v is not None else v)
-    assignments = ", ".join(
-        f"{c} = EXCLUDED.{c}" for c in _OUTLOOK_COLUMNS
-        if c not in ("country_iso2", "run_date")
-    )
+    assignments = _assignments("country_outlook", _OUTLOOK_COLUMNS, schema.OUTLOOK_STAMPED_FIELDS)
 
     conn = db.connect()
     try:
