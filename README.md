@@ -5,6 +5,7 @@
 ![AI Risk Dashboard](/assets/ai-dashboard-snapshot.png)
 
 ## Overview
+For the backend (the weekly scoring run, its design and how to operate it), see [backend/README.md](backend/README.md).
 
 The **AI Country Risk Dashboard** is an open‑source web application that quantifies and visualizes geopolitical investment risk using artificial intelligence. It combines macro‑economic indicators from the World Bank with recent news and produces a **0–1 risk score** and an explanatory bullet summary for each country. Scores and summaries are stored in a PostgreSQL database and rendered on an interactive world map.
 
