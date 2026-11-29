@@ -1,0 +1,45 @@
+{
+ "iso2": "TW",
+ "run_date": "2026-11-29",
+ "replayed_first": {
+  "candidates": 48,
+  "gate_calls": 0,
+  "stories": 22,
+  "selected": 10
+ },
+ "stored_selected": 10,
+ "thin_pool": {
+  "triggered": true,
+  "per_theme_page2": {
+   "friction": 10,
+   "order": 10,
+   "security": 10,
+   "information": 0,
+   "edge": 10,
+   "broad": 10
+  },
+  "extra_fetched": 50,
+  "extra_new": 40,
+  "extra_gated": 40,
+  "extra_gate_calls": 14,
+  "extra_relevant": 36,
+  "stories_after": 43,
+  "relevant_after": 74,
+  "final_selected": 20,
+  "selection_after": {
+   "passes": 2,
+   "story_checks": 2,
+   "final_story_check_clean": true,
+   "t5_selected": 1,
+   "title_only_dropped": 3,
+   "wall_override": 0,
+   "post_selection_same_story": 2,
+   "blocked_after_selection": 0,
+   "refill_digests": 4,
+   "shortfall": 0,
+   "selected": 20
+  }
+ },
+ "spend_usd": 0.0178,
+ "meter": "[cost] actual $0.0178 — gpt-6-luna: 59 calls, 121888+11606 tok (2675 cached in), $0.0178"
+}

@@ -1,0 +1,226 @@
+[cost] new_masked: 3 merges x 6 countries at 5.0 calls/merge -> projected $0.11
+[score] new_masked US merge 1 call 1: 12m=28 3m=25 ledgers={'friction': 33, 'order': 26, 'information': 21, 'edge': 19} (ok) $0.002 so far
+[score] new_masked US merge 1 call 2: 12m=27 3m=24 ledgers={'friction': 30, 'order': 28, 'information': 21, 'edge': 19} (ok) $0.003 so far
+[score] new_masked US merge 1 call 3: 12m=26 3m=23 ledgers={'friction': 28, 'order': 27, 'information': 21, 'edge': 32} (ok) $0.004 so far
+[score] new_masked US merge 1 call 4: 12m=28 3m=25 ledgers={'friction': 29, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.004 so far
+[score] new_masked US merge 1 call 5: 12m=26 3m=23 ledgers={'friction': 26, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.005 so far
+[score] new_masked US merge 1 call 6: 12m=26 3m=23 ledgers={'friction': 26, 'order': 27, 'information': 21, 'edge': 32} (ok) $0.006 so far
+[score] new_masked US merge 1 call 7: 12m=26 3m=23 ledgers={'friction': 26, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.006 so far
+[merge] new_masked US merge 1: k=7 extended=True 12m=28 3m=25 ledgers={'friction': 29, 'order': 30, 'information': 21, 'edge': 32}
+[score] new_masked US merge 2 call 1: 12m=27 3m=24 ledgers={'friction': 28, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.007 so far
+[score] new_masked US merge 2 call 2: 12m=26 3m=23 ledgers={'friction': 27, 'order': 27, 'information': 21, 'edge': 32} (ok) $0.008 so far
+[score] new_masked US merge 2 call 3: 12m=28 3m=25 ledgers={'friction': 29, 'order': 30, 'information': 21, 'edge': 19} (ok) $0.009 so far
+[score] new_masked US merge 2 call 4: 12m=26 3m=23 ledgers={'friction': 28, 'order': 27, 'information': 21, 'edge': 32} (ok) $0.010 so far
+[score] new_masked US merge 2 call 5: 12m=29 3m=26 ledgers={'friction': 34, 'order': 28, 'information': 21, 'edge': 32} (ok) $0.011 so far
+[score] new_masked US merge 2 call 6: 12m=26 3m=23 ledgers={'friction': 26, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.012 so far
+[merge] new_masked US merge 2: k=6 extended=True 12m=26 3m=23 ledgers={'friction': 26, 'order': 30, 'information': 21, 'edge': 32}
+[score] new_masked US merge 3 call 1: 12m=26 3m=23 ledgers={'friction': 26, 'order': 28, 'information': 21, 'edge': 19} (ok) $0.013 so far
+[score] new_masked US merge 3 call 2: 12m=27 3m=24 ledgers={'friction': 28, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.014 so far
+[score] new_masked US merge 3 call 3: 12m=29 3m=29 ledgers={'friction': 33, 'order': 28, 'information': 21, 'edge': 39} (ok) $0.015 so far
+[score] new_masked US merge 3 call 4: 12m=27 3m=24 ledgers={'friction': 28, 'order': 30, 'information': 21, 'edge': 19} (ok) $0.015 so far
+[score] new_masked US merge 3 call 5: 12m=25 3m=22 ledgers={'friction': 29, 'order': 23, 'information': 21, 'edge': 19} (ok) $0.016 so far
+[merge] new_masked US merge 3: k=5 extended=True 12m=26 3m=23 ledgers={'friction': 26, 'order': 27, 'information': 21, 'edge': 19}
+[score] new_masked PT merge 1 call 1: 12m=20 3m=23 ledgers={'friction': 23, 'order': 26, 'information': 3, 'edge': 29} (ok) $0.018 so far
+[score] new_masked PT merge 1 call 2: 12m=19 3m=19 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 29} (ok) $0.019 so far
+[score] new_masked PT merge 1 call 3: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.019 so far
+[score] new_masked PT merge 1 call 4: 12m=19 3m=25 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.020 so far
+[score] new_masked PT merge 1 call 5: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 29} (ok) $0.021 so far
+[merge] new_masked PT merge 1: k=5 extended=True 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 29}
+[score] new_masked PT merge 2 call 1: 12m=20 3m=26 ledgers={'friction': 23, 'order': 26, 'information': 3, 'edge': 27} (ok) $0.022 so far
+[score] new_masked PT merge 2 call 2: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.023 so far
+[score] new_masked PT merge 2 call 3: 12m=20 3m=20 ledgers={'friction': 23, 'order': 26, 'information': 3, 'edge': 27} (ok) $0.024 so far
+[score] new_masked PT merge 2 call 4: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.025 so far
+[score] new_masked PT merge 2 call 5: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.026 so far
+[merge] new_masked PT merge 2: k=5 extended=True 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15}
+[score] new_masked PT merge 3 call 1: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.027 so far
+[score] new_masked PT merge 3 call 2: 12m=19 3m=22 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 29} (ok) $0.027 so far
+[score] new_masked PT merge 3 call 3: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.028 so far
+[score] new_masked PT merge 3 call 4: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 29} (ok) $0.029 so far
+[score] new_masked PT merge 3 call 5: 12m=19 3m=19 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 29} (ok) $0.030 so far
+[merge] new_masked PT merge 3: k=5 extended=True 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 29}
+[score] new_masked KW merge 1 call 1: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.031 so far
+[score] new_masked KW merge 1 call 2: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.032 so far
+[score] new_masked KW merge 1 call 3: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.032 so far
+[score] new_masked KW merge 1 call 4: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.033 so far
+[score] new_masked KW merge 1 call 5: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.033 so far
+[merge] new_masked KW merge 1: k=5 extended=True 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36}
+[score] new_masked KW merge 2 call 1: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 47} (ok) $0.034 so far
+[score] new_masked KW merge 2 call 2: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.034 so far
+[score] new_masked KW merge 2 call 3: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.035 so far
+[score] new_masked KW merge 2 call 4: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.036 so far
+[score] new_masked KW merge 2 call 5: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.036 so far
+[merge] new_masked KW merge 2: k=5 extended=True 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36}
+[score] new_masked KW merge 3 call 1: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.037 so far
+[score] new_masked KW merge 3 call 2: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.037 so far
+[score] new_masked KW merge 3 call 3: 12m=39 3m=39 ledgers={'friction': 27, 'order': 38, 'information': 66, 'edge': 36} (ok) $0.038 so far
+[score] new_masked KW merge 3 call 4: 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.038 so far
+[score] new_masked KW merge 3 call 5: 12m=39 3m=39 ledgers={'friction': 27, 'order': 38, 'information': 66, 'edge': 36} (ok) $0.039 so far
+[merge] new_masked KW merge 3: k=5 extended=True 12m=40 3m=40 ledgers={'friction': 27, 'order': 40, 'information': 66, 'edge': 36}
+[score] new_masked HK merge 1 call 1: 12m=27 3m=27 ledgers={'friction': 12, 'order': 23, 'information': 67, 'edge': 20} (ok) $0.040 so far
+[score] new_masked HK merge 1 call 2: 12m=25 3m=25 ledgers={'friction': 6, 'order': 23, 'information': 67, 'edge': 20} (ok) $0.041 so far
+[score] new_masked HK merge 1 call 3: 12m=25 3m=25 ledgers={'friction': 9, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.042 so far
+[score] new_masked HK merge 1 call 4: 12m=25 3m=25 ledgers={'friction': 9, 'order': 20, 'information': 67, 'edge': 35} (ok) $0.043 so far
+[score] new_masked HK merge 1 call 5: 12m=27 3m=27 ledgers={'friction': 14, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.043 so far
+[merge] new_masked HK merge 1: k=5 extended=True 12m=26 3m=26 ledgers={'friction': 8, 'order': 23, 'information': 67, 'edge': 22}
+[score] new_masked HK merge 2 call 1: 12m=25 3m=25 ledgers={'friction': 9, 'order': 20, 'information': 67, 'edge': 10} (ok) $0.044 so far
+[score] new_masked HK merge 2 call 2: 12m=26 3m=26 ledgers={'friction': 8, 'order': 23, 'information': 67, 'edge': 20} (ok) $0.045 so far
+[score] new_masked HK merge 2 call 3: 12m=26 3m=26 ledgers={'friction': 9, 'order': 23, 'information': 67, 'edge': 22} (ok) $0.046 so far
+[score] new_masked HK merge 2 call 4: 12m=26 3m=26 ledgers={'friction': 9, 'order': 23, 'information': 67, 'edge': 20} (ok) $0.046 so far
+[score] new_masked HK merge 2 call 5: 12m=26 3m=26 ledgers={'friction': 8, 'order': 23, 'information': 67, 'edge': 20} (ok) $0.047 so far
+[merge] new_masked HK merge 2: k=5 extended=True 12m=26 3m=26 ledgers={'friction': 9, 'order': 23, 'information': 67, 'edge': 20}
+[score] new_masked HK merge 3 call 1: 12m=26 3m=26 ledgers={'friction': 8, 'order': 23, 'information': 67, 'edge': 35} (ok) $0.048 so far
+[score] new_masked HK merge 3 call 2: 12m=26 3m=26 ledgers={'friction': 9, 'order': 23, 'information': 67, 'edge': 22} (ok) $0.049 so far
+[score] new_masked HK merge 3 call 3: 12m=27 3m=27 ledgers={'friction': 12, 'order': 23, 'information': 67, 'edge': 20} (ok) $0.049 so far
+[score] new_masked HK merge 3 call 4: 12m=27 3m=27 ledgers={'friction': 13, 'order': 20, 'information': 67, 'edge': 10} (ok) $0.050 so far
+[score] new_masked HK merge 3 call 5: 12m=26 3m=26 ledgers={'friction': 8, 'order': 23, 'information': 67, 'edge': 10} (ok) $0.051 so far
+[merge] new_masked HK merge 3: k=5 extended=True 12m=26 3m=26 ledgers={'friction': 9, 'order': 23, 'information': 67, 'edge': 10}
+[score] new_masked TW merge 1 call 1: 12m=20 3m=20 ledgers={'friction': 26, 'order': 17, 'information': 14, 'edge': 0} (ok) $0.052 so far
+[score] new_masked TW merge 1 call 2: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.053 so far
+[score] new_masked TW merge 1 call 3: 12m=21 3m=21 ledgers={'friction': 24, 'order': 21, 'information': 14, 'edge': 0} (ok) $0.053 so far
+[score] new_masked TW merge 1 call 4: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.054 so far
+[score] new_masked TW merge 1 call 5: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.055 so far
+[merge] new_masked TW merge 1: k=5 extended=True 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0}
+[score] new_masked TW merge 2 call 1: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.056 so far
+[score] new_masked TW merge 2 call 2: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.056 so far
+[score] new_masked TW merge 2 call 3: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.057 so far
+[score] new_masked TW merge 2 call 4: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.057 so far
+[score] new_masked TW merge 2 call 5: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.058 so far
+[merge] new_masked TW merge 2: k=5 extended=True 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0}
+[score] new_masked TW merge 3 call 1: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.059 so far
+[score] new_masked TW merge 3 call 2: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.059 so far
+[score] new_masked TW merge 3 call 3: 12m=21 3m=21 ledgers={'friction': 26, 'order': 20, 'information': 14, 'edge': 0} (ok) $0.060 so far
+[score] new_masked TW merge 3 call 4: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.060 so far
+[score] new_masked TW merge 3 call 5: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.061 so far
+[merge] new_masked TW merge 3: k=5 extended=True 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0}
+[score] new_masked RU merge 1 call 1: 12m=54 3m=54 ledgers={'friction': 38, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.062 so far
+[score] new_masked RU merge 1 call 2: 12m=54 3m=54 ledgers={'friction': 40, 'order': 64, 'information': 61, 'edge': 64} (ok) $0.063 so far
+[score] new_masked RU merge 1 call 3: 12m=56 3m=53 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64} (ok) $0.064 so far
+[score] new_masked RU merge 1 call 4: 12m=56 3m=56 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64} (ok) $0.064 so far
+[score] new_masked RU merge 1 call 5: 12m=57 3m=54 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64} (ok) $0.065 so far
+[merge] new_masked RU merge 1: k=5 extended=True 12m=56 3m=56 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64}
+[score] new_masked RU merge 2 call 1: 12m=56 3m=56 ledgers={'friction': 40, 'order': 66, 'information': 66, 'edge': 64} (ok) $0.066 so far
+[score] new_masked RU merge 2 call 2: 12m=56 3m=56 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64} (ok) $0.067 so far
+[score] new_masked RU merge 2 call 3: 12m=55 3m=55 ledgers={'friction': 42, 'order': 63, 'information': 66, 'edge': 64} (ok) $0.068 so far
+[score] new_masked RU merge 2 call 4: 12m=58 3m=58 ledgers={'friction': 44, 'order': 68, 'information': 66, 'edge': 64} (ok) $0.068 so far
+[score] new_masked RU merge 2 call 5: 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.069 so far
+[merge] new_masked RU merge 2: k=5 extended=True 12m=56 3m=56 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64}
+[score] new_masked RU merge 3 call 1: 12m=56 3m=56 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64} (ok) $0.070 so far
+[score] new_masked RU merge 3 call 2: 12m=54 3m=54 ledgers={'friction': 40, 'order': 63, 'information': 66, 'edge': 64} (ok) $0.070 so far
+[score] new_masked RU merge 3 call 3: 12m=54 3m=54 ledgers={'friction': 40, 'order': 63, 'information': 66, 'edge': 64} (ok) $0.071 so far
+[score] new_masked RU merge 3 call 4: 12m=57 3m=57 ledgers={'friction': 40, 'order': 68, 'information': 66, 'edge': 64} (ok) $0.072 so far
+[score] new_masked RU merge 3 call 5: 12m=58 3m=58 ledgers={'friction': 44, 'order': 67, 'information': 66, 'edge': 64} (ok) $0.073 so far
+[merge] new_masked RU merge 3: k=5 extended=True 12m=56 3m=56 ledgers={'friction': 40, 'order': 67, 'information': 66, 'edge': 64}
+[cost] actual $0.0726 — gpt-6-luna: 93 calls, 770613+122511 tok (20677 reasoning) (730012 cached in), $0.0726
+[cost] new_named: 3 merges x 6 countries at 5.17 calls/merge -> projected $0.14 (observed so far: {'calls': 93, 'in_tokens': 8286, 'out_tokens': 1317, 'usd_per_call': 0.0015, 'calls_per_merge': 5.17, 'extended_share': 1.0})
+[score] new_named US merge 1 call 1: 12m=26 3m=23 ledgers={'friction': 31, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.002 so far
+[score] new_named US merge 1 call 2: 12m=27 3m=24 ledgers={'friction': 33, 'order': 24, 'information': 21, 'edge': 39} (ok) $0.003 so far
+[score] new_named US merge 1 call 3: 12m=25 3m=22 ledgers={'friction': 29, 'order': 24, 'information': 21, 'edge': 39} (ok) $0.003 so far
+[score] new_named US merge 1 call 4: 12m=28 3m=25 ledgers={'friction': 30, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.004 so far
+[score] new_named US merge 1 call 5: 12m=26 3m=23 ledgers={'friction': 31, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.005 so far
+[score] new_named US merge 1 call 6: 12m=25 3m=22 ledgers={'friction': 28, 'order': 24, 'information': 21, 'edge': 39} (ok) $0.006 so far
+[merge] new_named US merge 1: k=6 extended=True 12m=26 3m=23 ledgers={'friction': 31, 'order': 24, 'information': 21, 'edge': 19}
+[score] new_named US merge 2 call 1: 12m=25 3m=22 ledgers={'friction': 28, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.007 so far
+[score] new_named US merge 2 call 2: 12m=28 3m=25 ledgers={'friction': 33, 'order': 26, 'information': 21, 'edge': 19} (ok) $0.008 so far
+[score] new_named US merge 2 call 3: 12m=29 3m=26 ledgers={'friction': 33, 'order': 30, 'information': 21, 'edge': 32} (ok) $0.008 so far
+[score] new_named US merge 2 call 4: 12m=26 3m=23 ledgers={'friction': 31, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.009 so far
+[score] new_named US merge 2 call 5: 12m=25 3m=22 ledgers={'friction': 29, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.010 so far
+[score] new_named US merge 2 call 6: 12m=27 3m=24 ledgers={'friction': 31, 'order': 26, 'information': 21, 'edge': 19} (ok) $0.011 so far
+[score] new_named US merge 2 call 7: 12m=26 3m=23 ledgers={'friction': 29, 'order': 26, 'information': 21, 'edge': 19} (ok) $0.012 so far
+[merge] new_named US merge 2: k=7 extended=True 12m=25 3m=22 ledgers={'friction': 28, 'order': 24, 'information': 21, 'edge': 19}
+[score] new_named US merge 3 call 1: 12m=28 3m=25 ledgers={'friction': 30, 'order': 30, 'information': 21, 'edge': 19} (ok) $0.013 so far
+[score] new_named US merge 3 call 2: 12m=26 3m=23 ledgers={'friction': 30, 'order': 26, 'information': 21, 'edge': 19} (ok) $0.014 so far
+[score] new_named US merge 3 call 3: 12m=25 3m=22 ledgers={'friction': 29, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.015 so far
+[score] new_named US merge 3 call 4: 12m=25 3m=22 ledgers={'friction': 29, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.015 so far
+[score] new_named US merge 3 call 5: 12m=27 3m=24 ledgers={'friction': 33, 'order': 24, 'information': 21, 'edge': 19} (ok) $0.016 so far
+[merge] new_named US merge 3: k=5 extended=True 12m=25 3m=22 ledgers={'friction': 29, 'order': 24, 'information': 21, 'edge': 19}
+[score] new_named PT merge 1 call 1: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.018 so far
+[score] new_named PT merge 1 call 2: 12m=19 3m=19 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 29} (ok) $0.019 so far
+[score] new_named PT merge 1 call 3: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.020 so far
+[score] new_named PT merge 1 call 4: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.021 so far
+[score] new_named PT merge 1 call 5: 12m=18 3m=18 ledgers={'friction': 21, 'order': 24, 'information': 3, 'edge': 15} (ok) $0.022 so far
+[merge] new_named PT merge 1: k=5 extended=True 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15}
+[score] new_named PT merge 2 call 1: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 27} (ok) $0.023 so far
+[score] new_named PT merge 2 call 2: 12m=19 3m=22 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.024 so far
+[score] new_named PT merge 2 call 3: 12m=18 3m=21 ledgers={'friction': 21, 'order': 24, 'information': 3, 'edge': 29} (ok) $0.025 so far
+[score] new_named PT merge 2 call 4: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.025 so far
+[score] new_named PT merge 2 call 5: 12m=19 3m=22 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.026 so far
+[merge] new_named PT merge 2: k=5 extended=True 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15}
+[score] new_named PT merge 3 call 1: 12m=19 3m=22 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.027 so far
+[score] new_named PT merge 3 call 2: 12m=19 3m=22 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 27} (ok) $0.028 so far
+[score] new_named PT merge 3 call 3: 12m=19 3m=19 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.029 so far
+[score] new_named PT merge 3 call 4: 12m=19 3m=22 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 27} (ok) $0.030 so far
+[score] new_named PT merge 3 call 5: 12m=19 3m=22 ledgers={'friction': 21, 'order': 26, 'information': 3, 'edge': 15} (ok) $0.031 so far
+[merge] new_named PT merge 3: k=5 extended=True 12m=19 3m=22 ledgers={'friction': 20, 'order': 26, 'information': 3, 'edge': 15}
+[score] new_named KW merge 1 call 1: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.032 so far
+[score] new_named KW merge 1 call 2: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.033 so far
+[score] new_named KW merge 1 call 3: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.034 so far
+[score] new_named KW merge 1 call 4: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.034 so far
+[score] new_named KW merge 1 call 5: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.035 so far
+[merge] new_named KW merge 1: k=5 extended=True 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24}
+[score] new_named KW merge 2 call 1: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.036 so far
+[score] new_named KW merge 2 call 2: 12m=40 3m=40 ledgers={'friction': 28, 'order': 39, 'information': 66, 'edge': 24} (ok) $0.037 so far
+[score] new_named KW merge 2 call 3: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.037 so far
+[score] new_named KW merge 2 call 4: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.038 so far
+[score] new_named KW merge 2 call 5: 12m=40 3m=40 ledgers={'friction': 28, 'order': 39, 'information': 66, 'edge': 24} (ok) $0.039 so far
+[merge] new_named KW merge 2: k=5 extended=True 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24}
+[score] new_named KW merge 3 call 1: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.040 so far
+[score] new_named KW merge 3 call 2: 12m=40 3m=40 ledgers={'friction': 28, 'order': 39, 'information': 66, 'edge': 24} (ok) $0.040 so far
+[score] new_named KW merge 3 call 3: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.041 so far
+[score] new_named KW merge 3 call 4: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 36} (ok) $0.042 so far
+[score] new_named KW merge 3 call 5: 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24} (ok) $0.042 so far
+[merge] new_named KW merge 3: k=5 extended=True 12m=40 3m=40 ledgers={'friction': 28, 'order': 40, 'information': 66, 'edge': 24}
+[score] new_named HK merge 1 call 1: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.044 so far
+[score] new_named HK merge 1 call 2: 12m=25 3m=25 ledgers={'friction': 9, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.044 so far
+[score] new_named HK merge 1 call 3: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 20} (ok) $0.045 so far
+[score] new_named HK merge 1 call 4: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 20} (ok) $0.046 so far
+[score] new_named HK merge 1 call 5: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.046 so far
+[merge] new_named HK merge 1: k=5 extended=True 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22}
+[score] new_named HK merge 2 call 1: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.047 so far
+[score] new_named HK merge 2 call 2: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.047 so far
+[score] new_named HK merge 2 call 3: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 20} (ok) $0.048 so far
+[score] new_named HK merge 2 call 4: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 20} (ok) $0.049 so far
+[score] new_named HK merge 2 call 5: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 10} (ok) $0.050 so far
+[merge] new_named HK merge 2: k=5 extended=True 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22}
+[score] new_named HK merge 3 call 1: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.050 so far
+[score] new_named HK merge 3 call 2: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.051 so far
+[score] new_named HK merge 3 call 3: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 20} (ok) $0.051 so far
+[score] new_named HK merge 3 call 4: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22} (ok) $0.052 so far
+[score] new_named HK merge 3 call 5: 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 20} (ok) $0.053 so far
+[merge] new_named HK merge 3: k=5 extended=True 12m=25 3m=25 ledgers={'friction': 8, 'order': 20, 'information': 67, 'edge': 22}
+[score] new_named TW merge 1 call 1: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.054 so far
+[score] new_named TW merge 1 call 2: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.055 so far
+[score] new_named TW merge 1 call 3: 12m=22 3m=22 ledgers={'friction': 26, 'order': 22, 'information': 14, 'edge': 0} (ok) $0.056 so far
+[score] new_named TW merge 1 call 4: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.057 so far
+[score] new_named TW merge 1 call 5: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.058 so far
+[merge] new_named TW merge 1: k=5 extended=True 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0}
+[score] new_named TW merge 2 call 1: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.059 so far
+[score] new_named TW merge 2 call 2: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.060 so far
+[score] new_named TW merge 2 call 3: 12m=19 3m=19 ledgers={'friction': 21, 'order': 18, 'information': 14, 'edge': 0} (ok) $0.061 so far
+[score] new_named TW merge 2 call 4: 12m=19 3m=19 ledgers={'friction': 24, 'order': 18, 'information': 14, 'edge': 0} (ok) $0.062 so far
+[score] new_named TW merge 2 call 5: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.063 so far
+[merge] new_named TW merge 2: k=5 extended=True 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0}
+[score] new_named TW merge 3 call 1: 12m=19 3m=19 ledgers={'friction': 21, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.063 so far
+[score] new_named TW merge 3 call 2: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.064 so far
+[score] new_named TW merge 3 call 3: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.065 so far
+[score] new_named TW merge 3 call 4: 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.066 so far
+[score] new_named TW merge 3 call 5: 12m=21 3m=21 ledgers={'friction': 26, 'order': 19, 'information': 14, 'edge': 0} (ok) $0.067 so far
+[merge] new_named TW merge 3: k=5 extended=True 12m=20 3m=20 ledgers={'friction': 24, 'order': 19, 'information': 14, 'edge': 0}
+[score] new_named RU merge 1 call 1: 12m=54 3m=54 ledgers={'friction': 38, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.068 so far
+[score] new_named RU merge 1 call 2: 12m=56 3m=56 ledgers={'friction': 42, 'order': 66, 'information': 66, 'edge': 64} (ok) $0.069 so far
+[score] new_named RU merge 1 call 3: 12m=57 3m=54 ledgers={'friction': 44, 'order': 66, 'information': 66, 'edge': 64} (ok) $0.070 so far
+[score] new_named RU merge 1 call 4: 12m=54 3m=54 ledgers={'friction': 38, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.071 so far
+[score] new_named RU merge 1 call 5: 12m=58 3m=58 ledgers={'friction': 42, 'order': 70, 'information': 66, 'edge': 64} (ok) $0.072 so far
+[merge] new_named RU merge 1: k=5 extended=True 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 66, 'edge': 64}
+[score] new_named RU merge 2 call 1: 12m=57 3m=57 ledgers={'friction': 44, 'order': 67, 'information': 66, 'edge': 64} (ok) $0.073 so far
+[score] new_named RU merge 2 call 2: 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 68, 'edge': 64} (ok) $0.074 so far
+[score] new_named RU merge 2 call 3: 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.075 so far
+[score] new_named RU merge 2 call 4: 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.075 so far
+[score] new_named RU merge 2 call 5: 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.076 so far
+[merge] new_named RU merge 2: k=5 extended=True 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 66, 'edge': 64}
+[score] new_named RU merge 3 call 1: 12m=56 3m=56 ledgers={'friction': 40, 'order': 66, 'information': 66, 'edge': 64} (ok) $0.077 so far
+[score] new_named RU merge 3 call 2: 12m=55 3m=55 ledgers={'friction': 40, 'order': 64, 'information': 66, 'edge': 64} (ok) $0.078 so far
+[score] new_named RU merge 3 call 3: 12m=56 3m=56 ledgers={'friction': 40, 'order': 66, 'information': 66, 'edge': 64} (ok) $0.078 so far
+[score] new_named RU merge 3 call 4: 12m=57 3m=57 ledgers={'friction': 44, 'order': 66, 'information': 66, 'edge': 64} (ok) $0.079 so far
+[score] new_named RU merge 3 call 5: 12m=56 3m=56 ledgers={'friction': 40, 'order': 66, 'information': 66, 'edge': 64} (ok) $0.080 so far
+[merge] new_named RU merge 3: k=5 extended=True 12m=56 3m=56 ledgers={'friction': 40, 'order': 66, 'information': 66, 'edge': 64}
+[cost] actual $0.0796 — gpt-6-luna: 93 calls, 827007+132932 tok (38540 reasoning) (773278 cached in), $0.0796

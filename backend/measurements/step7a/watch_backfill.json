@@ -1,0 +1,22 @@
+{
+ "changed": [
+  {
+   "iso2": "US",
+   "kind": "scheduled_event",
+   "status": "open",
+   "before": "Opportunity Zones designations take effect",
+   "after": "Opportunity Zones designations take effect (2027-01-01)"
+  },
+  {
+   "iso2": "US",
+   "kind": "scheduled_event",
+   "status": "open",
+   "before": "Public hearing on proposed tariffs",
+   "after": "Public hearing on proposed tariffs (2027-01-25)"
+  }
+ ],
+ "apply": true,
+ "open_titles_with_bracket": 0,
+ "title_masked_null": 0,
+ "rows": 183
+}

@@ -1,0 +1,15 @@
+{
+ "article_rows_before": 3550,
+ "first_seen_before_cutoff": 2774,
+ "cutoff": "2026-10-01",
+ "kept_by_reason": {
+  "llm_artifact": 917,
+  "risk_snapshot": 299,
+  "files": 47
+ },
+ "to_delete": 1511,
+ "kept_after_cutoff": 776,
+ "apply": true,
+ "article_rows_after": 2039,
+ "deleted": 1511
+}

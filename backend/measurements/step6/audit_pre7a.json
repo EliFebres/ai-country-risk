@@ -1,0 +1,549 @@
+{
+ "label": "pre7a",
+ "at": "2026-11-29T14:57:44+00:00",
+ "checks": {
+  "schema": {
+   "verify": {
+    "country": true,
+    "article": true,
+    "llm_artifact": true,
+    "indicator_series": true,
+    "risk_snapshot": true,
+    "snapshot_diagnostic": true,
+    "run_ledger": true,
+    "market_price": true,
+    "news_alert": true,
+    "economic_calendar_event": true,
+    "country_outlook": true,
+    "watch_item": true
+   },
+   "drift": {},
+   "always_null": {
+    "risk_snapshot": {
+     "rows": 25,
+     "columns": [
+      "restricted_badge"
+     ]
+    },
+    "run_ledger": {
+     "rows": 75,
+     "columns": [
+      "error"
+     ]
+    },
+    "economic_calendar_event": {
+     "rows": 242,
+     "columns": [
+      "actual"
+     ]
+    },
+    "country_outlook": {
+     "rows": 25,
+     "columns": [
+      "lessons_version"
+     ]
+    }
+   },
+   "never_written_by_code": {},
+   "ok": true
+  },
+  "stamps": {
+   "snapshots": [
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.088736,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.136548,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.134365,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.089239,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.17242,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.242393,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.216756,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.182042,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.349027,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.285142,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.038633,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.045394,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.040872,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.038178,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.056337,
+     "scorer_input_sha256": true
+    }
+   ],
+   "outlooks": [
+    {
+     "iso2": "US",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    }
+   ],
+   "missing": [
+    "US 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "PT 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "KW 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "HK 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "TW 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "HK 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "PT 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "US 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "KW 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "TW 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)"
+   ],
+   "disagree_with_code_at_sha": [],
+   "code_at": {
+    "34513102": {
+     "sha": "345131028f9c",
+     "PROMPT_VERSION": "77c7868787e3",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": null,
+     "scorer_model": "gpt-4o-2024-",
+     "outlook_model": null
+    },
+    "0c93f668": {
+     "sha": "0c93f668c615",
+     "PROMPT_VERSION": "77c7868787e3",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": "9491a3d0924d",
+     "scorer_model": "gpt-4o-2024-",
+     "outlook_model": "gpt-4o-2024-"
+    },
+    "0f22069a": {
+     "sha": "0f22069a60ca",
+     "PROMPT_VERSION": "f51cb7e7fde6",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": "cd2eab6c9eed",
+     "scorer_model": "gpt-6-luna",
+     "outlook_model": "gpt-6-luna"
+    },
+    "c5933ff6": {
+     "sha": "c5933ff6d6f8",
+     "PROMPT_VERSION": "77c7868787e3",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": "9491a3d0924d",
+     "scorer_model": "gpt-4o-2024-",
+     "outlook_model": "gpt-4o-2024-"
+    }
+   }
+  },
+  "rebuild": {
+   "run_date": "2026-11-29",
+   "countries": {
+    "HK": {
+     "stored_input": "stored",
+     "stored_input_ok": true,
+     "stored_input_matches_stamp": true,
+     "from_parts_ok": true,
+     "from_parts_byte_identical": true,
+     "from_parts_failed_checks": []
+    },
+    "KW": {
+     "stored_input": "stored",
+     "stored_input_ok": true,
+     "stored_input_matches_stamp": true,
+     "from_parts_ok": true,
+     "from_parts_byte_identical": true,
+     "from_parts_failed_checks": []
+    },
+    "PT": {
+     "stored_input": "stored",
+     "stored_input_ok": true,
+     "stored_input_matches_stamp": true,
+     "from_parts_ok": true,
+     "from_parts_byte_identical": true,
+     "from_parts_failed_checks": []
+    },
+    "TW": {
+     "stored_input": "stored",
+     "stored_input_ok": true,
+     "stored_input_matches_stamp": true,
+     "from_parts_ok": true,
+     "from_parts_byte_identical": true,
+     "from_parts_failed_checks": []
+    },
+    "US": {
+     "stored_input": "stored",
+     "stored_input_ok": true,
+     "stored_input_matches_stamp": true,
+     "from_parts_ok": true,
+     "from_parts_byte_identical": true,
+     "from_parts_failed_checks": []
+    }
+   },
+   "all_match": true
+  },
+  "watch": {
+   "by_country_status": {
+    "HK": {
+     "expired": 2,
+     "happened": 1,
+     "open": 7
+    },
+    "KW": {
+     "expired": 2,
+     "happened": 2,
+     "open": 3
+    },
+    "PT": {
+     "expired": 3,
+     "happened": 1,
+     "open": 9
+    },
+    "TW": {
+     "expired": 2,
+     "happened": 5,
+     "open": 9
+    },
+    "US": {
+     "expired": 31,
+     "open": 104,
+     "superseded": 2
+    }
+   },
+   "open_past_window_end": [],
+   "open_without_question": [
+    {
+     "iso2": "US",
+     "kind": "calendar",
+     "n": 92
+    }
+   ],
+   "duplicates_same_title_and_due": [],
+   "titles_with_mask_placeholders": {
+    "TW": 1
+   }
+  },
+  "ledger": {
+   "by_variant": {
+    "4w-late": 5,
+    "memo+anchors|4w-late": 5
+   },
+   "outlooks": 25,
+   "pending_horizons": 45,
+   "first_possible_maturation": {
+    "4w": {
+     "date": "2026-12-05",
+     "countries": [
+      "HK",
+      "KW",
+      "PT",
+      "TW",
+      "US"
+     ],
+     "passed": 0
+    },
+    "12w": {
+     "date": "2026-12-18",
+     "countries": [
+      "HK",
+      "KW",
+      "PT",
+      "TW",
+      "US"
+     ],
+     "passed": 0
+    }
+   },
+   "pending_across_switch": 35,
+   "scorer_switches": [
+    {
+     "date": "2026-11-29",
+     "from": "gpt-4o-2024-08-06",
+     "to": "gpt-6-luna@low",
+     "countries": [
+      "HK",
+      "KW",
+      "PT",
+      "TW",
+      "US"
+     ]
+    }
+   ]
+  },
+  "integrity": {
+   "articles": 3550,
+   "orphan_articles": 1026,
+   "orphan_articles_by_month": {
+    "2026-09": 1008,
+    "2026-11": 18
+   },
+   "diagnostics_without_snapshot": [],
+   "outlooks_without_snapshot": [],
+   "urls_with_more_than_3_versions": [
+    {
+     "url": "https://thedailyrecord.com/2026/09/25/supreme-court-restores-trumps-mass-voter-verificatio",
+     "versions": 4
+    },
+    {
+     "url": "https://www.marketbeat.com/instant-alerts/filing-taiwan-semiconductor-manufacturing-compan",
+     "versions": 4
+    },
+    {
+     "url": "https://www.afp.com/en/iran-airlines-cancel-flights-us-sanctions-hit",
+     "versions": 4
+    }
+   ],
+   "null_or_negative_costs": []
+  },
+  "run_ledger": {
+   "since": "2026-09-25",
+   "rows": 75,
+   "by_job_status": {
+    "run/ok": 5,
+    "etl/ok": 25,
+    "outlook-backfill/ok": 1,
+    "report/ok": 5,
+    "watch/ok": 25,
+    "outlook/ok": 10,
+    "canary/ok": 3,
+    "forecast-report/ok": 1
+   },
+   "not_ok": [],
+   "note": "run_ledger's key is (job_type, country_iso2, run_date): a same-day retry overwrites the failed row"
+  }
+ }
+}

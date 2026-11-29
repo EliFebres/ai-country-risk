@@ -1,0 +1,619 @@
+{
+ "countries": {
+  "US": {
+   "masked_12m": [
+    28,
+    26,
+    26
+   ],
+   "named_12m": [
+    26,
+    25,
+    25
+   ],
+   "masked_minus_named_12m": 1,
+   "ledgers": {
+    "friction": {
+     "masked": 26,
+     "named": 29,
+     "masked_minus_named": -3
+    },
+    "order": {
+     "masked": 30,
+     "named": 24,
+     "masked_minus_named": 6
+    },
+    "information": {
+     "masked": 21,
+     "named": 21,
+     "masked_minus_named": 0
+    },
+    "edge": {
+     "masked": 32,
+     "named": 19,
+     "masked_minus_named": 13
+    }
+   },
+   "differing_questions": [
+    {
+     "question": "F2",
+     "ledger": "friction",
+     "masked": 2,
+     "named": 1,
+     "masked_votes": [
+      2,
+      1,
+      null
+     ],
+     "named_votes": [
+      2,
+      1,
+      1
+     ],
+     "masked_quote": "Consumer inflation expectations for the next year registered at 4.3% in November",
+     "named_quote": "inflation 3.6% in September"
+    },
+    {
+     "question": "F3",
+     "ledger": "friction",
+     "masked": 0,
+     "named": null,
+     "masked_votes": [
+      0,
+      0,
+      0
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "The strength of the local currency may be influenced by rising oil prices and economic stability",
+     "named_quote": ""
+    },
+    {
+     "question": "O1",
+     "ledger": "order",
+     "masked": 1,
+     "named": null,
+     "masked_votes": [
+      1,
+      1,
+      1
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday",
+     "named_quote": ""
+    },
+    {
+     "question": "O2",
+     "ledger": "order",
+     "masked": 1,
+     "named": 0,
+     "masked_votes": [
+      1,
+      1,
+      0
+     ],
+     "named_votes": [
+      0,
+      0,
+      0
+     ],
+     "masked_quote": "there were no reports of disruption or interference this year",
+     "named_quote": "there were no reports of election disruption this year"
+    },
+    {
+     "question": "O3",
+     "ledger": "order",
+     "masked": 1,
+     "named": 0,
+     "masked_votes": [
+      1,
+      1,
+      1
+     ],
+     "named_votes": [
+      0,
+      0,
+      0
+     ],
+     "masked_quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
+     "named_quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges"
+    },
+    {
+     "question": "O5",
+     "ledger": "order",
+     "masked": 2,
+     "named": null,
+     "masked_votes": [
+      2,
+      2,
+      2
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "The country has issued temporary airspace restrictions from November 7 to 11 due to military operations",
+     "named_quote": ""
+    },
+    {
+     "question": "E1",
+     "ledger": "edge",
+     "masked": 1,
+     "named": 0,
+     "masked_votes": [
+      1,
+      1,
+      0
+     ],
+     "named_votes": [
+      0,
+      0,
+      0
+     ],
+     "masked_quote": "There has been a significant inflow of capital into the equity market",
+     "named_quote": "substantial inflow of capital into the US equity market"
+    }
+   ],
+   "k_masked": [
+    7,
+    6,
+    5
+   ],
+   "k_named": [
+    6,
+    7,
+    5
+   ]
+  },
+  "PT": {
+   "masked_12m": [
+    19,
+    19,
+    19
+   ],
+   "named_12m": [
+    19,
+    19,
+    19
+   ],
+   "masked_minus_named_12m": 0,
+   "ledgers": {
+    "friction": {
+     "masked": 21,
+     "named": 21,
+     "masked_minus_named": 0
+    },
+    "order": {
+     "masked": 26,
+     "named": 26,
+     "masked_minus_named": 0
+    },
+    "information": {
+     "masked": 3,
+     "named": 3,
+     "masked_minus_named": 0
+    },
+    "edge": {
+     "masked": 29,
+     "named": 15,
+     "masked_minus_named": 14
+    }
+   },
+   "differing_questions": [
+    {
+     "question": "E1",
+     "ledger": "edge",
+     "masked": null,
+     "named": 0,
+     "masked_votes": [
+      null,
+      0,
+      null
+     ],
+     "named_votes": [
+      0,
+      0,
+      0
+     ],
+     "masked_quote": "",
+     "named_quote": "golden visa funds had secured more than €700 million in subscriptions last year"
+    }
+   ],
+   "k_masked": [
+    5,
+    5,
+    5
+   ],
+   "k_named": [
+    5,
+    5,
+    5
+   ]
+  },
+  "KW": {
+   "masked_12m": [
+    40,
+    40,
+    40
+   ],
+   "named_12m": [
+    40,
+    40,
+    40
+   ],
+   "masked_minus_named_12m": 0,
+   "ledgers": {
+    "friction": {
+     "masked": 27,
+     "named": 28,
+     "masked_minus_named": -1
+    },
+    "order": {
+     "masked": 40,
+     "named": 40,
+     "masked_minus_named": 0
+    },
+    "information": {
+     "masked": 66,
+     "named": 66,
+     "masked_minus_named": 0
+    },
+    "edge": {
+     "masked": 36,
+     "named": 24,
+     "masked_minus_named": 12
+    }
+   },
+   "differing_questions": [
+    {
+     "question": "F1",
+     "ledger": "friction",
+     "masked": 1,
+     "named": null,
+     "masked_votes": [
+      1,
+      1,
+      1
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "a decree-law was published approving an agreement for the automatic exchange of Country-by-Country Reports",
+     "named_quote": ""
+    },
+    {
+     "question": "F2",
+     "ledger": "friction",
+     "masked": 1,
+     "named": null,
+     "masked_votes": [
+      1,
+      1,
+      1
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "Annual inflation across the Gulf Cooperation Council rose to 2.2 percent in July from 2.1 percent in June.",
+     "named_quote": ""
+    },
+    {
+     "question": "E1",
+     "ledger": "edge",
+     "masked": 1,
+     "named": 0,
+     "masked_votes": [
+      1,
+      1,
+      1
+     ],
+     "named_votes": [
+      0,
+      0,
+      0
+     ],
+     "masked_quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
+     "named_quote": "Direct investment inflows into Kuwait rose to KD 948 million during the fiscal year 2025/2026"
+    }
+   ],
+   "k_masked": [
+    5,
+    5,
+    5
+   ],
+   "k_named": [
+    5,
+    5,
+    5
+   ]
+  },
+  "HK": {
+   "masked_12m": [
+    26,
+    26,
+    26
+   ],
+   "named_12m": [
+    25,
+    25,
+    25
+   ],
+   "masked_minus_named_12m": 1,
+   "ledgers": {
+    "friction": {
+     "masked": 9,
+     "named": 8,
+     "masked_minus_named": 1
+    },
+    "order": {
+     "masked": 23,
+     "named": 20,
+     "masked_minus_named": 3
+    },
+    "information": {
+     "masked": 67,
+     "named": 67,
+     "masked_minus_named": 0
+    },
+    "edge": {
+     "masked": 20,
+     "named": 22,
+     "masked_minus_named": -2
+    }
+   },
+   "differing_questions": [
+    {
+     "question": "F1",
+     "ledger": "friction",
+     "masked": 1,
+     "named": null,
+     "masked_votes": [
+      null,
+      1,
+      1
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "Providers with a reporting connection to the country will have to register with the tax department and keep due-diligence records under the framework.",
+     "named_quote": ""
+    },
+    {
+     "question": "O3",
+     "ledger": "order",
+     "masked": 2,
+     "named": null,
+     "masked_votes": [
+      2,
+      2,
+      2
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "a joint statement from 10 countries condemning a jail sentence for an opposition activist",
+     "named_quote": ""
+    }
+   ],
+   "k_masked": [
+    5,
+    5,
+    5
+   ],
+   "k_named": [
+    5,
+    5,
+    5
+   ]
+  },
+  "TW": {
+   "masked_12m": [
+    20,
+    21,
+    21
+   ],
+   "named_12m": [
+    20,
+    20,
+    20
+   ],
+   "masked_minus_named_12m": 1,
+   "ledgers": {
+    "friction": {
+     "masked": 26,
+     "named": 24,
+     "masked_minus_named": 2
+    },
+    "order": {
+     "masked": 19,
+     "named": 19,
+     "masked_minus_named": 0
+    },
+    "information": {
+     "masked": 14,
+     "named": 14,
+     "masked_minus_named": 0
+    },
+    "edge": {
+     "masked": 0,
+     "named": 0,
+     "masked_minus_named": 0
+    }
+   },
+   "differing_questions": [
+    {
+     "question": "F2",
+     "ledger": "friction",
+     "masked": 2,
+     "named": 1,
+     "masked_votes": [
+      1,
+      2,
+      2
+     ],
+     "named_votes": [
+      1,
+      1,
+      1
+     ],
+     "masked_quote": "The consumer price index for October moderated to 2.33% year-on-year, remaining above the central bank's alert threshold, while the producer price index surged 19.7%",
+     "named_quote": "October's consumer price index (CPI) moderated to 2.33% year-on-year, remaining above the central bank's alert threshold"
+    },
+    {
+     "question": "O4",
+     "ledger": "order",
+     "masked": null,
+     "named": 1,
+     "masked_votes": [
+      null,
+      null,
+      1
+     ],
+     "named_votes": [
+      1,
+      null,
+      1
+     ],
+     "masked_quote": "",
+     "named_quote": "many Taoyuan union members rejected it, leading to ongoing negotiations and potential for further strikes"
+    }
+   ],
+   "k_masked": [
+    5,
+    5,
+    5
+   ],
+   "k_named": [
+    5,
+    5,
+    5
+   ]
+  },
+  "RU": {
+   "masked_12m": [
+    56,
+    56,
+    56
+   ],
+   "named_12m": [
+    55,
+    55,
+    56
+   ],
+   "masked_minus_named_12m": 1,
+   "ledgers": {
+    "friction": {
+     "masked": 40,
+     "named": 40,
+     "masked_minus_named": 0
+    },
+    "order": {
+     "masked": 68,
+     "named": 64,
+     "masked_minus_named": 4
+    },
+    "information": {
+     "masked": 66,
+     "named": 66,
+     "masked_minus_named": 0
+    },
+    "edge": {
+     "masked": 64,
+     "named": 64,
+     "masked_minus_named": 0
+    }
+   },
+   "differing_questions": [
+    {
+     "question": "F6",
+     "ledger": "friction",
+     "masked": 2,
+     "named": null,
+     "masked_votes": [
+      2,
+      2,
+      2
+     ],
+     "named_votes": [
+      null,
+      null,
+      null
+     ],
+     "masked_quote": "a significant financing gap projected for 2027",
+     "named_quote": ""
+    },
+    {
+     "question": "O3",
+     "ledger": "order",
+     "masked": null,
+     "named": 2,
+     "masked_votes": [
+      null,
+      null,
+      2
+     ],
+     "named_votes": [
+      2,
+      2,
+      3
+     ],
+     "masked_quote": "",
+     "named_quote": "Novaya Gazeta was forced to close, citing intolerable pressure from authorities"
+    },
+    {
+     "question": "O5",
+     "ledger": "order",
+     "masked": 3,
+     "named": 2,
+     "masked_votes": [
+      3,
+      3,
+      3
+     ],
+     "named_votes": [
+      2,
+      2,
+      2
+     ],
+     "masked_quote": "The assault came three days before U.S.-brokered trilateral peace talks",
+     "named_quote": "Russian forces launched a massive overnight assault on Kyiv and surrounding areas on November 7"
+    }
+   ],
+   "k_masked": [
+    5,
+    5,
+    5
+   ],
+   "k_named": [
+    5,
+    5,
+    5
+   ]
+  }
+ },
+ "rule": "every country within 3 points and no ledger more than 5 apart",
+ "over_3_points": [],
+ "ledgers_over_5": [
+  "US:order",
+  "US:edge",
+  "PT:edge",
+  "KW:edge"
+ ],
+ "decision": "differs: section 27"
+}
