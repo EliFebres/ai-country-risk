@@ -129,6 +129,8 @@ def _event(date, *, event="budget vote", aid="a1", text=None):
     ("2026-12-5", False, "unparseable date"),
     ("2026-13-01", False, "unparseable date"),
     ("2026-12-15T00:00", False, "unparseable date"),
+    ("20261215", False, "unparseable date"),           # ISO basic format: not the schema's pattern
+    ("2026-W51-2", False, "unparseable date"),         # an ISO week date, ten characters long
 ])
 def test_an_event_date_is_strict_iso_and_inside_90_days(date, kept, problem):
     assert ai.SCORING["event_horizon_days"] == 90
