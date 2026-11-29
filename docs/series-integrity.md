@@ -108,6 +108,9 @@ be asked again, so the stored answers, raw calls and inputs are the only
 baseline those models will ever have. Anything wanted from them as a reference
 for the replacement has to be in the database before then.
 
+Production moved off both on **2026-11-29** (step 6, `docs/model-switch-luna.md`).
+The gpt-4o-era cache rows are kept as that model's record.
+
 ## 2. Are two stored weeks comparable?
 
 Compare these fields and **nothing else**. If they all match, the two weeks are
@@ -186,4 +189,4 @@ records it, and whether weeks either side can be compared at all.
 
 | Date | What changed | Stamped field | Comparable across? |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-11-29 | Every model call moved to `gpt-6-luna` (scorer and outlook at effort `low`, every other role `none`), and the scorer's prompt gained "Write the date as YYYY-MM-DD." with a date pattern in the event schema (the 2026-11-09 candidate, promoted). The questions did not change. Publishers left the masked payloads, a body under 500 characters reads as title-only, and RU's interest series drops out as too old. | `scoring_model`, `scoring_params` (`gpt-6-luna@low;...`), `prompt_version` 77c78687 → f51cb7e7, `gate_model`, `digest_model`, `outlook_model`; `questions_version` unchanged | Not directly. The step was measured by re-scoring every rebuildable stored week on the new scorer (`snapshot_diagnostic` kind `rescore`): `score_12m` moves by −3 to +2 per country-week; the `edge` ledger rises 12–25 where E1 answers 1. Carry-forward continues across the step (same questions), and each carried level names the model that produced it. Forecasts made before the step and realized after it are graded `-instrument` and excluded (docs/model-switch-luna.md). |

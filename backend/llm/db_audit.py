@@ -114,8 +114,12 @@ def code_at(sha: str) -> Dict[str, Any]:
     try:
         src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
                              text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
-        ns: Dict[str, Any] = {"__name__": f"constants_at_{sha[:8]}"}
-        exec(compile(src, f"constants@{sha[:8]}", "exec"), ns)
+        import sys, types
+        name = f"constants_at_{sha[:8]}"
+        mod = types.ModuleType(name)
+        sys.modules[name] = mod   # @dataclass looks its module up by name
+        exec(compile(src, f"constants@{sha[:8]}", "exec"), mod.__dict__)
+        ns = mod.__dict__
         got.update({k: ns.get(k) for k in ("PROMPT_VERSION", "QUESTIONS_VERSION", "OUTLOOK_PROMPT_VERSION")})
         if "MODELS" in ns:
             got["scorer_model"] = ns["MODELS"]["scorer"]["model"]

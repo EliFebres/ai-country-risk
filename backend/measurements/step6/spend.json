@@ -1,0 +1,16 @@
+{
+ "cap_usd": 10.0,
+ "items": {
+  "smoke calls (3 passes)": 0.0149,
+  "2a scorer, 5 merges x 6, low": 0.1388,
+  "2b gate, 60 labels x 3": 0.0307,
+  "2c digests, masking, rewrites, 104 articles": 0.0829,
+  "2d outlook on 15 stored payloads": 0.0199,
+  "2e probe, two runs": 0.0074,
+  "2f re-score of 10 stored weeks (+5 rebuilt)": 0.0698,
+  "Part 5 ETL, 5 countries, 2026-11-29": 0.2285,
+  "FMP coverage fetch, WB checks": 0.0
+ },
+ "total_usd": 0.5929,
+ "note": "metered by usage.Meter, cached input at $0.01/1M; the step5e compare's cost line bills cached tokens at the full rate and reads higher ($0.256 for 2a)"
+}

@@ -1,0 +1,219 @@
+masked digest call failed (attempt 1): Could not parse response content as the length limit was reached - CompletionUsage(completion_tokens=800, prompt_tokens=3660, total_tokens=4460, completion_tokens_details=CompletionTokensDetails(accepted_prediction_tokens=0, audio_tokens=0, reasoning_tokens=0, rejected_prediction_tokens=0), prompt_tokens_details=PromptTokensDetails(audio_tokens=0, cached_tokens=0, cache_write_tokens=3657))
+[main] command      : etl
+[main] project root : D:\Coding\ai-country-risk
+[main] db target    : dev
+[main] database     : postgresql://neondb_owner@ep-round-brook-b5w0nzpy-pooler.c-7.us-east-2.aws.neon.tech/neondb
+[main] env file     : D:\Coding\ai-country-risk\backend\.env (found)
+[main] optional keys: CRAWLBASE_JS_TOKEN, CRAWLBASE_TOKEN
+[run] limited to ['HK', 'PT', 'US', 'KW', 'TW']
+=== AI Country Risk run started at 2026-11-29T03:21Z UTC ===
+[db] target=dev  host=ep-round-brook-b5w0nzpy-pooler.c-7.us-east-2.aws.neon.tech  database=neondb
+[run] stamping every row for this run as_of=2026-11-29
+  models: scorer=gpt-6-luna@low (drops temperature); outlook=gpt-6-luna@low (drops temperature); gate=gpt-6-luna@none; story=gpt-6-luna@none; digest=gpt-6-luna@none; masked_digest=gpt-6-luna@none; rewrite=gpt-6-luna@none; calendar_ranker=gpt-6-luna@none; alert_ranker=gpt-6-luna@none; probe=gpt-6-luna@none
+[roster] seeded 48 countries, 48 readable
+All 5 countries already have parquet partitions in D:\Coding\ai-country-risk\backend\data\wb_panel_wide.
+[econ-calendar] AI-ranked 235/240 next-14d events
+[econ-calendar] upserted 242 events
+[imf-refresh] refreshed 4/5 countries
+[econ] HK: resolved {'friction': 4, 'order': 5, 'information': 2, 'edge': 3} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'first-seen': 8, 'publication-lag-estimate': 4, 'source-published': 2}
+[pool] HK as 'Hong Kong': friction=10 order=10 security=3 information=4 edge=10 broad=10 | fetched=47 stale=1 deduped=44 | top: South China Morning Post(9), Bloomberg.com(3), Bloomberg(2), AFP.com(1), Anadolu Ajansı(1)
+[gate] HK: 31 relevant in 24 stories, 7 set aside as the same story
+[gate] HK: 44 candidates -> 31 relevant -> 20 selected (budget 20, 1 spillover); rejected {'irrelevant': 13}
+[select] HK: pass 1 dropped 7 (7 headline-only, 0 blocked), 17 selected after refill
+[select] HK: pass 1 dropped 1 (1 headline-only, 0 blocked), 16 selected after refill
+[mask] HK: 16 masked digests generated, 0 cached, 3+0 full texts rewritten; 13 gazetteer hits, 7 regenerated, 11 replaced by code
+[gate] HK: per-ledger {'friction': 9, 'order': 4, 'information': 2, 'edge': 0} | per-theme {'friction': 3, 'information': 2, 'edge': 2, 'order': 3, 'broad': 4, 'security': 2} | final 16 after 1 pass(es)
+[digest] HK: 18 generated, 0 cached, 0 truncated-retry, 0 failed, 0 without a body | bodies {'full': 3, 'digest-only': 13} | quality {'full': 13, 'partial': 3}
+[census] HK 2026-11-29  coverage=79  fingerprint=29248fb63457
+[census]   indicators resolved {'friction': 4, 'order': 5, 'information': 2, 'edge': 3} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'first-seen': 8, 'publication-lag-estimate': 4, 'source-published': 2}
+[census]   articles fetched=47 deduped=44 passed=31 selected=16/20 rejected={'irrelevant': 13}
+[census]   bodies {'full': 3, 'digest-only': 13}  quality {'full': 13, 'partial': 3}  digests 18 new / 0 cached / 0 truncated-retry
+[census]   per-theme selected {'friction': 3, 'information': 2, 'edge': 2, 'order': 3, 'broad': 4, 'security': 2}  per-ledger {'friction': 9, 'order': 4, 'information': 2, 'edge': 0}
+[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), IQ.SPI.OVRL (unmapped)
+[score] HK: 6 call(s), split vote, extended
+[score] HK: 1 validation note(s): ['O4.quote:quote not found']
+[score] HK: carry-forward saw 4 snapshot(s), 3 usable, carried 5: [('F3', 0, '2026-11-07'), ('O1', 0, '2026-11-07'), ('O3', 2, '2026-11-10'), ('O6', 1, '2026-11-09'), ('E1', 0, '2026-11-10')]
+[HK] score_12m=28 score_3m=28 ledgers friction=10 order=27 information=65 edge=10 coverage=79
+[outlook] HK 2026-11-29 memo: 4w up 28-33 | 12w up 29-37 | conf 0.43 | violations 0 | 8431 tok, $0.0018
+[watch] HK 2026-11-29: ingested 3 (new 3, re-seen 0), happened 1, did not 0, expired 2, superseded 0, open 7
+[outlook] HK 2026-11-29 memo+anchors: 4w flat 24-32 | 12w flat 22-34 | conf 0.55 | violations 0 | 8454 tok, $0.0018
+[time] HK: 277.8s, $0.0386
+[econ] PT: resolved {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'first-seen': 8, 'publication-lag-estimate': 7, 'source-published': 2}
+[pool] PT: friction=10 order=10 security=10 information=4 edge=10 broad=10 | fetched=54 stale=6 deduped=45 | top: The Portugal News(3), World Soccer Talk(3), Al Jazeera(2), Essential Business(2), Euronews.com(2)
+[gate] PT: 27 relevant in 20 stories, 7 set aside as the same story
+[gate] PT: 45 candidates -> 27 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 18}
+[select] PT: pass 1 dropped 4 (4 headline-only, 0 blocked), 16 selected after refill
+[mask] PT: 16 masked digests generated, 0 cached, 3+0 full texts rewritten; 18 gazetteer hits, 8 regenerated, 13 replaced by code
+[gate] PT: per-ledger {'friction': 8, 'order': 8, 'information': 0, 'edge': 0} | per-theme {'edge': 5, 'order': 4, 'security': 4, 'broad': 3} | final 16 after 1 pass(es)
+[digest] PT: 18 generated, 0 cached, 0 truncated-retry, 0 failed, 0 without a body | bodies {'full': 3, 'digest-only': 13} | quality {'full': 16}
+[census] PT 2026-11-29  coverage=83  fingerprint=0e6b889a30a6
+[census]   indicators resolved {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'first-seen': 8, 'publication-lag-estimate': 7, 'source-published': 2}
+[census]   articles fetched=54 deduped=45 passed=27 selected=16/20 rejected={'irrelevant': 18}
+[census]   bodies {'full': 3, 'digest-only': 13}  quality {'full': 16}  digests 18 new / 0 cached / 0 truncated-retry
+[census]   per-theme selected {'edge': 5, 'order': 4, 'security': 4, 'broad': 3}  per-ledger {'friction': 8, 'order': 8, 'information': 0, 'edge': 0}
+[score] PT: 5 call(s), split vote, extended
+[score] PT: 1 validation note(s): ['O5.quote:quote not found']
+[score] PT: carry-forward saw 4 snapshot(s), 3 usable, carried 2: [('F1', 1, '2026-11-10'), ('O5', 0, '2026-11-07')]
+[PT] score_12m=19 score_3m=19 ledgers friction=19 order=24 information=7 edge=27 coverage=83
+[outlook] PT 2026-11-29 memo: 4w flat 18-22 | 12w up 20-25 | conf 0.48 | violations 1 | 9017 tok, $0.0020
+[watch] PT 2026-11-29: ingested 3 (new 3, re-seen 0), happened 1, did not 0, expired 3, superseded 0, open 9
+[outlook] PT 2026-11-29 memo+anchors: 4w flat 16-22 | 12w flat 14-24 | conf 0.48 | violations 0 | 8883 tok, $0.0021
+[time] PT: 301.0s, $0.0409
+[econ] US: resolved {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 7, 'first-seen': 8, 'source-published': 2}
+[pool] US: friction=10 order=10 security=10 information=9 edge=10 broad=8 | fetched=57 stale=3 deduped=53 | top: Legal 500(4), Al Jazeera(2), CNBC(2), Deloitte(2), Norton Rose Fulbright(2)
+[gate] US: 37 relevant in 32 stories, 5 set aside as the same story
+[gate] US: 53 candidates -> 37 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 16}
+[select] US: pass 1 dropped 2 (2 headline-only, 0 blocked), 20 selected after refill
+[select] US: pass 1 dropped 1 (1 headline-only, 0 blocked), 20 selected after refill
+[mask] US: 20 masked digests generated, 0 cached, 3+0 full texts rewritten; 46 gazetteer hits, 19 regenerated, 29 replaced by code
+[gate] US: per-ledger {'friction': 9, 'order': 10, 'information': 1, 'edge': 0} | per-theme {'order': 6, 'security': 4, 'information': 2, 'friction': 3, 'broad': 1, 'edge': 5} | final 20 after 1 pass(es)
+[digest] US: 21 generated, 0 cached, 0 truncated-retry, 0 failed, 0 without a body | bodies {'full': 3, 'digest-only': 17} | quality {'full': 16, 'partial': 4}
+[census] US 2026-11-29  coverage=90  fingerprint=1c9ccc80ae22
+[census]   indicators resolved {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'publication-lag-estimate': 7, 'first-seen': 8, 'source-published': 2}
+[census]   articles fetched=57 deduped=53 passed=37 selected=20/20 rejected={'irrelevant': 16}
+[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 16, 'partial': 4}  digests 21 new / 0 cached / 0 truncated-retry
+[census]   per-theme selected {'order': 6, 'security': 4, 'information': 2, 'friction': 3, 'broad': 1, 'edge': 5}  per-ledger {'friction': 9, 'order': 10, 'information': 1, 'edge': 0}
+[score] US: 5 call(s), split vote, extended
+[score] US: 8 validation note(s): ['scheduled_events[0]:date not in article', 'scheduled_events[1]:routine deadline', 'I3.quote:quote not found', 'scheduled_events[0]:date not in article', 'scheduled_events[1]:routine deadline', 'scheduled_events[0]:routine deadline']
+[score] US: carry-forward saw 4 snapshot(s), 3 usable, carried 7: [('F2', 1, '2026-11-10'), ('F3', 2, '2026-11-09'), ('F4', 2, '2026-11-10'), ('O1', 2, '2026-11-10'), ('O2', 1, '2026-11-09'), ('O4', 3, '2026-11-10'), ('I3', 2, '2026-11-10')]
+[US] score_12m=31 score_3m=31 ledgers friction=32 order=35 information=22 edge=32 coverage=90
+[outlook] US 2026-11-29 memo: 4w up 32-36 | 12w up 32-40 | conf 0.56 | violations 3 | 15325 tok, $0.0028
+[watch] US 2026-11-29: ingested 60 (new 60, re-seen 0), happened 0, did not 0, expired 31, superseded 1, open 104
+[outlook] US 2026-11-29 memo+anchors: 4w flat 26-36 | 12w flat 23-39 | conf 0.52 | violations 0 | 15910 tok, $0.0029
+[time] US: 348.5s, $0.0563
+[econ] KW: resolved {'friction': 4, 'order': 5, 'information': 3, 'edge': 2} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'first-seen': 9, 'publication-lag-estimate': 4, 'source-published': 1}
+[pool] KW: friction=6 order=10 security=10 information=6 edge=10 broad=10 | fetched=52 stale=2 deduped=49 | top: Kuwait Times(13), Times Kuwait(3), ANTARA News(2), Britannica(2), Al Jazeera(1)
+[gate] KW: 38 relevant in 20 stories, 18 set aside as the same story
+[gate] KW: 49 candidates -> 38 relevant -> 19 selected (budget 20, 2 spillover); rejected {'irrelevant': 11}
+[mask] KW: 19 masked digests generated, 0 cached, 3+0 full texts rewritten; 23 gazetteer hits, 12 regenerated, 15 replaced by code
+[gate] KW: per-ledger {'friction': 13, 'order': 6, 'information': 0, 'edge': 0} | per-theme {'security': 2, 'edge': 4, 'broad': 2, 'friction': 5, 'information': 4, 'order': 2} | final 19 after 1 pass(es)
+[digest] KW: 19 generated, 0 cached, 0 truncated-retry, 0 failed, 0 without a body | bodies {'full': 3, 'digest-only': 16} | quality {'full': 15, 'partial': 4}
+[census] KW 2026-11-29  coverage=84  fingerprint=505187d33e15
+[census]   indicators resolved {'friction': 4, 'order': 5, 'information': 3, 'edge': 2} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'first-seen': 9, 'publication-lag-estimate': 4, 'source-published': 1}
+[census]   articles fetched=52 deduped=49 passed=38 selected=19/20 rejected={'irrelevant': 11}
+[census]   bodies {'full': 3, 'digest-only': 16}  quality {'full': 15, 'partial': 4}  digests 19 new / 0 cached / 0 truncated-retry
+[census]   per-theme selected {'security': 2, 'edge': 4, 'broad': 2, 'friction': 5, 'information': 4, 'order': 2}  per-ledger {'friction': 13, 'order': 6, 'information': 0, 'edge': 0}
+[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OECD.PISA.MEAN (no row)
+[score] KW: 5 call(s), split vote, extended
+[score] KW: carry-forward saw 4 snapshot(s), 3 usable, carried 0
+[KW] score_12m=43 score_3m=43 ledgers friction=33 order=42 information=66 edge=36 coverage=84
+[outlook] KW 2026-11-29 memo: 4w up 44-49 | 12w up 45-53 | conf 0.52 | violations 0 | 8417 tok, $0.0019
+[watch] KW 2026-11-29: ingested 1 (new 1, re-seen 0), happened 2, did not 0, expired 2, superseded 0, open 3
+[outlook] KW 2026-11-29 memo+anchors: 4w up 41-49 | 12w up 40-52 | conf 0.48 | violations 0 | 8040 tok, $0.0017
+[time] KW: 289.1s, $0.0454
+[econ] TW: resolved {'friction': 3, 'order': 3, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 3, 'first-seen': 4, 'source-published': 2}
+[pool] TW: friction=10 order=10 security=10 information=3 edge=10 broad=10 | fetched=53 stale=1 deduped=48 | top: Focus Taiwan(4), Reuters(4), Taipei Times(4), Bloomberg.com(3), South China Morning Post(3)
+[gate] TW: 37 relevant in 21 stories, 16 set aside as the same story
+[gate] TW: 48 candidates -> 37 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 11}
+[select] TW: pass 1 dropped 4 (4 headline-only, 0 blocked), 17 selected after refill
+[select] TW: pass 1 dropped 1 (1 headline-only, 0 blocked), 16 selected after refill
+[select] TW: post-selection story check 1 set aside 6 second telling(s) (llm), 10 selected after refill
+[mask] TW: 10 masked digests generated, 0 cached, 3+0 full texts rewritten; 11 gazetteer hits, 6 regenerated, 6 replaced by code
+[gate] TW: per-ledger {'friction': 2, 'order': 8, 'information': 0, 'edge': 0} | per-theme {'friction': 1, 'broad': 3, 'edge': 1, 'security': 5} | final 10 after 2 pass(es)
+[digest] TW: 17 generated, 0 cached, 0 truncated-retry, 0 failed, 0 without a body | bodies {'full': 3, 'digest-only': 7} | quality {'full': 7, 'partial': 3}
+[census] TW 2026-11-29  coverage=60  fingerprint=fc62a699eddb
+[census]   indicators resolved {'friction': 3, 'order': 3, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'publication-lag-estimate': 3, 'first-seen': 4, 'source-published': 2}
+[census]   articles fetched=53 deduped=48 passed=37 selected=10/20 rejected={'irrelevant': 11}
+[census]   bodies {'full': 3, 'digest-only': 7}  quality {'full': 7, 'partial': 3}  digests 17 new / 0 cached / 0 truncated-retry
+[census]   per-theme selected {'friction': 1, 'broad': 3, 'edge': 1, 'security': 5}  per-ledger {'friction': 2, 'order': 8, 'information': 0, 'edge': 0}
+[census]   dropped: FP.CPI.TOTL.ZG (unmapped), SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), IQ.SPI.OVRL (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)
+[score] TW: 5 call(s), split vote, extended
+[score] TW: carry-forward saw 4 snapshot(s), 3 usable, carried 9: [('F1', 0, '2026-11-07'), ('F2', 2, '2026-11-10'), ('F3', 2, '2026-11-10'), ('F4', 0, '2026-11-07'), ('F5', 2, '2026-11-10'), ('O1', 2, '2026-11-10'), ('O4', 2, '2026-11-10'), ('O6', 1, '2026-11-10'), ('E1', 0, '2026-11-10')]
+[TW] score_12m=23 score_3m=23 ledgers friction=24 order=25 information=14 edge=0 coverage=60
+[outlook] TW 2026-11-29 memo: 4w up 24-28 | 12w up 25-31 | conf 0.55 | violations 2 | 8437 tok, $0.0021
+[watch] TW 2026-11-29: ingested 3 (new 3, re-seen 0), happened 5, did not 0, expired 2, superseded 0, open 9
+[outlook] TW 2026-11-29 memo+anchors: 4w up 23-29 | 12w up 20-35 | conf 0.48 | violations 3 | 7926 tok, $0.0021
+[time] TW: 235.9s, $0.0382
+[run] canary KW: 12m 40 vs reference 40 (diff +0, tolerance 1, 1 q differ, k=5) ok
+
+[run] 5/5 countries scored, 0 failed
+[run] wall-clock 24.2 min total, 289.1s median per country, 290.5s mean
+[run] spend $0.2194 total, $0.0439 per scored country
+[run] scorer calls 26 over 5 countries; 5 split vote(s) extended: HK k=6, PT k=5, US k=5, KW k=5, TW k=5
+[run] slowest: US 348s, PT 301s, KW 289s, HK 278s, TW 236s
+[run] canary KW: 12m 40 vs reference 40 (diff +0, tolerance 1, 1 q differ, k=5) ok
+[alerts] ranked 15/15 pooled articles, stored 15
+[cost] actual $0.2285 — gpt-6-luna: 537 calls, 1718528+155835 tok (14281 reasoning) (236496 cached in), $0.2285
+[forecast-eval] production: 5 graded (5 late, 0 across the scorer switch), 45 pending; arms: memo+anchors 5 graded; watch-eval rows 5
+[lessons] no production-matured evaluations; the memo is not written
+
+=== Weekly quality report — 2026-11-29 ===
+
+      pool  pass     sel     ind  cov  bodies                       ledgers with no articles
+AU       —     — not scored
+AT       —     — not scored
+BE       —     — not scored
+CA       —     — not scored
+DK       —     — not scored
+FI       —     — not scored
+FR       —     — not scored
+DE       —     — not scored
+HK      44  70%  16/20   14/17    79  digest-only:13, full:3       edge
+IE       —     — not scored
+IL       —     — not scored
+IT       —     — not scored
+JP       —     — not scored
+NL       —     — not scored
+NZ       —     — not scored
+NO       —     — not scored
+PT      45  60%  16/20   17/17    83  digest-only:13, full:3       information, edge
+SG       —     — not scored
+ES       —     — not scored
+SE       —     — not scored
+CH       —     — not scored
+GB       —     — not scored
+US      53  70%  20/20   17/17    90  digest-only:17, full:3       edge
+BR       —     — not scored
+CL       —     — not scored
+CN       —     — not scored
+CO       —     — not scored
+CZ       —     — not scored
+EG       —     — not scored
+GR       —     — not scored
+HU       —     — not scored
+IN       —     — not scored
+ID       —     — not scored
+KW      49  78%  19/20   14/17    84  digest-only:16, full:3       information, edge
+MY       —     — not scored
+MX       —     — not scored
+PE       —     — not scored
+PH       —     — not scored
+PL       —     — not scored
+QA       —     — not scored
+SA       —     — not scored
+ZA       —     — not scored
+KR       —     — not scored
+TW      48  77%  10/20    9/17    60  digest-only:7, full:3        information, edge
+TH       —     — not scored
+TR       —     — not scored
+AE       —     — not scored
+RU       —     — not scored
+
+[report] 5/48 countries scored
+[report] coverage: min 60, median 83, max 90
+[report] schema violations 10 | digest failures 0 | truncated retries 0
+[report] walls caught by the digest: 14 — {'HK': {'partial': 3}, 'US': {'partial': 4}, 'KW': {'partial': 4}, 'TW': {'partial': 3}}
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!! 18 FLAG(S) — a defect in an answer, or a change against a country's own history
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!! HK: 1 schema violation(s) in the scorer's answer
+!! HK: scorer changed: gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat -> gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat
+!! HK: prompt_version changed: 77c7868787e3 -> f51cb7e7fde6
+!! HK: the API answered as ['gpt-6-luna'], last week ['gpt-4o-2024-08-06']
+!! PT: 1 schema violation(s) in the scorer's answer
+!! PT: scorer changed: gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat -> gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat
+!! PT: prompt_version changed: 77c7868787e3 -> f51cb7e7fde6
+!! PT: the API answered as ['gpt-6-luna'], last week ['gpt-4o-2024-08-06']
+!! US: 8 schema violation(s) in the scorer's answer
+!! US: scorer changed: gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat -> gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat
+!! US: prompt_version changed: 77c7868787e3 -> f51cb7e7fde6
+!! US: the API answered as ['gpt-6-luna'], last week ['gpt-4o-2024-08-06']
+!! KW: scorer changed: gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat -> gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat
+!! KW: prompt_version changed: 77c7868787e3 -> f51cb7e7fde6
+!! KW: the API answered as ['gpt-6-luna'], last week ['gpt-4o-2024-08-06']
+!! TW: scorer changed: gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat -> gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat
+!! TW: prompt_version changed: 77c7868787e3 -> f51cb7e7fde6
+!! TW: the API answered as ['gpt-6-luna'], last week ['gpt-4o-2024-08-06']
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+=== Run finished at 2026-11-29T03:49Z UTC ===

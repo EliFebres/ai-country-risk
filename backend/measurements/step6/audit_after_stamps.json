@@ -1,0 +1,329 @@
+{
+ "label": "after_stamps",
+ "at": "2026-11-29T03:51:56+00:00",
+ "checks": {
+  "stamps": {
+   "snapshots": [
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.088736,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.136548,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.134365,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.089239,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-09",
+     "git_sha": "34513102",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.17242,
+     "scorer_input_sha256": false
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.242393,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.216756,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.182042,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.349027,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "prompt_version": "77c7868787e3",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-4o-2024-08-06;temperature=0.0;seed=42;budget=0;endpoint=chat",
+     "cost_usd": 0.285142,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.038633,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.045394,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.040872,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.038178,
+     "scorer_input_sha256": true
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "prompt_version": "f51cb7e7fde6",
+     "questions_version": "e018391fae57",
+     "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
+     "cost_usd": 0.056337,
+     "scorer_input_sha256": true
+    }
+   ],
+   "outlooks": [
+    {
+     "iso2": "US",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-09",
+     "git_sha": "c5933ff6",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-10",
+     "git_sha": "0c93f668",
+     "outlook_prompt_version": "9491a3d0924d",
+     "outlook_model": "gpt-4o-2024-08-06",
+     "params": null
+    },
+    {
+     "iso2": "HK",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "PT",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "US",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "KW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    },
+    {
+     "iso2": "TW",
+     "run_date": "2026-11-29",
+     "git_sha": "0f22069a",
+     "outlook_prompt_version": "cd2eab6c9eed",
+     "outlook_model": "gpt-6-luna",
+     "params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat"
+    }
+   ],
+   "missing": [
+    "US 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "PT 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "KW 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "HK 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "TW 2026-11-09 outlook: no params stamp (recorded from 2026-11-28)",
+    "HK 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "PT 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "US 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "KW 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)",
+    "TW 2026-11-10 outlook: no params stamp (recorded from 2026-11-28)"
+   ],
+   "disagree_with_code_at_sha": [],
+   "code_at": {
+    "34513102": {
+     "sha": "345131028f9c",
+     "PROMPT_VERSION": "77c7868787e3",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": null,
+     "scorer_model": "gpt-4o-2024-",
+     "outlook_model": null
+    },
+    "0c93f668": {
+     "sha": "0c93f668c615",
+     "PROMPT_VERSION": "77c7868787e3",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": "9491a3d0924d",
+     "scorer_model": "gpt-4o-2024-",
+     "outlook_model": "gpt-4o-2024-"
+    },
+    "0f22069a": {
+     "sha": "0f22069a60ca",
+     "PROMPT_VERSION": "f51cb7e7fde6",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": "cd2eab6c9eed",
+     "scorer_model": "gpt-6-luna",
+     "outlook_model": "gpt-6-luna"
+    },
+    "c5933ff6": {
+     "sha": "c5933ff6d6f8",
+     "PROMPT_VERSION": "77c7868787e3",
+     "QUESTIONS_VERSION": "e018391fae57",
+     "OUTLOOK_PROMPT_VERSION": "9491a3d0924d",
+     "scorer_model": "gpt-4o-2024-",
+     "outlook_model": "gpt-4o-2024-"
+    }
+   }
+  }
+ }
+}
