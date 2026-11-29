@@ -380,4 +380,6 @@ Each defect got a failing test committed first, then the fix in its own commit. 
 
 The full suite runs 623 cases in about 6 s on Eli's machine (5.5–6.0 s in pytest, 7.3 s wall). The 90 s budget is not close.
 
-CI is `.github/workflows/tests.yml`. It runs on `ubuntu-latest` with Python 3.12, installs `requirements.txt` and `requirements-dev.txt`, then runs `python backend/test.py -q`. It uses no secrets and sets no service variables. The first run's status is recorded below once it completes.
+CI is `.github/workflows/tests.yml`. It runs on `ubuntu-latest` with Python 3.12, installs `requirements.txt` and `requirements-dev.txt`, then runs `python backend/test.py -q`. It uses no secrets and sets no service variables.
+
+The first run, on the push of `7f0fda2` ([run 46289463745](https://github.com/EliFebres/ai-country-risk/actions/runs/46289463745)), was green: 623 passed in 5.09 s, 48 s for the whole job. GitHub's one annotation says `actions/checkout@v4` and `actions/setup-python@v5` target the deprecated Node 20 runtime and were run on Node 24.
