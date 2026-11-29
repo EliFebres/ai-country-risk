@@ -230,6 +230,7 @@ def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
     Returns:
         ``{"run_date", "rows", "flags"}``.
     """
+    print(completeness_line(dt.datetime.now(dt.timezone.utc).date()))
     db.announce()
     run_date = run_date or store_latest_run_date()
     if run_date is None:
@@ -296,6 +297,26 @@ def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
         print(f"[report] could not record the report: {exc}")
 
     return {"run_date": run_date, "rows": rows, "flags": all_flags}
+
+
+def completeness_line(today: dt.date) -> str:
+    """The report's first line: days since the last week every country was scored.
+
+    First because it is the one number that says whether the rest of the report
+    describes the product or a partial run of it.
+    """
+    from backend.data_upsert import data_push
+
+    roster = [c["iso2"] for c in constants.COUNTRY_ROSTER]
+    try:
+        last = data_push.read_last_complete_week(roster)
+    except Exception as exc:  # noqa: BLE001
+        return f"[report] last complete week: unreadable ({exc})"
+    if last is None:
+        return f"[report] last complete week: none yet (no date with all {len(roster)} scored)"
+    days = (today - last).days
+    return (f"[report] {days} day{'s' if days != 1 else ''} since the last complete week "
+            f"({last}, {len(roster)}/{len(roster)} scored)")
 
 
 def store_latest_run_date() -> Optional[dt.date]:

@@ -93,11 +93,22 @@ class StampConflict(RuntimeError):
 
 
 def ensure_schema() -> Dict[str, bool]:
-    """Provision the ten tables, then confirm they exist."""
+    """Provision the twelve tables, then confirm they exist."""
     conn = db.connect()
     try:
         return schema.bootstrap(conn)
     finally:
+        conn.close()
+
+
+def schema_drift() -> Dict[str, Any]:
+    """The drift check alone, read-only: {} when every table matches schema.py."""
+    conn = db.connect()
+    try:
+        with conn.cursor() as cur:
+            return dict(schema.drift(cur))
+    finally:
+        conn.rollback()
         conn.close()
 
 

@@ -82,6 +82,85 @@ def test_attempts_are_capped_per_day(monkeypatch):
     assert s.etl_is_due(tomorrow) is True, "cap did not reset the next day"
 
 
+# --- the supervisor's alert and --once (step 7c) ------------------------------
+
+
+def _alerting(monkeypatch, *, last, scored, etl=None):
+    """A Supervisor over a fake database; returns it with the ledger rows it writes."""
+    from backend.data_upsert import data_push, store
+    from backend.util import pipeline
+    from backend.util import supervisor as sup
+
+    rows = []
+    monkeypatch.setattr(data_push, "read_latest_snapshot_date", lambda: last)
+    monkeypatch.setattr(data_push, "read_scored_on", lambda d: set(scored))
+    monkeypatch.setattr(store, "write_ledger", lambda **kw: rows.append(kw))
+    monkeypatch.setattr(pipeline, "run_etl", etl or (lambda: None))
+    s = sup.Supervisor()
+    monkeypatch.setattr(s.prices, "load_state", lambda: None)
+    monkeypatch.setattr(s.prices, "tick", lambda now: None)
+    return s, rows
+
+
+def _roster():
+    from backend.util import constants
+    return [c["iso2"] for c in constants.COUNTRY_ROSTER]
+
+
+def test_once_exits_clean_without_running_when_the_week_is_not_due(monkeypatch):
+    """Six days in seven: read the dates, spend nothing, write nothing, exit 0."""
+    ran = []
+    s, rows = _alerting(monkeypatch, last=NOW.date() - timedelta(days=2), scored=_roster(),
+                        etl=lambda: ran.append(1))
+    assert s.run_once(NOW) == 0
+    assert ran == [] and rows == []
+
+
+def test_a_due_week_that_leaves_countries_unscored_is_an_alert(monkeypatch):
+    """run_etl catches each country's failure, so 'finished' is not 'complete'."""
+    roster = _roster()
+    s, rows = _alerting(monkeypatch, last=NOW.date(), scored=roster[2:])
+    monkeypatch.setattr(s, "etl_is_due", lambda now: True)
+    assert s.run_once(NOW) == 1
+    assert [r["job_type"] for r in rows] == ["alert"]
+    assert rows[0]["status"] == "error"
+    assert rows[0]["detail"]["unscored"] == roster[:2]
+
+
+def test_a_due_week_that_scores_everyone_is_not_an_alert(monkeypatch):
+    s, rows = _alerting(monkeypatch, last=NOW.date(), scored=_roster())
+    monkeypatch.setattr(s, "etl_is_due", lambda now: True)
+    assert s.run_once(NOW) == 0
+    assert rows == []
+
+
+@pytest.mark.parametrize("last", [None, NOW.date() - timedelta(days=9)])
+def test_no_snapshot_newer_than_eight_days_is_an_alert(monkeypatch, last):
+    """The ETL failed, or never got to run: the gap that cost two weeks in November."""
+    s, rows = _alerting(monkeypatch, last=last, scored=[])
+    monkeypatch.setattr(s, "etl_is_due", lambda now: False)  # e.g. the attempt cap
+    assert s.run_once(NOW) == 1
+    assert rows[0]["detail"]["kind"] == "stale"
+
+
+def test_eight_days_is_not_yet_stale(monkeypatch):
+    s, rows = _alerting(monkeypatch, last=NOW.date() - timedelta(days=8), scored=[])
+    monkeypatch.setattr(s, "etl_is_due", lambda now: False)
+    assert s.run_once(NOW) == 0 and rows == []
+
+
+def test_etl_countries_refuses_a_code_outside_the_roster():
+    """run_etl filters by `only`, so a typo would run nothing and exit cleanly."""
+    from backend import main
+
+    assert main.etl_selection(False, ["pt", "us"]) == ["PT", "US"]
+    assert main.etl_selection(False, None) is None
+    with pytest.raises(SystemExit):
+        main.etl_selection(False, ["XX"])
+    with pytest.raises(SystemExit):
+        main.etl_selection(True, ["PT"])
+
+
 # ---------------------------------------------------------------------------
 # Content hashing — the one place a cache key is computed.
 # ---------------------------------------------------------------------------
@@ -251,3 +330,27 @@ class TestAnnualHistory:
         )
         assert got["direction"] == "rising"
         assert got["accelerating"] is True
+
+
+# --- the quality report's first line (step 7c) --------------------------------
+
+
+@pytest.mark.parametrize("last, expected", [
+    (date(2026, 11, 29), "0 days since the last complete week (2026-11-29, 48/48 scored)"),
+    (date(2026, 11, 28), "1 day since the last complete week"),
+    (None, "last complete week: none yet"),
+])
+def test_the_quality_report_opens_with_days_since_the_last_complete_week(monkeypatch, last, expected):
+    from backend.data_upsert import data_push
+    from backend.llm import quality_report
+
+    seen = {}
+
+    def fake(roster):
+        seen["roster"] = roster
+        return last
+
+    monkeypatch.setattr(data_push, "read_last_complete_week", fake)
+    line = quality_report.completeness_line(date(2026, 11, 29))
+    assert expected in line
+    assert len(seen["roster"]) == 48

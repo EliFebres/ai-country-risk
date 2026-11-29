@@ -75,7 +75,13 @@ COMMANDS: Dict[str, Command] = {
 # takes none.
 FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
     "prices": [("--once", {"action": "store_true", "help": "run a single tick and exit, instead of looping"})],
-    "etl": [("--test-set", {"action": "store_true", "help": "run only the test-set countries (constants.TEST_SET)"})],
+    "etl": [
+        ("--test-set", {"action": "store_true", "help": "run only the test-set countries (constants.TEST_SET)"}),
+        ("--countries", {"nargs": "+", "metavar": "ISO2",
+                         "help": "run only these roster countries, e.g. to re-run one after a failure"}),
+    ],
+    "run": [("--once", {"action": "store_true",
+                        "help": "one tick, then exit: the form a daily scheduled task runs"})],
     "replay": [
         ("--model", {"required": True, "help": "the model id to replay through"}),
         ("--params", {"default": "none", "help": "reasoning effort, or gpt4o for the legacy request shape"}),
@@ -123,9 +129,46 @@ def main(argv: list[str] | None = None) -> None:
 
     options = {k: v for k, v in vars(args).items() if k != "command"}
     if args.command == "etl":
-        from backend.util import constants
-        options = {"only": list(constants.TEST_SET)} if options.pop("test_set") else {}
-    _resolve(args.command)(**options)
+        options = {"only": etl_selection(options.pop("test_set"), options.pop("countries"))}
+        options = {k: v for k, v in options.items() if v}
+    result = _resolve(args.command)(**options)
+    if args.command == "bootstrap":
+        print_bootstrap(result)
+    if args.command == "run" and isinstance(result, int) and result:
+        sys.exit(result)
+
+
+def etl_selection(test_set: bool, countries: list[str] | None) -> list[str] | None:
+    """The `only` list for `etl`, or None for the whole roster.
+
+    An unknown code is refused rather than dropped: `run_etl` filters the
+    roster by `only`, so a typo would otherwise run nothing and exit cleanly.
+    """
+    from backend.util import constants
+
+    if test_set and countries:
+        raise SystemExit("etl: --test-set and --countries are exclusive")
+    if test_set:
+        return list(constants.TEST_SET)
+    if not countries:
+        return None
+    roster = {c["iso2"] for c in constants.COUNTRY_ROSTER}
+    wanted = [c.upper() for c in countries]
+    unknown = [c for c in wanted if c not in roster]
+    if unknown:
+        raise SystemExit(f"etl: not in the roster: {', '.join(unknown)}")
+    return wanted
+
+
+def print_bootstrap(present: dict) -> None:
+    """Say what bootstrap verified: each table, and the drift check after it."""
+    from backend.data_upsert import store
+
+    print(f"[bootstrap] {sum(present.values())}/{len(present)} tables present")
+    for name, ok in present.items():
+        print(f"  {name:<26} verify={ok}")
+    drifted = store.schema_drift()
+    print("[bootstrap] drift: clean" if not drifted else f"[bootstrap] drift: {drifted}")
 
 
 if __name__ == "__main__":

@@ -126,6 +126,37 @@ def read_countries() -> Dict[str, Dict[str, Any]]:
         conn.close()
 
 
+def read_scored_on(run_date: datetime.date) -> set:
+    """The ISO-2 codes with a `risk_snapshot` row on `run_date`."""
+    conn = db.connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s", (run_date,))
+            return {r[0] for r in cur.fetchall()}
+    finally:
+        conn.close()
+
+
+def read_last_complete_week(roster: List[str]) -> Optional[datetime.date]:
+    """The newest `run_date` on which every country in `roster` has a snapshot."""
+    conn = db.connect()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT to_regclass('public.risk_snapshot')")
+            if cur.fetchone()[0] is None:
+                return None
+            cur.execute(
+                "SELECT run_date FROM risk_snapshot WHERE country_iso2 = ANY(%s) "
+                "GROUP BY run_date HAVING count(DISTINCT country_iso2) = %s "
+                "ORDER BY run_date DESC LIMIT 1",
+                (list(roster), len(set(roster))),
+            )
+            row = cur.fetchone()
+            return row[0] if row else None
+    finally:
+        conn.close()
+
+
 def read_latest_snapshot_date() -> Optional[datetime.date]:
     """The newest `risk_snapshot.run_date`, or None if there are no scores.
 

@@ -31,10 +31,10 @@ import logging
 import signal
 import threading
 from datetime import date, datetime, timezone
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from backend.data_fetching import prices_daemon
-from backend.data_upsert import data_push
+from backend.data_upsert import data_push, store
 from backend.util import constants, pipeline
 
 logger = logging.getLogger("supervisor")
@@ -45,6 +45,11 @@ ETL_MAX_AGE_DAYS = 7
 #: A persistently failing ETL retries, but not without limit: each attempt is a
 #: full pass over the roster against paid APIs.
 MAX_ETL_ATTEMPTS_PER_DAY = 3
+
+#: No snapshot newer than this is an alert: the week was due a day ago and
+#: nothing landed. One day past `ETL_MAX_AGE_DAYS`, so a daily check that ran
+#: the ETL successfully never trips it.
+ALERT_STALE_DAYS = 8
 
 
 class Supervisor:
@@ -114,9 +119,10 @@ class Supervisor:
         )
         return due
 
-    def maybe_run_etl(self, now: datetime) -> None:
+    def maybe_run_etl(self, now: datetime) -> Optional[date]:
+        """Run the ETL if it is due. Returns the UTC date it ran on, or None."""
         if not self.etl_is_due(now):
-            return
+            return None
         self._record_attempt(now.date())
         logger.info("ETL: starting (attempt %d today). The price feed pauses until it finishes.",
                     self._attempts_today)
@@ -126,9 +132,73 @@ class Supervisor:
         except Exception as e:  # noqa: BLE001 - one failed ETL must not kill the loop
             logger.exception("ETL: failed after %ds: %s",
                              round((datetime.now(timezone.utc) - started).total_seconds()), e)
-            return
+            return now.date()
         logger.info("ETL: finished in %ds.",
                     round((datetime.now(timezone.utc) - started).total_seconds()))
+        # The date run_etl stamps with: it reads the UTC clock once, at its start.
+        return now.date()
+
+    # -- the alert ------------------------------------------------------------
+    def alerts(self, now: datetime, ran_on: Optional[date]) -> List[Dict[str, Any]]:
+        """What is wrong after the ETL decision, each recorded and said in one line.
+
+        Two conditions, both read from the database:
+          * the week was due and ran, but some roster country has no snapshot
+            for the run's date (`pipeline.run_etl` catches each country's
+            failure, so the run itself finishes 'ok' with countries missing);
+          * no snapshot newer than `ALERT_STALE_DAYS` exists at all - the ETL
+            failed, or never got to run.
+        Each writes a `run_ledger` row with job_type 'alert' and status 'error'.
+        """
+        found: List[Dict[str, Any]] = []
+        today = now.date()
+        try:
+            if ran_on is not None:
+                roster = [c["iso2"] for c in constants.COUNTRY_ROSTER]
+                scored = data_push.read_scored_on(ran_on)
+                unscored = [c for c in roster if c not in scored]
+                if unscored:
+                    found.append({"kind": "unscored", "run_date": ran_on.isoformat(),
+                                  "unscored": unscored, "scored": len(roster) - len(unscored),
+                                  "roster": len(roster)})
+            last = data_push.read_latest_snapshot_date()
+            age = None if last is None else (today - last).days
+            if age is None or age > ALERT_STALE_DAYS:
+                found.append({"kind": "stale", "last_snapshot": last.isoformat() if last else None,
+                              "stale_days": age, "threshold_days": ALERT_STALE_DAYS})
+        except Exception as e:  # noqa: BLE001 - not knowing is itself worth an alert
+            found.append({"kind": "unreadable", "error": str(e)[:300]})
+
+        for a in found:
+            line = _alert_line(a)
+            logger.warning("ALERT: %s", line)
+            print(f"ALERT: {line}", flush=True)
+            try:
+                store.write_ledger(job_type="alert", run_date=today, status="error",
+                                   started_at=datetime.now(timezone.utc),
+                                   finished_at=datetime.now(timezone.utc),
+                                   detail=a, error=line)
+            except Exception as e:  # noqa: BLE001
+                logger.error("ALERT: could not write the run_ledger row: %s", e)
+        return found
+
+    def run_once(self, now: Optional[datetime] = None) -> int:
+        """One tick and the alert check, then return an exit code (0 = all well).
+
+        The form a daily scheduled task runs: on the six days the week is not
+        due it reads two dates and exits without spending anything.
+        """
+        now = now or datetime.now(timezone.utc)
+        self.prices.load_state()
+        try:
+            self.prices.tick(now)
+        except Exception as e:  # noqa: BLE001
+            logger.exception("prices tick failed: %s", e)
+        ran_on = self.maybe_run_etl(now)
+        found = self.alerts(now, ran_on)
+        logger.info("Supervisor --once: %s, %d alert(s).",
+                    f"ETL ran on {ran_on}" if ran_on else "ETL not run", len(found))
+        return 1 if found else 0
 
     # -- the loop -----------------------------------------------------------
     def tick(self, now: Optional[datetime] = None) -> None:
@@ -143,7 +213,9 @@ class Supervisor:
             self.prices.tick(now)
         except Exception as e:  # noqa: BLE001
             logger.exception("prices tick failed: %s", e)
-        self.maybe_run_etl(now)
+        ran_on = self.maybe_run_etl(now)
+        if ran_on is not None:
+            self.alerts(now, ran_on)
 
     def run(self) -> None:
         self._install_signals()
@@ -168,6 +240,21 @@ class Supervisor:
         logger.info("Supervisor stopped.")
 
 
-def run_supervisor() -> None:
-    """The dispatch target for ``python -m backend.main run``."""
+def _alert_line(a: Dict[str, Any]) -> str:
+    if a["kind"] == "unscored":
+        return (f"the {a['run_date']} run scored {a['scored']}/{a['roster']}; "
+                f"unscored: {', '.join(a['unscored'])}")
+    if a["kind"] == "stale":
+        if a["last_snapshot"] is None:
+            return "no snapshot in the database at all"
+        return (f"no snapshot newer than {a['threshold_days']} days "
+                f"(last {a['last_snapshot']}, {a['stale_days']} days ago)")
+    return f"could not read the snapshot dates: {a.get('error')}"
+
+
+def run_supervisor(once: bool = False) -> int:
+    """The dispatch target for ``python -m backend.main run [--once]``."""
+    if once:
+        return Supervisor().run_once()
     Supervisor().run()
+    return 0
