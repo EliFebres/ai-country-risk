@@ -1275,6 +1275,11 @@ def run_etl(
                          "content_sha256": _body_hash(a),
                          "body_status": a.get("body_status"),
                          "body_quality": a.get("body_quality"),
+                         # Added 2026-11-28: the title as read. The masked
+                         # digest's cache key hashes it, and the article row's
+                         # title is overwritten by a later fetch of the same
+                         # URL, so without it a rebuild can miss (TW 2026-11-09).
+                         "title": a.get("title"),
                          "themes": a.get("themes") or []}
                         for a in items
                     ],

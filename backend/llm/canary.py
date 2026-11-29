@@ -51,9 +51,11 @@ REFERENCES: Dict[str, Dict[str, Any]] = {
         "reference": _MEASUREMENTS / "gpt6luna" / "none" / "reference_KW.json",
         "tolerance": 1,
     },
+    # Production from 2026-11-28: re-frozen under the promoted prompt
+    # (f51cb7e7) from step 6's five merges (KW 40 on all five).
     "gpt-6-luna@low": {
         "payload": _MEASUREMENTS / "step5e" / "payload_KW.json",
-        "reference": _MEASUREMENTS / "gpt6luna" / "low" / "reference_KW.json",
+        "reference": _MEASUREMENTS / "step6" / "scorer_low" / "reference_KW.json",
         "tolerance": 1,
     },
 }

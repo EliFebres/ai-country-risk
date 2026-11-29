@@ -243,7 +243,10 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
         for s in selected:
             row = by_hash.get(s.get("content_sha256") or "") or {}
             if row.get("body"):
-                keys[s["url"]] = mask_engine._masked_key((row.get("title") or "").strip(), row["body"][:cap])
+                # The title as the run read it, where the manifest kept it
+                # (from 2026-11-28); the article row's may have been rewritten.
+                title = s.get("title") if s.get("title") is not None else row.get("title")
+                keys[s["url"]] = mask_engine._masked_key((title or "").strip(), row["body"][:cap])
         masked_digests = {u: d for u, k in keys.items() for h, d in store.read_artifacts(
             [k], kind="digest", version=versions.get("masked_digest_cache_version")
             or versions.get("masked_digest_prompt_version") or "",
@@ -258,7 +261,8 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
         body = (row.get("body") or "")[:digest_engine.BODY_CAP_CHARS]
         g = labels.get(s.get("url")) or {}
         a: Dict[str, Any] = {
-            "publisher_link": s.get("url"), "source": row.get("publisher"), "title": row.get("title"),
+            "publisher_link": s.get("url"), "source": row.get("publisher"),
+            "title": s.get("title") if s.get("title") is not None else row.get("title"),
             "page_published_at": str(row.get("page_published_at") or row.get("published_at") or "")[:10],
             "themes": s.get("themes") or [], "relevance": {"ledgers": g.get("ledgers") or []},
             "body_status": s.get("body_status"), "body_quality": s.get("body_quality"),

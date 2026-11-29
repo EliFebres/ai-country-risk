@@ -128,7 +128,13 @@ does not fix a bar that no model meets. `DEFAULT_MODEL` stays
 `gpt-4o-mini-2024-07-18`, already pinned, so the relevance cache key is
 unchanged. The open question moves to §15.
 
-## 5. `_rank_ids_by` raises on mixed timezone-awareness
+## 5. `_rank_ids_by` raises on mixed timezone-awareness — **closed 2026-11-28**
+
+Closed by deletion, not by a fix: `_rank_ids_by` and its pinned test
+`test_rank_ids_by_mixed_tz_raises` were removed when the Top-3 became the
+gate's own order (`backend/testing/test_util.py` says so), so there is no
+function left to make timezone-safe. The stale reference in `_dt_repr`'s
+docstring was corrected on 2026-11-28. The original note follows.
 
 A pinned bug, recorded rather than fixed, and inherited rather than introduced.
 Two articles with equal impact and differing tz-awareness reach a datetime
@@ -407,7 +413,13 @@ field now would change the prompt that was just measured.
 Closed by the actor-test prompt, which carries `high_impact_event`. Selection
 reads it first again. On the test set it fired once, in KW.
 
-## 17. Truncated bodies pass as `full`
+## 17. Truncated bodies pass as `full` — **closed 2026-11-28**
+
+Closed by a length floor after all (step 6, Part 3.4): a cleaned body under
+`digest_engine.WALL_MIN_CHARS` (500 characters) is read as `title-only`
+whatever `body_quality` says, so selection drops and refills it (step 5e,
+Fix 2). The override is counted in the census as `selection.wall_override`
+with the digest's own word beside each article. The original note follows.
 
 The digest's `body_quality` can call a wall `full`. Evidence: v3 held-out **h27**
 (PT, The Times), 193 characters, which is a headline, a standfirst and "Previous

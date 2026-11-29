@@ -32,7 +32,8 @@ def _dt_repr(d: datetime) -> dict:
 
     The tzinfo field is not decoration: ``_parse_date_for_sort`` returns
     tz-aware for ISO-with-offset input and tz-naive otherwise, and that split is
-    load-bearing (see test_rank_ids_by_mixed_tz_raises).
+    load-bearing (it was what made the deleted `_rank_ids_by` raise on mixed
+    input; deferred.md §5).
     """
     return {"iso": d.isoformat(), "tzinfo": (str(d.tzinfo) if d.tzinfo else None)}
 
