@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Sequence, Tuple
 
 from backend.util.hashing import content_hash
+from backend.util.constants import FMP_CALENDAR_QUESTION_MAP
 
 # ---------------------------------------------------------------------------
 # The scoring instrument: the checklist prompt, the schema, and the arithmetic.
@@ -555,6 +556,18 @@ OUTLOOK_SCORING: Dict[str, Any] = {
     # US list had four Fed speakers at 0.65).
     "calendar_impact_factor": {"h": 1.0, "m": 0.6, "other": 0.3},
     "calendar_no_question_cap": 0.5,
+    # Added 2026-11-29 (step 7a): a calendar item takes a question code from
+    # its event name (util.constants.FMP_CALENDAR_QUESTION_MAP) and is then
+    # not capped; a High-impact item is not capped whatever its code.
+    "calendar_question_map": [[code, list(words)] for code, words in FMP_CALENDAR_QUESTION_MAP],
+    "calendar_cap_exempt_impacts": ["h"],
+    # Added 2026-11-29 (step 7a): a country with no High or Medium calendar
+    # row in the window gets its Low rows in the outlook's block, labelled.
+    "calendar_low_fallback": True,
+    # Added 2026-11-29 (step 7a): the forecast ledger's noise floor is the
+    # measured floor, but never under this. Scores are integers, so a floor of
+    # 0 (gpt-6-luna's) makes "flat" reachable only exactly.
+    "noise_floor_min": 1,
     # The three bands p_band is over, as inclusive score_12m ranges.
     "bands": {"low": [0, 33], "elevated": [34, 66], "high": [67, 100]},
     # Caps the validator enforces (strict mode has no array length keywords).

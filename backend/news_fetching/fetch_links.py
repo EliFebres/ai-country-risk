@@ -206,6 +206,7 @@ def gnews_rss(
     build_summary: bool = True,
     summary_words: int = 240,
     max_age_days: int | None = 30,   # limit by age (None = no filter)
+    skip: int = 0,
 ) -> List[Dict]:
     """
     Return Google News RSS items. If expand=True, also fetch and extract each article's main text.
@@ -228,6 +229,10 @@ def gnews_rss(
     Args:
         max_age_days: If set, discard items older than this many days (items
                       without a publish date are discarded).
+        skip: Pass over the first `skip` entries that would have been kept, so
+              `skip=10, max_results=10` returns results 11-20 of the same feed.
+              Google News RSS has no paging; this is the thin-pool rule's
+              second page (step 7a). Skipped entries are never expanded.
     """
     url = _gnews_url(query, lang=lang, country=country)
     feed = feedparser.parse(url)
@@ -237,6 +242,7 @@ def gnews_rss(
         cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=max_age_days)
 
     items: List[Dict] = []
+    skipped = 0
     for e in feed.entries:
         # Parse published time (UTC-aware)
         published_dt = None
@@ -266,6 +272,10 @@ def gnews_rss(
 
         # Drop denylisted publishers up front — never fetched, scored, or stored.
         if is_blocked_url(publisher_link) or is_blocked_url(raw_link):
+            continue
+
+        if skipped < skip:
+            skipped += 1
             continue
 
         items.append({

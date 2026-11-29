@@ -376,8 +376,33 @@ ALERTS_TOP_N: int = 30
 # FMP "impact" -> front-end importance code ('h'/'m'/'l').
 FMP_IMPACT_TO_CODE: dict[str, str] = {"High": "h", "Medium": "m", "Low": "l"}
 
-# Only these impacts are kept (drop "Low"/"None" noise; the pane is small).
-FMP_CALENDAR_KEEP_IMPACTS: frozenset[str] = frozenset({"High", "Medium"})
+# Only these impacts are stored ("None" is dropped). Low is kept since
+# 2026-11-29 (step 7a) for the outlook's calendar block of countries with no
+# High or Medium row; the frontend pane, the ranker and the watch list read
+# High and Medium only.
+FMP_CALENDAR_KEEP_IMPACTS: frozenset[str] = frozenset({"High", "Medium", "Low"})
+
+# A calendar event's question code, from its FMP event name (step 7a, Eli's
+# call 2026-11-29). First match wins; each keyword matches case-insensitively
+# as a whole word or phrase. An event with a code is no longer capped by
+# OUTLOOK_SCORING["calendar_no_question_cap"]; anything else has no code.
+FMP_CALENDAR_QUESTION_MAP: tuple = (
+    ("F2", ("cpi", "inflation", "consumer prices", "consumer price", "pce")),
+    ("F3", ("interest rate decision", "policy rate", "central bank", "monetary policy")),
+    ("F6", ("budget", "fiscal", "debt auction", "bond auction", "sovereign rating")),
+    ("O2", ("election", "referendum")),
+)
+
+
+def calendar_question(event: str):
+    """The question code for an FMP event name, or None."""
+    import re
+    text = (event or "").lower()
+    for code, words in FMP_CALENDAR_QUESTION_MAP:
+        if any(re.search(r"\b" + re.escape(w) + r"\b", text) for w in words):
+            return code
+    return None
+
 
 # Allowlist. Maps the 2-letter country code -> display name and DOUBLES AS THE
 # COUNTRY FILTER: any event whose code is not a key here is dropped. "EU"

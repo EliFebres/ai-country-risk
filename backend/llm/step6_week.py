@@ -24,7 +24,8 @@ def _cost(iso2: str, run_date: dt.date) -> Any:
     try:
         with conn.cursor() as cur:
             cur.execute("SELECT spend_usd, input_tokens, output_tokens FROM run_ledger "
-                        "WHERE job_type = 'etl' AND country_iso2 = %s AND run_date = %s", (iso2, run_date))
+                        "WHERE job_type = 'etl' AND country_iso2 = %s AND run_date = %s "
+                        "ORDER BY started_at DESC LIMIT 1", (iso2, run_date))
             r = cur.fetchone()
             return {"usd": float(r[0]) if r and r[0] is not None else None,
                     "input_tokens": r[1] if r else None, "output_tokens": r[2] if r else None}

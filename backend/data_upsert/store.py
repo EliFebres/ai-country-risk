@@ -744,14 +744,14 @@ def read_all_outlooks(*, until: Any = None) -> List[Dict[str, Any]]:
 # --- The watch list ---------------------------------------------------------
 
 _WATCH_COLUMNS = (
-    "country_iso2", "item_id", "kind", "title", "due_date", "window_end",
+    "country_iso2", "item_id", "kind", "title", "title_masked", "due_date", "window_end",
     "question", "expected_direction", "importance", "source",
     "first_seen_run_date", "last_seen_run_date", "seen_count", "ever_shown",
     "status", "resolved_run_date", "resolution_note", "resolution_evidence",
     "superseded_by",
 )
 _WATCH_INSERTED = (
-    "country_iso2", "item_id", "kind", "title", "due_date", "window_end",
+    "country_iso2", "item_id", "kind", "title", "title_masked", "due_date", "window_end",
     "question", "expected_direction", "importance", "source",
     "first_seen_run_date", "last_seen_run_date",
 )
@@ -760,8 +760,9 @@ _WATCH_INSERTED = (
 def upsert_watch_items(rows: Iterable[Dict[str, Any]]) -> Dict[str, int]:
     """Insert new items and re-see existing ones. Returns inserted and re-seen counts.
 
-    On a hit the item's `last_seen_run_date`, `seen_count`, `importance` and
-    `source` move; nothing else does, and a closed item is left closed. The
+    On a hit the item's `last_seen_run_date`, `seen_count`, `importance`,
+    `source` and published `title` move, `title_masked` and a missing
+    `question` are filled; nothing else does, and a closed item is left closed. The
     model proposing an item that already happened does not reopen it.
     """
     batch: List[Tuple] = []
@@ -795,7 +796,14 @@ def upsert_watch_items(rows: Iterable[Dict[str, Any]]) -> Dict[str, int]:
                     importance         = CASE WHEN watch_item.status = 'open'
                                               THEN EXCLUDED.importance ELSE watch_item.importance END,
                     source             = CASE WHEN watch_item.status = 'open'
-                                              THEN EXCLUDED.source ELSE watch_item.source END
+                                              THEN EXCLUDED.source ELSE watch_item.source END,
+                    -- Step 7a: the published title follows the latest
+                    -- sighting's cited article, and a calendar item seen
+                    -- before the question map existed takes its code.
+                    title              = CASE WHEN watch_item.status = 'open'
+                                              THEN EXCLUDED.title ELSE watch_item.title END,
+                    title_masked       = COALESCE(EXCLUDED.title_masked, watch_item.title_masked),
+                    question           = COALESCE(watch_item.question, EXCLUDED.question)
                 RETURNING (xmax = 0) AS inserted
                 """,
                 batch, fetch=True,
@@ -1008,13 +1016,20 @@ def write_ledger(
     spend_usd: float = 0.0,
     detail: Optional[Dict[str, Any]] = None,
     error: Optional[str] = None,
-) -> None:
+) -> dt.datetime:
     """Record one unit of work, with where it ran and what it wrote to.
 
     `host` and the database's host and name come from the environment rather
     than from the caller, because the point of the row is to answer "which
     machine, against which database" without anyone having to remember.
+
+    Since step 7a (2026-11-29) `started_at` is in the key: each attempt is its
+    own row, and a retry on the same day leaves the failure it retried. A
+    caller that opens a row and closes it later passes the same `started_at`
+    both times (the return value is that timestamp); one that writes once may
+    leave it to default to now.
     """
+    started_at = started_at or dt.datetime.now(dt.timezone.utc)
     db_host, db_name = db.where()
     conn = db.connect()
     try:
@@ -1027,7 +1042,7 @@ def write_ledger(
                    status, host, db_host, db_name, git_sha, input_tokens,
                    output_tokens, spend_usd, detail, error)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                ON CONFLICT (job_type, country_iso2, run_date) DO UPDATE SET
+                ON CONFLICT (job_type, country_iso2, run_date, started_at) DO UPDATE SET
                     finished_at   = EXCLUDED.finished_at,
                     status        = EXCLUDED.status,
                     input_tokens  = EXCLUDED.input_tokens,
@@ -1047,10 +1062,12 @@ def write_ledger(
         raise
     finally:
         conn.close()
+    return started_at
 
 
-def read_ledger(run_date: Any) -> List[Dict[str, Any]]:
-    """Every unit of work recorded for one run date."""
+def read_ledger(run_date: Any, *, every_attempt: bool = False) -> List[Dict[str, Any]]:
+    """The units of work recorded for one run date: the latest attempt of each
+    (job, country), or with `every_attempt` each attempt in start order."""
     cols = ("job_type", "country_iso2", "run_date", "started_at", "finished_at",
             "status", "host", "db_host", "db_name", "git_sha", "input_tokens",
             "output_tokens", "spend_usd", "detail", "error")
@@ -1058,8 +1075,11 @@ def read_ledger(run_date: Any) -> List[Dict[str, Any]]:
     try:
         with conn.cursor() as cur:
             cur.execute(
-                f"SELECT {', '.join(cols)} FROM run_ledger WHERE run_date = %s "
-                f"ORDER BY job_type, country_iso2",
+                (f"SELECT {', '.join(cols)} FROM run_ledger WHERE run_date = %s "
+                 f"ORDER BY job_type, country_iso2, started_at")
+                if every_attempt else
+                (f"SELECT DISTINCT ON (job_type, country_iso2) {', '.join(cols)} FROM run_ledger "
+                 f"WHERE run_date = %s ORDER BY job_type, country_iso2, started_at DESC"),
                 (run_date,),
             )
             return [dict(zip(cols, r)) for r in cur.fetchall()]
@@ -1077,7 +1097,7 @@ def read_latest_ledger(job_type: str, *, country_iso2: str = "") -> Optional[Dic
             cur.execute(
                 f"SELECT {', '.join(cols)} FROM run_ledger "
                 f"WHERE job_type = %s AND country_iso2 = %s "
-                f"ORDER BY run_date DESC, finished_at DESC NULLS LAST LIMIT 1",
+                f"ORDER BY run_date DESC, started_at DESC LIMIT 1",
                 (job_type, country_iso2),
             )
             r = cur.fetchone()

@@ -169,8 +169,11 @@ def noise_floor(model: Optional[str] = None) -> Dict[str, Any]:
     model = model or langchain_llm.spec_for("scorer").model
     every = store.read_diagnostics(kind=REPEAT_KIND)
     rows = [r for r in every if r["model"] == model] or every
+    lo = S["noise_floor_min"]
     if not rows:
         return {"floor_12m": None, "floor_by_ledger": {}, "n_rows": 0,
+                "floor_in_use": lo, "floor_by_ledger_in_use": {led: lo for led in LEDGERS},
+                "floor_min": lo, "floor_reason": f"not yet measured; the minimum of {lo} point(s) is used",
                 "source": "no repeat rows in snapshot_diagnostic", "phrase": "not yet measured"}
     spreads = []
     by_ledger: Dict[str, List[float]] = {led: [] for led in LEDGERS}
@@ -186,9 +189,20 @@ def noise_floor(model: Optional[str] = None) -> Dict[str, Any]:
     floor = round(statistics.median(spreads), 2) if spreads else None
     floors = {led: (round(statistics.median(v), 2) if v else None) for led, v in by_ledger.items()}
     worst = max(spreads) if spreads else None
+    in_use = max(floor if floor is not None else 0, lo)
+    in_use_by_ledger = {led: max(v if v is not None else (floor or 0), lo) for led, v in floors.items()}
+    reason = (f"measured {floor:g}, floored at {lo:g}: scores are integers, so a floor under {lo:g} "
+              f"makes 'flat' reachable only by an exact repeat (step 7a)"
+              if floor is not None and floor < lo else "as measured")
     return {
+        # As measured, stored and reported as such; the ledger grades on
+        # `floor_in_use` = max(measured, OUTLOOK_SCORING["noise_floor_min"]).
         "floor_12m": floor,
         "floor_by_ledger": floors,
+        "floor_in_use": in_use,
+        "floor_by_ledger_in_use": in_use_by_ledger,
+        "floor_min": lo,
+        "floor_reason": reason,
         "worst_spread_12m": worst,
         "n_rows": len(rows),
         "runs_per_row": sorted({(r["payload"] or {}).get("n") for r in rows}),
@@ -197,7 +211,9 @@ def noise_floor(model: Optional[str] = None) -> Dict[str, Any]:
                   f"{', '.join(sorted({r['model'] for r in rows}))})",
         "phrase": (f"a median absolute spread of {floor:g} points on score_12m across {len(rows)} "
                    f"countries run {max((r['payload'] or {}).get('n', 0) for r in rows)} times each "
-                   f"(worst spread {worst:g})" if floor is not None else "not yet measured"),
+                   f"(worst spread {worst:g})"
+                   + (f"; direction is called beyond {in_use:g} point(s), the minimum floor" if in_use != floor else "")
+                   if floor is not None else "not yet measured"),
     }
 
 
@@ -249,8 +265,8 @@ def evaluate_one(
       log_loss      = -ln(max(p[realized band], 1e-3))
     """
     h = outlook[f"horizon_{horizon}"]
-    floor = noise.get("floor_12m") or 0
-    floors = noise.get("floor_by_ledger") or {}
+    floor = noise.get("floor_in_use", noise.get("floor_12m")) or 0
+    floors = noise.get("floor_by_ledger_in_use", noise.get("floor_by_ledger")) or {}
     score = realized["score_12m"]
     change = score - origin["score_12m"]
     realized_dir = _direction(change, floor)
@@ -620,7 +636,9 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
         "scorer_switches": switch,
         "pending_across_switch": pending_across,
         "first_maturation": {h: _first_maturation(outlooks, graded, h, today) for h in PRODUCTION_VARIANTS},
-        "noise_floor": noise.get("floor_12m"),
+        "noise_floor": noise.get("floor_in_use"),
+        "noise_floor_measured": noise.get("floor_12m"),
+        "noise_floor_reason": noise.get("floor_reason"),
         "noise_source": noise.get("source"),
     }
     tables = {}

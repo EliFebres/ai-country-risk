@@ -110,7 +110,8 @@ def importance(item: Dict[str, Any], run_date: dt.date) -> float:
     """0.4 nearness + 0.3 question weight + 0.2 persistence + 0.1 direction clarity.
 
     A calendar item is multiplied by the feed's impact (`_calendar_impact`) and,
-    with no question code, capped at `calendar_no_question_cap`.
+    with no question code and an impact outside `calendar_cap_exempt_impacts`
+    (High), capped at `calendar_no_question_cap`.
     """
     w = S["importance_weights"]
     due = item.get("due_date")
@@ -124,7 +125,8 @@ def importance(item: Dict[str, Any], run_date: dt.date) -> float:
              + w["clarity"] * clarity)
     if item.get("kind") == "calendar":
         score *= _calendar_impact(item)
-        if not item.get("question"):
+        impact = str(((item.get("source") or {}).get("importance")) or "").strip().lower()[:1]
+        if not item.get("question") and impact not in S["calendar_cap_exempt_impacts"]:
             score = min(score, S["calendar_no_question_cap"])
     return round(score, 4)
 
@@ -134,9 +136,10 @@ def importance(item: Dict[str, Any], run_date: dt.date) -> float:
 
 def _row(iso2: str, run_date: dt.date, *, kind: str, title: str, due_date: Optional[dt.date],
          question: Optional[str], direction: Optional[str], source: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    # Stored as written: the screen shows the title, and the outlook payload
-    # is redacted as a whole before it is sent, so a calendar row's "Fed"
-    # reaches the analyst named and the model as "[the country]".
+    # `title_masked` is the text as written (from masked input, or the raw
+    # calendar name) and is what the id hashes and the outlook reads back;
+    # the outlook payload is redacted as a whole before it is sent. `title`
+    # is what is published, set by `ingest` (step 7a).
     title = (title or "").strip()
     if not title:
         return None
@@ -146,6 +149,7 @@ def _row(iso2: str, run_date: dt.date, *, kind: str, title: str, due_date: Optio
         "item_id": item_id(iso2, kind, title, anchor),
         "kind": kind,
         "title": title[:300],
+        "title_masked": title[:300],
         "due_date": due_date,
         "window_end": window_end(kind, due_date, run_date),
         "question": question,
@@ -172,13 +176,60 @@ def _date(value: Any) -> Optional[dt.date]:
     return None
 
 
+_BRACKET = re.compile(r"\[[^\]]*\]")
+_THE_COUNTRY = re.compile(r"\[the country\]", re.IGNORECASE)
+
+
+def fill_placeholders(text: str, iso2: str) -> str:
+    """Masked text made publishable: `[the country]` becomes the country's
+    name and every other bracket placeholder is dropped."""
+    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    out = _BRACKET.sub("", _THE_COUNTRY.sub(name, text or ""))
+    out = re.sub(r"\s+([,.;:)])", r"\1", _SPACE.sub(" ", out)).strip(" ,;:-")
+    return out[:1].upper() + out[1:] if out else out
+
+
+def published_title(row: Dict[str, Any], iso2: str, article_titles: Dict[str, str]) -> str:
+    """What `/api/outlook` shows. A scheduled event is the cited article's real
+    title as read (the manifest's `selected[].title`) with the event date; one
+    that cites no known article, and every development or deadline, is the
+    masked text with its placeholders filled. A calendar row is the feed's own
+    name, which was never masked."""
+    masked = row.get("title_masked") or row.get("title") or ""
+    if row.get("kind") == "calendar":
+        return masked
+    if row.get("kind") == "scheduled_event":
+        ids = (row.get("source") or {}).get("article_ids") or []
+        real = next((article_titles[i] for i in ids if article_titles.get(i)), None)
+        if real:
+            due = row.get("due_date")
+            return (f"{real} ({_iso_date(due)})" if due else real)[:300]
+    return fill_placeholders(masked, iso2)[:300] or masked
+
+
+def _iso_date(d: Any) -> str:
+    return d.isoformat() if hasattr(d, "isoformat") else str(d)[:10]
+
+
+def article_titles_for(iso2: str, run_date: dt.date) -> Dict[str, str]:
+    """Article id -> real title as read, from that week's snapshot manifest."""
+    snap = store.read_snapshot(iso2, run_date) or {}
+    return {s["id"]: s["title"] for s in ((snap.get("manifest") or {}).get("selected") or [])
+            if s.get("id") and s.get("title")}
+
+
 def ingest(
     iso2: str, run_date: dt.date, *,
     scheduled_events: Sequence[Dict[str, Any]] = (),
     new_watch: Sequence[Dict[str, Any]] = (),
     calendar_rows: Sequence[Dict[str, Any]] = (),
+    article_titles: Optional[Dict[str, str]] = None,
 ) -> List[Dict[str, Any]]:
-    """This week's candidates as `watch_item` rows, deduplicated by id."""
+    """This week's candidates as `watch_item` rows, deduplicated by id.
+
+    Calendar rows are High and Medium only: Low rows reach the outlook's
+    calendar block for countries with nothing else (step 7a) but never the
+    watch list."""
     rows: Dict[str, Dict[str, Any]] = {}
 
     def add(row: Optional[Dict[str, Any]]) -> None:
@@ -197,11 +248,16 @@ def ingest(
                  direction=w.get("direction"),
                  source={"article_ids": list(w.get("evidence") or []), "from": "outlook"}))
     for c in calendar_rows:
+        if str(c.get("importance") or "").lower()[:1] not in ("h", "m"):
+            continue
         when = _date(c.get("event_time"))
         add(_row(iso2, run_date, kind="calendar", title=c.get("event") or "", due_date=when,
-                 question=None, direction="unclear",
+                 question=constants.calendar_question(c.get("event") or ""), direction="unclear",
                  source={"event_id": c.get("event_id"), "event_time": str(c.get("event_time")),
                          "importance": c.get("importance"), "from": "calendar"}))
+    titles = article_titles or {}
+    for row in rows.values():
+        row["title"] = published_title(row, iso2, titles)
     return list(rows.values())
 
 
@@ -215,11 +271,11 @@ def _supersessions(open_items: Sequence[Dict[str, Any]], ingested: Sequence[Dict
     for old in open_items:
         if not old.get("due_date"):
             continue
-        key = (normalize_title(old["title"]), old.get("question"))
+        key = (normalize_title(old.get("title_masked") or old["title"]), old.get("question"))
         for new in ingested:
             if new["item_id"] == old["item_id"] or not new.get("due_date"):
                 continue
-            if (normalize_title(new["title"]), new.get("question")) == key and new["due_date"] > old["due_date"]:
+            if (normalize_title(new.get("title_masked") or new["title"]), new.get("question")) == key and new["due_date"] > old["due_date"]:
                 out[old["item_id"]] = new["item_id"]
                 break
     return out
@@ -349,7 +405,8 @@ def run(
     """
     open_before = store.read_watch_items(iso2, status="open", first_seen_until=run_date)
     rows = ingest(iso2, run_date, scheduled_events=scheduled_events,
-                  new_watch=new_watch, calendar_rows=calendar_rows)
+                  new_watch=new_watch, calendar_rows=calendar_rows,
+                  article_titles=article_titles_for(iso2, run_date))
     supersessions = _supersessions(open_before, rows)
     carried_from = {new: old for old, new in supersessions.items()}
     for row in rows:

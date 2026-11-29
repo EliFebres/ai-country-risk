@@ -109,7 +109,13 @@ class _FakeCursor:
     def fetchall(self):
         # The drift probe asks information_schema for each table's columns. An
         # empty answer means "this table does not exist yet", which is not
-        # drift — it is about to be created.
+        # drift — it is about to be created. The key probe (step 7a) is
+        # answered with the declared key of a table that is present.
+        sql, params = self.executed[-1] if self.executed else ("", None)
+        if "pg_index" in sql and self._present:
+            from backend.data_upsert import schema
+            table = params[0].split(".", 1)[1]
+            return [(c,) for c in schema.expected_primary_key(schema.TABLES[table])]
         return []
 
     def __enter__(self):

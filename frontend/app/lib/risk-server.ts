@@ -697,7 +697,7 @@ export class RiskRepository {
       `SELECT run_date, detail
          FROM run_ledger
         WHERE job_type = 'forecast-report' AND country_iso2 = ''
-     ORDER BY run_date DESC, created_at DESC
+     ORDER BY run_date DESC, started_at DESC
         LIMIT 1;`
     );
     const r = rows[0];

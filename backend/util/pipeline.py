@@ -124,7 +124,7 @@ def _parse_date_for_sort(date_str: str | None):
     except Exception:
         return datetime(1970, 1, 1)
 
-def _fetch_candidate_pool(country_name: str, iso2: str) -> Tuple[List[Dict], Dict]:
+def _fetch_candidate_pool(country_name: str, iso2: str, *, skip: int = 0) -> Tuple[List[Dict], Dict]:
     """Fetch one country's candidate pool. No ranking, no budget, no filtering.
 
     Retrieval lives in ``news_fetching.core``: six theme queries that match the
@@ -136,7 +136,7 @@ def _fetch_candidate_pool(country_name: str, iso2: str) -> Tuple[List[Dict], Dic
     Returns:
         ``(candidates, pool_report)``.
     """
-    pool = core.fetch_candidates(country_name, iso2)
+    pool = core.fetch_candidates(country_name, iso2, skip=skip)
     print(core.format_pool_report(pool["report"]))
     return pool["items"], pool["report"]
 
@@ -418,6 +418,43 @@ def gather_candidates(
 
 #: How many post-selection story checks a country gets (step 5e, Fix 1).
 STORY_CHECK_ROUNDS = 3
+
+#: The thin-pool rule (step 7a, Eli's call 2026-11-29): a country whose
+#: settled selection is under this many articles fetches results 11-20 of
+#: each theme query, gates only the new candidates and selects again.
+THIN_POOL_MIN = 15
+
+
+def _link(a: Dict) -> str:
+    return (a.get("publisher_link") or a.get("link") or "").strip()
+
+
+def thin_pool_extra(country_name: str, iso2: str, candidates: List[Dict], labels: Dict,
+                    run_meter: usage.Meter) -> Dict:
+    """The second page for a thin country: fetch results 11-20 per theme,
+    keep what page one did not already hold, and gate those only (the gate
+    cache answers for the rest). Returns the merged candidates and labels and
+    what it cost in fetches and gate calls."""
+    extra, extra_report = _fetch_candidate_pool(country_name or iso2, iso2, skip=core.DEPTH)
+    known = {_link(c) for c in candidates}
+    merged = core.dedupe(candidates + extra)
+    new = [c for c in merged if _link(c) not in known]
+    if relevance.DEFAULT_INPUT_MODE == "body":
+        q = digest_engine.cached_body_quality(new)
+        for c in new:
+            if q.get(_link(c)):
+                c["body_quality"] = q[_link(c)]
+    before = run_meter.calls
+    new_labels = relevance.classify(new, country_name or iso2, iso2, meter=run_meter)
+    gate_calls = run_meter.calls - before
+    return {
+        "candidates": merged,
+        "labels": {**labels, **new_labels},
+        "report": {"triggered": True, "per_theme_page2": extra_report["per_theme"],
+                   "extra_fetched": extra_report["fetched"], "extra_new": len(new),
+                   "extra_gated": len(new), "extra_gate_calls": gate_calls,
+                   "extra_relevant": sum(1 for v in new_labels.values() if v.get("label") == "relevant")},
+    }
 
 
 def _is_title_only(it: Dict) -> bool:
@@ -709,6 +746,22 @@ def assemble_country(
     )
 
     settled = settle_selection(gate, country_name=country_name, iso2=iso2, run_meter=run_meter)
+    thin: Dict = {"triggered": False, "min": THIN_POOL_MIN}
+    if settled["selection"]["selected"] < THIN_POOL_MIN:
+        first = settled["selection"]["selected"]
+        print(f"[gate] {iso2}: thin pool ({first} < {THIN_POOL_MIN}), fetching results 11-20 per theme")
+        more = thin_pool_extra(country_name, iso2, candidates, labels, run_meter)
+        candidates, labels = more["candidates"], more["labels"]
+        stories = relevance.dedupe_stories(candidates, labels, country_name or iso2, iso2, meter=run_meter)
+        sc = stories["counts"]
+        gate = relevance.select(candidates, labels, iso2, same_story_as=stories["same_story_as"])
+        counts = gate["counts"]
+        settled = settle_selection(gate, country_name=country_name, iso2=iso2, run_meter=run_meter)
+        thin = {**more["report"], "min": THIN_POOL_MIN, "selected_before": first,
+                "stories_after": sc["stories"], "final_selected": settled["selection"]["selected"]}
+        print(f"[gate] {iso2}: thin pool: {thin['extra_new']} new candidates, {thin['extra_relevant']} relevant, "
+              f"{first} -> {thin['final_selected']} selected")
+    settled["selection"]["thin_pool"] = thin
     items = settled["items"]
     dc = settled["digests"]
     print(f"[gate] {iso2}: per-ledger {gate['per_ledger']} | per-theme {gate['per_theme']} "
@@ -771,6 +824,11 @@ def assemble_country(
             seed=42,
             extra={
                 "gate_input_mode": relevance.DEFAULT_INPUT_MODE,
+                # Added 2026-11-29 (step 7a): the story check's prompt, and
+                # the thin-pool rule's line (a week without this key had no
+                # second page).
+                "story_prompt_version": relevance.STORY_PROMPT_VERSION,
+                "thin_pool_min": THIN_POOL_MIN,
                 "exposure_cards_version": relevance.EXPOSURE_CARDS_VERSION,
                 "gate_cache_version": relevance.cache_version(
                     relevance.DEFAULT_SPEC.tag(), relevance.DEFAULT_INPUT_MODE
@@ -963,10 +1021,12 @@ def run_etl(
     # only at the end, an interrupted run leaves nothing at run level at all:
     # the 2026-09-23 week-one run left nine per-country error rows and no sign
     # that the run itself never finished. A row still 'running' says so.
+    # The close writes the same `started_at`: it is in the key (step 7a).
+    run_started_at = datetime.now(timezone.utc)
     try:
         store.write_ledger(
             job_type="run", run_date=run_as_of, status="running",
-            started_at=datetime.now(timezone.utc), git_sha=run_git_sha,
+            started_at=run_started_at, git_sha=run_git_sha,
             detail={"only": sorted(c["iso2"] for c in roster) if only else None},
         )
     except Exception as e:
@@ -1015,7 +1075,9 @@ def run_etl(
             # AI-rank the next-14-day subset by importance to investors (US-tilted).
             # Failure here must not block the upsert, so it is guarded separately.
             cutoff = datetime.now(timezone.utc) + timedelta(days=constants.CAL_RANK_HORIZON_DAYS)
-            subset = [ev for ev in events if ev["event_time"] <= cutoff]
+            # Low rows (kept since step 7a for the outlook's block only) are
+            # not ranked: the pane never shows them.
+            subset = [ev for ev in events if ev["event_time"] <= cutoff and ev.get("importance") != "l"]
             for i, ev in enumerate(subset, start=1):
                 ev["_rank_id"] = f"e{i}"
             try:
@@ -1456,6 +1518,7 @@ def run_etl(
     try:
         store.write_ledger(
             job_type="run", run_date=run_as_of, status="ok",
+            started_at=run_started_at,
             finished_at=datetime.now(timezone.utc), git_sha=run_git_sha,
             input_tokens=run_meter.input_tokens,
             output_tokens=run_meter.output_tokens,

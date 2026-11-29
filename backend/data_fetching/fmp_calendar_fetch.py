@@ -14,7 +14,9 @@ It mirrors the resilience conventions of the rest of the pipeline:
     ``political_corruption_fetch._download_owid_df``).
 
 Filtering (both driven by ``constants``):
-  • keep only ``High``/``Medium`` impact events (``FMP_CALENDAR_KEEP_IMPACTS``);
+  • keep only ``High``/``Medium``/``Low`` impact events (``FMP_CALENDAR_KEEP_IMPACTS``;
+    Low since 2026-11-29, for the outlook's block only — the pane, the ranker
+    and the watch list read High and Medium);
   • keep only countries in the curated allowlist (``FMP_CALENDAR_COUNTRIES``),
     which also supplies the display name.
 

@@ -319,11 +319,20 @@ def _block_data(manifest: Dict[str, Any], scoring: Dict[str, Any], prev_manifest
 def _calendar_rows(iso2: str, run_date: dt.date) -> Tuple[List[Dict[str, Any]], str]:
     if iso2 not in constants.FMP_CALENDAR_COUNTRIES:
         return [], "not available (country not in the FMP calendar allowlist)"
-    rows = store.read_calendar_events(
-        iso2, start=run_date, end=run_date + dt.timedelta(days=S["calendar_horizon_days"]),
-        created_before=run_date,
-    )
-    return rows, ("available" if rows else "not available (no rows knowable on this date)")
+    window = dict(start=run_date, end=run_date + dt.timedelta(days=S["calendar_horizon_days"]),
+                  created_before=run_date)
+    rows = store.read_calendar_events(iso2, **window)
+    if rows:
+        return rows, "available"
+    # Step 7a: a country whose calendar has no High or Medium row in the window
+    # (PT, KW, HK and most small economies) gets its Low rows, labelled, in the
+    # outlook's block only. The watch list and the frontend pane stay High and
+    # Medium (`watch.ingest` skips Low; risk-server reads 'h','m').
+    if S["calendar_low_fallback"]:
+        low = store.read_calendar_events(iso2, importance=("l",), **window)
+        if low:
+            return low, "low-impact rows only (no High or Medium row in the window)"
+    return rows, "not available (no rows knowable on this date)"
 
 
 def _block_dated(scoring: Dict[str, Any], open_items: List[Dict[str, Any]],
@@ -332,18 +341,21 @@ def _block_dated(scoring: Dict[str, Any], open_items: List[Dict[str, Any]],
     # Calendar items are resolved by the feed (an actual appears or the row is
     # pruned), never by the model, so they are listed compactly and are not in
     # the set the model must answer for. Everything else it must address.
+    # The model reads back its own masked text, never the published title
+    # (which carries real names since step 7a).
     items = [{
-        "item_id": i["item_id"], "kind": i["kind"], "title": i["title"],
+        "item_id": i["item_id"], "kind": i["kind"], "title": i.get("title_masked") or i["title"],
         "due_date": _iso(i.get("due_date")), "window_end": _iso(i.get("window_end")),
         "question": i.get("question"), "expected_direction": i.get("expected_direction"),
         "importance": i.get("importance"), "first_seen": _iso(i["first_seen_run_date"]),
         "weeks_open": _weeks(run_date, i["first_seen_run_date"]), "seen_count": i.get("seen_count"),
     } for i in open_items if i["kind"] != "calendar"]
-    calendar_items = [{"title": i["title"], "due_date": _iso(i.get("due_date"))}
+    calendar_items = [{"title": i.get("title_masked") or i["title"], "due_date": _iso(i.get("due_date"))}
                       for i in open_items if i["kind"] == "calendar"]
     cal = [{
         "event_id": c["event_id"], "date": _iso(c["event_time"]), "event": c["event"],
         "importance": c.get("importance"), "estimate": c.get("estimate"), "previous": c.get("previous"),
+        **({"label": "Low impact"} if c.get("importance") == "l" else {}),
     } for c in calendar_rows]
     return {
         "scheduled_events_this_week": events,
@@ -405,7 +417,7 @@ def _block_base_rates(run_date: dt.date, noise: Dict[str, Any]) -> Dict[str, Any
                 for h, (lo, hi) in S["base_rate_gap_days"].items():
                     if lo <= gap <= hi:
                         changes[h].append(series[j]["score_12m"] - series[i]["score_12m"])
-    floor = noise.get("floor_12m")
+    floor = noise.get("floor_in_use", noise.get("floor_12m"))
 
     def stats(vals: List[int], h: str) -> Dict[str, Any]:
         lo, hi = S["base_rate_gap_days"][h]

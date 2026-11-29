@@ -213,6 +213,7 @@ def fetch_candidates(
     depth: int = DEPTH,
     window_days: int = WINDOW_DAYS,
     extract_chars: int = 24000,
+    skip: int = 0,
 ) -> Dict[str, Any]:
     """Fetch and deduplicate one country's candidate pool.
 
@@ -227,6 +228,8 @@ def fetch_candidates(
         window_days: Age window, applied to the feed date and then again to the
             article's own date.
         extract_chars: Body extraction cap passed to `fetch_links`.
+        skip: Results to pass over per theme: `skip=depth` is the second page
+            (results 11-20), which only the thin-pool rule asks for.
 
     Returns:
         ``{"items": [...], "report": {...}}``. The report carries per-theme
@@ -248,6 +251,7 @@ def fetch_candidates(
                 expand=True,
                 extract_chars=extract_chars,
                 max_age_days=window_days,
+                skip=skip,
             )
         except Exception as e:  # one theme failing must not cost the other five
             per_theme[theme] = 0

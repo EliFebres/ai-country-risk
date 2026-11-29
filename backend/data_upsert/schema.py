@@ -326,7 +326,10 @@ CREATE TABLE IF NOT EXISTS run_ledger (
     -- '' for work that is not per-country.
     country_iso2  TEXT NOT NULL DEFAULT '',
     run_date      DATE NOT NULL,
-    started_at    TIMESTAMPTZ,
+    -- In the key since 2026-11-29 (step 7a): every attempt is its own row, so
+    -- a same-day retry no longer overwrites the failure it retried. Readers
+    -- that want one row per (job, country, date) take the latest.
+    started_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     finished_at   TIMESTAMPTZ,
     status        TEXT NOT NULL,
     -- Where it ran and what it wrote to. Two databases with confusable names
@@ -342,7 +345,7 @@ CREATE TABLE IF NOT EXISTS run_ledger (
     detail        JSONB,
     error         TEXT,
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (job_type, country_iso2, run_date)
+    PRIMARY KEY (job_type, country_iso2, run_date, started_at)
 )
 """
 
@@ -484,13 +487,20 @@ CREATE TABLE IF NOT EXISTS watch_item (
     -- same thing seen in two weeks is one row with seen_count 2.
     item_id             TEXT NOT NULL,
     kind                TEXT NOT NULL CHECK (kind IN ({_WATCH_KINDS_SQL})),
+    -- What is published (/api/outlook): built in code from the cited
+    -- article's real title, or the masked text with its placeholders filled
+    -- (step 7a). Never sent to a model.
     title               TEXT NOT NULL,
+    -- The text as the model wrote it, from masked input: what the outlook's
+    -- own history block reads back, and what item_id hashes.
+    title_masked        TEXT,
     -- Null for developments, which have no date.
     due_date            DATE,
     -- due_date plus the grace period, or first seen plus the development
     -- expiry. The resolver's clock: open past this is expired.
     window_end          DATE NOT NULL,
-    -- One of the checklist question ids; null for calendar rows.
+    -- One of the checklist question ids. A calendar row has one only when its
+    -- event name maps to one (util.constants.FMP_CALENDAR_QUESTION_MAP).
     question            TEXT,
     expected_direction  TEXT CHECK (expected_direction IN ('up', 'down', 'unclear')),
     -- Computed by code, recomputed every week the item is open.
@@ -594,6 +604,30 @@ RECONCILIATIONS: Tuple[str, ...] = (
 COLUMN_RECONCILIATIONS: Tuple[str, ...] = (
     "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS scorer_input_sha256 TEXT",
     "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS scoring_params TEXT",
+    # Added 2026-11-29 (step 7a): the published title is built in code.
+    "ALTER TABLE watch_item ADD COLUMN IF NOT EXISTS title_masked TEXT",
+    # Added 2026-11-29 (step 7a): `started_at` joins run_ledger's key. Rows
+    # written before carry their first-insert time (`created_at`) where they
+    # had none. Here rather than in RECONCILIATIONS because the key check in
+    # `drift()` would otherwise refuse the old table before this could run.
+    """
+    DO $$
+    BEGIN
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_constraint
+             WHERE conname = 'run_ledger_pkey'
+               AND conrelid = to_regclass('public.run_ledger')
+               AND pg_get_constraintdef(oid) LIKE '%started_at%'
+        ) AND to_regclass('public.run_ledger') IS NOT NULL THEN
+            UPDATE run_ledger SET started_at = created_at WHERE started_at IS NULL;
+            ALTER TABLE run_ledger ALTER COLUMN started_at SET DEFAULT now();
+            ALTER TABLE run_ledger ALTER COLUMN started_at SET NOT NULL;
+            ALTER TABLE run_ledger DROP CONSTRAINT IF EXISTS run_ledger_pkey;
+            ALTER TABLE run_ledger ADD CONSTRAINT run_ledger_pkey
+                PRIMARY KEY (job_type, country_iso2, run_date, started_at);
+        END IF;
+    END $$
+    """,
 )
 
 
@@ -651,9 +685,46 @@ def drift(cur) -> Dict[str, Dict[str, List[str]]]:
         wanted = set(expected_columns(ddl))
         missing = sorted(wanted - actual)
         unexpected = sorted(actual - wanted)
-        if missing or unexpected:
+        key_want, key_have = expected_primary_key(ddl), primary_key(cur, name)
+        if missing or unexpected or key_want != key_have:
             out[name] = {"missing": missing, "unexpected": unexpected}
+            if key_want != key_have:
+                out[name]["primary_key"] = {"expected": key_want, "actual": key_have}
     return out
+
+
+def expected_primary_key(ddl: str) -> List[str]:
+    """The primary key declared by one `CREATE TABLE` body: a `PRIMARY KEY (...)`
+    line, or a column declared `PRIMARY KEY` inline."""
+    import re
+    body = ddl[ddl.index("(") + 1: ddl.rindex(")")]
+    lines = [raw.split("--", 1)[0].strip() for raw in body.splitlines()]
+    for line in lines:
+        m = re.match(r"primary key\s*\(([^)]*)\)", line, re.IGNORECASE)
+        if m:
+            return [c.strip() for c in m.group(1).split(",")]
+    for line in lines:
+        if "primary key" in line.lower():
+            return [line.split()[0]]
+    return []
+
+
+def primary_key(cur, table: str) -> List[str]:
+    """The primary key columns the database holds for `table`, in key order."""
+    cur.execute(
+        "SELECT a.attname FROM pg_index i "
+        "JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) "
+        "WHERE i.indrelid = to_regclass(%s) AND i.indisprimary "
+        "ORDER BY array_position(i.indkey::int2[], a.attnum)",
+        (f"public.{table}",),
+    )
+    return [r[0] for r in cur.fetchall()]
+
+
+def verify_keys(cur) -> Dict[str, bool]:
+    """Whether each table's primary key is the one declared here (step 7a:
+    `run_ledger` gained `started_at`; `verify` alone checks only existence)."""
+    return {name: primary_key(cur, name) == expected_primary_key(ddl) for name, ddl in TABLES.items()}
 
 
 def table_names() -> List[str]:
@@ -710,6 +781,7 @@ def bootstrap(conn) -> Dict[str, bool]:
             if drifted:
                 lines = [
                     f"  {name}: missing {d['missing']}, unexpected {d['unexpected']}"
+                    + (f", primary key {d['primary_key']}" if d.get("primary_key") else "")
                     for name, d in sorted(drifted.items())
                 ]
                 raise SchemaDrift(
@@ -725,6 +797,10 @@ def bootstrap(conn) -> Dict[str, bool]:
                 )
             create_all(cur)
             present = verify(cur)
+            keys = verify_keys(cur)
+            wrong_keys = [name for name, ok in keys.items() if present.get(name) and not ok]
+            if wrong_keys:
+                raise SchemaDrift(f"primary key differs from schema.py: {', '.join(wrong_keys)}")
         conn.commit()
     except Exception:
         conn.rollback()

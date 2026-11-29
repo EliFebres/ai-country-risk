@@ -821,6 +821,10 @@ For every id, answer with the id of the FIRST item in the list that tells the sa
 ITEMS
 {items}"""
 
+#: Added 2026-11-29 (step 7a): the story check had no stamp, so a change to
+#: its prompt moved nothing a week records. Stamped in the census.
+STORY_PROMPT_VERSION = content_hash(STORY_PROMPT)
+
 
 def _story_schema(ids: Sequence[str]) -> Dict[str, Any]:
     """Every id is a required key, so an answer that skips one cannot be

@@ -51,8 +51,8 @@ def _cols(cur, table: str) -> List[str]:
 # --------------------------------------------------------------------------- schema
 
 def check_schema(cur) -> Dict[str, Any]:
-    out: Dict[str, Any] = {"verify": schema.verify(cur), "drift": schema.drift(cur), "always_null": {},
-                           "never_written_by_code": {}}
+    out: Dict[str, Any] = {"verify": schema.verify(cur), "keys": schema.verify_keys(cur),
+                           "drift": schema.drift(cur), "always_null": {}, "never_written_by_code": {}}
     code = "\n".join(p.read_text(encoding="utf-8", errors="ignore")
                      for p in paths.BACKEND_DIR.rglob("*.py")
                      if "measurements" not in p.parts and p.name != "schema.py" and "testing" not in p.parts)
@@ -71,7 +71,7 @@ def check_schema(cur) -> Dict[str, Any]:
         unwritten = [c for c in cols if c not in ("created_at",) and not re.search(rf"\b{re.escape(c)}\b", code)]
         if unwritten:
             out["never_written_by_code"][table] = unwritten
-    out["ok"] = all(out["verify"].values()) and not out["drift"]
+    out["ok"] = all(out["verify"].values()) and all(out["keys"].values()) and not out["drift"]
     return out
 
 
@@ -143,8 +143,10 @@ def check_stamps(cur) -> Dict[str, Any]:
     rows = _q(cur, """SELECT country_iso2, run_date, git_sha, prompt_version, scoring_model, scoring_params,
                              manifest->'scoring'->>'questions_version', scorer_input_sha256
                         FROM risk_snapshot WHERE run_date >= %s ORDER BY run_date, country_iso2""", (SINCE_STAMPS,))
-    costs = {(r[0], r[1]): r[2] for r in _q(cur, "SELECT country_iso2, run_date, spend_usd FROM run_ledger "
-                                                 "WHERE job_type = 'etl'")}
+    # The latest attempt per (country, date): since step 7a a retry is its own row.
+    costs = {(r[0], r[1]): r[2] for r in _q(cur, "SELECT DISTINCT ON (country_iso2, run_date) country_iso2, run_date, "
+                                                 "spend_usd FROM run_ledger WHERE job_type = 'etl' "
+                                                 "ORDER BY country_iso2, run_date, started_at DESC")}
     snaps, disagree, missing = [], [], []
     for iso2, d, sha, pv, model, params, qv, input_sha in rows:
         rec = {"iso2": iso2, "run_date": d.isoformat(), "git_sha": (sha or "")[:8], "prompt_version": (pv or "")[:12],
@@ -171,7 +173,6 @@ def check_stamps(cur) -> Dict[str, Any]:
     outs = _q(cur, """SELECT country_iso2, run_date, git_sha, outlook_prompt_version, outlook_model,
                              manifest->>'params' FROM country_outlook WHERE run_date >= %s""", (SINCE_STAMPS,))
     outlooks = []
-    ocost = {r[0]: r[1] for r in _q(cur, "SELECT run_date, spend_usd FROM run_ledger WHERE job_type IN ('outlook')")}
     for iso2, d, sha, opv, model, params in outs:
         rec = {"iso2": iso2, "run_date": d.isoformat(), "git_sha": (sha or "")[:8],
                "outlook_prompt_version": (opv or "")[:12], "outlook_model": model, "params": params}
@@ -359,8 +360,13 @@ def check_integrity(cur) -> Dict[str, Any]:
         for g in ((m.get("census") or {}).get("articles") or {}).get("gate_labels") or []:
             referenced_urls.add(g.get("url")); referenced_hashes.add(g.get("content_sha256"))
     cache_hashes = {r[0] for r in _q(cur, "SELECT DISTINCT content_sha256 FROM llm_artifact")}
+    # The empty hash of a body-less article is not a reference (step 7a: it
+    # matched every title-only entry, so 727 body-less articles never counted).
+    referenced_hashes -= {"", None}
+    cache_hashes -= {"", None}
     arts = _q(cur, "SELECT url, content_sha256, created_at::date FROM article")
-    orphans = [a for a in arts if a[0] not in referenced_urls and a[1] not in referenced_hashes and a[1] not in cache_hashes]
+    orphans = [a for a in arts if a[0] not in referenced_urls
+               and not (a[1] and (a[1] in referenced_hashes or a[1] in cache_hashes))]
     by_month = Counter(a[2].strftime("%Y-%m") for a in orphans)
     snapshot_keys = {(r[0], r[1]) for r in _q(cur, "SELECT country_iso2, run_date FROM risk_snapshot")}
     tied = ("scorer-calls", "replay", "rescore", "canary")
@@ -388,13 +394,16 @@ def check_run_ledger(cur) -> Dict[str, Any]:
     bad = [r for r in rows if r[3] != "ok"]
     out = []
     for job, iso2, d, status, err, started, finished in bad:
-        retried = any(r[0] == job and r[1] == iso2 and r[3] == "ok" and r[5] and started and r[5] > started for r in rows)
+        retried = any(r[0] == job and r[1] == iso2 and r[2] == d and r[3] == "ok" and r[5] > started for r in rows)
         out.append({"job": job, "iso2": iso2, "run_date": str(d), "status": status, "error": (err or "")[:160],
                     "retried_ok_later": retried})
     jobs = Counter((r[0], r[3]) for r in rows)
+    attempts = Counter((r[0], r[1], r[2]) for r in rows)
     return {"since": SINCE_LEDGER.isoformat(), "rows": len(rows), "by_job_status": {f"{a}/{b}": n for (a, b), n in jobs.items()},
             "not_ok": out,
-            "note": "run_ledger's key is (job_type, country_iso2, run_date): a same-day retry overwrites the failed row"}
+            "multi_attempt": {f"{a}/{b or '-'}/{c}": n for (a, b, c), n in attempts.items() if n > 1},
+            "key": schema.primary_key(cur, "run_ledger"),
+            "note": "since 2026-11-29 the key includes started_at: every attempt is a row, readers take the latest"}
 
 
 CHECKS: Dict[str, Callable] = {
