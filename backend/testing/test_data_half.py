@@ -45,15 +45,24 @@ def test_every_risk_scale_is_linear_between_its_ends_and_clamped_beyond(code):
     (2.0, 0.0),      # on target: no risk
     (3.0, 0.0),      # 1 point away: the scale's zero
     (1.0, 0.0),
-    (13.0, 50.0),    # |13 - 2| = 11, halfway from 1 to 25... (11 - 1) / 24 = 41.67
+    (13.0, round(100 * (11 - 1) / 24, 2)),   # |13 - 2| = 11 on a 1 -> 25 scale
     (-10.0, 45.83),  # deflation counts the same as inflation: |-10 - 2| = 12
     (27.0, 100.0),   # 25 points away
     (80.0, 100.0),
 ])
 def test_inflation_is_scored_by_its_distance_from_two_percent(cpi, score):
-    if cpi == 13.0:
-        score = round(100 * (11 - 1) / 24, 2)
     assert data_score.scale_value("FP.CPI.TOTL.ZG", cpi)["score"] == score
+
+
+def test_a_series_marked_unscored_stays_unscored_even_with_a_scale(monkeypatch):
+    """`scored: False` is the rule, not the absence of a scale: a series that
+    describes the economy's shape is never scored, whatever else it carries."""
+    code = UNSCORED[0]
+    spec = {**constants.INDICATOR_REGISTRY[code], "risk_scale": {"zero_at": 0.0, "hundred_at": 10.0}}
+    monkeypatch.setitem(constants.INDICATOR_REGISTRY, code, spec)
+    got = data_score.ledger_data_scores({spec["ledger"]: {"indicators": [_entry(code, 5.0)]}})
+    assert got["data_scores"][spec["ledger"]] is None
+    assert got["unscored"] == [code]
 
 
 def _entry(code, value, period=2025):

@@ -60,7 +60,9 @@ def test_a_level_with_no_evidence_is_null_whatever_the_level(level):
     ('the "extraordinary" budget vote on 15 December', True),     # curly quotes straightened
     ("the opposition - which lost the vote - called", True),      # dashes straightened
     ("  will   raise\nits policy rate.  ", True),                  # whitespace and edge punctuation
-    ("raise its rate", False),                                     # three words: below the floor
+    ("raise its rate", False),                                     # three words, and not in the article
+    ("raise its policy", False),                                   # three words copied exactly: still below the floor
+    ("will raise its policy", True),                               # four
     ("will cut its policy rate", False),                           # not in the article
     ("policy rate after the budget", False),                       # words present, not contiguous
     ("", False),

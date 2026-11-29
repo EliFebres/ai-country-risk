@@ -102,8 +102,8 @@ def test_an_event_is_kept_by_a_majority_of_distinct_calls_at_its_earliest_date()
 
 
 def test_an_event_listed_by_half_the_calls_is_dropped():
-    events = [[_event("a1", "2026-10-10")], [_event("a1", "2026-10-10")], [], [], [], []]
-    # six calls (tie at five on F1 forces a sixth that breaks it)
+    events = [[_event("a1", "2026-10-10")], [_event("a1", "2026-10-10")], [_event("a1", "2026-10-11")], [], [], []]
+    # six calls (a tie at five on F1 forces a sixth that breaks it); three of six is half, not a majority
     out, asked = _run([1, 1, 2, 2, None, 2], scheduled_events=events)
     assert len(asked) == 6
     assert out["answer"]["scheduled_events"] == []
@@ -112,7 +112,9 @@ def test_an_event_listed_by_half_the_calls_is_dropped():
 @pytest.mark.parametrize("votes, expected", [
     ([True, True, False], True),
     ([True, False, False], False),
-    ([True, True, False, False, None, None], False),  # a tie is not raised
+    ([True, True, False, False, None, None], False),
+    ([True, True, True, False, False, False], False),  # a tie is not raised
+    ([True, True, True, True, False, False, False], True),
 ])
 def test_a_condition_flag_is_raised_only_by_a_majority(votes, expected):
     answers = []
