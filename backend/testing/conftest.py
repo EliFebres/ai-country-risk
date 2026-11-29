@@ -47,6 +47,13 @@ _env.load = lambda: None
 for _name in SERVICE_VARS:
     os.environ.pop(_name, None)
 
+from backend.util import db as _db  # noqa: E402
+
+#: The real functions, before the fixture below replaces them, for a test
+#: that exercises a guard inside one (the prod-target check in `db.connect`
+#: raises before psycopg2 is reached, which the guard would also refuse).
+ORIGINALS = {"db.connect": _db.connect}
+
 
 class NetworkForbidden(RuntimeError):
     """A test tried to reach the network, a database or a model."""

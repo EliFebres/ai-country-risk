@@ -1,0 +1,156 @@
+"""The watch list, from the side of the outlook and `/api/outlook`, which read it.
+
+What they need: an item keeps its id from week to week; it is opened, re-seen,
+resolved, superseded and expired by the stated rules, and a closed item stays
+closed; the top five are ranked by the importance formula, with calendar rows
+scaled by their impact and, without a question code, capped unless High.
+"""
+
+import datetime as dt
+
+import pytest
+
+import support
+from backend.data_upsert import store
+from backend.llm import constants as ai
+from backend.llm import watch
+from backend.util import constants
+
+RUN = dt.date(2026, 11, 29)          # a Sunday
+NEXT = RUN + dt.timedelta(days=7)
+
+
+def _event(title="Budget vote in [the capital]", date="2026-12-15", q="F6"):
+    return {"article_id": "a1", "date": date, "event": title, "question": q, "direction": "up"}
+
+
+def test_an_item_keeps_its_id_across_weeks_and_tellings():
+    a = watch.ingest("PT", RUN, scheduled_events=[_event()])[0]
+    b = watch.ingest("PT", NEXT, scheduled_events=[_event("budget vote in [the capital].", "2026-12-16")])[0]
+    assert a["item_id"] == b["item_id"]           # same week anchor, same normalised title
+    c = watch.ingest("PT", RUN, scheduled_events=[_event(date="2026-12-22")])[0]
+    assert c["item_id"] != a["item_id"]           # a different week is a different item
+    d = watch.ingest("ES", RUN, scheduled_events=[_event()])[0]
+    assert d["item_id"] != a["item_id"]
+
+
+def test_calendar_rows_reach_the_watch_list_only_when_high_or_medium():
+    rows = [{"event": f"Release {i}", "event_time": "2026-12-10 13:30:00", "importance": imp, "event_id": i}
+            for i, imp in enumerate(["h", "m", "l", None])]
+    got = watch.ingest("US", RUN, calendar_rows=rows)
+    assert sorted(r["source"]["importance"] for r in got) == ["h", "m"]
+
+
+@pytest.mark.parametrize("event, code", [
+    ("CPI YoY (Nov)", "F2"), ("Core PCE Price Index", "F2"),
+    ("Interest Rate Decision", "F3"), ("Monetary Policy Statement", "F3"),
+    ("Budget Balance", "F6"), ("10-Year Bond Auction", "F6"),
+    ("Presidential Election", "O2"), ("Referendum on EU", "O2"),
+    ("Retail Sales MoM", None), ("Fed Chair Speech", None),
+])
+def test_a_calendar_event_takes_its_question_code_from_its_name(event, code):
+    assert constants.calendar_question(event) == code
+
+
+def _cal(importance, question, days):
+    return {"kind": "calendar", "due_date": RUN + dt.timedelta(days=days), "question": question,
+            "expected_direction": "unclear", "seen_count": 1, "source": {"importance": importance}}
+
+
+@pytest.mark.parametrize("item, expected", [
+    # 0.4 nearness + 0.3 question weight + 0.2 persistence + 0.1 clarity
+    ({"kind": "scheduled_event", "due_date": RUN + dt.timedelta(days=5), "question": "F6",
+      "expected_direction": "up", "seen_count": 4}, 1.0),
+    ({"kind": "scheduled_event", "due_date": RUN + dt.timedelta(days=90), "question": "F6",
+      "expected_direction": "unclear", "seen_count": 1}, round(0.3 + 0.2 * 0.25, 4)),
+    # halfway between 7 and 90 days: nearness 0.5; information weighs 0.2/0.4 = 0.5
+    ({"kind": "scheduled_event", "due_date": RUN + dt.timedelta(days=48), "question": "I1",
+      "expected_direction": "down", "seen_count": 2}, round(0.4 * (1 - 41 / 83) + 0.3 * 0.5 + 0.2 * 0.5 + 0.1, 4)),
+    # edge ranks last: its question weight is 0.1
+    ({"kind": "development", "due_date": None, "question": "E1", "expected_direction": "unclear",
+      "seen_count": 1}, round(0.4 * 0.5 + 0.3 * 0.1 + 0.2 * 0.25, 4)),
+    # calendar: x1.0 High, x0.6 Medium, x0.3 other; no code caps at 0.5 unless High
+    (_cal("h", None, 3), round(0.4 + 0.3 * 0.5 + 0.05, 4)),                  # High: not capped (0.6)
+    (_cal("m", None, 3), round(min((0.4 + 0.15 + 0.05) * 0.6, 0.5), 4)),
+    (_cal("m", "F2", 3), round((0.4 + 0.3 + 0.05) * 0.6, 4)),                # a code lifts the cap
+    (_cal("l", "F2", 3), round((0.4 + 0.3 + 0.05) * 0.3, 4)),
+])
+def test_importance_is_nearness_question_persistence_and_clarity(item, expected):
+    assert watch.importance(item, RUN) == expected
+
+
+def test_an_uncapped_medium_calendar_row_with_no_code_would_exceed_the_cap():
+    """The cap binds in practice: 0.6 × (0.4 + 0.15 + 0.05) is 0.36, so pin a
+    case where it matters (a re-seen Medium row with a code-less name)."""
+    row = {**_cal("m", None, 1), "seen_count": 4, "expected_direction": "up"}
+    raw = (0.4 + 0.15 + 0.2 + 0.1) * 0.6
+    assert raw > 0.5
+    assert watch.importance(row, RUN) == 0.5
+    assert watch.importance({**row, "source": {"importance": "h"}}, RUN) == round(raw / 0.6, 4)
+
+
+class WatchTable:
+    """`watch_item` in memory, behind the store's read and resolve functions."""
+
+    def __init__(self, monkeypatch, items):
+        self.items = {i["item_id"]: dict(i, status="open") for i in items}
+        monkeypatch.setattr(store, "read_watch_items",
+                            lambda iso2, status=None, first_seen_until=None: [
+                                dict(i) for i in self.items.values()
+                                if (status is None or i["status"] == status)
+                                and (first_seen_until is None or i["first_seen_run_date"] <= first_seen_until)])
+
+        def resolve(iso2, item_id, *, status, resolved_run_date, note=None, evidence=None, superseded_by=None):
+            i = self.items.get(item_id)
+            if not i or i["status"] != "open":
+                return False
+            i.update(status=status, resolved_run_date=resolved_run_date, superseded_by=superseded_by)
+            return True
+
+        monkeypatch.setattr(store, "resolve_watch_item", resolve)
+
+
+def test_an_item_is_resolved_then_superseded_then_expired_in_that_order(monkeypatch):
+    first = watch.ingest("PT", RUN - dt.timedelta(days=60), scheduled_events=[_event(date="2026-10-01")])[0]
+    stale = watch.ingest("PT", RUN - dt.timedelta(days=70), new_watch=[{"kind": "development", "title": "Talks",
+                                                                         "question": "O2", "evidence": ["a1"]}])[0]
+    dated = watch.ingest("PT", RUN, scheduled_events=[_event("Strike", "2026-12-10", "O4")])[0]
+    cal = watch.ingest("US", RUN, calendar_rows=[{"event": "CPI", "event_time": "2026-12-10 13:30:00",
+                                                   "importance": "h", "event_id": 1}])[0]
+    cal["country_iso2"] = "PT"
+    later = watch.ingest("PT", RUN, scheduled_events=[_event(date="2027-01-20")])[0]
+    table = WatchTable(monkeypatch, [first, stale, dated, cal])
+
+    sup = watch._supersessions([first, stale, dated], [later])
+    assert sup == {first["item_id"]: later["item_id"]}
+    counts = watch.resolve("PT", RUN, supersessions=sup, model_resolutions=[
+        {"item_id": dated["item_id"], "outcome": "happened"},
+        {"item_id": cal["item_id"], "outcome": "happened"},           # a calendar row waits for the feed
+        {"item_id": first["item_id"], "outcome": "did_not_happen"},  # the verdict comes before supersession
+    ])
+    status = {k: v["status"] for k, v in table.items.items()}
+    assert status[dated["item_id"]] == "happened"
+    assert status[first["item_id"]] == "did_not_happen"
+    assert status[stale["item_id"]] == "expired"                     # 56 days without a resolution
+    assert status[cal["item_id"]] == "open"
+    assert counts["calendar_verdicts_ignored"] == 1
+
+
+def test_a_window_is_due_plus_14_days_or_first_seen_plus_56():
+    assert watch.window_end("scheduled_event", dt.date(2026, 12, 15), RUN) == dt.date(2026, 12, 29)
+    assert watch.window_end("development", None, RUN) == RUN + dt.timedelta(days=56)
+
+
+def test_a_closed_item_is_never_reopened_or_re_resolved(monkeypatch):
+    cur = support.fake_db(monkeypatch)
+    store.resolve_watch_item("PT", "x", status="happened", resolved_run_date=RUN)
+    assert "WHERE country_iso2 = %s AND item_id = %s AND status = 'open'" in cur.sql("UPDATE watch_item")[0]
+    with pytest.raises(ValueError):
+        store.resolve_watch_item("PT", "x", status="open", resolved_run_date=RUN)
+    executed = []
+    monkeypatch.setattr(store.extras, "execute_values", lambda cur, sql, batch, **kw: executed.append(sql) or [])
+    store.upsert_watch_items(watch.ingest("PT", RUN, scheduled_events=[_event()]))
+    sql = support.squash(executed[0])
+    for col in ("importance", "source", "title"):
+        assert f"{col} = CASE WHEN watch_item.status = 'open' THEN EXCLUDED.{col} ELSE watch_item.{col} END" in sql
+    assert "status" not in sql.split("DO UPDATE SET", 1)[1].split("RETURNING")[0].replace("watch_item.status", "")

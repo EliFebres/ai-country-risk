@@ -112,6 +112,98 @@ def fake_db(monkeypatch, cur: Optional[FakeCursor] = None) -> FakeCursor:
     return cur
 
 
+class DuckCursor:
+    """A psycopg2-shaped cursor over an in-process DuckDB.
+
+    The store's own SQL runs unchanged against tables created from
+    `schema.TABLES`: ``%s`` placeholders become ``?``, a psycopg2 ``Json``
+    parameter becomes its text, and a JSON column comes back decoded, as
+    psycopg2 returns ``jsonb``. No server, no socket.
+    """
+
+    def __init__(self, con):
+        self.con = con
+        self.rowcount = -1
+        self._rows: List[tuple] = []
+        self.executed: List[str] = []
+
+    @staticmethod
+    def _param(p):
+        if hasattr(p, "adapted"):                 # psycopg2.extras.Json
+            return json.dumps(p.adapted, default=str)
+        return p
+
+    def execute(self, sql, params=None):
+        text = sql.replace("%s", "?")
+        self.executed.append(squash(text))
+        args = [self._param(p) for p in (params or ())]
+        res = self.con.execute(text, args)
+        try:
+            rows = res.fetchall()
+        except Exception:  # noqa: BLE001 - a statement with no result set
+            rows = []
+        desc = res.description or []
+        json_cols = [i for i, d in enumerate(desc) if str(d[1]).upper() == "JSON"]
+        if json_cols:
+            rows = [tuple(json.loads(v) if i in json_cols and isinstance(v, str) else v
+                          for i, v in enumerate(r)) for r in rows]
+        head = squash(text).split(" ", 1)[0].upper()
+        if head in ("UPDATE", "DELETE", "INSERT") and rows and len(rows[0]) == 1 and desc and desc[0][0] == "Count":
+            self.rowcount = int(rows[0][0])
+            rows = []
+        self._rows = rows
+
+    def fetchone(self):
+        return self._rows[0] if self._rows else None
+
+    def fetchall(self):
+        return list(self._rows)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class DuckConn:
+    def __init__(self, con):
+        self.con = con
+        self.autocommit = True
+
+    def cursor(self, *a, **kw):
+        return DuckCursor(self.con)
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+    def close(self):
+        pass
+
+
+def duck_db(monkeypatch, *tables: str):
+    """Create `tables` (from `schema.TABLES`) in a fresh in-memory DuckDB and
+    route every ``db.connect`` to it. Returns the DuckDB connection."""
+    import re
+
+    import duckdb
+
+    from backend.data_upsert import schema
+    from backend.util import db
+
+    con = duckdb.connect()
+    for name in tables:
+        ddl = "\n".join(line.split("--", 1)[0] for line in schema.TABLES[name].splitlines())
+        ddl = re.sub(r"REFERENCES\s+\w+\s*\([^)]*\)(\s+ON DELETE \w+)?", "", ddl.replace("JSONB", "JSON"))
+        con.execute(ddl)
+    monkeypatch.setattr(db, "connect", lambda *a, **kw: DuckConn(con))
+    monkeypatch.setattr(db, "where", lambda *a, **kw: ("test-host", "test-db"))
+    return con
+
+
 class Raw:
     """What LangChain's ``include_raw`` puts under ``raw``."""
 
