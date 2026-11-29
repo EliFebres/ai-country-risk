@@ -641,7 +641,7 @@ See `docs/model-switch-luna.md`. None of these blocks the weekly run. Each would
 change the instrument, the schema or what is published, so each was reported
 rather than fixed.
 
-- **Masking does not hide the country from gpt-6-luna.** With publishers
+- **Masking does not hide the country from gpt-6-luna.** **Measured 2026-11-29 (step 7a 2a), moved to §27:** `score_12m` within 1 point on all six twins, but four ledgers more than 5 apart (US order, `edge` on US PT KW through E1). Masking stays. With publishers
   removed, the probe names all six frozen payloads at p=0.99 from content alone
   (US midterms and the National Guard; KW's named institutions and Equate; RU's
   strikes on Ukraine), against three of six for gpt-4o-mini. Masking still keeps
@@ -650,55 +650,82 @@ rather than fixed.
   that scores the named and masked twins on Luna and compares the levels, as
   step 5e did for gpt-4o; only if they differ is masking's scope worth
   revisiting.
-- **The noise floor is 0 points on gpt-6-luna** (six countries, five merges
+- ~~**The noise floor is 0 points on gpt-6-luna**~~ **Closed 2026-11-29:** the ledger grades on `max(measured, 1)`; the measured 0 is kept and the report states both (step 7a 3c). (six countries, five merges
   each, worst spread 1). The forecast ledger reads every non-zero move as a
   direction, so "flat" can only be hit exactly. *Proposed:* floor the floor at
   1 point, or measure it on live weeks (two same-day merges) rather than the
   frozen six. That is a ledger rule, Eli's call.
-- **Every Luna merge extends past three calls** (30/30, k mostly 5; gpt-4o
+- **Every Luna merge extends past three calls** **Decided 2026-11-29: leave.** (30/30, k mostly 5; gpt-4o
   16/30). It costs 5.3 calls per merge and about 50 s per country, not money.
   The vote splits most on F1, E1, F3 and F4. *Proposed:* leave the vote rule;
   revisit if latency matters at 48 countries.
-- **E1 answers 1 where gpt-4o answered 0,** lifting `edge` by 12–25 points on
+- **E1 answers 1 where gpt-4o answered 0,** **Decided 2026-11-29: leave.** Step 7a 2a found it is masking inside Luna too: named twins answer 0 (§27). lifting `edge` by 12–25 points on
   most country-weeks (2a, 2f, and the 11-29 run). `edge` is outside the
   composite. *Proposed:* nothing now; if `edge` is ever weighted, re-baseline it
   from Luna weeks only.
-- **TW selected 10 of 20 articles on 11-29.** Luna's story check merges more
+- ~~**TW selected 10 of 20 articles on 11-29.**~~ **Closed 2026-11-29:** the story check measured against gpt-4o-mini wrongly merges 3 of 98 Luna-only pairs (3.1%), so it stays; TW's week was one election. A thin-pool rule (under 15 selected: results 11-20 per theme) would have taken TW to 20 (step 7a 2b). Luna's story check merges more
   aggressively than gpt-4o-mini's: 37 relevant articles in 21 stories, then 6
   more second tellings set aside after selection. The pool ran out, and TW
   answered 2 of 16 questions (9 carried). *Proposed:* measure the story check
   on Luna against the stored gpt-4o-mini clusters before the next TW week; a
   prompt change is a new instrument step.
-- **The calendar cap keeps every High-impact release out of the top five.** No
+- ~~**The calendar cap keeps every High-impact release out of the top five.**~~ **Closed 2026-11-29:** calendar items take a question code from the event name and High is never capped; US CPI reaches the screen. Its cost (four CPI variants fill the US five) is in §27. No
   calendar row has a question code, so each is capped at 0.5, below every 0.65
   development. US CPI cannot reach the screen. *Proposed:* let a High item map
   to its question (CPI → F2) so the cap does not apply. That is a watch-list
   formula change and an `OUTLOOK_PROMPT_VERSION` step.
-- **FMP has only Low-impact rows for PT, KW and HK** (TW: one Medium), and the
+- ~~**FMP has only Low-impact rows for PT, KW and HK**~~ **Closed 2026-11-29:** Low rows are stored and reach the outlook's block, labelled, only where no High or Medium row exists; the pane and the watch list stay High and Medium. (TW: one Medium), and the
   feed keeps High and Medium only, so their calendar block stays empty. Eighteen
   roster countries are Low/None only (`measurements/step6/calendar_coverage.json`).
   *Proposed:* keep Low for non-G20 countries in the outlook's block only, not
   the frontend's calendar pane. That is a publication decision.
-- **Watch-item titles can carry mask placeholders** (TW: "[a city] mayoral
+- ~~**Watch-item titles can carry mask placeholders**~~ **Closed 2026-11-29:** `title_masked` keeps the model's text; the published title fills `[the country]` and drops other placeholders (Eli chose the event text over the cited article's headline). (TW: "[a city] mayoral
   election"). Scheduled events come from the masked scorer answer, and their
   text reaches the frontend. *Proposed:* unmask event titles from the cited
   article's real title before publishing. That changes what is published.
-- **`run_ledger`'s key is `(job_type, country_iso2, run_date)`,** so a same-day
+- ~~**`run_ledger`'s key is `(job_type, country_iso2, run_date)`,**~~ **Closed 2026-11-29:** `started_at` is in the key; every attempt is a row and readers take the latest. so a same-day
   retry overwrites the failed row and the failure leaves no trace. *Proposed:*
   add `started_at` to the key (a schema change).
-- **1,026 articles are referenced by no snapshot or cache,** 1,008 of them from
+- ~~**1,026 articles are referenced by no snapshot or cache,**~~ **Closed 2026-11-29:** the count missed 727 body-less articles (empty hash); 1,511 pre-October orphans named nowhere were deleted after a backup. 1,008 of them from
   September (pre-reshape candidates). They are kept. *Proposed:* prune after
   the next backup only if no measurement folder names them.
-- **Dead cache versions:** 19 versions (4,109 rows) that no code path
+- **Dead cache versions:** **Decided 2026-11-29: leave (keep them all).** 19 versions (4,109 rows) that no code path
   produces any more. Eight are referenced by no stored row; seven of those are
   gpt-4o-mini's outputs from September to November, and one is the 2026-11-09
   Luna `low` gate run. All are kept as the record of what those models said.
-- **Outlook rows before 2026-11-29 carry no `params` stamp** (10 rows since
+- **Outlook rows before 2026-11-29 carry no `params` stamp** **Decided 2026-11-29: leave.** (10 rows since
   11-09). The code at their SHA implies `gpt-4o-2024-08-06;temperature=0.0;
   seed=42`. A backfill would rewrite manifests, so it was not done.
-- **TW 2026-11-09 cannot be rebuilt byte-for-byte:** the article title its
+- **TW 2026-11-09 cannot be rebuilt byte-for-byte:** **Decided 2026-11-29: leave.** the article title its
   masked digest was keyed on was overwritten later. The manifest keeps titles
   from 11-29, so this cannot recur. That week's re-score is marked unverified.
-- **Digests are ~40% longer on Luna** (861 vs 615 characters), and 18 of 104
+- **Digests are ~40% longer on Luna** **Decided 2026-11-29: leave.** On 11-29 every test country still sent its three full texts (the cap). (861 vs 615 characters), and 18 of 104
   bodies change `body_quality`, mostly full → partial. Fewer bodies are read
   in full. Report only.
+
+## 27. Left over from step 7a, 2026-11-29
+
+See `docs/model-switch-luna.md`, Step 7a. Masking stays; each item is Eli's call.
+
+- **Luna reads some ledgers differently when the country is named.** Six twins, three merges each
+  (`measurements/step7a/twins_compare.json`). `score_12m` masked − named: US +1, PT 0, KW 0, HK +1, TW +1,
+  RU +1. Ledgers beyond 5 points:
+  - **`edge`, US +13, PT +14, KW +12, all E1.** Masked answers 1, named 0, on the same evidence (KW: "Direct
+    investment inflows into the country rose to local currency 948 million" against "... into Kuwait rose to KD 948
+    million"). The E1 lift step 6 attributed to Luna is this.
+  - **US order +6.** O3, the same sentence ("A federal judge on Wednesday granted a request by prosecutors to dismiss
+    those charges"), is levelled 1 masked and 0 named; O1 and O5 are answered masked (the opposition's majorities;
+    temporary airspace restrictions for military activity) and left null named. Named, the evidence reads less
+    risky for the US: reputation in the direction of a reputable country.
+  - RU runs the other way on one question (O5 3 masked, 2 named; the Kyiv assault).
+  *Open:* whether `edge` (outside the composite) should be read only from masked weeks, and whether the US order
+  gap is worth a larger twin run before anything changes.
+- **Four versions of one CPI release fill the US top five.** With the question map, US CPI, CPI s.a., core
+  inflation MoM and inflation MoM (all 2026-12-10, F2, High) score 0.73 beside the Fed rate decision, and every
+  0.65 development drops off the screen (`measurements/step7a/calendar_check.json`). A past-due High item with no
+  code (Empire State, due 11-16) reads 0.70 until it expires. Eli: report only until the 12-06 screen is seen.
+  *Option:* keep one calendar item per (question, due date) in `watch.top_items`.
+- **The story-check share hangs on two readings.** 3 of 98 Luna-only pairs are wrong merges (3.1%), but 90 of
+  the 98 are TW's, 83 inside one election. Outside TW, 3 of 8 are wrong (all PT protests). Counting the Changhua
+  race as its own occurrence rather than part of the 11-28 vote flips 13 pairs (16%). If PT-style merges recur,
+  the prompt sentence in the step 7a brief is the candidate.

@@ -445,3 +445,180 @@ All under `backend/measurements/step6/`:
 - `etl_2026-11-29.log`, `week_2026-11-29.json`
 - `audit_*.json`
 - `spend.json`
+
+# Step 7a: the switch's follow-ups
+
+Written 2026-11-29, on branch `backend-update`, dev database only. Eli made the
+calls on `deferred.md` §26, and this session carried them out: 8 changes, 5
+items left alone, and two measurements. No production ETL ran. Models are
+unchanged (`constants.MODELS`). `QUESTIONS_VERSION` and `PROMPT_VERSION` did
+not move. Spend **$0.19 of the $5 cap** (`backend/measurements/step7a/spend.json`).
+All raw outputs are under `backend/measurements/step7a/`.
+
+## Where the brief and the repo disagreed
+
+| Brief says | The repo, 2026-11-29 |
+|---|---|
+| The mapping goes in `constants` beside `FMP_CALENDAR_COUNTRIES` | That dict is in `backend/util/constants.py`; the map is there, and `OUTLOOK_SCORING` carries a copy so the version moves. |
+| Compare against gpt-4o-mini's *stored* story clusters | The story check is never cached and had no version stamp. `manifest.same_story` keeps Luna's links only. One gpt-4o-mini call per country was made. |
+| Report the outlook block for PT and KW on the 11-29 data | The fetch dropped Low rows, so none were stored. Today's FMP fetch (2026-11-29), held in memory, stands in. The fetch window is 14 days, so the block holds about two weeks of Low rows, not 90 days. |
+| Add `started_at` to `run_ledger` | The column existed, nullable; 44 of 75 rows were NULL and were backfilled from `created_at`. |
+| Readers of `run_ledger`: the supervisor, the quality report, the same-day guard, the forecast report | None of these reads it: the supervisor and the guard read `risk_snapshot`, the two reports only write. The readers are `db_audit` (stamps, run_ledger), `step6_week._cost` and the frontend's `fetchForecastReport`. All now take the latest `started_at`. |
+| Thin pool: a second page of each theme query | Google News RSS has no paging. Results 11–20 means walking the same feed past the first 10 kept entries (`fetch_links.gnews_rss(skip=)`). |
+| Thin pool fires on the eligible pool after the story check | TW 11-29 had 21 stories at that point, so the rule as written would not have fired. **Eli chose:** fire on fewer than 15 selected after settling. |
+| 1,026 orphan articles | The audit treated the empty hash of a body-less article as a reference, so 727 body-less articles could never be orphans. Under the brief's criteria, 1,511 rows qualified. |
+| Scheduled-event title = the cited article's real title | On the one open item it changed, the headline was not the event (see 3b). **Eli chose** the event text with placeholders filled. |
+
+## Part 2a: Luna scores named and masked twins
+
+The six step 5e twins, three production-mode merges each, on the production
+scorer (gpt-6-luna at `low`, the production reasoning budget). The masked arm is
+sent as production sends it (no publisher); the named twin keeps its publishers
+(`twins/`, `twins_compare.json`).
+
+| | masked − named `score_12m` (medians) | friction | order | information | edge |
+|---|---|---|---|---|---|
+| US | +1 (28 vs 26) | −3 | **+6** | 0 | **+13** |
+| PT | 0 (19 vs 19) | 0 | 0 | 0 | **+14** |
+| KW | 0 (40 vs 40) | −1 | 0 | 0 | **+12** |
+| HK | +1 (26 vs 25) | +1 | +3 | 0 | −2 |
+| TW | +1 (21 vs 20) | +2 | 0 | 0 | 0 |
+| RU | +1 (56 vs 55) | 0 | +4 | 0 | 0 |
+
+**The mechanism: E1 is a masking effect inside Luna.** Every `edge` gap is E1:
+masked answers 1 and named answers 0 on US, PT and KW, citing the same
+investment-inflow sentence. Step 6 read the E1 lift as Luna against gpt-4o;
+on Luna's own twins, naming the country takes it away.
+
+**Order on the US** is the other gap. Masked answers O1 1, O3 1 and O5 2 where
+named answers null, 0 and null:
+- **O1:** masked cites "The opposition, which won solid majorities of both chambers of Congress"; named gives no answer.
+- **O3:** both cite the same sentence, "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges", and level it 1 masked, 0 named.
+- **O5:** masked cites "temporary airspace restrictions from November 7 to 11 due to military..."; named gives no answer.
+
+Named, the evidence reads as less risky for the US. That is reputation read
+into the evidence, in the direction of a reputable country. RU goes the other
+way: O5 is 3 masked, 2 named, on the Kyiv assault.
+
+**Decision:** every country is within 3 points on `score_12m` (worst +1), but
+four ledgers are more than 5 apart (US order, and `edge` on US, PT and KW). By
+the rule this goes to Eli as `deferred.md` §27. Masking stays.
+
+## Part 2b: the story check
+
+**Luna-only pairs.** Luna's clusters were rebuilt from each 11-29 manifest's
+`same_story` links, pre- and post-selection. gpt-4o-mini's clusters come from
+one call per country on the same relevant list and the same gate sentences
+(`story_pairs.json`, `story_pairs_classified.json`). I classified each pair
+from its titles and `what_happened`; this was not a blind check.
+
+| | relevant | Luna stories | gpt-4o-mini stories | Luna-only pairs | different events |
+|---|---|---|---|---|---|
+| US | 37 | 32 | 32 | 1 | 0 |
+| PT | 27 | 20 | 20 | 5 | **3** |
+| KW | 38 | 20 | 21 | 1 | 0 |
+| HK | 31 | 24 | 23 | 1 | 0 |
+| TW | 37 | 21 (15 with post-selection) | 25 | 90 | 0 |
+| **all** | | | | **98** | **3 (3.1%)** |
+
+- **Different events (3, all PT):** the 2026-11-18 student march joined to three other occurrences in the housing-protest wave: the 11-02 US travel alert, the 11-22 cross-Europe protest day, and a later Lisbon march reported 11-25.
+- **Same event:**
+  - US: one USTR tariff decision and the reactions to it.
+  - KW: one joint-commission meeting.
+  - HK: one fire anniversary.
+  - PT: the 11-01 rental-bill protest and its clashes, and the clearing of its camp.
+  - TW: 83 pairs inside the 2026-11-28 local elections, 6 that tie the Section 301 list to the TSMC slide, and 1 drill reported twice.
+
+**Decision: the story check stays as is** (3.1% ≤ 10%). TW's thin week was its
+news: one election day filled 14 of its relevant articles. Two caveats for Eli:
+- **The pair count is dominated by TW's single cluster.** Outside TW, 3 of 8 Luna-only pairs are wrong merges.
+- **One judgment call decides the share.** The Changhua county race was counted as the same vote as the Taipei race. Counted as its own occurrence, 13 pairs flip and the share is 16%.
+
+**Selection on 11-29, as stored:**
+
+| | relevant | stories | set aside after selection | title-only / wall | selected | shortfall | full texts sent |
+|---|---|---|---|---|---|---|---|
+| US | 37 | 32 | 0 | 3 / 1 | 20 | 0 | 3 |
+| PT | 27 | 20 | 0 | 4 / 1 | 16 | 4 | 3 |
+| KW | 38 | 20 | 0 | 0 / 0 | 19 | 1 | 3 |
+| HK | 31 | 24 | 0 | 8 / 2 | 16 | 4 | 3 |
+| TW | 37 | 21 | 6 | 5 / 1 | **10** | 10 | 3 |
+
+Full texts are three per country, the `FULL_TEXT_K` cap. That is the count the
+§26 digest item asked for. Every country had at least three `full` bodies, so
+the longer Luna digests did not cost any country a full text.
+
+**Thin-pool rule (TW under 15, so added).** When the settled selection is under
+`THIN_POOL_MIN = 15`, the rule:
+1. fetches results 11–20 of each theme query, for that country only;
+2. gates only the candidates page one did not hold;
+3. re-runs the story check, selection and settling;
+4. records `census.articles.selection.thin_pool`.
+
+On TW's 11-29 candidates (`thin_pool_TW.json`), the replay reproduced the
+stored 10. Then:
+- **Extra fetches:** 6 theme queries, 50 items (information returned none), 40 of them new.
+- **Extra gate calls:** 40. 14 were made in the completed run and 26 were cached by an earlier attempt that crashed after gating. 36 of the 40 were relevant.
+- **Stories:** 21 → 43.
+- **Final:** **20 selected**, shortfall 0, 2 second tellings set aside after selection.
+
+## Part 3: the fixes
+
+- **3a. Calendar items take a question code:**
+  - **The map:** `util.constants.FMP_CALENDAR_QUESTION_MAP`, matched on whole words or phrases: CPI/inflation/PCE → F2, rate decision/central bank/monetary policy → F3, budget/fiscal/auctions/rating → F6, election/referendum → O2.
+  - **The cap:** a coded item is not capped, and a High item is never capped. Coded calendar rows already open take their code on the next sighting.
+  - **Pass**, on today's fetch: US CPI (Nov) is in the US top five at 0.73, and no Fed speech is.
+  - **The cost:** the US five are now the Fed rate decision and four versions of one CPI release (CPI, CPI s.a., core MoM, MoM). Every 0.65 development is off the screen. A past-due High item with no code (Empire State, due 11-16) now reads 0.70 until it expires. Eli: report only, see §27.
+- **3b. Published titles:**
+  - **Schema:** `watch_item.title_masked` holds the model's text, which the outlook's history block reads back and the item id hashes.
+  - **Published `title`:** the masked text with `[the country]` named and other placeholders dropped; a scheduled event adds its date. The cited article's real title is kept in `source.article_title`.
+  - **Backfill:** 183 rows got `title_masked`; two open US titles gained their dates.
+  - **Pass:** 0 `[` placeholders in `/api/outlook` for all five countries, and 0 in open `watch_item` titles. Plain phrases the model writes itself, such as "around the country", remain.
+- **3c. Noise floor:**
+  - **In use:** `noise_floor()` keeps `floor_12m` as measured (0) and adds `floor_in_use = max(measured, 1)`, per ledger too.
+  - **Readers:** the ledger, the base-rate block and the outlook's phrase read the floor in use. The report's coverage block states measured 0, in use 1, and why.
+  - **Re-grade:** none of the 10 stored grades (all 09-25 `-late`) changes under it.
+- **3d. `run_ledger` keeps every attempt:**
+  - **The key:** `(job_type, country_iso2, run_date, started_at)`, migrated in place after a CSV backup.
+  - **Writers:** `write_ledger` defaults `started_at` to now and returns it; the run's open and close rows share it.
+  - **Schema checks:** `drift()` and `bootstrap` now check primary keys (`verify_keys`).
+  - **Pass:** a failed attempt then a retry on job `step7a-throwaway` left two rows, every reader picked the retry, and the rows were deleted (`ledger_retry.json`).
+- **3e. Low rows, outlook only:**
+  - **The rule:** a country with no High or Medium row in the window gets its Low rows in the outlook's block, each labelled "Low impact", with `calendar_status` saying so.
+  - **Kept out:** the watch list skips Low; the ranker skips Low; the frontend pane reads High and Medium.
+  - **PT block:** inflation YoY and MoM (11-30), unemployment (11-30), budget balance and industrial production (12-02), balance of trade (12-10).
+  - **KW block:** M2 money supply and bank lending (11-30).
+  - **Also:** HK and TW are Low-only in today's window too. No watch rows were created from them (`calendar_check.json`).
+- **3f. Orphan articles:**
+  - **Before:** 3,550 articles, 2,774 first seen before 2026-10-01.
+  - **Kept:** 917 referenced by `llm_artifact`, 299 by a snapshot manifest, 47 named in a measurement file or doc.
+  - **Deleted:** **1,511**, after a CSV backup. **After:** 2,039.
+  - **Audit:** `db_audit` now ignores empty hashes. Its orphan count is 80: the 47 September rows named in files, and 33 from November.
+
+## Part 4: the audit (`audit_pre7a.json` → `audit_after7a.json`)
+
+| Check | Before | After |
+|---|---|---|
+| Schema verify, drift | ok, none | ok, none; **primary keys** now checked, all 12 match |
+| `run_ledger` key | (job, country, date) | (job, country, date, started_at); 75 rows, none failed, no multi-attempt rows |
+| Stamps | 0 disagree; 10 outlooks without params (pre-switch, left) | unchanged |
+| Rebuild 11-29 from parts | 5/5 byte-identical | 5/5 |
+| Watch titles with placeholders | TW 1 (a closed row) | TW 1 (closed); open rows 0 |
+| Forecast ledger | 45 pending horizons, 35 across the switch | unchanged |
+| Integrity: articles, orphans | 3,550, 1,026 (empty-hash bug) | 2,039, 80 |
+| Diagnostics or outlooks without a snapshot, bad costs | none | none |
+
+## The instrument step for the 2026-12-06 week
+
+| Stamp | From | To | Why |
+|---|---|---|---|
+| `OUTLOOK_PROMPT_VERSION` | cd2eab6c | **c2118e28** | `OUTLOOK_SCORING` gains `calendar_question_map`, `calendar_cap_exempt_impacts`, `calendar_low_fallback` and `noise_floor_min` |
+| `story_prompt_version` (census, new) | — | cead6cd3 | first stamp; the text is unchanged |
+| `thin_pool_min` (census, new) | — | 15 | the retrieval rule; a thin country's payload changes |
+| `PROMPT_VERSION`, `QUESTIONS_VERSION` | f51cb7e7, e018391f | unchanged | |
+
+What to expect on 12-06:
+- **Watch list:** coded calendar releases on the US screen.
+- **PT, KW and HK:** Low-impact rows in their outlook blocks.
+- **Direction calls:** flat within 1 point.
+- **TW:** if TW is thin again, about 6 extra fetches and up to 40 gate calls, which costs cents.
