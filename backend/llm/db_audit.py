@@ -1,0 +1,437 @@
+"""The dev database audit (step 6, Part 6): does the record say what the code means?
+
+Read-only. Every check reads the twelve tables as they stand and writes one
+JSON report; nothing is written to the database (the connection is rolled
+back). Run it before and after a fix, with a label:
+
+    RISK_DB_TARGET=dev python -m backend.llm.db_audit --label before
+    RISK_DB_TARGET=dev python -m backend.llm.db_audit --label after --only stamps,caches
+
+The checks, in order: schema, cadence, stamps, carry, rebuild, caches,
+indicators, watch, ledger, integrity, run_ledger. Each returns a dict with
+its findings; `defects` lists what looks like a code defect rather than a
+fact about the data.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import subprocess
+from collections import Counter, defaultdict
+from pathlib import Path
+from statistics import median
+from typing import Any, Callable, Dict, List, Optional
+
+from backend.util import env
+
+env.load()
+
+from backend.data_upsert import schema, store  # noqa: E402
+from backend.llm import constants as ai_constants  # noqa: E402
+from backend.util import constants, db, paths, vintage  # noqa: E402
+
+OUT_DIR = paths.BACKEND_DIR / "measurements" / "step6"
+SINCE_STAMPS = dt.date(2026, 11, 9)
+SINCE_LEDGER = dt.date(2026, 9, 25)
+CARRY_DAYS = ai_constants.SCORING["carry_forward_max_days"]
+
+
+def _q(cur, sql: str, args: tuple = ()) -> List[tuple]:
+    cur.execute(sql, args)
+    return cur.fetchall()
+
+
+def _cols(cur, table: str) -> List[str]:
+    return [r[0] for r in _q(cur, "SELECT column_name FROM information_schema.columns WHERE table_name = %s "
+                                  "ORDER BY ordinal_position", (table,))]
+
+
+# --------------------------------------------------------------------------- schema
+
+def check_schema(cur) -> Dict[str, Any]:
+    out: Dict[str, Any] = {"verify": schema.verify(cur), "drift": schema.drift(cur), "always_null": {},
+                           "never_written_by_code": {}}
+    code = "\n".join(p.read_text(encoding="utf-8", errors="ignore")
+                     for p in paths.BACKEND_DIR.rglob("*.py")
+                     if "measurements" not in p.parts and p.name != "schema.py" and "testing" not in p.parts)
+    for table in schema.TABLE_NAMES if hasattr(schema, "TABLE_NAMES") else out["verify"]:
+        cols = _cols(cur, table)
+        n = _q(cur, f"SELECT count(*) FROM {table}")[0][0]
+        if not n:
+            continue
+        nulls = []
+        for c in cols:
+            nn = _q(cur, f"SELECT count(*) FROM {table} WHERE {c} IS NOT NULL")[0][0]
+            if nn == 0:
+                nulls.append(c)
+        if nulls:
+            out["always_null"][table] = {"rows": n, "columns": nulls}
+        unwritten = [c for c in cols if c not in ("created_at",) and not re.search(rf"\b{re.escape(c)}\b", code)]
+        if unwritten:
+            out["never_written_by_code"][table] = unwritten
+    out["ok"] = all(out["verify"].values()) and not out["drift"]
+    return out
+
+
+# --------------------------------------------------------------------------- cadence
+
+def _gaps(dates: List[dt.date]) -> List[Dict[str, Any]]:
+    ds = sorted(set(dates))
+    return [{"from": a.isoformat(), "to": b.isoformat(), "days": (b - a).days}
+            for a, b in zip(ds, ds[1:]) if (b - a).days > 8]
+
+
+def check_cadence(cur) -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    for table in ("risk_snapshot", "country_outlook"):
+        per: Dict[str, List[dt.date]] = defaultdict(list)
+        for iso2, d in _q(cur, f"SELECT country_iso2, run_date FROM {table} ORDER BY 1, 2"):
+            per[iso2].append(d)
+        out[table] = {iso2: {"dates": [d.isoformat() for d in ds], "gaps_over_8_days": _gaps(ds)}
+                      for iso2, ds in per.items()}
+    today = dt.date.today()
+    last = max((d for ds in out["risk_snapshot"].values() for d in ds["dates"]), default=None)
+    out["days_since_last_snapshot"] = (today - dt.date.fromisoformat(last)).days if last else None
+    out["note"] = (f"carry-forward reaches back {CARRY_DAYS} days and {ai_constants.SCORING['carry_forward_runs']} "
+                   f"runs; a forecast realizes on the first snapshot within "
+                   f"{ai_constants.OUTLOOK_SCORING['maturity_tolerance_days']} days of its target, -late up to "
+                   f"{ai_constants.OUTLOOK_SCORING['late_tolerance_days']}")
+    return out
+
+
+# --------------------------------------------------------------------------- stamps
+
+_CODE_AT: Dict[str, Dict[str, Any]] = {}
+
+
+def code_at(sha: str) -> Dict[str, Any]:
+    """The versions the code at `sha` computes: llm/constants.py executed alone."""
+    if sha in _CODE_AT:
+        return _CODE_AT[sha]
+    got: Dict[str, Any] = {"sha": sha}
+    try:
+        src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
+                             text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
+        ns: Dict[str, Any] = {"__name__": f"constants_at_{sha[:8]}"}
+        exec(compile(src, f"constants@{sha[:8]}", "exec"), ns)
+        got.update({k: ns.get(k) for k in ("PROMPT_VERSION", "QUESTIONS_VERSION", "OUTLOOK_PROMPT_VERSION")})
+        if "MODELS" in ns:
+            got["scorer_model"] = ns["MODELS"]["scorer"]["model"]
+            got["outlook_model"] = ns["MODELS"]["outlook"]["model"]
+        else:
+            pipe = subprocess.run(["git", "show", f"{sha}:backend/util/pipeline.py"], capture_output=True,
+                                  text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT).stdout
+            m = re.search(r'SCORING_(?:SPEC|MODEL)\s*=\s*(?:langchain_llm\.ModelSpec\()?"([^"]+)"', pipe)
+            got["scorer_model"] = m.group(1) if m else None
+            out_src = subprocess.run(["git", "show", f"{sha}:backend/llm/outlook.py"], capture_output=True,
+                                     text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT).stdout
+            m = re.search(r'OUTLOOK_(?:SPEC|MODEL)\s*=\s*(?:langchain_llm\.ModelSpec\()?"([^"]+)"', out_src)
+            got["outlook_model"] = m.group(1) if m else None
+    except Exception as exc:  # an unreachable sha is itself a finding
+        got["error"] = str(exc)[:200]
+    _CODE_AT[sha] = got
+    return got
+
+
+def check_stamps(cur) -> Dict[str, Any]:
+    rows = _q(cur, """SELECT country_iso2, run_date, git_sha, prompt_version, scoring_model, scoring_params,
+                             manifest->'scoring'->>'questions_version', scorer_input_sha256
+                        FROM risk_snapshot WHERE run_date >= %s ORDER BY run_date, country_iso2""", (SINCE_STAMPS,))
+    costs = {(r[0], r[1]): r[2] for r in _q(cur, "SELECT country_iso2, run_date, spend_usd FROM run_ledger "
+                                                 "WHERE job_type = 'etl'")}
+    snaps, disagree, missing = [], [], []
+    for iso2, d, sha, pv, model, params, qv, input_sha in rows:
+        rec = {"iso2": iso2, "run_date": d.isoformat(), "git_sha": (sha or "")[:8], "prompt_version": (pv or "")[:12],
+               "questions_version": (qv or "")[:12], "scoring_params": params,
+               "cost_usd": float(costs[(iso2, d)]) if costs.get((iso2, d)) is not None else None,
+               "scorer_input_sha256": bool(input_sha)}
+        for k in ("git_sha", "prompt_version", "questions_version", "scoring_params", "cost_usd"):
+            if rec[k] in (None, ""):
+                missing.append(f"{iso2} {d} snapshot: no {k}")
+        if sha:
+            at = code_at(sha)
+            if at.get("error"):
+                disagree.append(f"{iso2} {d}: git_sha {sha[:8]} unreadable ({at['error'][:60]})")
+            else:
+                if at.get("PROMPT_VERSION") and pv != at["PROMPT_VERSION"]:
+                    disagree.append(f"{iso2} {d}: prompt_version {pv[:12]} but the code at {sha[:8]} computes "
+                                    f"{at['PROMPT_VERSION'][:12]}")
+                if at.get("QUESTIONS_VERSION") and qv and qv != at["QUESTIONS_VERSION"]:
+                    disagree.append(f"{iso2} {d}: questions_version differs from the code at {sha[:8]}")
+                if at.get("scorer_model") and model != at["scorer_model"]:
+                    disagree.append(f"{iso2} {d}: scoring_model {model} but the code at {sha[:8]} names "
+                                    f"{at['scorer_model']}")
+        snaps.append(rec)
+    outs = _q(cur, """SELECT country_iso2, run_date, git_sha, outlook_prompt_version, outlook_model,
+                             manifest->>'params' FROM country_outlook WHERE run_date >= %s""", (SINCE_STAMPS,))
+    outlooks = []
+    ocost = {r[0]: r[1] for r in _q(cur, "SELECT run_date, spend_usd FROM run_ledger WHERE job_type IN ('outlook')")}
+    for iso2, d, sha, opv, model, params in outs:
+        rec = {"iso2": iso2, "run_date": d.isoformat(), "git_sha": (sha or "")[:8],
+               "outlook_prompt_version": (opv or "")[:12], "outlook_model": model, "params": params}
+        if not params:
+            missing.append(f"{iso2} {d} outlook: no params stamp (recorded from 2026-11-28)")
+        if sha:
+            at = code_at(sha)
+            if at.get("OUTLOOK_PROMPT_VERSION") and opv != at["OUTLOOK_PROMPT_VERSION"]:
+                disagree.append(f"{iso2} {d} outlook: outlook_prompt_version {opv[:12]} but the code at "
+                                f"{sha[:8]} computes {at['OUTLOOK_PROMPT_VERSION'][:12]}")
+            if at.get("outlook_model") and model != at["outlook_model"]:
+                disagree.append(f"{iso2} {d} outlook: model {model} but the code at {sha[:8]} names "
+                                f"{at['outlook_model']}")
+        outlooks.append(rec)
+    return {"snapshots": snaps, "outlooks": outlooks, "missing": missing, "disagree_with_code_at_sha": disagree,
+            "code_at": {k[:8]: {kk: (str(vv)[:12] if vv else vv) for kk, vv in v.items()} for k, v in _CODE_AT.items()}}
+
+
+# --------------------------------------------------------------------------- carry
+
+def check_carry(cur) -> Dict[str, Any]:
+    out = {}
+    for iso2, d, carry, log in _q(cur, """SELECT DISTINCT ON (country_iso2) country_iso2, run_date,
+                                                 manifest->'scoring'->'carry', manifest->'scoring'->'carry_log'
+                                            FROM risk_snapshot ORDER BY country_iso2, run_date DESC"""):
+        log = log or []
+        stamps = {r[0]: r[1] for r in _q(cur, "SELECT run_date, scoring_params FROM risk_snapshot WHERE country_iso2 = %s",
+                                         (iso2,))}
+        items = []
+        for c in log:
+            src = dt.date.fromisoformat(c["from"])
+            items.append({"question": c["question"], "level": c["level"], "from": c["from"],
+                          "age_days": (d - src).days,
+                          "model": c.get("model") or (str(stamps.get(src) or "").split(";")[0] or None),
+                          "model_recorded_on_row": "model" in c})
+        out[iso2] = {"run_date": d.isoformat(), "carry": carry, "carried": len(items), "items": items,
+                     "past_window": [i for i in items if i["age_days"] > CARRY_DAYS]}
+    return out
+
+
+# --------------------------------------------------------------------------- rebuild
+
+def check_rebuild(cur, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
+    from backend.llm import langchain_llm, reconstruct
+    run_date = run_date or _q(cur, "SELECT max(run_date) FROM risk_snapshot")[0][0]
+    out: Dict[str, Any] = {"run_date": run_date.isoformat(), "countries": {}}
+    for (iso2,) in _q(cur, "SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s ORDER BY 1", (run_date,)):
+        snap = store.read_snapshot(iso2, run_date)
+        stored_input = reconstruct.rebuild_payload(iso2, run_date, snapshot=snap)
+        # A second rebuild from the parts alone, with the stored input set aside:
+        # what a future switch could do if the input artifact were lost.
+        parts = dict(snap)
+        parts["scorer_input_sha256"] = None
+        rebuilt = reconstruct.rebuild_payload(iso2, run_date, snapshot=parts)
+        sent = langchain_llm.sent_sha256(langchain_llm.sent_bytes(rebuilt["payload"])) if rebuilt.get("payload") else None
+        out["countries"][iso2] = {
+            "stored_input": stored_input.get("source"), "stored_input_ok": stored_input.get("ok"),
+            "stored_input_matches_stamp": stored_input.get("sent_sha256") == snap.get("scorer_input_sha256"),
+            "from_parts_ok": rebuilt.get("ok"),
+            "from_parts_byte_identical": sent == snap.get("scorer_input_sha256"),
+            "from_parts_failed_checks": [c for c in rebuilt.get("checks") or [] if not c.get("ok")],
+        }
+    out["all_match"] = all(v["stored_input_matches_stamp"] for v in out["countries"].values()) if out["countries"] else False
+    return out
+
+
+# --------------------------------------------------------------------------- caches
+
+def _current_versions() -> Dict[str, set]:
+    from backend.llm import digest_engine, mask_engine, relevance
+    return {
+        "relevance": {relevance.cache_version(relevance.DEFAULT_SPEC.tag(), m) for m in relevance.INPUT_MODES},
+        "digest": {digest_engine.cache_version(), mask_engine.masked_cache_version()},
+        "rewrite": {mask_engine.rewrite_cache_version()},
+        "lessons": {ai_constants.OUTLOOK_PROMPT_VERSION},
+        "prompt": {ai_constants.PROMPT_VERSION},
+    }
+
+
+def check_caches(cur) -> Dict[str, Any]:
+    rows = _q(cur, "SELECT kind, mode, version, model, count(*), min(created_at)::date, max(created_at)::date "
+                   "FROM llm_artifact GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 6")
+    referenced = set()
+    for (versions,) in _q(cur, "SELECT manifest->'census'->'versions' FROM risk_snapshot"):
+        for k, v in (versions or {}).items():
+            if isinstance(v, str) and len(v) >= 32:
+                referenced.add(v)
+    for (pv,) in _q(cur, "SELECT DISTINCT prompt_version FROM risk_snapshot"):
+        referenced.add(pv)
+    for (lv,) in _q(cur, "SELECT DISTINCT lessons_version FROM country_outlook WHERE lessons_version IS NOT NULL"):
+        referenced.add(lv)
+    current = _current_versions()
+    table, dead = [], []
+    for kind, mode, version, model, n, first, last in rows:
+        live = version in current.get(kind, set()) or kind == "scorer_input"
+        rec = {"kind": kind, "mode": mode, "version": version[:12], "model": model, "rows": n,
+               "first": first.isoformat(), "last": last.isoformat(), "producible_now": live,
+               "referenced_by_a_stored_row": version in referenced}
+        table.append(rec)
+        if not live:
+            dead.append(rec)
+    return {"by_kind_mode_version_model": table,
+            "dead": {"versions": len(dead), "rows": sum(d["rows"] for d in dead),
+                     "unreferenced_versions": [d for d in dead if not d["referenced_by_a_stored_row"]]},
+            "note": "dead = no code path produces this version now; nothing is deleted while a stored row "
+                    "references it or it holds a model's output a backtest compares against"}
+
+
+# --------------------------------------------------------------------------- indicators
+
+def check_indicators(cur) -> Dict[str, Any]:
+    today = dt.date.today()
+    rows = _q(cur, """SELECT country_iso2, indicator_code, max(period), max(as_of), max(freq)
+                        FROM indicator_series GROUP BY 1, 2 ORDER BY 1, 2""")
+    stale, per_country = [], defaultdict(dict)
+    for iso2, code, period, as_of, freq in rows:
+        cadence = vintage.CADENCE_DAYS.get(freq or "A", 365)
+        age = (today - as_of).days
+        per_country[iso2][code] = {"period": period, "as_of": as_of.isoformat(), "age_days": age}
+        spec = constants.INDICATOR_REGISTRY.get(code) or {}
+        if spec.get("scored") and age > cadence:
+            stale.append({"iso2": iso2, "code": code, "period": period, "as_of": as_of.isoformat(),
+                          "age_days": age, "cadence_days": cadence})
+    scored = [c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("scored")]
+    lacking = {iso2: [c for c in scored if c not in per_country.get(iso2, {})] for iso2 in constants.TEST_SET}
+    return {"stale_scored_series": stale, "test_set_lacking_scored_series": {k: v for k, v in lacking.items() if v},
+            "series_rows": len(rows)}
+
+
+# --------------------------------------------------------------------------- watch
+
+def check_watch(cur) -> Dict[str, Any]:
+    today = dt.date.today()
+    counts = _q(cur, "SELECT country_iso2, status, count(*) FROM watch_item GROUP BY 1, 2 ORDER BY 1, 2")
+    by: Dict[str, Dict[str, int]] = defaultdict(dict)
+    for iso2, status, n in counts:
+        by[iso2][status] = n
+    past = _q(cur, "SELECT country_iso2, kind, count(*) FROM watch_item WHERE status = 'open' AND window_end < %s "
+                   "GROUP BY 1, 2", (today,))
+    noq = _q(cur, "SELECT country_iso2, kind, count(*) FROM watch_item WHERE status = 'open' AND question IS NULL "
+                  "GROUP BY 1, 2")
+    items = _q(cur, "SELECT country_iso2, item_id, kind, title, due_date, status FROM watch_item")
+    groups: Dict[tuple, List[str]] = defaultdict(list)
+    for iso2, item_id, kind, title, due, status in items:
+        key = (iso2, kind, re.sub(r"\W+", " ", (title or "").lower()).strip(), due)
+        groups[key].append(item_id)
+    dupes = [{"iso2": k[0], "kind": k[1], "title": k[2][:60], "due": str(k[3]), "ids": len(v)}
+             for k, v in groups.items() if len(v) > 1]
+    masked_titles = _q(cur, "SELECT country_iso2, count(*) FROM watch_item WHERE title ~ '\\[(the country|a city|"
+                            "a region|a person|the capital)[^]]*\\]' GROUP BY 1")
+    return {"by_country_status": by,
+            "open_past_window_end": [{"iso2": a, "kind": b, "n": c} for a, b, c in past],
+            "open_without_question": [{"iso2": a, "kind": b, "n": c} for a, b, c in noq],
+            "duplicates_same_title_and_due": dupes,
+            "titles_with_mask_placeholders": {a: b for a, b in masked_titles}}
+
+
+# --------------------------------------------------------------------------- forecast ledger
+
+def check_ledger(cur) -> Dict[str, Any]:
+    from backend.llm import forecast_eval
+    rows = _q(cur, "SELECT variant, count(*) FROM snapshot_diagnostic WHERE kind = 'outlook-eval' GROUP BY 1 ORDER BY 1")
+    outlooks = store.read_all_outlooks()
+    graded = {(r[0], r[1], r[2]) for r in _q(cur, "SELECT country_iso2, run_date, payload->>'horizon' "
+                                                   "FROM snapshot_diagnostic WHERE kind = 'outlook-eval' "
+                                                   "AND variant NOT LIKE '%%|%%'")}
+    today = dt.date.today()
+    first = {h: forecast_eval._first_maturation(outlooks, graded, h, today) for h in forecast_eval.PRODUCTION_VARIANTS}
+    pending = sum(1 for o in outlooks for h in forecast_eval.PRODUCTION_VARIANTS
+                  if (o["country_iso2"], o["run_date"], h) not in graded)
+    return {"by_variant": {v: n for v, n in rows}, "outlooks": len(outlooks), "pending_horizons": pending,
+            "first_possible_maturation": first,
+            "pending_across_switch": forecast_eval.pending_across_switch(outlooks, graded)["count"],
+            "scorer_switches": forecast_eval.scorer_switches()}
+
+
+# --------------------------------------------------------------------------- integrity
+
+def check_integrity(cur) -> Dict[str, Any]:
+    referenced_urls, referenced_hashes = set(), set()
+    for (m,) in _q(cur, "SELECT manifest FROM risk_snapshot"):
+        m = m or {}
+        for s in m.get("selected") or []:
+            referenced_urls.add(s.get("url")); referenced_hashes.add(s.get("content_sha256"))
+        for g in ((m.get("census") or {}).get("articles") or {}).get("gate_labels") or []:
+            referenced_urls.add(g.get("url")); referenced_hashes.add(g.get("content_sha256"))
+    cache_hashes = {r[0] for r in _q(cur, "SELECT DISTINCT content_sha256 FROM llm_artifact")}
+    arts = _q(cur, "SELECT url, content_sha256, created_at::date FROM article")
+    orphans = [a for a in arts if a[0] not in referenced_urls and a[1] not in referenced_hashes and a[1] not in cache_hashes]
+    by_month = Counter(a[2].strftime("%Y-%m") for a in orphans)
+    snapshot_keys = {(r[0], r[1]) for r in _q(cur, "SELECT country_iso2, run_date FROM risk_snapshot")}
+    tied = ("scorer-calls", "replay", "rescore", "canary")
+    diag_orphans = [{"iso2": r[0], "run_date": r[1].isoformat(), "kind": r[2]}
+                    for r in _q(cur, "SELECT country_iso2, run_date, kind FROM snapshot_diagnostic WHERE kind = ANY(%s)",
+                                (list(tied),))
+                    if (r[0], r[1]) not in snapshot_keys and r[2] != "canary"]
+    outlook_orphans = [{"iso2": r[0], "run_date": r[1].isoformat()}
+                       for r in _q(cur, "SELECT country_iso2, run_date FROM country_outlook")
+                       if (r[0], r[1]) not in snapshot_keys]
+    dup_articles = _q(cur, "SELECT url, count(*) FROM article GROUP BY 1 HAVING count(*) > 3 ORDER BY 2 DESC LIMIT 10")
+    bad_cost = _q(cur, "SELECT job_type, country_iso2, run_date, spend_usd FROM run_ledger "
+                       "WHERE spend_usd IS NULL OR spend_usd < 0")
+    return {"articles": len(arts), "orphan_articles": len(orphans), "orphan_articles_by_month": dict(sorted(by_month.items())),
+            "diagnostics_without_snapshot": diag_orphans, "outlooks_without_snapshot": outlook_orphans,
+            "urls_with_more_than_3_versions": [{"url": u[:90], "versions": n} for u, n in dup_articles],
+            "null_or_negative_costs": [{"job": a, "iso2": b, "run_date": str(c), "spend": d} for a, b, c, d in bad_cost]}
+
+
+# --------------------------------------------------------------------------- run_ledger
+
+def check_run_ledger(cur) -> Dict[str, Any]:
+    rows = _q(cur, """SELECT job_type, country_iso2, run_date, status, error, started_at, finished_at
+                        FROM run_ledger WHERE run_date >= %s ORDER BY started_at""", (SINCE_LEDGER,))
+    bad = [r for r in rows if r[3] != "ok"]
+    out = []
+    for job, iso2, d, status, err, started, finished in bad:
+        retried = any(r[0] == job and r[1] == iso2 and r[3] == "ok" and r[5] and started and r[5] > started for r in rows)
+        out.append({"job": job, "iso2": iso2, "run_date": str(d), "status": status, "error": (err or "")[:160],
+                    "retried_ok_later": retried})
+    jobs = Counter((r[0], r[3]) for r in rows)
+    return {"since": SINCE_LEDGER.isoformat(), "rows": len(rows), "by_job_status": {f"{a}/{b}": n for (a, b), n in jobs.items()},
+            "not_ok": out,
+            "note": "run_ledger's key is (job_type, country_iso2, run_date): a same-day retry overwrites the failed row"}
+
+
+CHECKS: Dict[str, Callable] = {
+    "schema": check_schema, "cadence": check_cadence, "stamps": check_stamps, "carry": check_carry,
+    "rebuild": check_rebuild, "caches": check_caches, "indicators": check_indicators, "watch": check_watch,
+    "ledger": check_ledger, "integrity": check_integrity, "run_ledger": check_run_ledger,
+}
+
+
+def run(label: str, only: Optional[List[str]] = None) -> Dict[str, Any]:
+    assert db.resolve() == "dev", "the audit reads dev only"
+    conn = db.connect()
+    out: Dict[str, Any] = {"label": label, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                           "checks": {}}
+    try:
+        with conn.cursor() as cur:
+            for name, fn in CHECKS.items():
+                if only and name not in only:
+                    continue
+                try:
+                    out["checks"][name] = fn(cur)
+                except Exception as exc:
+                    conn.rollback()
+                    out["checks"][name] = {"error": f"{exc.__class__.__name__}: {str(exc)[:300]}"}
+                print(f"[audit] {name}: done")
+    finally:
+        conn.rollback()
+        conn.close()
+    path = OUT_DIR / f"audit_{label}.json"
+    path.write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
+    print(f"[audit] wrote {path}")
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--label", required=True)
+    ap.add_argument("--only", default="", help="comma-separated check names")
+    args = ap.parse_args()
+    run(args.label, [s.strip() for s in args.only.split(",") if s.strip()] or None)
+
+
+if __name__ == "__main__":
+    main()

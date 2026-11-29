@@ -267,7 +267,87 @@ def smoke() -> None:
     print(f"spend ${meter.spend_usd:.4f}; wrote {OUT}")
 
 
-COMMANDS = {"smoke": smoke}
+# --------------------------------------------------------------------------
+# 2d: the outlook on the stored payloads, measured, never written
+# --------------------------------------------------------------------------
+
+OUTLOOK_WEEKS = (dt.date(2026, 9, 25), dt.date(2026, 11, 7), dt.date(2026, 11, 9))
+
+
+def _calendar_ids(payload: Dict[str, Any]) -> set:
+    d = payload.get("dated_items") or {}
+    ids = {c.get("event_id") for c in d.get("calendar_next_90_days") or [] if c.get("event_id")}
+    ids |= {i.get("item_id") for i in d.get("open_watch_items") or [] if i.get("kind") == "calendar"}
+    return {i for i in ids if i}
+
+
+def _not_calendar_class(v: Dict[str, Any], cal: set) -> bool:
+    """Drop the calendar-speech class fixed on 2026-11-09 (e499e48): an
+    unaddressed calendar item counted as a violation."""
+    text = f"{v.get('field')} {v.get('problem')} {v.get('raw')}"
+    return not (("unaddressed" in text or "not addressed" in text) and any(c in text for c in cal))
+
+
+def outlook_measure() -> None:
+    from collections import Counter
+    from backend.data_upsert import store
+    from backend.llm import outlook, outlook_validate
+    meter = usage.Meter()
+    spec = langchain_llm.spec_for("outlook")
+    rows: List[Dict[str, Any]] = []
+    for when in OUTLOOK_WEEKS:
+        for iso2 in ("US", "PT", "KW", "HK", "TW"):
+            stored = store.read_outlook(iso2, when)
+            if not stored:
+                continue
+            m = stored["manifest"] or {}
+            payload = m["payload"]
+            cal = _calendar_ids(payload)
+            open_ids = [i["item_id"] for i in (payload.get("dated_items") or {}).get("open_watch_items") or []
+                        if i.get("kind") != "calendar"]
+            art_ids = [a.get("id") for a in (payload.get("reading") or {}).get("articles") or [] if a.get("id")]
+            t0 = time.time()
+            res = langchain_llm.structured_call(
+                system=outlook._system_prompt(when, m.get("noise_floor") or {}, m.get("variant") or "memo"),
+                user=outlook._serialize(payload), schema=ai_constants.build_outlook_schema(open_ids),
+                spec=spec, meter=meter, max_tokens=langchain_llm.max_tokens_for("outlook"))
+            secs = round(time.time() - t0, 1)
+            if res["failed"]:
+                rows.append({"iso2": iso2, "run_date": when.isoformat(), "failed": res["failed"]})
+                print(f"[2d] {iso2} {when}: FAILED {res['failed'][:120]}")
+                continue
+            checked = outlook_validate.validate_outlook(res["parsed"], run_date=when, open_item_ids=open_ids,
+                                                        article_ids=art_ids, iso2=iso2)
+            ans = checked["answer"] or {}
+            old_v = [v for v in m.get("violations") or [] if _not_calendar_class(v, cal)]
+            row = {
+                "iso2": iso2, "run_date": when.isoformat(), "seconds": secs, "meta": res["meta"],
+                "gpt4o": {"violations_by_type": dict(Counter(v["problem"].split(":")[0][:60] for v in old_v)),
+                          "violations": len(old_v),
+                          "4w": stored["horizon_4w"], "12w": stored["horizon_12w"],
+                          "confidence": stored.get("confidence"), "headed_text": stored.get("headed_text")},
+                "luna": {"violations_by_type": dict(Counter(v["problem"].split(":")[0][:60]
+                                                            for v in checked["violations"])),
+                         "violations": len(checked["violations"]), "counts": checked["counts"],
+                         "4w": ans.get("horizon_4w"), "12w": ans.get("horizon_12w"),
+                         "confidence": ans.get("confidence"), "headed_text": ans.get("headed_text")},
+            }
+            rows.append(row)
+            g, l = row["gpt4o"], row["luna"]
+            print(f"[2d] {iso2} {when}: 4w {g['4w']['direction']} {g['4w']['score_low']}-{g['4w']['score_high']} | "
+                  f"luna {l['4w']['direction']} {l['4w']['score_low']}-{l['4w']['score_high']}; 12w "
+                  f"{g['12w']['direction']} {g['12w']['score_low']}-{g['12w']['score_high']} | luna "
+                  f"{l['12w']['direction']} {l['12w']['score_low']}-{l['12w']['score_high']}; violations "
+                  f"{g['violations']} vs {l['violations']}; {secs}s")
+    out = {"spec": spec.params(), "rows": rows, "spend_usd": round(meter.spend_usd, 4),
+           "tokens": {"input": meter.input_tokens, "output": meter.output_tokens,
+                      "reasoning": meter.reasoning_tokens}}
+    path = OUT_DIR / "outlook.json"
+    path.write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
+    print(f"[2d] spend ${meter.spend_usd:.4f}; wrote {path}")
+
+
+COMMANDS = {"smoke": smoke, "outlook": outlook_measure}
 
 
 if __name__ == "__main__":

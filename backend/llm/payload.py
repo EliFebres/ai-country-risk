@@ -371,8 +371,8 @@ def build_scoring_payload(
                     "zero means no relevant coverage was found for that theme "
                     "this week — it does not mean nothing happened, and it is "
                     "not a good sign.",
-            "selected_per_theme": theme_counts,
-            "selected_per_ledger": gate["per_ledger"],
+            "selected_per_theme": _key_sorted(theme_counts),
+            "selected_per_ledger": _key_sorted(gate["per_ledger"]),
             "candidates_fetched": pool_report.get("fetched", 0),
             "passed_the_gate": gate["counts"]["eligible"],
             "selected": gate["counts"]["selected"],
@@ -383,9 +383,22 @@ def build_scoring_payload(
         "evidence_coverage_components": {
             "note": "Computed from what you were sent. Do not return a coverage "
                     "figure of your own.",
-            **coverage,
+            **_key_sorted(coverage),
         },
     }
+
+
+def _key_sorted(value: Any) -> Any:
+    """A dict with its keys in sorted order, all the way down.
+
+    These blocks come back from the manifest through Postgres `jsonb`, which
+    keeps its own key order, so a payload rebuilt from the record differed
+    from the one sent by key order alone (step 6 audit, 2026-11-28). In a
+    fixed order the rebuild is byte-identical.
+    """
+    if isinstance(value, dict):
+        return {k: _key_sorted(value[k]) for k in sorted(value)}
+    return value
 
 
 # --- How big the thing is ---------------------------------------------------
