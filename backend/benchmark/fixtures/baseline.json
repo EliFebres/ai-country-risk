@@ -1,0 +1,151 @@
+{
+ "about": "The production instrument's own numbers on the benchmark's inputs, which a candidate is read against. Copied from the step 6 measurement files named in each `source`; those files are at git tag v2-research-archive.",
+ "scorer": {
+  "source": "backend/measurements/step6/scorer_low/compare.json at git tag v2-research-archive",
+  "model": "gpt-6-luna",
+  "params": {
+   "model": "gpt-6-luna",
+   "reasoning_effort": "low",
+   "seed": 42,
+   "reasoning_budget": 0
+  },
+  "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+  "merges_per_country": 5,
+  "worst_sd": 0.548,
+  "per_country_sd": {
+   "US": 0.548,
+   "PT": 0.0,
+   "KW": 0.0,
+   "HK": 0.0,
+   "TW": 0.447,
+   "RU": 0.0
+  },
+  "face_validity": {
+   "order": [
+    [
+     "RU",
+     57
+    ],
+    [
+     "KW",
+     40
+    ],
+    [
+     "US",
+     26
+    ],
+    [
+     "HK",
+     25
+    ],
+    [
+     "TW",
+     21
+    ],
+    [
+     "PT",
+     19
+    ]
+   ],
+   "pass": true
+  },
+  "quote_rule": {
+   "nonnull_raw_levels": 698,
+   "quote_nulled": 51,
+   "rate": 0.073,
+   "pass": true
+  },
+  "failed_calls": 0,
+  "calls": 158,
+  "k_counts": {
+   "7": 2,
+   "5": 24,
+   "6": 4
+  },
+  "median_12m": {
+   "US": 26,
+   "PT": 19,
+   "KW": 40,
+   "HK": 25,
+   "TW": 21,
+   "RU": 57
+  },
+  "cost_usd": 0.2558,
+  "pass": true,
+  "tokens_per_call": {
+   "source": "backend/measurements/step6/scorer_low/calls/new_masked_<iso2>.jsonl at git tag v2-research-archive",
+   "mean_by_country": {
+    "US": {
+     "input": 7879,
+     "output": 1954,
+     "calls": 27
+    },
+    "PT": {
+     "input": 7483,
+     "output": 1525,
+     "calls": 26
+    },
+    "KW": {
+     "input": 7564,
+     "output": 1090,
+     "calls": 26
+    },
+    "HK": {
+     "input": 8103,
+     "output": 1524,
+     "calls": 29
+    },
+    "TW": {
+     "input": 9029,
+     "output": 1489,
+     "calls": 25
+    },
+    "RU": {
+     "input": 10827,
+     "output": 1700,
+     "calls": 25
+    }
+   }
+  }
+ },
+ "gate": {
+  "source": "backend/measurements/step6/gate.json at git tag v2-research-archive (a copy is backend/testing/fixtures/step6/gate.json)",
+  "cell": "gpt-6-luna@none:body",
+  "prompt_version": "acd3855cf823ac2aa2fd1a11ff2b451221251de558398b1e2c46cad26a7de7d3",
+  "all": {
+   "n": 60,
+   "agree": 51,
+   "recall_relevant": 0.926829268292683,
+   "precision_relevant": 0.8636363636363636,
+   "tp": 38,
+   "fp": 6,
+   "fn": 3,
+   "failed_calls": 0
+  },
+  "not_examples": {
+   "n": 46,
+   "agree": 38,
+   "recall_relevant": 0.9117647058823529,
+   "precision_relevant": 0.8611111111111112,
+   "tp": 31,
+   "fp": 5,
+   "fn": 3,
+   "failed_calls": 0
+  },
+  "flipped_across_2_passes": [
+   "b12"
+  ],
+  "tokens_per_call": {
+   "input": 3775,
+   "output": 97
+  },
+  "cost_usd_per_pass": 0.0154
+ },
+ "pass_rule": {
+  "worst_sd_max": 1.0,
+  "face_validity": "RU highest, PT lowest or second lowest",
+  "quote_rate_max": 0.15,
+  "failed_calls": 0,
+  "gate": "agreement on all 60 and on the 46 non-examples, and recall on the 46, no lower than the baseline"
+ }
+}

@@ -5390,6 +5390,76 @@
    ],
    "target": "backend.data_upsert.backup:run_backup"
   },
+  "cli.command.benchmark": {
+   "flags": [
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": null,
+     "dest": "model",
+     "nargs": null,
+     "option_strings": [
+      "--model"
+     ],
+     "required": true,
+     "type": null
+    },
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": null,
+     "dest": "effort",
+     "nargs": null,
+     "option_strings": [
+      "--effort"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": null,
+     "dest": "gate_effort",
+     "nargs": null,
+     "option_strings": [
+      "--gate-effort"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": 1.0,
+     "dest": "cap_usd",
+     "nargs": null,
+     "option_strings": [
+      "--cap-usd"
+     ],
+     "required": false,
+     "type": "float"
+    },
+    {
+     "action": "_StoreTrueAction",
+     "choices": null,
+     "const": true,
+     "default": false,
+     "dest": "project_only",
+     "nargs": 0,
+     "option_strings": [
+      "--project-only"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "target": "backend.benchmark.run:run_benchmark"
+  },
   "cli.command.bootstrap": {
    "flags": [],
    "target": "backend.data_upsert.store:ensure_schema"
@@ -5610,7 +5680,8 @@
    "forecast-report",
    "forecast-export",
    "replay",
-   "backup"
+   "backup",
+   "benchmark"
   ],
   "cli.top_level": [
    [
@@ -10825,18 +10896,18 @@
   "version.canary.kind": "canary",
   "version.canary.references": {
    "gpt-4o-2024-08-06": {
-    "payload": "backend/measurements/step5e/payload_KW.json",
-    "reference": "backend/measurements/step5e/reference_KW.json",
+    "payload": "backend/benchmark/fixtures/step5e/payload_KW.json",
+    "reference": "backend/benchmark/fixtures/step5e/reference_KW.json",
     "tolerance": 1
    },
    "gpt-6-luna@low": {
-    "payload": "backend/measurements/step5e/payload_KW.json",
-    "reference": "backend/measurements/step6/scorer_low/reference_KW.json",
+    "payload": "backend/benchmark/fixtures/step5e/payload_KW.json",
+    "reference": "backend/benchmark/fixtures/step6/scorer_low/reference_KW.json",
     "tolerance": 1
    },
    "gpt-6-luna@none": {
-    "payload": "backend/measurements/step5e/payload_KW.json",
-    "reference": "backend/measurements/gpt6luna/none/reference_KW.json",
+    "payload": "backend/benchmark/fixtures/step5e/payload_KW.json",
+    "reference": "backend/benchmark/fixtures/gpt6luna/none/reference_KW.json",
     "tolerance": 1
    }
   },
@@ -10868,8 +10939,8 @@
    "WATCH_EVAL_KIND": "watch-eval"
   },
   "version.forecast.repeat_sources": {
-   "LUNA_MERGES_DIR": "backend/measurements/step6/scorer_low/merges",
-   "MERGES_DIR": "backend/measurements/step5e/merges"
+   "LUNA_MERGES_DIR": "backend/benchmark/fixtures/step6/scorer_low/merges",
+   "MERGES_DIR": "backend/benchmark/fixtures/step5e/merges"
   },
   "version.instruments": {
    "candidate": {
@@ -11651,6 +11722,31 @@
    ],
    "prefix": "version model prompt schema scoring call hash arith payload ddl store cli registry mask watch forecast",
    "reason": "initial freeze, recorded from backend-update at aa48d31 before the refactor"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "cli.command.benchmark",
+    "cli.commands"
+   ],
+   "prefix": "cli",
+   "reason": "3b: new command benchmark (backend.benchmark.run:run_benchmark) with --model, --effort, --gate-effort, --cap-usd, --project-only"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "version.canary.references"
+   ],
+   "prefix": "version.canary.references",
+   "reason": "3b: the canary's payload and references moved from backend/measurements/ to their byte-identical copies under backend/benchmark/fixtures/ (same layout)"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "version.forecast.repeat_sources"
+   ],
+   "prefix": "version.forecast.repeat_sources",
+   "reason": "3b: MERGES_DIR and LUNA_MERGES_DIR moved from backend/measurements/ to byte-identical copies under backend/benchmark/fixtures/ (same layout)"
   }
  ]
 }

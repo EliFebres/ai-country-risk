@@ -5,6 +5,7 @@
     python -m backend.main run              # the supervisor: both, one process
     python -m backend.main forecast-report  # the forecast ledger (also: bootstrap, report, forecast-export)
     python -m backend.main replay ...       # stored weeks through another model (--help for the flags)
+    python -m backend.main benchmark ...    # a candidate model against the stored references (costs money)
 
 This file is argument parsing and dispatch. It holds no business logic: each
 command is a row in two tables that hand off to a function in the folder that
@@ -15,6 +16,7 @@ so --help pulls in argparse and dotenv alone and one broken import stops nothing
 
 Every command first prints what it resolved: the command, the project root and
 the database, password stripped. Two confusable database names cost a day once.
+`benchmark` opens no database, so it resolves and prints none.
 """
 
 import argparse
@@ -71,7 +73,13 @@ COMMANDS: Dict[str, Command] = {
                       "re-score stored weeks through another model from the database alone, into snapshot_diagnostic"),
     "backup": Command("backend.data_upsert.backup", "run_backup",
                       "every table of the selected database to CSV under backend/data/backups/, read-only"),
+    "benchmark": Command("backend.benchmark.run", "run_benchmark",
+                         "a candidate model against the production instrument's stored references: the scorer "
+                         "on six frozen payloads, the gate on Eli's 60 labels; costs money, no database"),
 }
+
+#: Commands that never open a database: no target is resolved or announced.
+NO_DATABASE = {"benchmark"}
 
 # Each command's flags, passed to its handler by name. A command absent here
 # takes none.
@@ -97,6 +105,14 @@ FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
         ("--kind", {"choices": ("replay", "rescore"), "default": "replay",
                     "help": "the diagnostic kind written; rescore is the step 6 switch measurement"}),
     ],
+    "benchmark": [
+        ("--model", {"required": True, "help": "the candidate model id (priced in util/usage.py)"}),
+        ("--effort", {"default": None, "help": "the scorer's reasoning effort (none, low, medium, high, xhigh, "
+                                               "max); unset sends no effort parameter"}),
+        ("--gate-effort", {"default": None, "help": "the gate's reasoning effort, if not --effort"}),
+        ("--cap-usd", {"type": float, "default": 1.0, "help": "refuse a projection above this; the meter holds it too"}),
+        ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
+    ],
 }
 
 
@@ -109,7 +125,7 @@ def _resolve(command: str) -> Callable:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m backend.main",
-        description="AI Country Risk backend. One executable, nine commands.",
+        description="AI Country Risk backend. One executable, ten commands.",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="command", required=True)
     for name, spec in COMMANDS.items():
@@ -128,7 +144,8 @@ def main(argv: list[str] | None = None) -> None:
     # ordering is load, validate, then import.
     env.load()
     env.require(args.command)
-    env.announce(args.command, paths.PROJECT_ROOT)
+    if args.command not in NO_DATABASE:
+        env.announce(args.command, paths.PROJECT_ROOT)
 
     options = {k: v for k, v in vars(args).items() if k != "command"}
     if args.command == "etl":

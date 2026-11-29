@@ -5,7 +5,7 @@
 
 Every connection is read-only (`db.read_only`), so this runs against prod. It
 is a report, not a measurement: it pays for nothing and writes only
-`backend/measurements/step7c/week_<target>_<date>.{json,md}`.
+`backend/data/reports/week_<target>_<date>.{json,md}`.
 
 Three numbers are not stored and are derived here:
   * the story count, from the run log's `[gate] XX: N relevant in S stories`
@@ -33,7 +33,7 @@ from backend.llm import constants as ai_constants  # noqa: E402
 from backend.util import constants, db, paths  # noqa: E402
 
 LEDGERS = ("friction", "order", "information", "edge")
-OUT_DIR = paths.BACKEND_DIR / "measurements" / "step7c"
+OUT_DIR = paths.DATA_DIR / "reports"
 STORY_LINE = re.compile(r"^\[gate\] ([A-Z]{2}): (\d+) relevant in (\d+) stories")
 
 

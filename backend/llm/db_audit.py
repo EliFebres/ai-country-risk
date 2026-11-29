@@ -32,7 +32,7 @@ from backend.data_upsert import schema, store  # noqa: E402
 from backend.llm import constants as ai_constants  # noqa: E402
 from backend.util import constants, db, paths, vintage  # noqa: E402
 
-OUT_DIR = paths.BACKEND_DIR / "measurements" / "step6"
+OUT_DIR = paths.DATA_DIR / "reports"
 SINCE_STAMPS = dt.date(2026, 11, 9)
 SINCE_LEDGER = dt.date(2026, 9, 25)
 CARRY_DAYS = ai_constants.SCORING["carry_forward_max_days"]
@@ -446,6 +446,7 @@ def _run(label: str, only: Optional[List[str]], target: str) -> Dict[str, Any]:
     finally:
         conn.rollback()
         conn.close()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUT_DIR / f"audit_{label}.json"
     path.write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
     print(f"[audit] wrote {path}")

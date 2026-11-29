@@ -38,8 +38,8 @@ def test_kuwait_worked_example_scores_38():
     ledger news mean; half data, half news; 0.4 friction + 0.4 order + 0.2
     information, edge at weight 0; round half up.
     """
-    table = support.load_json(support.MEASUREMENTS / "step5d" / "data_table.json")["countries"]["KW"]
-    calls = {r["i"]: r for r in support.load_jsonl(support.MEASUREMENTS / "step5d" / "calls" / "full_KW.jsonl")}
+    table = support.load_json(support.FIXTURES / "freeze" / "step5d" / "data_table.json")["countries"]["KW"]
+    calls = {r["i"]: r for r in support.load_jsonl(support.FIXTURES / "freeze" / "step5d" / "calls" / "full_KW.jsonl")}
 
     # 1. The data half: each scored indicator on its fixed scale, then the mean.
     data = data_score.ledger_data_scores(table["ledgers"])

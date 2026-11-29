@@ -131,7 +131,7 @@ def test_every_module_lives_in_a_known_folder():
     """
     allowed_folders = {
         "data_fetching", "news_fetching", "data_upsert",
-        "llm", "notebooks", "util", "testing",
+        "llm", "benchmark", "util", "testing",
     }
     allowed_top_level = {"main.py", "test.py"}
     stray = []
@@ -157,6 +157,7 @@ EXPECTED_COMMANDS = {
     "forecast-export": ("backend.llm.forecast_eval", "run_export"),
     "replay": ("backend.llm.replay", "run_replay"),
     "backup": ("backend.data_upsert.backup", "run_backup"),
+    "benchmark": ("backend.benchmark.run", "run_benchmark"),
 }
 
 

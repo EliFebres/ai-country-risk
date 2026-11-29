@@ -1,0 +1,4591 @@
+{
+ "about": "The raw scorer answers of each country's first merge in step 6 (gpt-6-luna@low), the calls behind backend/benchmark/fixtures/step6/scorer_low/reference_<iso2>.json, with the tokens the API reported. Extracted from backend/measurements/step6/scorer_low/calls/new_masked_<iso2>.jsonl (tag v2-research-archive). The benchmark test replays them through the fake client.",
+ "countries": {
+  "US": [
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a6"
+      ],
+      "quote": "A government unveiled a budget aimed at reducing dependence on a major trading partner amid ongoing trade tensions.",
+      "note": "The government presented a budget with spending and tax incentives, indicating ordinary fiscal policy activity.",
+      "level": 1
+     },
+     "F2": {
+      "evidence": [
+       "a20",
+       "a14"
+      ],
+      "quote": "3.6% increase in PCE-deflator from a year earlier",
+      "note": "Reported inflation is above target-range levels, but the articles do not show double-digit or rapidly rising inflation.",
+      "level": 1
+     },
+     "F3": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "The strength of the local currency may be influenced by rising oil prices and economic stability compared to other regions facing uncertainty.",
+      "note": "The article describes a strong currency and foreign equity inflows, not depreciation or restrictions.",
+      "level": 0
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
+      "note": "A judge dismissed the charges after prosecutors sought dismissal, showing judicial review in this case.",
+      "level": 0
+     },
+     "F5": {
+      "evidence": [
+       "a19"
+      ],
+      "quote": "an agenda for the new Congress that aims to address corruption in government",
+      "note": "The article discusses proposed anti-corruption measures but does not establish a current corruption scandal or institutional failure.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government crisis or instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a11"
+      ],
+      "quote": "there were no reports of disruption or interference this year",
+      "note": "The midterm election was reported to have proceeded without disruption or interference.",
+      "level": 0
+     },
+     "O3": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
+      "note": "A court ruled against an administrative action and the charges were dismissed, showing judicial constraint in this case.",
+      "level": 0
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protest or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a7"
+      ],
+      "quote": "The country has issued temporary airspace restrictions from November 7 to 11 due to military operations",
+      "note": "Temporary airspace restrictions tied to military operations and regional tensions indicate a security concern, though no strike on the country's territory is reported.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report problems with official statistics or audit.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "There has been a significant inflow of capital into the equity market",
+      "note": "The article reports capital inflows and strong business investment growth.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a13",
+       "date": "2027-01-01",
+       "event": "Qualified Opportunity Zone designations take effect",
+       "question": "E1",
+       "direction": "down"
+      }
+     ],
+     "bullet_summary": "- The articles show a newly presented budget, above-target but not extreme inflation, and capital inflows.\n- A recent midterm election was reported as orderly; courts acted against an administrative decision in a case.\n- Temporary airspace restrictions amid military operations are the clearest reported security stress.\n- The Opportunity Zone designations are scheduled to take effect on 2027-01-01.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7879,
+    "cached_input_tokens": 2375,
+    "output_tokens": 1781,
+    "reasoning_tokens": 634
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a3",
+       "a6"
+      ],
+      "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed to the 44% increase",
+      "note": "The proposed defense-budget increase faces opposition in Congress, while a separate article reports a newly unveiled budget with substantial spending and tax incentives.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [
+       "a14",
+       "a20"
+      ],
+      "quote": "concerns about the sustainability of AI investments and inflationary pressures persist",
+      "note": "The articles report 3.6% PCE-deflator growth year over year and inflation concerns, but do not establish double-digit or very high inflation.",
+      "level": 1
+     },
+     "F3": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "The strength of the local currency may be influenced by rising oil prices and economic stability",
+      "note": "The article describes currency strength and equity inflows, not depreciation, intervention, or restrictions on moving capital.",
+      "level": 0
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
+      "note": "A judge found improper action by a customs officer in an individual case, but the article does not show a broader business-regulation problem.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [
+       "a19"
+      ],
+      "quote": "over [local currency]2 billion earned by the president in 2025",
+      "note": "The article raises allegations and proposals concerning senior-level corruption, but does not establish a current scandal or state capture.",
+      "level": 2
+     },
+     "F6": {
+      "evidence": [
+       "a6"
+      ],
+      "quote": "[local currency]62.3 billion Canadian deficit for 2026-27",
+      "note": "The article reports a projected deficit but no debt-market stress, failed financing, or sovereign funding crisis.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday",
+      "note": "The article describes opposition control and a budget disagreement, not a government crisis or threat to government continuity.",
+      "level": 1
+     },
+     "O2": {
+      "evidence": [
+       "a11"
+      ],
+      "quote": "there were no reports of disruption or interference this year",
+      "note": "The article says the midterm election proceeded without reported disruption or interference.",
+      "level": 0
+     },
+     "O3": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
+      "note": "A federal judge ruled against an officer's action and the charges were dismissed, showing judicial review in this case.",
+      "level": 0
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a5",
+       "a7",
+       "a8"
+      ],
+      "quote": "The military launched new defensive strikes against Iran's air defense systems",
+      "note": "The articles describe military activity involving Iran and temporary airspace restrictions, but do not establish an attack on the country's territory or a threat near it.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about transparency or information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "There has been a significant inflow of capital into the equity market",
+      "note": "The article reports significant equity inflows alongside growth in business investment, rather than weakening investment or departures.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a13",
+       "date": "2027-01-01",
+       "event": "Qualified Opportunity Zone designations take effect",
+       "question": "E1",
+       "direction": "down"
+      }
+     ],
+     "bullet_summary": "- The articles report a contested defense-budget increase and a projected fiscal deficit, but no sovereign-financing crisis.\n- The midterm election is reported as proceeding without disruption; the articles do not establish current protest or political violence.\n- Reported equity inflows and business investment point to no current investment stress.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7879,
+    "cached_input_tokens": 7876,
+    "output_tokens": 2064,
+    "reasoning_tokens": 817
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed to the 44% increase",
+      "note": "A major defense-budget increase faces opposition control of both chambers, creating a consequential budget dispute.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [
+       "a14",
+       "a20"
+      ],
+      "quote": "with expectations of further monetary tightening",
+      "note": "The articles mention inflation expectations and inflationary pressures but do not establish the level or persistence of inflation against the stated scale.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no relevant evidence about currency stability, convertibility, or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about business regulation, permits, or courts affecting firms.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a19"
+      ],
+      "quote": "over [local currency]2 billion earned by the president in 2025",
+      "note": "The article raises allegations about substantial presidential earnings and proposes an anti-corruption agenda, but does not establish a current corruption scandal reaching senior officials.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no relevant evidence about sovereign borrowing, debt stress, or financing.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government crisis or instability in the executive.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a11",
+       "a17"
+      ],
+      "quote": "there were no reports of disruption or interference this year",
+      "note": "The articles describe midterm elections with no reported disruption and subsequent changes in representation.",
+      "level": 0
+     },
+     "O3": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
+      "note": "A judge’s ruling was followed by prosecutors dismissing charges, showing judicial review functioning in the reported case.",
+      "level": 0
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no relevant evidence about protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles discuss military activity and tensions abroad but do not establish a military threat or attack near the country's territory under the stated criteria.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no relevant evidence about political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no relevant evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no relevant evidence that official statistics or audit bodies are impaired or in doubt.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no relevant evidence about information access, censorship, or internet restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "There has been a significant inflow of capital into the equity market",
+      "note": "The article reports significant equity-market capital inflows, though it also notes uncertainty about investment sustainability.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a13",
+       "date": "2027-01-01",
+       "event": "Qualified Opportunity Zone designations take effect",
+       "question": "E1",
+       "direction": "down"
+      }
+     ],
+     "bullet_summary": "• The articles show a consequential dispute over a large proposed defense-budget increase.\n• Midterm election coverage reports no disruption or interference; a court ruling and dismissal show review functioning in the cited case.\n• A future investment-incentive designation takes effect on 2027-01-01.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7879,
+    "cached_input_tokens": 7876,
+    "output_tokens": 1784,
+    "reasoning_tokens": 676
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a3",
+       "a6"
+      ],
+      "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed to the 44% increase",
+      "note": "A major proposed defense increase faces an opposition blockade, while the government has also unveiled a spending-and-tax-incentive budget.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [
+       "a14",
+       "a20"
+      ],
+      "quote": "with expectations of further monetary tightening",
+      "note": "The articles report inflation expectations of 4.3% and a 3.6% year-over-year PCE increase, with monetary tightening anticipated.",
+      "level": 2
+     },
+     "F3": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "The strength of the local currency may be influenced by rising oil prices and economic stability",
+      "note": "The article describes currency strength, not depreciation, intervention, or restrictions on conversion or transfers.",
+      "level": 0
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
+      "note": "The article describes a disputed visa and prosecution case, but does not establish a current business-regulation or permitting problem.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a19"
+      ],
+      "quote": "over [local currency]2 billion earned by the president in 2025",
+      "note": "The article raises concerns about alleged presidential earnings and proposes an anti-corruption agenda, indicating a senior-level controversy.",
+      "level": 2
+     },
+     "F6": {
+      "evidence": [
+       "a6"
+      ],
+      "quote": "[local currency]62.3 billion Canadian deficit for 2026-27",
+      "note": "A budget deficit is reported, but the article does not describe financing stress, a failed auction, or debt distress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a9",
+       "a11"
+      ],
+      "quote": "there were no reports of disruption or interference this year",
+      "note": "The midterm elections produced political changes and were reported without disruption or interference.",
+      "level": 0
+     },
+     "O3": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
+      "note": "A judge issued a ruling and the prosecution was dismissed, with no reported executive defiance of the court.",
+      "level": 0
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a5",
+       "a7",
+       "a8"
+      ],
+      "quote": "The country has issued temporary airspace restrictions from November 7 to 11 due to military operations",
+      "note": "Articles describe military operations against Iran, a new task force, and temporary airspace restrictions amid regional tensions.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report official statistics or audit credibility concerns.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a20",
+       "a13"
+      ],
+      "quote": "There has been a significant inflow of capital into the equity market",
+      "note": "The articles describe equity-market inflows and a new investment-incentive designation, not weakening investment or business departures.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a13",
+       "date": "2027-01-01",
+       "event": "Qualified Opportunity Zone designations take effect",
+       "question": "E1",
+       "direction": "down"
+      }
+     ],
+     "bullet_summary": "- A consequential dispute is developing over the proposed defense budget increase.\n- Inflation-related evidence points to price pressure, while the article describes the currency as strong.\n- Regional military operations and temporary airspace restrictions are reported; the articles do not establish armed conflict on the country’s territory.\n- The reported midterms were orderly, and a judge’s ruling was followed.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7879,
+    "cached_input_tokens": 7876,
+    "output_tokens": 1945,
+    "reasoning_tokens": 724
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a3",
+       "a6"
+      ],
+      "quote": "is now signaling they will block any efforts to push it forward.",
+      "note": "The opposition is expected to block a major proposed defense-budget increase, creating a consequential budget dispute.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [
+       "a10",
+       "a20"
+      ],
+      "quote": "concerns about the sustainability of AI investments and inflationary pressures persist",
+      "note": "Articles describe persistent inflationary pressure and report a 3.6% year-over-year PCE-deflator increase.",
+      "level": 2
+     },
+     "F3": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "The strength of the local currency may be influenced by rising oil prices and economic stability",
+      "note": "The article describes currency strength alongside capital inflows, rather than sharp depreciation or controls.",
+      "level": 0
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not establish a current business-regulation or business-court stress condition.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The article discussing an anti-corruption agenda describes proposals, not a current corruption case or institutional breakdown.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign financing stress, a downgrade, arrears, restructuring, or default.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not describe a government stability crisis or key resignations.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a11"
+      ],
+      "quote": "there were no reports of disruption or interference this year",
+      "note": "Officials reported no disruption or interference during the midterm elections.",
+      "level": 0
+     },
+     "O3": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
+      "note": "A judge ruled on the case and prosecutors sought dismissal, showing courts operating through ordinary legal process.",
+      "level": 0
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles describe military activity abroad but do not report an external threat or military incident near the country's territory.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report withheld, manipulated, or questioned official data or audit obstruction.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "There has been a significant inflow of capital into the equity market",
+      "note": "The article reports significant equity-market capital inflows and strong recent business investment growth.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a13",
+       "date": "2027-01-01",
+       "event": "Qualified Opportunity Zone designations take effect",
+       "question": "E1",
+       "direction": "down"
+      }
+     ],
+     "bullet_summary": "- A proposed defense-budget increase faces an expected opposition blockade; inflationary pressures are also reported.\n- The midterm elections were reported as undisrupted, and the articles show no current sovereign-financing or capital-control stress.\n- No scheduled political, debt, budget, or court event within the period is identified beyond the January 1 investment-incentive change.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7879,
+    "cached_input_tokens": 7876,
+    "output_tokens": 2100,
+    "reasoning_tokens": 1007
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "the opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed to the 44% increase",
+      "note": "The opposition is signaling it will block a substantial proposed defense-budget increase, creating a consequential budget dispute.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "3.6% increase in PCE-deflator from a year earlier",
+      "note": "The article reports elevated inflation, but does not establish that it is persistently high or rising.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "The strength of the local currency may be influenced by rising oil prices and economic stability",
+      "note": "The article describes currency strength and equity inflows, but does not establish convertibility or a material currency stress level.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
+      "note": "A court ruled against an improper official action in an individual case, without evidence of a broader business-regulation problem.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a19"
+      ],
+      "quote": "aims to address corruption in government",
+      "note": "The article discusses proposed anti-corruption measures but does not establish a current corruption scandal or institutional failure.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about sovereign debt stress or financing.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a11",
+       "a3"
+      ],
+      "quote": "there were no reports of disruption or interference this year",
+      "note": "The articles describe completed midterm elections and report no disruption or interference.",
+      "level": 0
+     },
+     "O3": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
+      "note": "A judge ruled in a case involving government action, showing courts functioning in the reported matter.",
+      "level": 0
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles describe military operations involving Iran but do not report a military threat or incident near the country's territory.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence that official statistics or audit bodies are in doubt.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about information access or censorship.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a9",
+       "a20"
+      ],
+      "quote": "Companies linked to artificial intelligence faced declines due to concerns about potential regulatory impacts",
+      "note": "Market movements were mixed, with some sector declines and broader equity inflows, not evidence of weakening investment overall.",
+      "level": null
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a13",
+       "date": "2027-01-01",
+       "event": "Qualified Opportunity Zone designations take effect",
+       "question": "E1",
+       "direction": "down"
+      }
+     ],
+     "bullet_summary": "- A proposed 44% defense-budget increase faces opposition likely to block it, creating a consequential budget dispute.\n- Midterm election coverage reports no disruption or interference; the articles show no broader government crisis.\n- Military reporting concerns operations involving Iran, with no described threat or incident near the country's territory.\n- Inflation is mentioned, but the articles do not establish persistent high inflation or broader sovereign-financing stress.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7879,
+    "cached_input_tokens": 7876,
+    "output_tokens": 1820,
+    "reasoning_tokens": 676
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "the opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed",
+      "note": "The opposition is expected to block a major proposed defense-budget increase, creating a consequential budget dispute.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "3.6% increase in PCE-deflator from a year earlier",
+      "note": "The reported year-over-year inflation measure indicates continuing price pressure, though the articles do not establish that inflation is persistently high.",
+      "level": 1
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about currency stability, convertibility, or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about the general business regulatory, permitting, or court environment.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The article discussing an anti-corruption agenda describes proposals and allegations but does not establish a current corruption scandal at senior levels.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed",
+      "note": "The new legislative majority is set to oppose the government’s defense-budget request, reflecting ordinary legislative friction rather than a government crisis.",
+      "level": 1
+     },
+     "O2": {
+      "evidence": [
+       "a11",
+       "a3"
+      ],
+      "quote": "there were no reports of disruption or interference this year",
+      "note": "The midterm elections produced a change in legislative control, and officials reported no disruption or interference.",
+      "level": 0
+     },
+     "O3": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
+      "note": "A judge ruled against a government action and prosecutors subsequently dropped the charges, showing judicial review operating in this case.",
+      "level": 0
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about current protest or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles discuss military activity and tension abroad but do not report a threat or incident near the country’s territory under the stated criteria.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of current political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence that official statistics or audit bodies are delayed, withheld, or compromised.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about information access, censorship, or internet restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a20"
+      ],
+      "quote": "There has been a significant inflow of capital into the equity market",
+      "note": "The article reports a significant equity-market capital inflow and strong business investment, consistent with rising investment rather than weakening formation.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a13",
+       "date": "2027-01-01",
+       "event": "Qualified Opportunity Zone designations take effect",
+       "question": "E1",
+       "direction": "down"
+      }
+     ],
+     "bullet_summary": "• A proposed defense-budget increase faces opposition after the midterm results.\n• The articles report no election disruption; a court ruling also checked a government action.\n• The articles offer little direct evidence on most risk areas; reported investment inflows are positive.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7879,
+    "cached_input_tokens": 7876,
+    "output_tokens": 2068,
+    "reasoning_tokens": 951
+   }
+  ],
+  "PT": [
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "The march will protest rising housing costs and cuts to education funding.",
+      "note": "The article reports education funding cuts and a budget vote, but does not establish the scale or fiscal consequences of the cuts.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about inflation or price levels.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about currency stability, convertibility, or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "uncertainty surrounding residency and nationality rules could discourage investors",
+      "note": "Fund managers warn that uncertainty in residency and nationality rules could weaken investor confidence, but report no actual arbitrary enforcement against firms.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of a government crisis or instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about elections or transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles mention a court ruling but do not indicate pressure on courts or weakened checks on power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [
+       "a1",
+       "a6",
+       "a10"
+      ],
+      "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
+      "note": "The articles describe sustained housing protests, tent camps and arrests, with another student march planned.",
+      "level": 2
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of military threats, incidents, or armed conflict.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "the residency-by-investment programme is helping channel international capital into companies, healthcare, energy and industry",
+      "note": "The article describes international capital supporting productive investment and an expanding asset-management industry.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Student march protesting housing costs and education funding cuts, with lawmakers scheduled to vote on the 2027 budget.",
+       "question": "O4",
+       "direction": "up"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Lawmakers are scheduled to vote on the 2027 budget during the student march.",
+       "question": "F1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "- Sustained housing demonstrations and arrests indicate meaningful protest-related stress.\n- Fund managers flag uncertainty in residency and nationality rules, while reporting ongoing investment activity.\n- The articles provide no evidence on inflation, currency, sovereign debt, corruption, elections, armed conflict, press freedom, or official data reliability.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7483,
+    "cached_input_tokens": 2375,
+    "output_tokens": 1631,
+    "reasoning_tokens": 528
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "lawmakers are scheduled to be voting on the 2027 budget",
+      "note": "A budget vote is pending amid reported education-funding cuts and a planned student protest.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current inflation or price conditions.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current currency or capital-transfer conditions.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "uncertainty surrounding residency and nationality rules could discourage investors",
+      "note": "Fund managers warn that uncertainty around residency and nationality rules may weaken investor confidence.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current corruption cases or anti-corruption activity.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current sovereign-debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government crisis or instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on courts or executive defiance of judicial decisions.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [
+       "a1",
+       "a6",
+       "a10"
+      ],
+      "quote": "Thousands of protesters gathered in central squares to continue their campaign",
+      "note": "Recent housing protests have been large and sustained, with arrests reported and tents again appearing in public squares.",
+      "level": 2
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a military threat or armed conflict affecting the country.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report official statistics or audit concerns.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access or communications.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "helping channel international capital into companies, healthcare, energy and industry",
+      "note": "The article describes substantial and expanding investment-fund activity channeling international capital into businesses and other sectors.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Student march protesting housing costs and education-funding cuts",
+       "question": "O4",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Lawmakers scheduled to vote on the 2027 budget",
+       "question": "F1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "- A pending 2027 budget vote and reported education cuts are linked to a planned student march.\n- Recent housing protests have been large and sustained, with arrests and renewed tent encampments reported.\n- Fund managers describe international investment inflows but warn that residency-rule uncertainty could discourage investors.\n- The articles provide no current evidence on inflation, currency, sovereign debt, corruption, press freedom, official-data reliability, or information restrictions.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7483,
+    "cached_input_tokens": 7480,
+    "output_tokens": 1509,
+    "reasoning_tokens": 424
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a5"
+      ],
+      "quote": "Improvements have been made to personal and corporate tax regimes, including a reduction in the corporate tax rate",
+      "note": "The article reports tax changes and reductions, without describing an abrupt or consequential fiscal measure.",
+      "level": 1
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about inflation or prices.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about currency stability or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "uncertainty surrounding residency and nationality rules could discourage investors",
+      "note": "Investors raise concerns about uncertainty and the need for predictable procedures, indicating business-facing regulatory friction.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about government stability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about elections or transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not describe pressure on courts or constraints on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [
+       "a10",
+       "a6"
+      ],
+      "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
+      "note": "Thousands continued a multiweek protest campaign, police had cleared camps and arrested people, and protesters later returned to set up tents.",
+      "level": 2
+     },
+     "O5": {
+      "evidence": [
+       "a11"
+      ],
+      "quote": "attended a conference on European security",
+      "note": "The article reports a NATO visit and security conference but no military threat or incident.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about official statistics or audit.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about transparency or information access restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "The programme is increasingly becoming a source of financing for the country’s businesses",
+      "note": "The article describes investment funds channeling capital into businesses and an expanding asset-management sector.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Student march against housing costs and education funding cuts",
+       "question": "O4",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Lawmakers scheduled to vote on the 2027 budget",
+       "question": "F1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "- Multiweek housing protests have involved thousands of people, arrests and tent camps; this is meaningful unrest.\n- The articles report investor concerns about residency-rule predictability and describe tax changes, but no current evidence on prices, currency, sovereign debt, corruption or elections.\n- A student march and a 2027 budget vote are scheduled for 2026-11-18.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7483,
+    "cached_input_tokens": 7480,
+    "output_tokens": 1676,
+    "reasoning_tokens": 574
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "lawmakers are scheduled to be voting on the 2027 budget",
+      "note": "A budget vote is upcoming amid proposed education-funding cuts that have prompted a planned student protest.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about inflation or prices.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about currency stability or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "uncertainty surrounding residency and nationality rules could discourage investors",
+      "note": "Fund managers warn that uncertainty around residency and nationality rules could weigh on investor confidence.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of government instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of election irregularities or a contested transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of pressure on courts or weakened checks on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [
+       "a6",
+       "a10",
+       "a1"
+      ],
+      "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
+      "note": "Housing protests have been large and sustained, with arrests reported and another march planned.",
+      "level": 2
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of military threats, incidents, or armed conflict.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about official statistics or audit.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "the residency-by-investment programme is helping channel international capital into companies, healthcare, energy and industry",
+      "note": "The article describes the programme as increasingly directing international capital into productive investment, indicating positive investment activity.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Student march protesting housing costs and education-funding cuts",
+       "question": "O4",
+       "direction": "up"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Lawmakers scheduled to vote on the 2027 budget",
+       "question": "F1",
+       "direction": "up"
+      }
+     ],
+     "bullet_summary": "- Housing protests have been sustained, with arrests reported; a student march and 2027 budget vote are scheduled for November 18.\n- Fund managers report international capital flowing into businesses, while warning that residency-rule uncertainty could undermine investor confidence.\n- The articles provide no evidence on inflation, currency, sovereign debt, corruption, elections, press freedom, or official data quality.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7483,
+    "cached_input_tokens": 7480,
+    "output_tokens": 1679,
+    "reasoning_tokens": 591
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a5"
+      ],
+      "quote": "The country ranks 33rd overall in the 2026 International Tax Index, with a score of 59.6, unchanged from 2025.",
+      "note": "The tax ranking was unchanged, while tax-rate adjustments are described as improvements rather than a disruptive fiscal shift.",
+      "level": 1
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence on inflation or price levels.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence on currency stability, convertibility, or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "uncertainty surrounding residency and nationality rules could discourage investors.",
+      "note": "Fund managers warn that uncertainty in residency and nationality rules could undermine investor confidence.",
+      "level": 2
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about corruption or anti-corruption enforcement.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence on sovereign borrowing costs, financing, or debt stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of a government crisis or coalition instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about elections or transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [
+       "a6"
+      ],
+      "quote": "following a court ruling",
+      "note": "A court ruling preceded protesters’ return to a square, but the article gives no indication that the executive is defying courts or checks are under threat.",
+      "level": 1
+     },
+     "O4": {
+      "evidence": [
+       "a1",
+       "a6",
+       "a10"
+      ],
+      "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
+      "note": "Housing protests have persisted for weeks, with tent camps cleared, arrests reported, and another student march expected, indicating sustained unrest.",
+      "level": 2
+     },
+     "O5": {
+      "evidence": [
+       "a11"
+      ],
+      "quote": "attended a conference on European security",
+      "note": "The article reports a NATO visit and security conference but no military threat, incident, or strike near the country.",
+      "level": 0
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about official statistics, audits, or their credibility.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about information access, censorship, or internet restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "the golden visa programme is helping channel international capital into companies, healthcare, energy and industry",
+      "note": "Reported investment flows and a growing fund-management sector indicate normal-to-strong investment activity, with no evidence of weakening or exits.",
+      "level": 1
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Student march protesting housing costs and education-funding cuts, coinciding with a parliamentary vote on the 2027 budget.",
+       "question": "O4",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Lawmakers are scheduled to vote on the 2027 budget.",
+       "question": "F1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "- Sustained housing-related demonstrations are the clearest near-term public-order concern.\n- Fund managers identify uncertainty in residency and nationality rules as a potential drag on investor confidence.\n- Articles offer little evidence on most macro-financial and institutional risk dimensions.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7483,
+    "cached_input_tokens": 7480,
+    "output_tokens": 1154,
+    "reasoning_tokens": 0
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a5",
+       "a4"
+      ],
+      "quote": "Improvements have been made to personal and corporate tax regimes, including a reduction in the corporate tax rate",
+      "note": "Reported tax changes are reductions and incentives, with no evidence of an abrupt fiscal measure or budget crisis.",
+      "level": 1
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about current inflation or price levels.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about currency performance, capital movement, or foreign-exchange access.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "uncertainty surrounding residency and nationality rules could discourage investors.",
+      "note": "Investors warned that uncertainty in residency rules and immigration procedures could weaken confidence.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about corruption or anti-corruption enforcement.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about sovereign financing or debt stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about elections or transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles mention a court ruling but give no evidence of pressure on courts or weakened checks on power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [
+       "a10",
+       "a6",
+       "a1"
+      ],
+      "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
+      "note": "Housing demonstrations have been sustained and sizable, with arrests reported and another march expected.",
+      "level": 2
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of military threats, incidents, or armed conflict.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of politically motivated violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about transparency or information access restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "the residency-by-investment programme is helping channel international capital into companies, healthcare, energy and industry",
+      "note": "The article describes substantial investment funding and an expanding asset-management sector, indicating investment activity is strong and growing.",
+      "level": 0
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Lawmakers are scheduled to vote on the 2027 budget.",
+       "question": "F1",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-18",
+       "event": "Several thousand students are expected to march to parliament during the budget vote.",
+       "question": "O4",
+       "direction": "up"
+      }
+     ],
+     "bullet_summary": "- Large, sustained housing protests and arrests are the clearest current source of public-order stress.\n- Investors describe residency-rule uncertainty as a potential friction, while reporting strong investment activity.\n- A 2027 budget vote and student march are scheduled for 2026-11-18.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7483,
+    "cached_input_tokens": 7480,
+    "output_tokens": 1488,
+    "reasoning_tokens": 398
+   }
+  ],
+  "KW": [
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not describe a current tax or fiscal-policy stress.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The reported inflation figure is for the GCC as a whole, not specifically this country.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report currency or capital-market stress.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current business-regulation or court stress affecting firms.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report corruption or anti-corruption action in this country.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign-debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government crisis or instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on courts or other checks on power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "The Travel Advisory for the country was updated to reflect the threat of increased Iranian-supported Houthi regional aggression.",
+      "note": "The advisory cites increased regional aggression as a threat, but reports no strike or attack on the country's territory.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism in the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report official statistics or audit credibility problems.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a6"
+      ],
+      "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
+      "note": "Reported direct-investment inflows rose, indicating improving investment activity rather than a weakening or exit trend.",
+      "level": 0
+     },
+     "scheduled_events": [],
+     "bullet_summary": "• The articles provide little evidence on most risk areas. • A travel advisory cites increased regional aggression, but does not report an attack on the country's territory. • Reported direct-investment inflows increased. • No dated future event in the articles qualifies for the scheduled-events list.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7564,
+    "cached_input_tokens": 7561,
+    "output_tokens": 1390,
+    "reasoning_tokens": 467
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current tax or fiscal-policy stress.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "No article gives current country-specific evidence on inflation or prices.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report currency or capital-market stress.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report burdensome or unpredictable business regulation, permit problems, or court issues.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report corruption or anti-corruption action.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign-debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government crisis or coalition instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or a contested transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on courts or other checks on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "threat of increased Iranian-supported Houthi regional aggression",
+      "note": "The advisory reports a heightened regional security threat, indicating military threat exposure but not an attack on the country's territory.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism affecting the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on journalists or media outlets.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report delayed, withheld, or manipulated official data, or obstruction of audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access, internet services, or platforms.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a6"
+      ],
+      "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
+      "note": "Reported direct-investment inflows rose, indicating ongoing investment activity without evidence of a marked investment boom or decline.",
+      "level": 1
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- Regional aggression is identified as a military threat, but no attack on the country's territory is reported.\n- Reported direct-investment inflows rose; the articles do not establish broader business-formation or investment stress.\n- Coverage provides no evidence on most fiscal, political, institutional, or information risks.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7564,
+    "cached_input_tokens": 7561,
+    "output_tokens": 1366,
+    "reasoning_tokens": 548
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a7"
+      ],
+      "quote": "a decree-law was published approving an agreement for the automatic exchange of Country-by-Country Reports.",
+      "note": "A reporting agreement took effect, but the article describes no material tax change or fiscal stress.",
+      "level": 1
+     },
+     "F2": {
+      "evidence": [
+       "a14"
+      ],
+      "quote": "Annual inflation across the Gulf Cooperation Council rose to 2.2 percent in July from 2.1 percent in June.",
+      "note": "Regional inflation rose slightly; the article does not establish persistently high inflation in the country.",
+      "level": 1
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about currency stability, convertibility, or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "The proposals also seek to diversify funding, improve operational efficiency and measure the libraries’ wider social, educational and economic contribution.",
+      "note": "The article describes proposed investment and regulatory frameworks, not evidence of unpredictable rules or arbitrary enforcement.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles report no current evidence about corruption or anti-corruption institutions.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles report no current evidence about sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles report no current government crisis or stability issue.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles report no election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about the rule of law or checks on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles report no current protests or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a10",
+       "a13"
+      ],
+      "quote": "The Travel Advisory for the country was updated to reflect the threat of increased Iranian-supported Houthi regional aggression.",
+      "note": "The advisory and preparedness review indicate regional security concerns, but no attack or strike on the country's territory is reported.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles report no current political violence or terrorism in the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about official statistics or audit credibility.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about transparency or information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2",
+       "a3",
+       "a6"
+      ],
+      "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
+      "note": "Reported investment inflows rose and economic-zone and heritage investment initiatives are advancing, indicating improving investment activity.",
+      "level": 1
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- Regional aggression is cited as a security concern, but the supplied articles do not report an attack on the country's territory.\n- Investment inflows and development plans point to improving investment activity.\n- The articles provide little evidence on most fiscal, political, institutional, and information-risk questions.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7564,
+    "cached_input_tokens": 7561,
+    "output_tokens": 908,
+    "reasoning_tokens": 0
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current tax or fiscal-policy condition.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The inflation article reports a GCC-wide figure, not the country's current inflation rate.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current currency or capital-market conditions.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a7"
+      ],
+      "quote": "a decree-law was published approving an agreement for the automatic exchange of Country-by-Country Reports.",
+      "note": "A reporting agreement took effect upon publication, indicating a routine regulatory change rather than evidence of burdensome or arbitrary enforcement.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report corruption or anti-corruption action in the country.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign financing or debt stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability issue.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on courts or other checks on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "threat of increased Iranian-supported Houthi regional aggression",
+      "note": "The travel advisory identifies a heightened regional security threat, but the article does not report an attack on the country's territory.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism in the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report press freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report official statistics being delayed, withheld, manipulated, or credibly questioned.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a6"
+      ],
+      "quote": "The authority approved 17 new investment entities during the fiscal year",
+      "note": "Investment inflows and approvals for new entities show ongoing investment activity, without enough comparative evidence to establish a strong rise.",
+      "level": 1
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- The articles provide little direct evidence about fiscal, political, institutional, or information conditions.\n- One regional security advisory cites a threat of increased aggression; no attack on the country's territory is reported.\n- Reported investment activity and a routine reporting-rule change offer limited signs of ongoing economic functioning.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7564,
+    "cached_input_tokens": 7561,
+    "output_tokens": 1337,
+    "reasoning_tokens": 389
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a7"
+      ],
+      "quote": "a decree-law was published approving an agreement for the automatic exchange of Country-by-Country Reports",
+      "note": "A reporting agreement took effect, but the article describes no material tax change or fiscal stress.",
+      "level": 1
+     },
+     "F2": {
+      "evidence": [
+       "a14"
+      ],
+      "quote": "Annual inflation across the Gulf Cooperation Council rose to 2.2 percent in July from 2.1 percent in June.",
+      "note": "Regional inflation rose slightly; the article does not provide country-specific inflation evidence.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about the currency or capital movement.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "The proposals offer different investment possibilities based on the character and location of each property.",
+      "note": "The heritage-investment initiatives are still being assessed and do not show arbitrary or burdensome business regulation.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about government stability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about elections or transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about rule of law or checks on power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a10",
+       "a13"
+      ],
+      "quote": "The Travel Advisory for the country was updated to reflect the threat of increased Iranian-supported Houthi regional aggression.",
+      "note": "An advisory cites increased regional aggression, but no strike or attack is reported near the country in the supplied articles.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about political violence or terrorism affecting the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about official statistics or audit credibility.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles say nothing about transparency or information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a2",
+       "a3",
+       "a6"
+      ],
+      "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
+      "note": "Reported investment inflows and investment-oriented projects point to ongoing investment activity, but do not establish that it is strong and rising overall.",
+      "level": 1
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- No clear evidence of material country-specific deterioration is supplied; several articles instead describe investment initiatives and preparedness.\n- The regional inflation figure is not country-specific, and the regional-security coverage does not establish an attack near the country.\n- Many risk categories have no relevant evidence in the supplied articles.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 7564,
+    "cached_input_tokens": 7561,
+    "output_tokens": 874,
+    "reasoning_tokens": 0
+   }
+  ],
+  "HK": [
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "Providers with a reporting connection to the country will have to register with the tax department and keep due-diligence records",
+      "note": "The article describes prospective crypto-asset reporting obligations, a routine regulatory change rather than a significant fiscal measure.",
+      "level": 1
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about current inflation or price conditions.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of currency stress, capital controls, or foreign-exchange shortages in the country.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a1",
+       "a3"
+      ],
+      "quote": "the Centre for Medical Products Regulation must quickly assemble the expertise needed",
+      "note": "The articles describe a new regulator and forthcoming reporting requirements, but no burdensome or arbitrary enforcement against firms.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about corruption or anti-corruption enforcement.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about government stability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about elections or transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles mention criticism of the legal system but do not show pressure on courts or constraints on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The mention of earlier social unrest does not establish unrest continuing today.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about armed conflict or external military threats.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about press freedom or pressure on journalists.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about information access or restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a15"
+      ],
+      "quote": "assisted over 360 firms in establishing or expanding their operations in the city",
+      "note": "The article reports firms establishing or expanding operations, consistent with normal business formation and investment.",
+      "level": 1
+     },
+     "scheduled_events": [],
+     "bullet_summary": "• The clearest friction evidence is a forthcoming crypto-asset reporting framework and the build-out of a new pharmaceutical regulator; neither article reports a major disruption.\n• The articles give no current evidence on sovereign financing, currency stress, elections, unrest, conflict, press freedom, official data, or information restrictions.\n• One article reports more than 360 firms establishing or expanding operations; this supports a normal, rather than weakening, investment picture.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 8103,
+    "cached_input_tokens": 0,
+    "output_tokens": 1383,
+    "reasoning_tokens": 410
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not describe current fiscal policy or tax changes that establish a level.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about current inflation or price stress.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not establish current local-currency volatility, intervention, or capital controls.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "Providers with a reporting connection to the country will have to register with the tax department and keep due-diligence records under the framework.",
+      "note": "New crypto-asset registration and recordkeeping requirements are scheduled, indicating routine regulatory change rather than arbitrary enforcement.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current corruption cases or institutional action against corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about sovereign financing or debt stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [
+       "a13"
+      ],
+      "quote": "a joint statement from 10 countries condemning a jail sentence for an opposition activist",
+      "note": "The article reports international criticism of a sentence and the justice minister's response, but does not establish pressure on courts or executive defiance.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [
+       "a5"
+      ],
+      "quote": "As the city emerged from social unrest and pandemic disruptions",
+      "note": "The article refers to earlier social unrest but does not say unrest is continuing now.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current military threat or armed conflict.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on journalists or media outlets.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not address the credibility, availability, or auditing of official statistics.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access or censorship.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a15"
+      ],
+      "quote": "over 360 firms in establishing or expanding their operations in the city",
+      "note": "The article reports firms establishing or expanding operations, but does not establish the overall strength or trend in business formation and investment.",
+      "level": null
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- The articles provide little evidence of current stress in fiscal, monetary, sovereign-financing, security, or information conditions.\n- Crypto-asset reporting requirements are scheduled to take effect in 2027; the articles describe preparatory support and routine compliance requirements.\n- A report references past social unrest, while another notes international criticism of a sentence; neither establishes an ongoing escalation.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 8103,
+    "cached_input_tokens": 8100,
+    "output_tokens": 1497,
+    "reasoning_tokens": 511
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report evidence about fiscal policy or taxes beyond crypto-asset reporting requirements.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current inflation or price conditions.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not establish current currency stress or restrictions on moving capital in the country.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "Providers with a reporting connection to the country will have to register with the tax department and keep due-diligence records",
+      "note": "The new crypto-asset reporting framework introduces registration and recordkeeping requirements, a routine regulatory change.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report corruption cases or anti-corruption enforcement.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign financing or debt stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability problem.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power concern.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [
+       "a13"
+      ],
+      "quote": "following a joint statement from 10 countries condemning a jail sentence for an opposition activist",
+      "note": "The article reports international criticism of an opposition activist’s sentence, but does not establish executive interference with courts or a wider breakdown in checks.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The mention of the city having emerged from social unrest does not say unrest is continuing now.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current military threat or armed conflict.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current pressure on journalists or media outlets.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report concerns about official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report information-access restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a15"
+      ],
+      "quote": "over 360 firms in establishing or expanding their operations in the city",
+      "note": "The article reports substantial business establishment and expansion activity, indicating strong and rising investment activity.",
+      "level": 0
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- The articles show a new crypto-asset reporting framework with registration and recordkeeping obligations, but no significant current fiscal stress.\n- A report of international criticism over an opposition activist’s sentence does not establish a broader current rule-of-law deterioration.\n- Reported firm expansions point to active business investment; the articles provide little coverage of other risk areas.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 8103,
+    "cached_input_tokens": 8100,
+    "output_tokens": 1446,
+    "reasoning_tokens": 494
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current tax or fiscal-policy changes with a bearing on fiscal stress.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about inflation or price pressures.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The offshore-investment restrictions mentioned in a8 are not clearly attributed to the country, and the articles do not report its currency or capital-market conditions.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a1",
+       "a3"
+      ],
+      "quote": "The country formed a team to provide technical support and answer industry questions on crypto-asset reporting rules taking effect in 2027.",
+      "note": "The articles describe a new regulatory framework and implementation support, but do not show burdensome or arbitrary enforcement.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current corruption cases or anti-corruption action.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about sovereign borrowing or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government crisis or stability issue.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [
+       "a13"
+      ],
+      "quote": "a joint statement from 10 countries condemning a jail sentence for an opposition activist",
+      "note": "The reported sentence and international criticism raise concerns about legal checks, but the article does not say the executive is defying courts or that emergency rule is in force.",
+      "level": 2
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report military threats, incidents, or armed conflict.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on journalists or media outlets.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report problems with official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a15"
+      ],
+      "quote": "The leader of the city stated that it needs to implement forward-looking strategies in response to changes in global industrial chains and technological advancements.",
+      "note": "The article reports a task force helping more than 360 firms establish or expand locally, indicating ongoing business activity but not enough to establish strong and rising investment.",
+      "level": 1
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- The articles provide little evidence on most risk areas.\n- New crypto-asset reporting requirements are planned for 2027, with a support team formed; no specific start date is given.\n- An opposition activist’s jail sentence drew a joint statement from 10 countries, raising a rule-of-law concern.\n- A government task force reportedly assisted over 360 firms to establish or expand locally.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 8103,
+    "cached_input_tokens": 8100,
+    "output_tokens": 1518,
+    "reasoning_tokens": 491
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current tax changes or fiscal-policy stress.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current inflation or price stress.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [
+       "a8"
+      ],
+      "quote": "government restrictions on offshore investments",
+      "note": "The article reports restrictions on offshore investments, indicating a meaningful constraint on capital movement.",
+      "level": 2
+     },
+     "F4": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "must quickly assemble the expertise needed to bridge local strengths",
+      "note": "The new pharmaceutical regulator is building expertise, but the article does not describe burdensome or arbitrary enforcement.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current corruption cases or institutional action against corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign financing or debt stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability issue.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not establish current pressure on courts or constraints on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The reference to the city emerging from social unrest does not establish that unrest is continuing.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current external military threat or armed conflict.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current pressure on journalists or media outlets.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report problems with official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a15"
+      ],
+      "quote": "assisted over 360 firms in establishing or expanding their operations in the city.",
+      "note": "The reported firm establishments and expansions indicate active business formation and investment.",
+      "level": 0
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- The only clear stress signal is reported restrictions on offshore investments (F3: 2).\n- The articles describe a pharmaceutical regulatory body being built and firms establishing or expanding, without reporting broader business, political, or information-system breakdown.\n- No specifically dated future event in the articles qualifies for the scheduled-events list.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": true,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 8103,
+    "cached_input_tokens": 8100,
+    "output_tokens": 1660,
+    "reasoning_tokens": 746
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not describe current tax or fiscal-policy stress.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current inflation or price stress.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not establish current currency or capital-movement stress in the country.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "Providers with a reporting connection to the country will have to register with the tax department and keep due-diligence records under the framework.",
+      "note": "A new reporting framework creates registration and recordkeeping obligations, scheduled to start in 2027.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report corruption cases or anti-corruption action.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign financing or debt stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current government stability problem.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [
+       "a13"
+      ],
+      "quote": "a joint statement from 10 countries condemning a jail sentence for an opposition activist",
+      "note": "The article reports international criticism of a jail sentence and the legal system, indicating concern but not establishing executive defiance of courts.",
+      "level": 2
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report military threats or armed conflict near the country.",
+      "level": null
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on journalists or media outlets.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report problems with official statistics or audit.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [
+       "a11",
+       "a15"
+      ],
+      "quote": "The economy grew by 5.2% year-on-year in the third quarter of 2026, marking the 15th consecutive quarter of growth",
+      "note": "Reported economic growth and firms establishing or expanding operations indicate strong, rising business activity.",
+      "level": 0
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- Reported economic and business activity is expanding; a new crypto-asset reporting framework is due to start in 2027.\n- One article raises concern over the legal system following a jail sentence for an opposition activist; the articles provide no evidence of unrest, election disruption, or armed conflict.\n- No dated qualifying events within the next 90 days are specified.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 8103,
+    "cached_input_tokens": 8100,
+    "output_tokens": 1408,
+    "reasoning_tokens": 431
+   }
+  ],
+  "TW": [
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not address fiscal policy or taxation.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [
+       "a1",
+       "a10"
+      ],
+      "quote": "The consumer price index for October moderated to 2.33% year-on-year, remaining above the central bank's alert threshold",
+      "note": "Inflation remains above the central bank’s alert threshold, while CPI moderated and producer prices rose sharply.",
+      "level": 1
+     },
+     "F3": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency",
+      "note": "Capital outflows and central-bank intervention indicate currency pressure, but no sharp depreciation or FX shortage is reported.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report business regulation, permits, or court-related friction.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a18"
+      ],
+      "quote": "An independent lawmaker and three others were indicted on national security and corruption charges",
+      "note": "A lawmaker and associates were indicted on corruption allegations; the report does not describe a senior-government scandal.",
+      "level": 1
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a7"
+      ],
+      "quote": "The investigation revealed allegations of vote buying and foreign interference in upcoming elections.",
+      "note": "Authorities allege vote buying and foreign interference in upcoming elections, indicating election-integrity concerns.",
+      "level": 2
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on courts or constraints on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a8"
+      ],
+      "quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone.",
+      "note": "Military aircraft and vessels operated around the territory, including aircraft entering its air-defence identification zone.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report official-statistics or audit concerns.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on transparency or information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report business formation or investment trends.",
+      "level": null
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- Inflation is above the central bank’s alert threshold, although October CPI moderated.\n- Election-related allegations and military activity around the territory are reported; no on-territory attack is described.\n- No dated qualifying event within the next 90 days is stated in the articles.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": true,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 9029,
+    "cached_input_tokens": 2375,
+    "output_tokens": 1379,
+    "reasoning_tokens": 512
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about taxes or fiscal policy.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [
+       "a1",
+       "a10"
+      ],
+      "quote": "CPI and PPI running hot",
+      "note": "Recent coverage describes elevated price pressures, including October PPI growth of 19.7% and CPI above the central bank's alert threshold.",
+      "level": 2
+     },
+     "F3": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency",
+      "note": "Heavy outflows prompted currency-support intervention and reserves fell, indicating meaningful currency pressure.",
+      "level": 2
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about business regulation, permits, or courts.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a18"
+      ],
+      "quote": "An independent lawmaker and three others were indicted on national security and corruption charges",
+      "note": "A lawmaker and others face corruption charges, with the lawmaker denying the allegations; the reporting describes a prosecution rather than a broader scandal.",
+      "level": 1
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of a government crisis or instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a5",
+       "a7"
+      ],
+      "quote": "allegations of vote buying and foreign interference in upcoming elections",
+      "note": "Reports describe election-related fraud and allegations of foreign interference ahead of local elections.",
+      "level": 2
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of pressure on courts or weakened checks on power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of large or sustained public protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a8"
+      ],
+      "quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone.",
+      "note": "Military aircraft and vessels operated around the territory, including aircraft entering its air defence identification zone, indicating a serious external threat nearby.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence that official statistics or audit bodies are in doubt.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about transparency or information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about business formation or investment trends.",
+      "level": null
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- Price pressures and currency outflows prompted concern and intervention, but the coverage does not report a currency crisis or sovereign financing stress.\n- Election-related fraud and foreign-interference allegations are reported ahead of local elections; no election date is given.\n- Military activity around the territory presents an external security concern, but no attack on the territory is reported.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": true,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 9029,
+    "cached_input_tokens": 9026,
+    "output_tokens": 1467,
+    "reasoning_tokens": 453
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not describe current tax or fiscal-policy stress.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [
+       "a1",
+       "a10"
+      ],
+      "quote": "With CPI and PPI both running hot",
+      "note": "The articles report elevated price pressures, including a sharply rising producer price index, although October CPI moderated.",
+      "level": 2
+     },
+     "F3": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency, while foreign exchange reserves decreased.",
+      "note": "Heavy outflows prompted currency support and reserves fell, indicating meaningful pressure on the currency.",
+      "level": 2
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not describe business regulation, permits, or court-related stress.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a18"
+      ],
+      "quote": "An independent lawmaker and three others were indicted on national security and corruption charges",
+      "note": "A lawmaker and three others have been indicted on corruption allegations, an isolated case being prosecuted.",
+      "level": 1
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign-debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government crisis or instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a5",
+       "a7"
+      ],
+      "quote": "allegations of vote buying and foreign interference in upcoming elections.",
+      "note": "Reports describe election-related fraud losses and allegations of vote buying and foreign interference ahead of local elections.",
+      "level": 2
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report pressure on courts or checks on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a8"
+      ],
+      "quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone.",
+      "note": "Military aircraft crossed a median line and entered the island's air defence identification zone, indicating a military incident near the territory.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report concerns about official statistics or audit.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report restrictions on transparency or information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a trend in business formation or investment.",
+      "level": null
+     },
+     "scheduled_events": [],
+     "bullet_summary": "• Elevated price pressures and substantial foreign outflows prompted central-bank currency intervention.\n• Ahead of local elections, articles report election-related fraud losses and allegations of vote buying and foreign interference.\n• Military aircraft activity near the island indicates heightened external-security friction.\n• No dated future event in the articles meets the scheduling criteria.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": true,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 9029,
+    "cached_input_tokens": 9026,
+    "output_tokens": 1602,
+    "reasoning_tokens": 609
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address taxes or fiscal policy.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [
+       "a1",
+       "a10"
+      ],
+      "quote": "CPI and PPI both running hot",
+      "note": "The articles report elevated price pressures, including October PPI growth of 19.7% year on year.",
+      "level": 2
+     },
+     "F3": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency",
+      "note": "The central bank intervened to support the currency amid substantial foreign outflows and declining reserves.",
+      "level": 2
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address business regulation, permits, or courts.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a18"
+      ],
+      "quote": "An independent lawmaker and three others were indicted on national security and corruption charges",
+      "note": "A lawmaker and others were indicted on corruption charges, showing a prosecuted case rather than evidence of corruption at the centre of government.",
+      "level": 1
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address sovereign debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not report a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a5",
+       "a7"
+      ],
+      "quote": "The investigation revealed allegations of vote buying and foreign interference in upcoming elections.",
+      "note": "Articles report election-related fraud and allegations of vote buying and foreign interference ahead of local elections.",
+      "level": 2
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address courts or executive checks on power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not report protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a8"
+      ],
+      "quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone.",
+      "note": "Military aircraft and vessels operated around the territory, including aircraft entering its air defence identification zone.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address press freedom.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address official statistics or audit.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address transparency or information access.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The supplied articles do not address business formation or investment trends.",
+      "level": null
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- Inflation pressures and currency intervention are reported; the articles provide no evidence of sovereign debt stress.\n- Election-related fraud and allegations of vote buying or foreign interference are reported ahead of local elections.\n- Military activity around the territory raises external-security concerns; no attack on the territory is reported.\n- The articles do not address most institutional, information, or investment conditions.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": true,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 9029,
+    "cached_input_tokens": 9026,
+    "output_tokens": 1667,
+    "reasoning_tokens": 673
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current fiscal-policy or tax stress.",
+      "level": null
+     },
+     "F2": {
+      "evidence": [
+       "a1",
+       "a10"
+      ],
+      "quote": "the consumer price index for October moderated to 2.33% year-on-year, remaining above the central bank's alert threshold",
+      "note": "Consumer inflation eased but remained above the central bank’s alert threshold, while producer inflation was elevated.",
+      "level": 1
+     },
+     "F3": {
+      "evidence": [
+       "a10"
+      ],
+      "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency",
+      "note": "Foreign outflows prompted central-bank currency intervention and reserves fell, indicating meaningful currency pressure.",
+      "level": 2
+     },
+     "F4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current stress involving business regulation, permits, or courts.",
+      "level": null
+     },
+     "F5": {
+      "evidence": [
+       "a18",
+       "a7"
+      ],
+      "quote": "An independent lawmaker and three others were indicted on national security and corruption charges",
+      "note": "An independent lawmaker and others were indicted on corruption charges, while a local party leader was detained over alleged vote buying.",
+      "level": 1
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current sovereign-debt or financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [
+       "a5",
+       "a7"
+      ],
+      "quote": "In October alone, there were 87 recorded cases of election-related fraud",
+      "note": "Reports describe election-related fraud and allegations of vote buying ahead of local elections, but not disputed results or a breakdown in the process.",
+      "level": 1
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current pressure on courts or checks on executive power.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current protests or civil unrest.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a8",
+       "a9",
+       "a15"
+      ],
+      "quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone.",
+      "note": "Military aircraft and vessels operated around the island, including aircraft entering its air-defense identification zone; other coverage describes potential conflict rather than an attack.",
+      "level": 2
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current press-freedom conditions.",
+      "level": null
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report concerns about official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current information-access restrictions.",
+      "level": null
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current trend in business formation or investment.",
+      "level": null
+     },
+     "scheduled_events": [],
+     "bullet_summary": "- Currency pressure is evidenced by foreign outflows, central-bank intervention, and falling reserves.\n- October CPI eased but remained above the central bank’s alert threshold; producer inflation was elevated.\n- Election-related fraud and alleged vote buying were reported ahead of local elections.\n- Military activity around the island raises external-security stress; no attack on the territory is reported.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": true,
+      "press_freedom_deteriorating": false,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 9029,
+    "cached_input_tokens": 9026,
+    "output_tokens": 1593,
+    "reasoning_tokens": 547
+   }
+  ],
+  "RU": [
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the budget deficit that is expected to be roughly twice as large as anticipated",
+      "note": "The projected deficit is significantly larger than expected, indicating a fiscal problem with investor relevance.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about inflation or consumer prices.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the national currency has been strengthening against the dollar and euro",
+      "note": "The reported currency trend is strengthening, not evidence of current currency stress.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "While the rules are clear, how retail buyers will reach the market remains uncertain.",
+      "note": "New crypto-access rules are being introduced, but the article describes implementation uncertainty rather than arbitrary or burdensome enforcement against firms.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the budget deficit that is expected to be roughly twice as large as anticipated",
+      "note": "A substantially larger expected deficit indicates fiscal financing pressure, but no debt-market event or financing programme is reported.",
+      "level": 1
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about government stability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about elections or transfer of power in the country.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "the publication had been declared an \"undesirable organisation\" by the office of the prosecutor general",
+      "note": "The article describes state legal action against a critical outlet and journalists, showing pressure on independent checks and scrutiny.",
+      "level": 2
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about protest or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a2",
+       "a7",
+       "a12"
+      ],
+      "quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7",
+      "note": "Missiles and drones struck inside the country, damaging critical infrastructure and causing deaths amid continuing external attacks.",
+      "level": 4
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about political violence or terrorism within the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [
+       "a3",
+       "a18"
+      ],
+      "quote": "A few days later, the Nobel prize-winning independent newspaper was forced to close, citing intolerable pressure from authorities.",
+      "note": "An independent outlet was forced to close and journalists face criminal cases, wanted listings, or detention, indicating a systematic press crackdown.",
+      "level": 3
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about official statistics or audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "making it a crime for people in the country to speak with its journalists",
+      "note": "Authorities have criminalized contact with a designated outlet, restricting information access, but no broad censorship or shutdown is reported.",
+      "level": 2
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about business formation or investment trends.",
+      "level": null
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a2",
+       "date": "2026-11-10",
+       "event": "Scheduled trilateral peace talks in Abu Dhabi",
+       "question": "O5",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a2",
+       "date": "2026-11-11",
+       "event": "Scheduled trilateral peace talks in Abu Dhabi",
+       "question": "O5",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-17",
+       "event": "Retail investors may begin buying Bitcoin, Ethereum, and USDT under the new regulation",
+       "question": "F4",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-12-01",
+       "event": "Planned start of pilot Bitcoin, Ethereum, and USDT trading in a major city",
+       "question": "F4",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a18",
+       "date": "2026-12-12",
+       "event": "Detention period for the Japanese journalist expires",
+       "question": "I1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "• The articles report a materially larger-than-expected budget deficit, while the currency is described as strengthening.\n• The country faces direct external attacks: a November 7 assault struck the capital and other regions, killing people and damaging power, heating, water, and transport infrastructure.\n• Press freedom is under serious pressure, including the closure of an independent newspaper and criminal measures against journalists and an outlet.\n• Scheduled peace talks and the expiry of a journalist’s detention period are dated developments that could affect the outlook.",
+     "condition_flags": {
+      "sovereign_stress": true,
+      "capital_controls": false,
+      "armed_conflict_on_territory": true,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": true,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 10827,
+    "cached_input_tokens": 2375,
+    "output_tokens": 1419,
+    "reasoning_tokens": 0
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the national currency has been strengthening against the dollar and euro",
+      "note": "The article reports a budget deficit roughly twice as large as expected, indicating meaningful fiscal strain.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current inflation or price conditions.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the national currency has been strengthening against the dollar and euro",
+      "note": "The reported currency is strengthening, not sharply depreciating, and no capital controls or FX shortages are reported.",
+      "level": 0
+     },
+     "F4": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "Under a new regulation, investors who aren’t classified as professional buyers can start buying Bitcoin",
+      "note": "A new, clearly specified crypto-access regulation is reported, with no evidence of arbitrary enforcement or burdensome business rules.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current corruption cases or anti-corruption action.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the budget deficit that is expected to be roughly twice as large as anticipated",
+      "note": "A substantially larger-than-expected deficit signals meaningful sovereign financing pressure, but no downgrade, failed auction, or default is reported.",
+      "level": 2
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power problem in the country.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "the publication had been declared an \"undesirable organisation\" by the office of the prosecutor general",
+      "note": "The article describes legal and state pressure on a critical outlet and journalists, showing serious constraints on independent media and checks.",
+      "level": 2
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a2",
+       "a7",
+       "a12",
+       "a15"
+      ],
+      "quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7",
+      "note": "The article reports missile and drone strikes landing in the country's capital and regions, with deaths and infrastructure damage, indicating war on the territory.",
+      "level": 4
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism within the country apart from the armed conflict.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [
+       "a3",
+       "a18"
+      ],
+      "quote": "A few days later, the Nobel prize-winning independent newspaper was forced to close, citing intolerable pressure from authorities.",
+      "note": "A prominent independent newspaper closed under pressure while journalists face criminal charges and wanted listings, showing a systematic crackdown.",
+      "level": 3
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not question official statistics or describe obstruction of audit bodies.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "making it a crime for people in the country to speak with its journalists",
+      "note": "The article describes legal restrictions on communication with an independent outlet, indicating significant information-access constraints.",
+      "level": 2
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current business formation, investment trends, or notable private-sector exits.",
+      "level": null
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a2",
+       "date": "2026-11-10",
+       "event": "Scheduled trilateral peace talks in Abu Dhabi",
+       "question": "O5",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a2",
+       "date": "2026-11-11",
+       "event": "Scheduled trilateral peace talks in Abu Dhabi",
+       "question": "O5",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-11-17",
+       "event": "Retail investors may begin buying Bitcoin, Ethereum, and USDT under the new regulation",
+       "question": "F4",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a1",
+       "date": "2026-12-01",
+       "event": "Major city plans to begin pilot Bitcoin, Ethereum, and USDT trading",
+       "question": "F4",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a18",
+       "date": "2026-12-12",
+       "event": "Detention period for the Japanese journalist is set to expire",
+       "question": "I1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "- Fiscal pressure is meaningful: the reported budget deficit is roughly twice expected, though the currency is strengthening.\n- The country faces war on its territory, including reported attacks on the capital, deaths, and damage to essential infrastructure.\n- Press freedom is deteriorating: an independent outlet was forced to close, while journalists face criminal cases and restrictions.\n- The articles provide no current evidence on inflation, corruption, government stability, protests, or business investment.",
+     "condition_flags": {
+      "sovereign_stress": true,
+      "capital_controls": false,
+      "armed_conflict_on_territory": true,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": true,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 10827,
+    "cached_input_tokens": 10824,
+    "output_tokens": 1432,
+    "reasoning_tokens": 0
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the budget deficit that is expected to be roughly twice as large as anticipated",
+      "note": "The reported deficit is substantially larger than expected, indicating meaningful fiscal pressure.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current inflation or price stress.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the national currency has been strengthening against the dollar and euro",
+      "note": "The currency is reported to be strengthening, with no reported depreciation or capital restrictions.",
+      "level": 0
+     },
+     "F4": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "Under a new regulation, investors who aren’t classified as professional buyers can start buying Bitcoin",
+      "note": "A new crypto-investment rule is described as clear, indicating routine regulatory change rather than arbitrary enforcement.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current corruption concerns or enforcement.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report sovereign debt financing stress.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report a current government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report an election or transfer-of-power issue in the country.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current pressure on courts or a breakdown of executive constraints.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "since the full-scale invasion of a neighbouring country",
+      "note": "The article describes an ongoing war involving the country, but does not report a strike or attack on its territory or an attack near it.",
+      "level": 1
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report political violence or terrorism in the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [
+       "a3",
+       "a18"
+      ],
+      "quote": "A few days later, the Nobel prize-winning independent newspaper was forced to close, citing intolerable pressure from authorities.",
+      "note": "The reporting describes a closure under official pressure, journalists on wanted lists and a detained journalist, showing a systematic press crackdown.",
+      "level": 3
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report official statistics or audit credibility problems.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "making it a crime for people in the country to speak with its journalists",
+      "note": "The article reports legal restrictions on communicating with the outlet and increasing obstacles to its reporting.",
+      "level": 2
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report current business formation or investment trends.",
+      "level": null
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a2",
+       "date": "2026-11-10",
+       "event": "Scheduled trilateral peace talks in Abu Dhabi, beginning November 10 and running through November 11.",
+       "question": "O5",
+       "direction": "down"
+      },
+      {
+       "article_id": "a17",
+       "date": "2026-12-04",
+       "event": "Planned currency purchases of 15.6 billion local currency per day starting December 4.",
+       "question": "F3",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a18",
+       "date": "2026-12-12",
+       "event": "The detained journalist’s detention period is set to expire.",
+       "question": "I1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "- The articles report a larger-than-expected budget deficit and a strengthening currency.\n- Reporting describes a systematic crackdown on independent journalism and legal limits on contact with an outlet.\n- The articles describe an ongoing war involving the country, but do not report attacks on its territory.\n- The dated peace talks, planned currency purchases and journalist detention expiry fall within the next 90 days.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": false,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": true,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 10827,
+    "cached_input_tokens": 10824,
+    "output_tokens": 2137,
+    "reasoning_tokens": 918
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the budget deficit that is expected to be roughly twice as large as anticipated",
+      "note": "The reported deficit is significantly worse than expected, indicating meaningful fiscal pressure.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about inflation or consumer prices.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the national currency has been strengthening against the dollar and euro",
+      "note": "The currency is reported to be strengthening, with no evidence of current depreciation or capital restrictions.",
+      "level": 0
+     },
+     "F4": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "The regulation has been officially released, naming the three cryptocurrencies eligible for purchase, the start date, and the cap for each intermediary.",
+      "note": "A new crypto-investment rule is specified, but the evidence shows a clear, limited regulation rather than arbitrary business enforcement.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about corruption or anti-corruption institutions.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the budget deficit that is expected to be roughly twice as large as anticipated",
+      "note": "The larger-than-expected deficit is a sign of financing pressure, but no downgrade, failed auction, or debt programme is reported.",
+      "level": 1
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of a government crisis or instability.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of an election or transfer-of-power problem in the country.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about domestic courts, executive constraints, or emergency powers.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report domestic protests or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a2",
+       "a7",
+       "a12",
+       "a15"
+      ],
+      "quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7",
+      "note": "Missile and drone attacks struck the country's capital and other regions, causing deaths and severe infrastructure damage.",
+      "level": 4
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of a political-violence or terrorism campaign within the country.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [
+       "a3",
+       "a18"
+      ],
+      "quote": "A few days later, the Nobel prize-winning independent newspaper was forced to close, citing intolerable pressure from authorities.",
+      "note": "An independent newspaper was forced to close amid pressure, and another journalist is detained, showing serious press-freedom restrictions.",
+      "level": 3
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence that official statistics or audit bodies are compromised.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "making it a crime for people in the country to speak with its journalists",
+      "note": "Authorities have criminalized contact with an outlet and made reporting harder, indicating significant information-access restrictions.",
+      "level": 2
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about business formation, investment, or private-sector exits.",
+      "level": null
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a2",
+       "date": "2026-11-10",
+       "event": "Trilateral peace talks scheduled in Abu Dhabi",
+       "question": "O5",
+       "direction": "down"
+      },
+      {
+       "article_id": "a2",
+       "date": "2026-11-11",
+       "event": "Trilateral peace talks scheduled in Abu Dhabi",
+       "question": "O5",
+       "direction": "down"
+      },
+      {
+       "article_id": "a18",
+       "date": "2026-12-12",
+       "event": "Detention period for the Japanese journalist expires",
+       "question": "I1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "• The most acute reported risk is the active war: missile and drone strikes hit the capital and other regions, causing fatalities and extensive outages.\n• Press freedom is under serious pressure, including a forced newspaper closure, criminal cases against journalists, and a detained foreign journalist.\n• A substantially larger-than-expected budget deficit indicates fiscal strain; the national currency is reported to be strengthening.\n• The articles do not establish current conditions for several other risk areas, including inflation, corruption, domestic political stability, and investment.",
+     "condition_flags": {
+      "sovereign_stress": true,
+      "capital_controls": false,
+      "armed_conflict_on_territory": true,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": true,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 10827,
+    "cached_input_tokens": 10824,
+    "output_tokens": 1294,
+    "reasoning_tokens": 0
+   },
+   {
+    "raw": {
+     "F1": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the budget deficit that is expected to be roughly twice as large as anticipated.",
+      "note": "The reported deficit is substantially larger than expected, indicating meaningful fiscal strain.",
+      "level": 2
+     },
+     "F2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about inflation or prices.",
+      "level": null
+     },
+     "F3": {
+      "evidence": [
+       "a17"
+      ],
+      "quote": "the national currency has been strengthening against the dollar and euro",
+      "note": "The currency is reported to be strengthening, but the articles do not establish convertibility or broader currency stress.",
+      "level": null
+     },
+     "F4": {
+      "evidence": [
+       "a1"
+      ],
+      "quote": "The central bank opened the crypto market to retail investors. Under a new regulation",
+      "note": "The article reports a new crypto-investment regulation, with clear rules but uncertain market access.",
+      "level": 1
+     },
+     "F5": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about corruption.",
+      "level": null
+     },
+     "F6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence about sovereign debt financing, auctions, or arrears.",
+      "level": null
+     },
+     "O1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence of a government stability crisis.",
+      "level": null
+     },
+     "O2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about elections or transfer of power.",
+      "level": null
+     },
+     "O3": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not directly describe current pressure on courts or executive defiance of judicial checks.",
+      "level": null
+     },
+     "O4": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles do not report protests or civil unrest in the country.",
+      "level": null
+     },
+     "O5": {
+      "evidence": [
+       "a2"
+      ],
+      "quote": "Several missiles struck the Northern Bridge over a major river",
+      "note": "The article reports missile strikes landing on the country’s territory, including damage to a bridge and energy infrastructure.",
+      "level": 3
+     },
+     "O6": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence of political violence or terrorism distinct from the reported armed conflict.",
+      "level": null
+     },
+     "I1": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "a few days later, the Nobel prize-winning independent newspaper was forced to close, citing intolerable pressure from authorities.",
+      "note": "The article describes a forced newspaper closure, journalists placed on wanted lists, and escalating state pressure on independent reporting.",
+      "level": 3
+     },
+     "I2": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no evidence that official statistics or audit bodies are compromised.",
+      "level": null
+     },
+     "I3": {
+      "evidence": [
+       "a3"
+      ],
+      "quote": "making it a crime for people in the country to speak with its journalists",
+      "note": "The article reports legal restrictions on contact with a designated outlet, constraining access to information.",
+      "level": 2
+     },
+     "E1": {
+      "evidence": [],
+      "quote": "",
+      "note": "The articles provide no current evidence about business formation or investment trends.",
+      "level": null
+     },
+     "scheduled_events": [
+      {
+       "article_id": "a2",
+       "date": "2026-11-10",
+       "event": "Trilateral peace talks scheduled for November 10–11 in Abu Dhabi",
+       "question": "O5",
+       "direction": "unclear"
+      },
+      {
+       "article_id": "a18",
+       "date": "2026-12-12",
+       "event": "Detention period for the Japanese journalist is set to expire",
+       "question": "I1",
+       "direction": "unclear"
+      }
+     ],
+     "bullet_summary": "- Missile strikes hit the country’s territory and damaged critical infrastructure (O5: 3).\n- Reporting describes escalating pressure on independent media, including a forced closure and restrictions on contact with an outlet (I1: 3; I3: 2).\n- The budget deficit is reported to be roughly twice expected; most other assessed areas lack enough evidence for a level.",
+     "condition_flags": {
+      "sovereign_stress": false,
+      "capital_controls": false,
+      "armed_conflict_on_territory": true,
+      "election_or_transition_underway": false,
+      "press_freedom_deteriorating": true,
+      "official_data_in_doubt": false
+     }
+    },
+    "input_tokens": 10827,
+    "cached_input_tokens": 10824,
+    "output_tokens": 1965,
+    "reasoning_tokens": 815
+   }
+  ]
+ }
+}

@@ -207,6 +207,12 @@ MUTATIONS = [
      "                (job_type, country_iso2, run_date, dt.datetime(2000, 1, 1, tzinfo=dt.timezone.utc), finished_at,\n                 status, socket"),
     ("meter: cached input at its own rate", "backend/util/usage.py",
      "cached_rate = CACHED_INPUT_USD_PER_1M.get(model, inp)", "cached_rate = inp"),
+
+    # --- the benchmark ------------------------------------------------------------
+    ("benchmark: no database connection", "backend/benchmark/run.py",
+     "    db.connect = psycopg2.connect = refuse\n", "    pass\n"),
+    ("benchmark: a projection over the cap is refused", "backend/benchmark/run.py",
+     "    if projected > cap_usd:\n        raise usage.BudgetExhausted(", "    if False:\n        raise usage.BudgetExhausted("),
 ]
 
 

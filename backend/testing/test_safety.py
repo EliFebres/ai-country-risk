@@ -225,29 +225,56 @@ def test_outside_a_measurement_production_writes_proceed(monkeypatch):
     store.upsert_snapshot(_snapshot())
 
 
-MEASUREMENT_MODULES = ("step5e", "step6", "step7a", "scorer_measure", "gate_eval", "gate_run", "gate_bakeoff",
-                       "blind_sample", "blind_draw_v3", "baseline_compare", "payload_dump")
-
-
-@pytest.mark.parametrize("name", MEASUREMENT_MODULES)
-def test_every_measurement_entry_point_runs_as_a_measurement(monkeypatch, name):
-    """Running the module's entry point puts everything it does under the
+def test_a_measurement_entry_point_runs_as_a_measurement(monkeypatch):
+    """`db.measurement_entry` puts everything its function does under the
     refusal: the body sees `db.measuring()` set, and a production write
-    inside it raises."""
-    import importlib
-    mod = importlib.import_module(f"backend.llm.{name}")
+    inside it raises. (The measurement modules that used it are at git tag
+    `v2-research-archive`; the decorator stays until the next phase.)"""
     seen = []
 
-    def body(*a, **kw):
+    @db.measurement_entry("a-measurement")
+    def main():
         seen.append(db.measuring())
         store.write_ledger(job_type="etl", run_date=RUN, status="ok")
 
-    monkeypatch.setattr(mod.main, "__wrapped__", body)
     support.fake_db(monkeypatch)
     with pytest.raises(db.ProductionWriteRefused):
-        mod.main()
-    assert seen == [name]
+        main()
+    assert seen == ["a-measurement"]
     assert db.measuring() is None
+
+
+@pytest.mark.parametrize("table, write", PRODUCTION_WRITES, ids=[f"{t}-{i}" for i, (t, _) in enumerate(PRODUCTION_WRITES)])
+def test_the_benchmark_cannot_write_a_production_table(monkeypatch, table, write):
+    from backend.benchmark import run as benchmark
+
+    sent = []
+    monkeypatch.setattr(db, "connect", lambda *a, **kw: sent.append(1) or support.FakeConn(support.FakeCursor()))
+    with benchmark.no_database():
+        with pytest.raises((db.ProductionWriteRefused, benchmark.DatabaseForbidden)):
+            write()
+    assert sent == []                              # refused before any connection
+
+
+def test_the_benchmark_cannot_open_a_database_connection(monkeypatch):
+    """Inside the benchmark every way to a database raises, reads included,
+    and the attempt is counted even when a caller swallows the raise."""
+    import psycopg2
+
+    from backend.benchmark import run as benchmark
+
+    opened = []
+    monkeypatch.setattr(db, "connect", lambda *a, **kw: opened.append("db.connect"))
+    monkeypatch.setattr(psycopg2, "connect", lambda *a, **kw: opened.append("psycopg2"))
+    with benchmark.no_database() as attempts:
+        for read in (lambda: store.read_articles(["https://x.example/1"]),
+                     lambda: store.read_artifacts(["h"], kind="relevance", version="v"),
+                     lambda: psycopg2.connect("postgresql://x")):
+            with pytest.raises(benchmark.DatabaseForbidden):
+                read()
+    assert opened == [] and len(attempts) == 3
+    db.connect()                                   # restored afterwards
+    assert opened == ["db.connect"]
 
 
 # --- The weekly spend cap ---------------------------------------------------
@@ -315,16 +342,17 @@ def test_a_run_under_its_cap_runs_every_country(monkeypatch):
 # --- Prod is never measured, and what reads prod cannot write it (step 7c) ----
 
 
-@pytest.mark.parametrize("name", MEASUREMENT_MODULES)
-def test_every_measurement_entry_point_refuses_the_prod_target(monkeypatch, name):
+def test_a_measurement_entry_point_refuses_the_prod_target(monkeypatch):
     """Not only the production tables: a measurement does not start against prod."""
-    import importlib
-    mod = importlib.import_module(f"backend.llm.{name}")
     ran = []
-    monkeypatch.setattr(mod.main, "__wrapped__", lambda *a, **kw: ran.append(1))
+
+    @db.measurement_entry("a-measurement")
+    def main():
+        ran.append(1)
+
     monkeypatch.setenv("RISK_DB_TARGET", "prod")
-    with pytest.raises(db.MeasurementOnProdRefused, match=name):
-        mod.main()
+    with pytest.raises(db.MeasurementOnProdRefused, match="a-measurement"):
+        main()
     assert ran == []
 
 

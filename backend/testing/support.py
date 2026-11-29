@@ -14,9 +14,12 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 BACKEND = Path(__file__).resolve().parents[1]
-MEASUREMENTS = BACKEND / "measurements"
+#: Test-only fixtures. Copies of measurement files keep their measurement
+#: folder's layout (`step6/gate.json` was `backend/measurements/step6/gate.json`,
+#: at git tag `v2-research-archive`); the freeze test's are under `freeze/`.
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-DOCS = BACKEND.parent / "docs"
+#: What the benchmark, the canary and the noise-floor loader read, one copy.
+BENCHMARK_FIXTURES = BACKEND / "benchmark" / "fixtures"
 
 
 def load_json(path: Path) -> Any:

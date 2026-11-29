@@ -13,7 +13,7 @@ the run, because a drifted model is a fact to record, not a reason to skip the
 week.
 
 The reference belongs to the instrument: after a model switch, re-freeze it
-with `python -m backend.llm.step5e reference --model ... --out-dir ...` so the
+from the new model's `benchmark` report (backend/benchmark/README.md) so the
 canary measures drift of the live model and not the migration delta.
 """
 
@@ -33,7 +33,8 @@ from backend.util import paths, usage
 __all__ = ["REFERENCES", "run_canary", "KIND"]
 
 KIND = "canary"
-_MEASUREMENTS = paths.PROJECT_ROOT / "backend" / "measurements"
+#: Copies of the measurement files, in their measurement folders' layout.
+_MEASUREMENTS = paths.PROJECT_ROOT / "backend" / "benchmark" / "fixtures"
 
 #: Per production spec tag: the frozen payload, its reference merges, and the
 #: tolerance in composite points. The tolerance is the worst `score_12m` SD

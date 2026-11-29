@@ -68,6 +68,13 @@ backend/data/exports/
 # Run logs: the scheduled `run --once` and hand-run ETLs (docs/production.md).
 backend/data/logs/
 
+# The output of `audit` and the week report, regenerable from the database.
+backend/data/reports/
+
+# Benchmark reports (`benchmark`): one per run, kept on the machine that paid for it.
+backend/benchmark/reports/*
+!backend/benchmark/reports/.gitkeep
+
 # Allow the example env files
 !backend/.env.example
 !frontend/.env.example

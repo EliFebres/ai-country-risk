@@ -1,5 +1,0 @@
-[cost] gate eval gpt-6-luna@none:body: 180 calls on gpt-6-luna (~4200 in / 130 out each) -> projected $0.0873
-[eval] gpt-6-luna@none:body not examples: agree 38/46  recall 31/34  precision 31/36  failed 0
-[eval] gpt-6-luna@none:body all: agree 51/60  recall 38/41  precision 38/44  failed 0
-[eval] gpt-6-luna@none:body flipped across 3 passes: 1 of 60  $0.0307 over 120 calls
-[eval] verdicts written to backend/measurements/step6/gate.json

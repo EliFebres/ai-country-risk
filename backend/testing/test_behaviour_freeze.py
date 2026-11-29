@@ -30,8 +30,10 @@ What is pinned (the key prefixes):
 * ``watch.``     watch-list ids, importance, titles and ingest
 * ``forecast.``  noise floor, grading and the lessons memo
 
-Stored inputs live in `fixtures/freeze/` (byte-for-byte copies of the
-measurement files they came from; `backend/measurements/` is never read).
+Stored inputs live in `fixtures/freeze/`, byte-for-byte copies of the
+measurement files they came from (at git tag `v2-research-archive`). The step 5e
+payloads and the step 6 Kuwait reference are read from their one copy under
+`backend/benchmark/fixtures/`, which the benchmark and the canary read too.
 
 Everything is offline and deterministic: models are faked at
 `langchain_llm.make_client`, the database at the `store` functions, and the
@@ -76,6 +78,15 @@ import support  # noqa: E402
 
 FIXTURE = HERE / "fixtures" / "behaviour_freeze.json"
 STORED = HERE / "fixtures" / "freeze"
+#: Inputs with one copy shared with the benchmark and the canary, in the same
+#: layout as `fixtures/freeze/`.
+SHARED = HERE.parent / "benchmark" / "fixtures"
+SHARED_INPUTS = tuple(f"step5e/payload_{c}.json" for c in ("HK", "KW", "PT", "RU", "TW", "US")) + (
+    "step6/scorer_low/reference_KW.json",)
+
+
+def _stored(rel: str) -> Path:
+    return (SHARED if rel in SHARED_INPUTS else STORED) / rel
 
 RUN = dt.date(2026, 11, 29)
 NOW = dt.datetime(2026, 11, 29, 12, 0, tzinfo=dt.timezone.utc)
@@ -451,11 +462,11 @@ def _norm_sql(sql: str) -> str:
 # =============================================================================
 
 def _load(rel: str) -> Any:
-    return support.load_json(STORED / rel)
+    return support.load_json(_stored(rel))
 
 
 def _load_jsonl(rel: str) -> List[Dict[str, Any]]:
-    return support.load_jsonl(STORED / rel)
+    return support.load_jsonl(_stored(rel))
 
 
 STEP_COUNTRIES = ("HK", "KW", "PT", "RU", "TW", "US")
@@ -795,8 +806,8 @@ def g_arith_step6(P, mp) -> Dict[str, Any]:
     # The weekly canary, on its own frozen payload and reference.
     spec = P.spec_for("scorer")
     mp.setattr(*P.patch_canary_references, {spec.tag(): {
-        "payload": STORED / "step5e" / "payload_KW.json",
-        "reference": STORED / "step6" / "scorer_low" / "reference_KW.json", "tolerance": 1}})
+        "payload": _stored("step5e/payload_KW.json"),
+        "reference": _stored("step6/scorer_low/reference_KW.json"), "tolerance": 1}})
     rec.script = [r["raw"] for r in _kw_merges()[0]]
     mp.setenv("OPENAI_API_KEY", "freeze-fake-key")   # fake: make_client is the recorder
     row = P.run_canary(spec, P.usage.Meter(), RUN, write=False)
@@ -1528,13 +1539,15 @@ def _input_hashes() -> Dict[str, str]:
     """sha256 of each stored input, line endings read as LF: git stores these
     files with LF and a Windows checkout (core.autocrlf) writes CRLF, and
     neither changes what the JSON says."""
-    return {p.relative_to(STORED).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-            for p in sorted(STORED.rglob("*")) if p.is_file()}
+    files = [p.relative_to(STORED).as_posix() for p in STORED.rglob("*") if p.is_file()] + list(SHARED_INPUTS)
+    return {rel: hashlib.sha256(_stored(rel).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            for rel in sorted(files)}
 
 
 def test_frozen_inputs_are_the_stored_bytes():
-    """The copies under fixtures/freeze are the measurement files byte for
-    byte (up to line endings), as recorded with the fixture."""
+    """The stored inputs (fixtures/freeze and the shared copies) are the
+    measurement files byte for byte (up to line endings), as recorded with the
+    fixture."""
     assert _input_hashes() == _fixture().get("inputs", {})
 
 

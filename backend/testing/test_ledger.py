@@ -14,11 +14,11 @@ import pytest
 
 import support
 from backend.data_upsert import store
-from backend.llm import db_audit, step6_week
+from backend.llm import db_audit, step7c_week
 from backend.util import usage
 
 RUN = dt.date(2026, 11, 29)
-RETRY = support.load_json(support.MEASUREMENTS / "step7a" / "ledger_retry.json")["rows"]
+RETRY = support.load_json(support.FIXTURES / "step7a" / "ledger_retry.json")["rows"]
 
 
 def _attempts(monkeypatch, job="etl", iso2="PT"):
@@ -48,7 +48,7 @@ def test_every_reader_takes_the_latest_attempt(monkeypatch):
     assert store.read_latest_ledger("etl", country_iso2="PT")["status"] == "ok"
     # The two readers outside the store, each with its own SQL.
     con.execute("UPDATE run_ledger SET spend_usd = 0.2 WHERE status = 'ok'")
-    assert step6_week._cost("PT", RUN)["usd"] == 0.2
+    assert step7c_week._ledger_rows(RUN)["PT"]["etl"]["usd"] == 0.2
     cur = support.DuckCursor(con)
     con.execute("INSERT INTO risk_snapshot (country_iso2, run_date, score_12m, score_3m, manifest) "
                 "VALUES ('PT', ?, 40, 40, '{}')", [RUN])

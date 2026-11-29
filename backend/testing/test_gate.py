@@ -10,9 +10,10 @@ import csv
 import pytest
 
 import support
-from backend.llm import gate_eval, relevance
+from backend.benchmark import gate_bench
+from backend.llm import relevance
 
-GATE = support.MEASUREMENTS / "step6" / "gate.json"
+GATE = support.FIXTURES / "step6" / "gate.json"
 CELL = "gpt-6-luna@none:body"
 
 
@@ -33,9 +34,9 @@ def _eli_truth():
     """Eli's own labels, from the committed sheets, collapsed the way the gate is scored."""
     truth = {}
     for name in ("blind-labels.csv", "blind-labels-v3.csv"):
-        with open(support.DOCS / name, encoding="utf-8-sig", newline="") as fh:
+        with open(gate_bench.LABELS / name, encoding="utf-8-sig", newline="") as fh:
             for r in csv.DictReader(fh):
-                truth[r["id"].strip()] = gate_eval._binary(r["your_label"].strip())
+                truth[r["id"].strip()] = gate_bench.binary(r["your_label"].strip())
     return truth
 
 
@@ -56,13 +57,13 @@ def test_gate_labels_reproduce_eli_agreement():
             assert relevance.label_of(v) == v["label"], rid
             verdicts[rid] = {**v, "label": relevance.label_of(v)}
 
-    everything = gate_eval.score(run["rows"], verdicts)
+    everything = gate_bench.score(run["rows"], verdicts)
     assert (everything["n"], everything["agree"]) == (60, 51)
     assert (everything["tp"], everything["fp"], everything["fn"]) == (38, 6, 3)
     assert everything == {**cell["score"]["all"], "failed_calls": everything["failed_calls"]}
 
     outside = [r for r in run["rows"] if r["id"] not in set(run["example_ids"])]
-    rest = gate_eval.score(outside, verdicts)
+    rest = gate_bench.score(outside, verdicts)
     assert (rest["n"], rest["agree"]) == (46, 38)
 
 

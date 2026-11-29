@@ -29,7 +29,7 @@ from backend.llm import payload as payload_builder
 from backend.news_fetching import core
 from backend.util import constants, pipeline
 
-STEP6 = support.MEASUREMENTS / "step6" / "digest_none"
+STEP6 = support.FIXTURES / "freeze" / "step6" / "digest_none"
 COUNTRIES = ("HK", "KW", "PT", "RU", "TW", "US")
 VERSIONS = {"scorer_input": "masked", "masked_publishers": False, "digest_cache_version": "dv",
             "masked_digest_cache_version": "mv", "rewrite_cache_version": "rv"}

@@ -72,13 +72,13 @@ RESCORE_KIND = "rescore"
 LEDGERS = ("friction", "order", "information", "edge")
 #: Where the step 5e repeat rows came from (a label: those merges were gpt-4o's).
 REPEAT_SOURCE_MODEL = "gpt-4o-2024-08-06"
-MERGES_DIR = paths.BACKEND_DIR / "measurements" / "step5e" / "merges"
+MERGES_DIR = paths.BACKEND_DIR / "benchmark" / "fixtures" / "step5e" / "merges"
 #: The gpt-6-luna noise floor's source: step 6's five production-mode merges
 #: per country on the same six frozen payloads (Part 2a), stored beside the
 #: gpt-4o rows as `repeat` rows with model gpt-6-luna. `noise_floor()` reads
 #: the rows of the scorer in force.
 LUNA_REPEAT_MODEL = "gpt-6-luna"
-LUNA_MERGES_DIR = paths.BACKEND_DIR / "measurements" / "step6" / "scorer_low" / "merges"
+LUNA_MERGES_DIR = paths.BACKEND_DIR / "benchmark" / "fixtures" / "step6" / "scorer_low" / "merges"
 EXPORT_DIR = paths.DATA_DIR / "exports"
 
 
