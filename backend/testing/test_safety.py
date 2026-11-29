@@ -248,3 +248,65 @@ def test_every_measurement_entry_point_runs_as_a_measurement(monkeypatch, name):
         mod.main()
     assert seen == [name]
     assert db.measuring() is None
+
+
+# --- The weekly spend cap ---------------------------------------------------
+
+def _quiet_run(monkeypatch, spent_before_loop):
+    """Everything around the country loop faked; `spent_before_loop` dollars
+    already on the meter when the loop starts. Returns what was called."""
+    from backend.llm import constants as ai
+    from backend.util import usage
+
+    calls = {"assembled": [], "canary": 0, "alerts": 0, "ledger": []}
+    monkeypatch.setattr(pipeline.provenance, "git_sha", lambda: "abc123")
+    monkeypatch.setattr(pipeline.db, "announce", lambda: "dev")
+    monkeypatch.setattr(pipeline.langchain_llm, "announce_params", lambda: None)
+    monkeypatch.setattr(pipeline.store, "read_snapshot", lambda iso2, d: None)
+    monkeypatch.setattr(pipeline.store, "write_ledger", lambda **kw: calls["ledger"].append(kw))
+    monkeypatch.setattr(pipeline, "seed_roster", lambda: 0)
+    monkeypatch.setattr(pipeline.store, "ensure_schema", lambda: {})
+    monkeypatch.setattr(pipeline.store, "write_artifacts", lambda *a, **kw: 0)
+    monkeypatch.setattr(pipeline, "ensure_missing_country_panels", lambda **kw: None)
+    monkeypatch.setattr(pipeline.imf_macro_fetch, "fetch_recent_indicators", lambda iso3: {})
+    monkeypatch.setattr(pipeline.forecast_eval, "run", lambda d: {})
+    monkeypatch.setattr(pipeline.forecast_eval, "write_lessons", lambda d: None)
+    monkeypatch.setattr(pipeline.quality_report, "run_report", lambda d: None)
+    monkeypatch.setattr(pipeline.canary, "run_canary",
+                        lambda *a, **kw: calls.__setitem__("canary", calls["canary"] + 1) or {})
+    monkeypatch.setattr(pipeline.alerts_ranker, "rank_global_alerts",
+                        lambda *a, **kw: calls.__setitem__("alerts", calls["alerts"] + 1) or [])
+
+    real_meter = usage.Meter
+
+    def meter():
+        m = real_meter()
+        m.add("gpt-6-luna", int(spent_before_loop / usage.price_of("gpt-6-luna")[0] * 1_000_000), 0)
+        return m
+
+    monkeypatch.setattr(pipeline.usage, "Meter", meter)
+
+    def assemble(name, iso2, *a, **kw):
+        calls["assembled"].append(iso2)
+        raise RuntimeError("stop here: the country's paid work would start")
+
+    monkeypatch.setattr(pipeline, "assemble_country", assemble)
+    pipeline.run_etl(only=["PT", "KW", "US"])
+    return calls, ai.WEEKLY_CAP_USD
+
+
+def test_a_run_over_its_weekly_cap_scores_no_further_country(monkeypatch):
+    from backend.llm import constants as ai
+    calls, cap = _quiet_run(monkeypatch, spent_before_loop=ai.WEEKLY_CAP_USD + 0.01)
+    assert calls["assembled"] == []                 # no country's paid work began
+    assert calls["canary"] == 0 and calls["alerts"] == 0
+    closing = calls["ledger"][-1]
+    assert closing["job_type"] == "run" and closing["status"] == "budget_exhausted"
+    assert "cap" in closing["detail"]["budget"]
+
+
+def test_a_run_under_its_cap_runs_every_country(monkeypatch):
+    calls, cap = _quiet_run(monkeypatch, spent_before_loop=0.0)
+    assert cap == 10.0
+    assert calls["assembled"] == ["PT", "KW", "US"]
+    assert calls["ledger"][-1]["status"] == "ok"
