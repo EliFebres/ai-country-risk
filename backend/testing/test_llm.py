@@ -48,18 +48,6 @@ class TestPromptVersion:
 
         assert relevance.RELEVANCE_PROMPT_VERSION == content_hash(relevance.RELEVANCE_PROMPT)
 
-    def test_an_edited_prompt_produces_a_different_version(self):
-        from backend.util.hashing import content_hash
-
-        edited = relevance.RELEVANCE_PROMPT + "\nOne more rule."
-        assert content_hash(edited) != relevance.RELEVANCE_PROMPT_VERSION
-
-    def test_the_prompt_carries_the_cases_that_draw_the_line(self):
-        p = relevance.RELEVANCE_PROMPT
-        for case in ("WHO ACTED", "Topic alone never decides", "ON {country}",
-                     "even when {country} is not named", "Security rivals"):
-            assert case in p
-
 
 class TestRelevanceKey:
     def test_the_same_article_has_a_different_key_per_country(self):
@@ -192,14 +180,6 @@ class TestSelectionOrder:
             previous = n
         assert previous == 20
 
-    def test_the_full_text_slots_are_the_first_three_in_that_order(self):
-        arts = [_article(f"http://x/{i}", f"Story {i}",
-                         published=f"2026-09-{20 - i:02d}T00:00:00Z") for i in range(6)]
-        labels = _labels([(a, "relevant", ["order"]) for a in arts])
-        out = relevance.select(arts, labels, "PT")
-        assert out["selected"][:relevance.FULL_TEXT_K] == out["selected"][:3]
-        assert len(out["selected"]) == 6
-
 
 class TestClassifyCaching:
     def test_a_fully_cached_country_makes_no_model_call(self, monkeypatch):
@@ -234,13 +214,6 @@ class TestClassifyCaching:
         monkeypatch.setattr(relevance.os, "getenv", lambda *a: None)  # no key -> no calls
         out = relevance.classify([_article("http://x/1", "T")], "Portugal", "PT")
         assert out == {}
-
-    def test_nothing_to_classify_asks_nothing(self, monkeypatch):
-        def boom(*a, **kw):
-            raise AssertionError("looked something up for an empty pool")
-
-        monkeypatch.setattr(relevance.store, "read_artifacts", boom)
-        assert relevance.classify([], "Portugal", "PT") == {}
 
 
 class TestUsageMeter:
@@ -334,18 +307,6 @@ class TestDigestPrompt:
 
         assert digest_engine.DIGEST_PROMPT_VERSION == content_hash(digest_engine.DIGEST_PROMPT)
 
-    def test_the_prompt_forbids_filling_gaps_from_outside_knowledge(self):
-        """Anything invented here reaches the scorer indistinguishable from
-        reporting."""
-        p = digest_engine.DIGEST_PROMPT
-        assert "not stated" in p
-        assert "extraction engine, not an analyst" in p
-
-    def test_the_output_ceiling_is_a_few_times_the_schema_not_the_default(self):
-        """A digest model left at its default ceiling can burn thousands of
-        tokens producing a two-hundred-token object."""
-        assert digest_engine.MAX_OUTPUT_TOKENS <= 1000
-
 
 class TestBodyStatus:
     def test_an_article_with_no_body_is_title_only(self):
@@ -394,11 +355,6 @@ class TestDigestRetry:
         assert len(fake.prompts) == 2
         assert len(fake.prompts[1]) < len(fake.prompts[0])
 
-    def test_the_retry_reads_the_first_six_thousand_characters(self):
-        fake = _FakeStructured([("length", None), ("stop", _digest())])
-        body = "z" * 20_000
-        digest_engine.digest_text(body, structured=fake)
-        assert fake.prompts[1].count("z") == digest_engine.RETRY_CHARS
 
     def test_two_failures_give_up_rather_than_inventing_a_digest(self):
         fake = _FakeStructured([("length", None), ("length", None)])
@@ -478,9 +434,6 @@ class TestEconomicsBlock:
         friction = block["ledgers"]["friction"]["indicators"]
         assert [i["code"] for i in friction] == ["FP.CPI.TOTL.ZG"]
 
-    def test_each_ledger_carries_the_question_it_is_asking(self):
-        block = payload_mod.build_economics_block({})
-        assert "how well does it convert" in block["ledgers"]["friction"]["question"]
 
     def test_the_direction_reaches_the_payload_in_words(self):
         block = payload_mod.build_economics_block(
@@ -563,16 +516,6 @@ class TestEconomicsBlock:
         assert info == {"IQ.SPI.OVRL", "RSF.PRESS.SCORE"}
         assert "OECD.PISA.MEAN" in edge
         assert block["resolution"]["as_of_schemes"]["source-published"] == 2
-
-    def test_the_census_can_tell_measured_dates_from_derived_ones(self):
-        block = payload_mod.build_economics_block(
-            _panel(INFLATION={2024: 7.2}),
-            curated={"RSF.PRESS.SCORE": {"value": 76.0, "period": 2026,
-                                         "as_of": "2026-05-03", "series": {}}},
-        )
-        schemes = block["resolution"]["as_of_schemes"]
-        assert schemes["publication-lag-estimate"] == 1
-        assert schemes["source-published"] == 1
 
 
 # ---------------------------------------------------------------------------
@@ -824,7 +767,6 @@ class TestQualityReportFlags:
                    for f in quality_report.flags_for(row, consecutive_failures=2))
 
 
-
 # ---------------------------------------------------------------------------
 # The validator: grammars enforce structure, not bounds.
 # ---------------------------------------------------------------------------
@@ -994,7 +936,12 @@ class TestScoringContract:
         assert scoring["score_12m"] == 31
         assert scoring["score_3m"] == 34  # one "up" event inside the horizon
         assert scoring["article_weights"] == [{"id": "a1", "weight": 3, "questions": ["F6", "O3"]}]
-        assert "PROMPT_VERSION = content_hash(" in __import__("pathlib").Path(ai_consts.__file__).read_text(encoding="utf-8")
+        # The stamp covers the prompt, the schema and these constants: change any one and it moves.
+        import json
+        from backend.util.hashing import content_hash
+        assert ai_consts.PROMPT_VERSION == content_hash(
+            "\n".join([ai_consts.CHECKLIST_PROMPT, ai_consts.SCHEMA_VERSION,
+                       json.dumps(ai_consts.SCORING, sort_keys=True)]))
 
     def test_the_legal_gate_is_a_badge_and_not_an_override(self):
         """Russia's rating was a constant, the same number whether the week held

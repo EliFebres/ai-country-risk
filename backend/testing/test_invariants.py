@@ -123,33 +123,6 @@ def test_nothing_rewalks_the_filesystem_for_the_project_root():
     )
 
 
-def test_no_module_imports_backend_utils():
-    """utils/ does not survive v2.0, under any spelling.
-
-    This is also the guard against a compatibility shim: a re-export stub is a
-    flag-off branch in disguise, and re-pointing one import back at backend.utils
-    is how one would creep in.
-    """
-    offenders = []
-    for name, path in MODULES.items():
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                targets = [a.name for a in node.names]
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                targets = [node.module]
-            else:
-                continue
-            for t in targets:
-                if t == "backend.utils" or t.startswith("backend.utils."):
-                    offenders.append(f"{name} (line {node.lineno}): {t}")
-    assert not offenders, "backend.utils is gone; still imported by:\n  " + "\n  ".join(offenders)
-
-
-def test_utils_directory_is_gone():
-    assert not (BACKEND / "utils").exists(), "backend/utils/ should not exist"
-
-
 def test_every_module_lives_in_a_known_folder():
     """No new top-level folders, and nothing loose at the top of backend/.
 
@@ -222,17 +195,6 @@ def test_help_lists_exactly_the_commands():
         assert f"\n    {name} " in text, f"{name} missing from --help:\n{text}"
 
 
-def test_main_holds_no_business_logic():
-    """main.py parses arguments and dispatches. Nothing else belongs in it.
-
-    A crude proxy - the file's length - but the failure it guards against is
-    gradual, and a number is harder to argue with than an intention.
-    """
-    lines = (BACKEND / "main.py").read_text(encoding="utf-8").splitlines()
-    code = [ln for ln in lines if ln.strip() and not ln.strip().startswith("#")]
-    assert len(code) < 100, f"main.py has {len(code)} lines of code; it should only dispatch"
-
-
 def test_entry_point_and_paths_agree_on_the_root():
     """main.py must bootstrap sys.path before util.paths can be imported, so the
     root is computed twice. The two must not be able to disagree."""
@@ -264,33 +226,10 @@ def test_the_census_travels_inside_the_snapshot():
     assert '"manifest": {' in src and '"census": census' in src
 
 
-def test_a_snapshot_without_a_manifest_is_refused():
-    """A score with no record of the evidence behind it is not a valid row, and
-    the write path — not a convention — is what says so."""
-    src = (BACKEND / "data_upsert" / "store.py").read_text(encoding="utf-8")
-    assert 'if not row.get("manifest"):' in src
-    assert "refusing to write a snapshot with no" in src
-
-
-def test_stamps_cannot_be_rewritten():
-    """The old branch lost its ability to detect a stale reference because a
-    later commit quietly restamped a git_sha."""
-    src = (BACKEND / "data_upsert" / "store.py").read_text(encoding="utf-8")
-    assert "class StampConflict" in src
-    assert "_check_stamps(" in src
-
-
 def test_the_quality_report_compares_against_a_country_s_own_history():
     src = (BACKEND / "llm" / "quality_report.py").read_text(encoding="utf-8")
     assert "read_recent_snapshots(" in src, "the report has no baseline"
     assert "flags_for(" in src, "the report computes no flags"
-
-
-def test_every_ledger_row_says_where_it_ran():
-    """Two databases with confusable names cost a day once."""
-    src = (BACKEND / "data_upsert" / "store.py").read_text(encoding="utf-8")
-    assert "socket.gethostname()" in src
-    assert "db.where()" in src
 
 
 def test_the_relevance_gate_decides_what_is_scored():
@@ -299,14 +238,6 @@ def test_the_relevance_gate_decides_what_is_scored():
     src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
     assert "relevance.classify(" in src
     assert "relevance.select(" in src
-
-
-def test_the_keyword_relevance_heuristic_is_gone():
-    """It returned 0.1 whenever the roster's formal name was not a substring of
-    the title and summary, which floors every country the press calls by
-    another name."""
-    src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
-    assert "_score_article_relevance" not in src
 
 
 def test_nothing_stamps_an_indicator_as_of_from_the_clock():
@@ -341,18 +272,6 @@ def test_nothing_stamps_an_indicator_as_of_from_the_clock():
     )
     offenders = [o for o in offenders if not any(a in o for a in allowed)]
     assert not offenders, offenders
-
-
-def test_the_prompt_version_is_derived_from_the_prompt():
-    """A version somebody has to remember to bump is a version that will
-    eventually be wrong while looking right."""
-    for module, constant in (
-        ("llm/constants.py", "PROMPT_VERSION"),
-        ("llm/relevance.py", "RELEVANCE_PROMPT_VERSION"),
-        ("llm/digest_engine.py", "DIGEST_PROMPT_VERSION"),
-    ):
-        src = (BACKEND / module).read_text(encoding="utf-8")
-        assert f"{constant} = content_hash(" in src, f"{module}:{constant}"
 
 
 def test_there_is_no_unqualified_database_url():

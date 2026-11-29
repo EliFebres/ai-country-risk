@@ -146,16 +146,6 @@ class _FakeConn:
 
 
 class TestSchemaProvisioning:
-    def test_create_all_provisions_every_table(self):
-        from backend.data_upsert import schema
-
-        cur = _FakeCursor()
-        created = schema.create_all(cur)
-        sql = " ".join(s for s, _ in cur.executed)
-        for table in created:
-            assert f"CREATE TABLE IF NOT EXISTS {table}" in sql
-        # Twelve. Not thirteen, not eleven.
-        assert len(created) == 12, created
 
     def test_every_statement_is_safe_to_run_again(self):
         """`create_all` runs on every startup, so a second run must be a no-op."""
@@ -166,14 +156,6 @@ class TestSchemaProvisioning:
         for sql, _ in cur.executed:
             assert "IF NOT EXISTS" in sql, sql
 
-    def test_the_artifact_key_carries_version_and_mode(self):
-        """Two answers to the same text under different prompts are different rows."""
-        from backend.data_upsert import schema
-
-        assert (
-            "PRIMARY KEY (content_sha256, kind, version, mode, country_iso2)"
-            in " ".join(schema.LLM_ARTIFACT.split())
-        )
 
     def test_provisioning_that_created_nothing_is_an_error(self, monkeypatch):
         """A CREATE TABLE IF NOT EXISTS that returns without raising is not

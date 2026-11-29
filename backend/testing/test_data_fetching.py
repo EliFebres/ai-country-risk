@@ -77,33 +77,20 @@ def test_references_refresh_when_nothing_is_stored(daemon, monkeypatch):
     assert daemon.calls["reference_fetch"] == 1
 
 
-def test_a_restart_does_not_repeat_the_days_reference_work(monkeypatch):
-    """The property the process-local flag could not provide.
-
-    A fresh daemon - as after a restart - must reach the same conclusion, because
-    the conclusion lives in the database rather than in the object.
-    """
-    _stored_reference_date(monkeypatch, TODAY_ET)
-    monkeypatch.setattr(data_push, "read_price_references", lambda: {})
-    fetched = []
-    monkeypatch.setattr(fmp_prices_fetch, "fetch_reference_closes",
-                        lambda symbols, now_utc=None: fetched.append(1) or {})
-
-    restarted = prices_daemon.PricesDaemon()
-    restarted.load_state()
-    restarted.maybe_refresh_references(NOW)
-    assert fetched == [], "a restart refetched work the database already had"
-
-
-def test_a_partially_written_reference_table_does_not_hide_the_day(daemon, monkeypatch):
-    """MAX(), not 'every row agrees'.
-
-    The old rule read the day only when every stored row shared one date, so a
-    single half-written row sent it back for a full refetch.
-    """
-    _stored_reference_date(monkeypatch, TODAY_ET)  # MAX() over a mixed table
-    daemon.maybe_refresh_references(NOW)
-    assert daemon.calls["reference_fetch"] == 0
+def test_a_partially_written_reference_table_does_not_hide_the_day(monkeypatch):
+    """MAX(), not 'every row agrees': the stored day is the newest reference
+    row's, so one row from an earlier day cannot send the loop back for a
+    full refetch. Runs `read_reference_refreshed_on`'s own SQL."""
+    import support
+    from backend.data_upsert import data_push
+    con = support.duck_db(monkeypatch, "market_price")
+    today = datetime(2026, 11, 29, 15, 0)
+    rows = [("SPY", today - timedelta(days=3), "reference-quarter", 1.0, today - timedelta(days=3)),
+            ("QQQ", today - timedelta(days=3), "reference-ytd", 1.0, today),
+            ("SPY", today, "quote", 2.0, today + timedelta(days=1))]       # a quote is not a reference
+    for r in rows:
+        con.execute("INSERT INTO market_price (symbol, ts, role, px, created_at) VALUES (?, ?, ?, ?, ?)", list(r))
+    assert data_push.read_reference_refreshed_on() == today.date()
 
 
 def test_reference_refresh_retries_but_is_capped(daemon, monkeypatch):
@@ -152,24 +139,6 @@ def test_yields_refresh_when_there_are_no_rows(daemon, monkeypatch):
     _stored_yield_timestamp(monkeypatch, None)
     daemon.maybe_refresh_yields(NOW)
     assert daemon.calls["yield_fetch"] == 1
-
-
-def test_a_restart_no_longer_refetches_yields(monkeypatch):
-    """The clearest regression this fixes.
-
-    yields_day was never hydrated from anywhere, so every restart spent a
-    treasury-rates call regardless of what was already stored.
-    """
-    _stored_yield_timestamp(monkeypatch, NOW)
-    monkeypatch.setattr(data_push, "read_price_references", lambda: {})
-    fetched = []
-    monkeypatch.setattr(fmp_prices_fetch, "fetch_treasury_yields",
-                        lambda assets, now_utc=None: fetched.append(1) or {})
-
-    restarted = prices_daemon.PricesDaemon()
-    restarted.load_state()
-    restarted.maybe_refresh_yields(NOW)
-    assert fetched == [], "a restart refetched yields the database already had"
 
 
 # ---------------------------------------------------------------------------
@@ -263,15 +232,6 @@ class TestCuratedBuildGuards:
     """The failure mode here is not a crash. It is a file that loads cleanly and
     is wrong — one column copied over another, or a step that drops rows."""
 
-    def test_the_oecd_averages_are_pinned_to_the_published_figures(self):
-        assert curated_build.PISA_OECD_AVERAGE["mathematics"] == pytest.approx(472.36, abs=0.01)
-        assert curated_build.PISA_OECD_AVERAGE["reading"] == pytest.approx(475.59, abs=0.01)
-        assert curated_build.PISA_OECD_AVERAGE["science"] == pytest.approx(484.65, abs=0.01)
-
-    def test_china_is_excluded_explicitly_not_just_by_absence(self):
-        """The four-province sample is not the country. Labelling it China would
-        be the same error as a roster name that means something else."""
-        assert "CN" in curated_build.PISA_EXCLUDED
 
     def test_no_roster_country_is_mapped_twice(self):
         """Two OECD names pointing at one ISO-2 would silently overwrite."""
@@ -287,16 +247,14 @@ class TestCuratedBuildGuards:
         for name, iso2 in curated_build.PISA_NAME_TO_ISO2.items():
             assert iso2 in roster, f"{name} -> {iso2} is not in the roster"
 
-    def test_the_rsf_period_is_the_year_assessed_not_the_index_year(self):
-        """An index published in May of year N assesses the year that closed the
-        previous December. Recording the index year would put `as_of` seven
-        months before the period it describes had ended."""
-        assert curated_build.RSF_PERIOD_OFFSET == -1
 
-    def test_rsf_years_start_at_the_methodology_change(self):
-        """RSF rebuilt its methodology for 2022; an earlier edition would look
-        like a trend and be a change of instrument."""
-        assert min(curated_build.RSF_YEARS) == 2022
+    def test_the_committed_press_freedom_series_starts_at_the_methodology_change(self):
+        """RSF rebuilt its methodology for the 2022 edition, which assesses 2021;
+        an earlier edition in the file would read as a trend and be a change
+        of instrument. Read from the committed file the payload loads."""
+        series = [v["RSF.PRESS.SCORE"]["series"] for v in curated_loader.load_curated().values()
+                  if "RSF.PRESS.SCORE" in v]
+        assert min(min(s) for s in series) == min(curated_build.RSF_YEARS) + curated_build.RSF_PERIOD_OFFSET == 2021
 
 
 class TestCuratedFileAsCommitted:

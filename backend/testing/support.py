@@ -195,6 +195,8 @@ def duck_db(monkeypatch, *tables: str):
     from backend.util import db
 
     con = duckdb.connect()
+    # Postgres's existence probe; every table asked about here was created.
+    con.execute("CREATE MACRO to_regclass(name) AS name")
     for name in tables:
         ddl = "\n".join(line.split("--", 1)[0] for line in schema.TABLES[name].splitlines())
         ddl = re.sub(r"REFERENCES\s+\w+\s*\([^)]*\)(\s+ON DELETE \w+)?", "", ddl.replace("JSONB", "JSON"))

@@ -57,6 +57,14 @@ def test_every_reader_takes_the_latest_attempt(monkeypatch):
     assert got["snapshots"][0]["cost_usd"] == 0.2
 
 
+def test_every_ledger_row_says_which_machine_and_which_database(monkeypatch):
+    import socket
+    con = support.duck_db(monkeypatch, "run_ledger")
+    monkeypatch.setattr(socket, "gethostname", lambda: "minipc")
+    store.write_ledger(job_type="etl", country_iso2="PT", run_date=RUN, status="ok")
+    assert con.execute("SELECT host, db_host, db_name FROM run_ledger").fetchone() == ("minipc", "test-host", "test-db")
+
+
 # --- The meter --------------------------------------------------------------
 
 def test_reasoning_tokens_are_billed_as_output():

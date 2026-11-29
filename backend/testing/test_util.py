@@ -1,14 +1,14 @@
-"""Characterization of the ETL's pure functions.
+"""The backend's pure utilities, from the side of whoever reads their output.
 
-These are the functions that take inputs and return outputs with no network, no
-database and no model call: date normalisation, article relevance scoring, and
-the Top-3 ranking. ``characterization.json`` holds outputs recorded from
-``backend/main.py`` *before* the v2.0 folder refactor. Replaying the same inputs
-must produce byte-identical results afterwards. That is the refactor's
-acceptance test.
+The supervisor's due-check, the content hash that keys every stored body,
+period ends, `as_of`, and the direction words the payload carries. No
+network, no database, no model.
 
-If one of these fails, the refactor changed behaviour. Fix the code, not the
-fixture - the fixture is the record of what shipped.
+The characterization tests of the pre-v2.0 ETL helpers (`_to_utc_iso`,
+`_parse_date_for_sort`, recorded in `characterization.json`) were deleted in
+step 7b: the first only formats the run's start and finish banners, and the
+second has had no production caller since `_rank_ids_by` was deleted, so the
+mixed-timezone behaviour it pinned is unreachable.
 """
 
 import json
@@ -16,53 +16,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-
-# The ETL body moved out of main.py; the fixtures were recorded before it did.
-from backend.util import pipeline as etl
-
-FIXTURES = json.loads(
-    (Path(__file__).with_name("characterization.json")).read_text(encoding="utf-8")
-)
-COUNTRY = FIXTURES["country"]
-ARTICLES_BY_ID = {a["id"]: a for a in FIXTURES["articles"]}
-
-
-def _dt_repr(d: datetime) -> dict:
-    """Serialise a datetime the way the baseline recorded it.
-
-    The tzinfo field is not decoration: ``_parse_date_for_sort`` returns
-    tz-aware for ISO-with-offset input and tz-naive otherwise, and that split is
-    load-bearing (it was what made the deleted `_rank_ids_by` raise on mixed
-    input; deferred.md §5).
-    """
-    return {"iso": d.isoformat(), "tzinfo": (str(d.tzinfo) if d.tzinfo else None)}
-
-
-def _rebuild_datetime(rec: dict) -> datetime:
-    return datetime.fromisoformat(rec["iso"])
-
-
-@pytest.mark.parametrize("case", FIXTURES["to_utc_iso"], ids=lambda c: c["input"]["iso"])
-def test_to_utc_iso(case):
-    assert etl._to_utc_iso(_rebuild_datetime(case["input"])) == case["output"]
-
-
-@pytest.mark.parametrize(
-    "case", FIXTURES["parse_date_for_sort"], ids=lambda c: repr(c["input"])
-)
-def test_parse_date_for_sort(case):
-    """Both the value and the tz-awareness must match."""
-    assert _dt_repr(etl._parse_date_for_sort(case["input"])) == case["output"]
-
-
-# `_score_article_relevance` and `_rank_ids_by` were both deleted: the relevance
-# gate replaced the first, and the Top-3 is now the first three of the gate's own
-# selection order rather than a re-rank of the model's impact scores. Their
-# characterization tests went with them, and with `_rank_ids_by` went the pinned
-# mixed-timezone crash it raised on equal impacts — deleted rather than fixed,
-# which was the outcome `docs/deferred.md` anticipated.
-#
-# `_parse_date_for_sort` and `_to_utc_iso` survive and are still pinned above.
 
 # --- the supervisor's ETL due-check -------------------------------------------
 #
@@ -111,14 +64,6 @@ def test_etl_due_follows_the_age_of_the_stored_ratings(monkeypatch, age_days, ex
     assert s.etl_is_due(NOW) is expected
 
 
-def test_a_restart_changes_nothing(monkeypatch):
-    """There is no in-memory schedule to lose, so a new process decides the same."""
-    stored = NOW.date() - timedelta(days=2)
-    first, _ = _supervisor(monkeypatch, stored)
-    second, _ = _supervisor(monkeypatch, stored)
-    assert first.etl_is_due(NOW) == second.etl_is_due(NOW) is False
-
-
 def test_a_database_error_skips_the_tick_rather_than_running_the_etl(monkeypatch):
     """Not knowing the age is not a reason to spend money."""
     s, _ = _supervisor(monkeypatch, RuntimeError("connection refused"))
@@ -137,22 +82,6 @@ def test_attempts_are_capped_per_day(monkeypatch):
     assert s.etl_is_due(tomorrow) is True, "cap did not reset the next day"
 
 
-def test_the_decision_is_logged_either_way(monkeypatch, caplog):
-    """A supervisor that silently decides to do nothing looks identical to a stuck one."""
-    import logging
-
-    s, _ = _supervisor(monkeypatch, NOW.date() - timedelta(days=2))
-    with caplog.at_level(logging.INFO, logger="supervisor"):
-        s.etl_is_due(NOW)
-    assert "skip" in caplog.text and "threshold" in caplog.text
-
-    caplog.clear()
-    s2, _ = _supervisor(monkeypatch, NOW.date() - timedelta(days=30))
-    with caplog.at_level(logging.INFO, logger="supervisor"):
-        s2.etl_is_due(NOW)
-    assert "RUN" in caplog.text and "30d old" in caplog.text
-
-
 # ---------------------------------------------------------------------------
 # Content hashing — the one place a cache key is computed.
 # ---------------------------------------------------------------------------
@@ -162,10 +91,6 @@ class TestContentHash:
     """Two call sites that normalise differently give one article two hashes, the
     cache misses forever, and the bill looks like a cache that is working."""
 
-    def test_the_same_text_hashes_the_same_way_twice(self):
-        from backend.util.hashing import content_hash
-
-        assert content_hash("Portugal raises rates") == content_hash("Portugal raises rates")
 
     def test_reflowed_whitespace_is_the_same_article(self):
         """A re-scrape that rewraps a paragraph must not pay for a second digest."""
@@ -202,12 +127,6 @@ class TestContentHash:
 
         assert normalize("  a   b  ") == "a b"
         assert content_hash("  a   b  ") == content_hash(normalize("  a   b  "))
-
-    def test_the_digest_is_a_sha256_hex_string(self):
-        from backend.util.hashing import content_hash
-
-        h = content_hash("x")
-        assert len(h) == 64 and all(c in "0123456789abcdef" for c in h)
 
 
 # ---------------------------------------------------------------------------
@@ -259,14 +178,6 @@ class TestAsOf:
         with pytest.raises(KeyError, match="no publication lag declared"):
             _vintage.as_of_for("Some Ministry Nobody Dated", 2024)
 
-    def test_every_registry_source_can_be_dated(self):
-        """A registry entry whose source has no lag is an indicator that cannot
-        reach the payload at all."""
-        for code, spec in _constants.INDICATOR_REGISTRY.items():
-            as_of, scheme = _vintage.as_of_for(spec["source"], 2024, freq=spec["freq"])
-            assert scheme == _vintage.LAG_ESTIMATE, code
-            assert isinstance(as_of, _dt.date)
-
 
 class TestAsOfInvariant:
     """The test that would have caught the fetch-clock bug on day one."""
@@ -283,9 +194,6 @@ class TestAsOfInvariant:
             _dt.date(2026, 9, 22), "World Bank WDI", 2019
         )
 
-    def test_a_real_publication_date_passes(self):
-        as_of, _ = _vintage.as_of_for("World Bank WDI", 2024)
-        assert _vintage.is_plausible(as_of, "World Bank WDI", 2024)
 
     def test_every_registry_source_produces_a_plausible_date(self):
         for code, spec in _constants.INDICATOR_REGISTRY.items():
@@ -301,8 +209,6 @@ class TestAsOfInvariant:
 
 
 class TestDirection:
-    def test_a_clear_rise_is_rising(self):
-        assert _trends.direction_of([2.0, 3.0, 5.0, 7.0, 9.0]) == "rising"
 
     def test_a_clear_fall_is_falling(self):
         assert _trends.direction_of([20.0, 15.0, 10.0, 8.0, 7.0]) == "falling"

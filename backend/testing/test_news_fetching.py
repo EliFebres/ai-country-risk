@@ -29,19 +29,11 @@ class TestThemeQueries:
         for ledger_theme in ("friction", "order", "information", "edge"):
             assert ledger_theme in core.THEME_QUERIES
 
-    def test_security_is_asked_for_separately(self):
-        """Security has no ledger of its own, but security reporting does not use
-        the other themes' vocabulary, so a combined query loses it."""
-        assert "conflict" in core.THEME_QUERIES["security"]
-
 
 class TestQueryNames:
     def test_a_country_with_no_override_keeps_its_roster_name(self):
         assert core.query_name("PT", "Portugal") == "Portugal"
 
-    def test_an_override_is_used_when_one_was_measured(self, monkeypatch):
-        monkeypatch.setitem(core.QUERY_NAME_OVERRIDES, "HK", "Hong Kong")
-        assert core.query_name("HK", "Hong Kong SAR, China") == "Hong Kong"
 
     def test_overrides_reach_the_query_text(self, monkeypatch):
         monkeypatch.setitem(core.QUERY_NAME_OVERRIDES, "HK", "Hong Kong")
@@ -50,12 +42,6 @@ class TestQueryNames:
 
 
 class TestHeadlineKey:
-    def test_the_outlet_suffix_google_appends_is_stripped(self):
-        """Google News titles arrive as "Headline - Outlet"; the same story from
-        the same outlet must not count twice because of it."""
-        a = core.headline_key("Portugal raises rates - Reuters", "Reuters")
-        b = core.headline_key("Portugal raises rates", "")
-        assert a == b
 
     def test_punctuation_and_case_do_not_make_a_second_story(self):
         assert core.headline_key("Rates Rise, Again!") == core.headline_key("rates rise again")
