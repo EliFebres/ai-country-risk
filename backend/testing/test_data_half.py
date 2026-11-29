@@ -1,0 +1,147 @@
+"""The data half, from the side of the ledger mean that reads it.
+
+`data_score.ledger_data_scores` reads the payload's economics block, and
+`combine` reads its `data_scores`. What a reader needs: every scored series on
+its fixed scale, linear and clamped; inflation scored by distance from 2%;
+a missing value left out rather than filled; a series too old dropped;
+`scored: False` series never moving a score; and `as_of` never after the run.
+"""
+
+import datetime as dt
+
+import pytest
+
+from backend.llm import data_score, payload
+from backend.util import constants, vintage
+
+SCORED = [c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("scored")]
+UNSCORED = [c for c, s in constants.INDICATOR_REGISTRY.items() if not s.get("scored")]
+TODAY = dt.date(2026, 11, 29)
+
+
+def _input_for(code, x):
+    """The raw value whose transformed input is `x`."""
+    t = constants.INDICATOR_REGISTRY[code]["risk_scale"].get("transform")
+    return x + 2.0 if t == "abs_from_2" else x
+
+
+@pytest.mark.parametrize("code", SCORED)
+def test_every_risk_scale_is_linear_between_its_ends_and_clamped_beyond(code):
+    scale = constants.INDICATOR_REGISTRY[code]["risk_scale"]
+    zero, hundred = scale["zero_at"], scale["hundred_at"]
+    at = lambda x: data_score.scale_value(code, _input_for(code, x))["score"]  # noqa: E731
+    assert at(zero) == 0.0
+    assert at(hundred) == 100.0
+    assert at(zero + 0.25 * (hundred - zero)) == 25.0
+    assert at(zero + 0.5 * (hundred - zero)) == 50.0
+    beyond_hundred = hundred + (hundred - zero)
+    beyond_zero = zero - (hundred - zero)
+    assert at(beyond_hundred) == 100.0 and data_score.scale_value(code, _input_for(code, beyond_hundred))["clamped"]
+    if constants.INDICATOR_REGISTRY[code]["risk_scale"].get("transform") != "abs_from_2" or beyond_zero >= 0:
+        assert at(beyond_zero) == 0.0
+
+
+@pytest.mark.parametrize("cpi, score", [
+    (2.0, 0.0),      # on target: no risk
+    (3.0, 0.0),      # 1 point away: the scale's zero
+    (1.0, 0.0),
+    (13.0, 50.0),    # |13 - 2| = 11, halfway from 1 to 25... (11 - 1) / 24 = 41.67
+    (-10.0, 45.83),  # deflation counts the same as inflation: |-10 - 2| = 12
+    (27.0, 100.0),   # 25 points away
+    (80.0, 100.0),
+])
+def test_inflation_is_scored_by_its_distance_from_two_percent(cpi, score):
+    if cpi == 13.0:
+        score = round(100 * (11 - 1) / 24, 2)
+    assert data_score.scale_value("FP.CPI.TOTL.ZG", cpi)["score"] == score
+
+
+def _entry(code, value, period=2025):
+    return {"code": code, "value": value, "period": period}
+
+
+def test_a_ledger_data_score_is_the_mean_of_what_resolved_and_missing_is_left_out():
+    ledgers = {"order": {"indicators": [
+        _entry("GOV_WGI_PV.EST", 1.5),     # 0
+        _entry("GOV_WGI_RL.EST", -2.0),    # 100
+        _entry("GOV_WGI_GE.EST", None),    # missing: out of the mean, not a 0 or a 50
+    ]}}
+    got = data_score.ledger_data_scores(ledgers)
+    assert got["data_scores"]["order"] == 50.0
+    assert got["n_by_ledger"]["order"] == 2
+    assert got["data_scores"]["friction"] is None   # nothing resolved: None, never a default
+
+
+@pytest.mark.parametrize("code", UNSCORED)
+def test_a_series_marked_unscored_never_moves_a_score(code):
+    ledger = constants.INDICATOR_REGISTRY[code]["ledger"]
+    base = {ledger: {"indicators": []}}
+    for scored in SCORED:
+        if constants.INDICATOR_REGISTRY[scored]["ledger"] == ledger:
+            base[ledger]["indicators"].append(_entry(scored, constants.INDICATOR_REGISTRY[scored]["risk_scale"]["zero_at"]
+                                                     + (2.0 if scored == "FP.CPI.TOTL.ZG" else 0.0)))
+            break
+    without = data_score.ledger_data_scores(base)["data_scores"][ledger]
+    for value in (-1e6, 0.0, 1e6):
+        withit = {ledger: {"indicators": base[ledger]["indicators"] + [_entry(code, value)]}}
+        got = data_score.ledger_data_scores(withit)
+        assert got["data_scores"][ledger] == without
+        assert code in got["unscored"]
+        assert code not in got["indicators"]
+
+
+# --- From the panel to the payload: omission, the age limit, as_of ------------
+
+def _panel(col, latest, year, series=None):
+    return {col: {"latest": latest, "latest_year": year, "series": series or {year: latest}}}
+
+
+def _block(panel, curated=None, today=TODAY, first_seen=None):
+    return payload.build_economics_block(panel, curated or {}, today=today, first_seen=first_seen)
+
+
+def _find(block, code):
+    for led in block["ledgers"].values():
+        for e in led["indicators"]:
+            if e["code"] == code:
+                return e
+    return None
+
+
+def _dropped(block, code):
+    return next((d for d in block["resolution"]["dropped"] if d["code"] == code), None)
+
+
+def test_a_missing_value_is_named_and_dropped_never_filled():
+    block = _block({"INFLATION": {"latest": None, "latest_year": 2025, "series": {}}})
+    assert _find(block, "FP.CPI.TOTL.ZG") is None
+    assert _dropped(block, "FP.CPI.TOTL.ZG")["reason"] == "no row"
+    assert data_score.ledger_data_scores(block["ledgers"])["data_scores"]["friction"] is None
+
+
+@pytest.mark.parametrize("year, kept", [(2021, True), (2020, False), (2018, False)])
+def test_a_series_with_an_age_limit_is_dropped_once_its_latest_period_is_too_old(year, kept):
+    """Only interest payments carries a limit (5 years); every other series
+    is kept however old, and says how old."""
+    assert {c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("max_age_years")} == {"GC.XPN.INTP.RV.ZS"}
+    block = _block(_panel("INT_PAYM_PCT_REV", 9.0, year))
+    assert (_find(block, "GC.XPN.INTP.RV.ZS") is not None) is kept
+    if not kept:
+        assert _dropped(block, "GC.XPN.INTP.RV.ZS")["reason"].startswith("stale")
+    # No limit on another series: a 2015 governance figure is still read.
+    assert _find(_block(_panel("RULE_OF_LAW", 0.5, 2015)), "GOV_WGI_RL.EST") is not None
+
+
+@pytest.mark.parametrize("period, first_seen, expected, scheme", [
+    # lag estimate earlier than the first sighting: the estimate
+    (2023, dt.date(2026, 9, 1), dt.date(2023, 12, 31) + dt.timedelta(days=548), vintage.LAG_ESTIMATE),
+    # estimate after the day we first held it: the first sighting caps it
+    (2025, dt.date(2026, 9, 27), dt.date(2026, 9, 27), vintage.FIRST_SEEN),
+    # never seen before: seen today, which is the run date
+    (2025, None, TODAY, vintage.FIRST_SEEN),
+])
+def test_as_of_is_the_earlier_of_period_end_plus_lag_and_first_seen(period, first_seen, expected, scheme):
+    seen = {payload.seen_key("GOV_WGI_RL.EST", period, 0.5): first_seen} if first_seen else None
+    e = _find(_block(_panel("RULE_OF_LAW", 0.5, period), first_seen=seen), "GOV_WGI_RL.EST")
+    assert dt.date.fromisoformat(e["as_of"]) == expected
+    assert e["as_of_scheme"] == scheme

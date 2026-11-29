@@ -1,0 +1,124 @@
+"""The vote: how many calls are made and how their answers become one.
+
+The consumer is `combine.combine`, which reads `run_scoring(...)["answer"]`
+as the country's answer. `call_fn` is the seam production and measurement
+share, so the fake is a list of answers served in order.
+"""
+
+import pytest
+
+import support
+from backend.llm import combine, scoring
+from backend.llm import constants as ai
+
+
+def _run(levels_per_call, **extra_per_call):
+    """`levels_per_call`: one level (or None) of question F1 per call."""
+    answers = []
+    for i, lv in enumerate(levels_per_call):
+        a = support.blank_answer(**({"F1": (lv, [f"a{i}"])} if lv is not None else {}))
+        for key, per_call in extra_per_call.items():
+            a[key] = per_call[i]
+        answers.append(a)
+    call = support.calls_from(answers)
+    out = scoring.run_scoring(call)
+    return out, call.asked
+
+
+def test_the_constants_are_three_five_seven_and_three_answered():
+    assert (ai.CALLS_PER_COUNTRY, ai.VOTE_CALLS, ai.VOTE_MAX_CALLS) == (3, 5, 7)
+    assert ai.VOTE_MIN_ANSWERED == 3
+
+
+@pytest.mark.parametrize("levels, calls, level", [
+    # unanimous after three: the median of three, no extension
+    ([2, 2, 2], 3, 2),
+    ([None, None, None], 3, None),
+    # split after three: two more calls, plurality of five
+    ([1, 2, 2, 2, 3], 5, 2),
+    # a tie at five: one more call at a time, recounted, up to seven
+    ([1, 1, 2, 2, None, 2], 6, 2),
+    ([1, 1, 2, 2, None, None, 1], 7, 1),
+    # still tied at seven: the median of the answered levels, upper middle
+    ([1, 1, 2, 2, None, None, None], 7, 2),
+    ([0, 0, 3, 3, 1, 1, None], 7, 1),        # answered [0,0,1,1,3,3]: upper middle is index 3 -> 1
+])
+def test_a_split_vote_extends_to_five_then_seven_and_takes_the_plurality(levels, calls, level):
+    out, asked = _run(levels)
+    assert len(asked) == calls
+    assert out["answer"]["questions"]["F1"]["level"] == level
+    assert out["merge"]["k"] == calls
+    assert out["merge"]["unanimous"] is (calls == 3)
+
+
+def test_fewer_than_three_answers_is_a_null_whatever_the_majority():
+    """Three of seven answered is enough; two of five is not."""
+    out, _ = _run([2, 2, None, None, None])
+    assert out["answer"]["questions"]["F1"]["level"] is None
+    out, _ = _run([2, 2, None, None, None, 1, 1])  # five calls split, two answered: no tie to extend
+    assert out["answer"]["questions"]["F1"]["level"] is None
+    out, _ = _run([2, None, 2, None, 2])
+    assert out["answer"]["questions"]["F1"]["level"] == 2
+
+
+def test_the_five_call_plurality_with_three_answered_reads_the_most_common_level():
+    out, asked = _run([0, 1, 1, None, None])
+    assert len(asked) == 5
+    assert out["answer"]["questions"]["F1"]["level"] == 1
+
+
+def test_the_final_tie_is_the_upper_middle_and_is_recorded():
+    out, asked = _run([1, 1, 2, 2, None, None, None])
+    assert len(asked) == 7
+    assert out["answer"]["questions"]["F1"]["level"] == 2
+    assert out["merge"]["tied"] == ["F1"]
+    # The winning level's evidence is the union of the calls that gave it.
+    assert out["answer"]["questions"]["F1"]["evidence"] == ["a2", "a3"]
+
+
+def test_a_failed_call_stops_the_country_rather_than_voting_on_fewer():
+    def call(i):
+        return {"answer": None, "failed": "boom"} if i == 1 else {"answer": support.blank_answer(), "failed": None}
+    with pytest.raises(RuntimeError):
+        scoring.run_scoring(call)
+
+
+def _event(aid, date, direction="up"):
+    return {"article_id": aid, "date": date, "event": "vote", "question": "O2", "direction": direction}
+
+
+def test_an_event_is_kept_by_a_majority_of_distinct_calls_at_its_earliest_date():
+    events = [
+        [_event("a1", "2026-10-12"), _event("a1", "2026-10-11")],   # one call, two dates: one vote
+        [_event("a1", "2026-10-10")],
+        [_event("a1", "2026-10-14"), _event("a9", "2026-10-20")],
+        [],
+        [],
+    ]
+    out, asked = _run([1, 2, 3, 3, 3], scheduled_events=events)
+    assert len(asked) == 5
+    kept = out["answer"]["scheduled_events"]
+    assert kept == [_event("a1", "2026-10-10")]   # 3 of 5 calls; a9 had 1 of 5
+
+
+def test_an_event_listed_by_half_the_calls_is_dropped():
+    events = [[_event("a1", "2026-10-10")], [_event("a1", "2026-10-10")], [], [], [], []]
+    # six calls (tie at five on F1 forces a sixth that breaks it)
+    out, asked = _run([1, 1, 2, 2, None, 2], scheduled_events=events)
+    assert len(asked) == 6
+    assert out["answer"]["scheduled_events"] == []
+
+
+@pytest.mark.parametrize("votes, expected", [
+    ([True, True, False], True),
+    ([True, False, False], False),
+    ([True, True, False, False, None, None], False),  # a tie is not raised
+])
+def test_a_condition_flag_is_raised_only_by_a_majority(votes, expected):
+    answers = []
+    for v in votes:
+        a = support.blank_answer()
+        a["condition_flags"]["capital_controls"] = bool(v)
+        answers.append(a)
+    merged = (combine.merge_answers if len(answers) == 3 else combine.vote_merge)(answers)
+    assert merged["condition_flags"]["capital_controls"] is expected
