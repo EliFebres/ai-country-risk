@@ -117,11 +117,16 @@ def _bind() -> SimpleNamespace:
     from backend.llm.forecast import grade as forecast_grade, noise as forecast_noise
     from backend.llm.forecast import report as forecast_report
     from backend.news_fetching import gather, retrieval, source_filter
-    from backend.util import constants as uc
+    from backend.data_fetching import market_config
+    from backend.util import indicators, roster
     from backend.util import gazetteer, hashing, paths, provenance, supervisor, usage, vintage
 
     def _names(module, *names):
         return {n: getattr(module, n) for n in names}
+
+    # The roster, the indicator registry and the FMP feeds' settings, under the one logical name.
+    uc = SimpleNamespace(**{n: v for m in (roster, indicators, market_config) for n, v in vars(m).items()
+                            if not n.startswith("__")}, ALERTS_TOP_N=alerts_ranker.ALERTS_TOP_N)
 
     # The relevance gate, selection and the story check, under the one logical name.
     relevance = SimpleNamespace(

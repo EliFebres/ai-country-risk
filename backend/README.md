@@ -74,6 +74,8 @@ python backend/test.py
 * `backend/llm/selection.py` — the first cut of the selection, and the refill.
 * `backend/llm/settle.py` — the selection made final: headline-only drops, the post-selection story rounds, the full-text slots, masking.
 * `backend/llm/assemble.py` — one country's scoring payload: selection settled (with the thin pool), the evidence stored, the census, the masked and named payloads, the tripwire.
+* `backend/util/roster.py` — the country roster (the run's universe), its ISO, name and tier lookups, `TEST_SET`, and each country's declared monetary regime.
+* `backend/util/indicators.py` — the indicator registry and everything derived from it (`LEDGERS`, the panel maps, display names and units, curated codes), and the World Bank and IMF series specs.
 * `backend/util/paths.py` — the one project-root resolver.
 * `backend/util/env.py` — the one place `.env` is read and required keys are validated.
 * `backend/news_fetching/html_scraper.py` — single-request extractor for summary, full text, and thumbnail.
@@ -82,6 +84,7 @@ python backend/test.py
 * `backend/data_fetching/panel_writer.py` — World Bank panel ingestion.
 * `backend/data_fetching/imf_macro_fetch.py` — IMF SDMX 2.1 fetch of the freshest monthly/quarterly indicators (e.g. inflation) → `recent_indicator`.
 * `backend/data_fetching/fmp_calendar_fetch.py` — FMP ~14-day economic-calendar pull.
+* `backend/data_fetching/market_config.py` — the FMP feeds' settings: endpoints, the calendar window, impacts, allowlist and question map, the price assets and polling.
 * `backend/llm/client.py` — the model client: each role's model and parameters, and one structured call.
 * `backend/llm/scorer.py` — the scorer call: the checklist asked about one country.
 * `backend/llm/instrument.py` — the scorer's sixteen questions, schema, `SCORING` and the versions that stamp them.
@@ -264,7 +267,7 @@ Unlike the prices loop, these two refreshes run **as part of the ETL**:
   freshest sub-annual prints (e.g. monthly/quarterly inflation) from the IMF SDMX 2.1
   API and upserts them into `recent_indicator`. The front-end prefers these over the
   annual World Bank `yearly_value`, so a country in a fast-moving inflation regime shows
-  a current figure instead of a year-old one. The tracked set lives in `constants.IMF_RECENT_INDICATORS`.
+  a current figure instead of a year-old one. The tracked set lives in `util/indicators.py` (`IMF_RECENT_INDICATORS`).
 * **Economic calendar.** `data_fetching/fmp_calendar_fetch.py` pulls the upcoming
   ~14-day calendar from FMP; `llm/calendar_ranker.py` then scores each event's
   investor importance (`ai_importance` / `ai_rationale`) before the rows are upserted into
@@ -280,9 +283,9 @@ and upserts the latest snapshot into `market_price`.
   and commodities come from **FMP batch-quote** in one call per tick. US Treasury yields
   (2Y/10Y/30Y) come from **FMP treasury-rates** (FMP has no non-US yield feed, so the
   Bonds pane tracks US tenors only). The tracked universe + symbol map lives in
-  `constants.PRICE_ASSETS`.
+  `data_fetching/market_config.py` (`PRICE_ASSETS`).
 * **Cost control.** FMP quote classes are fetched only while their market is open
-  (`data_fetching/market_hours.py`: crypto 24/7, US equities on the NYSE session, commodities on
+  (`is_open` in `data_fetching/prices_loop.py`: crypto 24/7, US equities on the NYSE session, commodities on
   the Globex window). The yields and the 1Q/YTD reference closes refresh at most once per
   ET day, and whether today's refresh already happened is read from the stored
   rows (`price_reference.reference_refreshed_on`, and the yield rows' own

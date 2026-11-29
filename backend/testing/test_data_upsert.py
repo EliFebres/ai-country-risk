@@ -12,7 +12,7 @@ at the attribute boundary, which is where the rest of this suite draws the line.
 import pytest
 
 from backend.data_upsert import feeds
-from backend.util import constants, pipeline
+from backend.util import roster as roster_mod, pipeline
 
 
 class TestSeedRoster:
@@ -23,14 +23,14 @@ class TestSeedRoster:
         seen = {}
 
         def fake_upsert(roster=None):
-            rows = roster if roster is not None else constants.COUNTRY_ROSTER
+            rows = roster if roster is not None else roster_mod.COUNTRY_ROSTER
             seen.update({c["iso2"]: c for c in rows})
             return len(rows)
 
         monkeypatch.setattr(feeds, "upsert_countries", fake_upsert)
         monkeypatch.setattr(feeds, "read_countries", lambda: dict(seen))
 
-        assert pipeline.seed_roster() == len(constants.COUNTRY_ROSTER)
+        assert pipeline.seed_roster() == len(roster_mod.COUNTRY_ROSTER)
 
     def test_a_country_that_did_not_arrive_stops_the_run(self, monkeypatch):
         """A silent partial write is the bug; it has to be loud at the seed, not
@@ -41,7 +41,7 @@ class TestSeedRoster:
             "read_countries",
             lambda: {
                 c["iso2"]: {"name": c["name"]}
-                for c in constants.COUNTRY_ROSTER
+                for c in roster_mod.COUNTRY_ROSTER
                 if c["iso2"] != "TW"
             },
         )
@@ -63,14 +63,14 @@ class TestRoster:
 
     def test_is_the_msci_universe_plus_russia(self):
         tiers = {}
-        for c in constants.COUNTRY_ROSTER:
+        for c in roster_mod.COUNTRY_ROSTER:
             tiers[c["tier"]] = tiers.get(c["tier"], 0) + 1
         assert tiers == {"DM": 23, "EM": 24, "Special": 1}
-        assert len(constants.COUNTRY_ROSTER) == 48
+        assert len(roster_mod.COUNTRY_ROSTER) == 48
 
     def test_codes_are_unique_and_well_formed(self):
-        iso2 = [c["iso2"] for c in constants.COUNTRY_ROSTER]
-        iso3 = [c["iso3"] for c in constants.COUNTRY_ROSTER]
+        iso2 = [c["iso2"] for c in roster_mod.COUNTRY_ROSTER]
+        iso3 = [c["iso3"] for c in roster_mod.COUNTRY_ROSTER]
         assert len(set(iso2)) == len(iso2)
         assert len(set(iso3)) == len(iso3)
         assert all(len(c) == 2 and c.isupper() for c in iso2)
@@ -79,13 +79,13 @@ class TestRoster:
     def test_every_entry_carries_a_map_position(self):
         """The front-end reads positions from `country`, seeded from here, so a
         missing coordinate is a country that renders nowhere."""
-        for c in constants.COUNTRY_ROSTER:
+        for c in roster_mod.COUNTRY_ROSTER:
             assert -90 <= c["lat"] <= 90, c["name"]
             assert -180 <= c["lng"] <= 180, c["name"]
 
     def test_derived_lookups_cover_the_whole_roster(self):
-        for m in (constants.ISO3_BY_ISO2, constants.COUNTRY_NAME_BY_ISO2, constants.TIER_BY_ISO2):
-            assert len(m) == len(constants.COUNTRY_ROSTER)
+        for m in (roster_mod.ISO3_BY_ISO2, roster_mod.COUNTRY_NAME_BY_ISO2, roster_mod.TIER_BY_ISO2):
+            assert len(m) == len(roster_mod.COUNTRY_ROSTER)
 
 
 # ---------------------------------------------------------------------------
@@ -274,3 +274,110 @@ class TestArticleStore:
         assert "body" not in update.replace("body_", "")
         assert "country_iso2" not in captured["sql"]
         assert "body_status" not in captured["sql"]
+
+
+class TestConnectionHelpers:
+    """`db.transaction()` and `db.connection()`, the scaffolding every store and
+    feeds function opens its connection through, against a recording connection."""
+
+    class _Conn:
+        def __init__(self, calls):
+            self.calls = calls
+
+        def __setattr__(self, name, value):
+            if name == "autocommit":
+                self.calls.append(("autocommit", value))
+            object.__setattr__(self, name, value)
+
+        def commit(self):
+            self.calls.append("commit")
+
+        def rollback(self):
+            self.calls.append("rollback")
+
+        def close(self):
+            self.calls.append("close")
+
+    def _connect(self, monkeypatch):
+        from backend.util import db
+
+        calls = []
+
+        def connect():
+            calls.append("connect")
+            return self._Conn(calls)
+
+        monkeypatch.setattr(db, "connect", connect)
+        return calls
+
+    def test_a_transaction_commits_once_on_success_and_closes(self, monkeypatch):
+        from backend.util import db
+
+        calls = self._connect(monkeypatch)
+        with db.transaction() as conn:
+            calls.append("work")
+        assert isinstance(conn, self._Conn)
+        assert calls == ["connect", ("autocommit", False), "work", "commit", "close"]
+
+    def test_a_return_inside_a_transaction_commits_before_closing(self, monkeypatch):
+        from backend.util import db
+
+        calls = self._connect(monkeypatch)
+
+        def write():
+            with db.transaction():
+                calls.append("work")
+                return 7
+
+        assert write() == 7
+        assert calls == ["connect", ("autocommit", False), "work", "commit", "close"]
+
+    def test_a_failed_transaction_rolls_back_re_raises_and_never_commits(self, monkeypatch):
+        from backend.util import db
+
+        calls = self._connect(monkeypatch)
+        with pytest.raises(KeyError, match="boom"):
+            with db.transaction():
+                calls.append("work")
+                raise KeyError("boom")
+        assert calls == ["connect", ("autocommit", False), "work", "rollback", "close"]
+
+    def test_a_failed_commit_rolls_back_and_closes(self, monkeypatch):
+        from backend.util import db
+
+        calls = self._connect(monkeypatch)
+
+        def refuse():
+            calls.append("commit")
+            raise RuntimeError("commit failed")
+
+        with pytest.raises(RuntimeError, match="commit failed"):
+            with db.transaction() as conn:
+                object.__setattr__(conn, "commit", refuse)
+        assert calls == ["connect", ("autocommit", False), "commit", "rollback", "close"]
+
+    def test_the_read_form_never_commits_or_rolls_back_and_always_closes(self, monkeypatch):
+        from backend.util import db
+
+        calls = self._connect(monkeypatch)
+        with db.connection():
+            calls.append("read")
+        with pytest.raises(ValueError):
+            with db.connection():
+                calls.append("read")
+                raise ValueError
+        assert calls == ["connect", "read", "close", "connect", "read", "close"]
+
+    def test_a_refused_writer_raises_before_any_connection_is_opened(self, monkeypatch):
+        from backend.data_upsert import store
+        from backend.util import db
+
+        calls = self._connect(monkeypatch)
+        with db.restricted("a tool"):
+            with pytest.raises(db.WriteRefused):
+                store.mark_watch_shown("PT", ["x"])
+            with pytest.raises(db.WriteRefused):
+                feeds.upsert_market_prices([{"symbol": "SP500"}])
+            with pytest.raises(db.WriteRefused):
+                store.write_diagnostic(country_iso2="PT", run_date="2026-11-29", kind="canary", model="m", payload={})
+        assert calls == []

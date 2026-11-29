@@ -28,7 +28,8 @@ env.load()
 from backend.data_upsert import store  # noqa: E402
 from backend.llm import combine  # noqa: E402
 from backend.llm.outlook import instrument as outlook_instrument  # noqa: E402
-from backend.util import constants, db, paths  # noqa: E402
+from backend.util import indicators, roster, db, paths  # noqa: E402
+from backend.data_fetching import market_config
 
 LEDGERS = ("friction", "order", "information", "edge")
 OUT_DIR = paths.DATA_DIR / "reports"
@@ -59,7 +60,7 @@ def _ledger_rows(run_date: dt.date) -> Dict[str, Dict[str, Any]]:
 
 def _calendar(iso2: str, run_date: dt.date) -> Dict[str, Any]:
     """The outlook block's calendar rows by importance, as `outlook.blocks._calendar_rows` picks them."""
-    if iso2 not in constants.FMP_CALENDAR_COUNTRIES:
+    if iso2 not in market_config.FMP_CALENDAR_COUNTRIES:
         return {"H": 0, "M": 0, "L": 0, "status": "not in the FMP allowlist"}
     S = outlook_instrument.OUTLOOK_SCORING
     window = dict(start=run_date, end=run_date + dt.timedelta(days=S["calendar_horizon_days"]),
@@ -122,7 +123,7 @@ def country(iso2: str, run_date: dt.date, ledger: Dict[str, Any], logged: Dict[s
 
     o = store.read_outlook(iso2, run_date) or {}
     om = o.get("manifest") or {}
-    scored_codes = [c for c, spec in constants.INDICATOR_REGISTRY.items() if spec.get("scored")]
+    scored_codes = [c for c, spec in indicators.INDICATOR_REGISTRY.items() if spec.get("scored")]
 
     return {
         "score_12m": s["score_12m"], "score_3m": s["score_3m"],
@@ -173,7 +174,7 @@ def week(run_date: dt.date, log_path: Optional[str]) -> Dict[str, Any]:
         logged = _log(log_path)
         rows: Dict[str, Any] = {}
         missing: List[Dict[str, Any]] = []
-        for c in constants.COUNTRY_ROSTER:
+        for c in roster.COUNTRY_ROSTER:
             iso2 = c["iso2"]
             row = country(iso2, run_date, ledgers.get(iso2, {}), logged.get(iso2, {}))
             if row is None:

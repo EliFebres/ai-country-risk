@@ -26,11 +26,13 @@ from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime, timezone, timedelta
 
 # --- Internal Imports -------------------------------------------
-from backend.util import constants
+from backend.util import indicators, roster as roster_mod
+from backend.data_fetching import market_config
 from backend.util import db
 from backend.util import provenance
 from backend.util import usage
 from backend.util import paths
+from backend.util.dates import utc_minute_stamp
 from backend.data_fetching import structural_facts
 from backend.data_fetching import panels
 from backend.llm import instrument
@@ -56,11 +58,6 @@ PROCESSED_DATA = paths.PANEL_DIR
 
 
 # --- Helpers ----------------------------------------------------------------
-def _to_utc_iso(dt: datetime) -> str:
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-
 def _crawlbase_token() -> str:
     # Prefer JS token, then standard token
     return os.getenv("CRAWLBASE_JS_TOKEN") or os.getenv("CRAWLBASE_TOKEN") or ""
@@ -93,7 +90,7 @@ def seed_roster() -> int:
     """
     facts = structural_facts.load()
     enriched = []
-    for c in constants.COUNTRY_ROSTER:
+    for c in roster_mod.COUNTRY_ROSTER:
         f = facts.get(c["iso2"], {})
         enriched.append({
             "iso2": c["iso2"], "iso3": c["iso3"], "name": c["name"],
@@ -108,7 +105,7 @@ def seed_roster() -> int:
 
     written = feeds.upsert_countries(enriched)
     seeded = feeds.read_countries()
-    missing = [c["iso2"] for c in constants.COUNTRY_ROSTER if c["iso2"] not in seeded]
+    missing = [c["iso2"] for c in roster_mod.COUNTRY_ROSTER if c["iso2"] not in seeded]
     if missing:
         raise RuntimeError(
             f"country seed did not reach the database: {', '.join(missing)}"
@@ -132,11 +129,11 @@ def run_etl(
             from stored parts — a reconstruction can agree with itself and still
             differ from what the model actually received.
     """
-    roster = [c for c in constants.COUNTRY_ROSTER
+    roster = [c for c in roster_mod.COUNTRY_ROSTER
               if not only or c["iso2"] in {x.upper() for x in only}]
     if only:
         print(f"[run] limited to {[c['iso2'] for c in roster]}")
-    print(f"=== AI Country Risk run started at {_to_utc_iso(datetime.now(timezone.utc))} UTC ===")
+    print(f"=== AI Country Risk run started at {utc_minute_stamp(datetime.now(timezone.utc))} UTC ===")
 
     # Every paid call in this run is metered, so the run can say what it cost
     # rather than leaving it to the invoice.
@@ -165,7 +162,7 @@ def run_etl(
     #    (Political Corruption Index) are merged in via merge_extra_indicators.
     panels.ensure_missing_country_panels(
         root=PROCESSED_DATA,
-        indicators=constants.INDICATORS,
+        indicators=indicators.INDICATORS,
         start=None,
         end=None,
         roster=roster,
@@ -187,7 +184,7 @@ def run_etl(
     _grade_forecasts(run_as_of)
     _write_quality_report(run_as_of)
 
-    print(f"=== Run finished at {_to_utc_iso(datetime.now(timezone.utc))} UTC ===")
+    print(f"=== Run finished at {utc_minute_stamp(datetime.now(timezone.utc))} UTC ===")
 
 
 # --- Opening the run --------------------------------------------------------
@@ -272,7 +269,7 @@ def _economic_calendar(run_as_of, run_meter: usage.Meter) -> None:
         if events:
             # AI-rank the next-14-day subset by importance to investors (US-tilted).
             # Failure here must not block the upsert, so it is guarded separately.
-            cutoff = datetime.now(timezone.utc) + timedelta(days=constants.CAL_RANK_HORIZON_DAYS)
+            cutoff = datetime.now(timezone.utc) + timedelta(days=market_config.CAL_RANK_HORIZON_DAYS)
             # Low rows (kept since step 7a for the outlook's block only) are
             # not ranked: the pane never shows them.
             subset = [ev for ev in events if ev["event_time"] <= cutoff and ev.get("importance") != "l"]
@@ -316,7 +313,7 @@ def _refresh_imf(roster: List[Dict]) -> None:
     #     1–2 years, so the sub-annual observation sits beside them at its own
     #     period. Guarded per-country so an IMF gap or outage never blocks
     #     the risk loop below.
-    if constants.IMF_RECENT_INDICATORS:
+    if indicators.IMF_RECENT_INDICATORS:
         refreshed = 0
         for c in roster:
             try:
@@ -712,7 +709,7 @@ def _outlook_and_watch(iso2: str, run_as_of, run_git_sha, run_meter: usage.Meter
     try:
         spend_at = run_meter.spend_usd
         week = outlook_run.run_week(iso2, run_as_of, meter=run_meter,
-                                arms=iso2 in constants.TEST_SET)
+                                arms=iso2 in roster_mod.TEST_SET)
         outlook_failed = week["outlook"].get("failed")
         outlook_cost = run_meter.spend_usd - spend_at
         outlook_detail = {

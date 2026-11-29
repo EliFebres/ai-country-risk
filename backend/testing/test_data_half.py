@@ -12,22 +12,22 @@ import datetime as dt
 import pytest
 
 from backend.llm import data_score, scorer_payload
-from backend.util import constants, vintage
+from backend.util import indicators, vintage
 
-SCORED = [c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("scored")]
-UNSCORED = [c for c, s in constants.INDICATOR_REGISTRY.items() if not s.get("scored")]
+SCORED = [c for c, s in indicators.INDICATOR_REGISTRY.items() if s.get("scored")]
+UNSCORED = [c for c, s in indicators.INDICATOR_REGISTRY.items() if not s.get("scored")]
 TODAY = dt.date(2026, 11, 29)
 
 
 def _input_for(code, x):
     """The raw value whose transformed input is `x`."""
-    t = constants.INDICATOR_REGISTRY[code]["risk_scale"].get("transform")
+    t = indicators.INDICATOR_REGISTRY[code]["risk_scale"].get("transform")
     return x + 2.0 if t == "abs_from_2" else x
 
 
 @pytest.mark.parametrize("code", SCORED)
 def test_every_risk_scale_is_linear_between_its_ends_and_clamped_beyond(code):
-    scale = constants.INDICATOR_REGISTRY[code]["risk_scale"]
+    scale = indicators.INDICATOR_REGISTRY[code]["risk_scale"]
     zero, hundred = scale["zero_at"], scale["hundred_at"]
     at = lambda x: data_score.scale_value(code, _input_for(code, x))["score"]  # noqa: E731
     assert at(zero) == 0.0
@@ -37,7 +37,7 @@ def test_every_risk_scale_is_linear_between_its_ends_and_clamped_beyond(code):
     beyond_hundred = hundred + (hundred - zero)
     beyond_zero = zero - (hundred - zero)
     assert at(beyond_hundred) == 100.0 and data_score.scale_value(code, _input_for(code, beyond_hundred))["clamped"]
-    if constants.INDICATOR_REGISTRY[code]["risk_scale"].get("transform") != "abs_from_2" or beyond_zero >= 0:
+    if indicators.INDICATOR_REGISTRY[code]["risk_scale"].get("transform") != "abs_from_2" or beyond_zero >= 0:
         assert at(beyond_zero) == 0.0
 
 
@@ -58,8 +58,8 @@ def test_a_series_marked_unscored_stays_unscored_even_with_a_scale(monkeypatch):
     """`scored: False` is the rule, not the absence of a scale: a series that
     describes the economy's shape is never scored, whatever else it carries."""
     code = UNSCORED[0]
-    spec = {**constants.INDICATOR_REGISTRY[code], "risk_scale": {"zero_at": 0.0, "hundred_at": 10.0}}
-    monkeypatch.setitem(constants.INDICATOR_REGISTRY, code, spec)
+    spec = {**indicators.INDICATOR_REGISTRY[code], "risk_scale": {"zero_at": 0.0, "hundred_at": 10.0}}
+    monkeypatch.setitem(indicators.INDICATOR_REGISTRY, code, spec)
     got = data_score.ledger_data_scores({spec["ledger"]: {"indicators": [_entry(code, 5.0)]}})
     assert got["data_scores"][spec["ledger"]] is None
     assert got["unscored"] == [code]
@@ -83,11 +83,11 @@ def test_a_ledger_data_score_is_the_mean_of_what_resolved_and_missing_is_left_ou
 
 @pytest.mark.parametrize("code", UNSCORED)
 def test_a_series_marked_unscored_never_moves_a_score(code):
-    ledger = constants.INDICATOR_REGISTRY[code]["ledger"]
+    ledger = indicators.INDICATOR_REGISTRY[code]["ledger"]
     base = {ledger: {"indicators": []}}
     for scored in SCORED:
-        if constants.INDICATOR_REGISTRY[scored]["ledger"] == ledger:
-            base[ledger]["indicators"].append(_entry(scored, constants.INDICATOR_REGISTRY[scored]["risk_scale"]["zero_at"]
+        if indicators.INDICATOR_REGISTRY[scored]["ledger"] == ledger:
+            base[ledger]["indicators"].append(_entry(scored, indicators.INDICATOR_REGISTRY[scored]["risk_scale"]["zero_at"]
                                                      + (2.0 if scored == "FP.CPI.TOTL.ZG" else 0.0)))
             break
     without = data_score.ledger_data_scores(base)["data_scores"][ledger]
@@ -132,7 +132,7 @@ def test_a_missing_value_is_named_and_dropped_never_filled():
 def test_a_series_with_an_age_limit_is_dropped_once_its_latest_period_is_too_old(year, kept):
     """Only interest payments carries a limit (5 years); every other series
     is kept however old, and says how old."""
-    assert {c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("max_age_years")} == {"GC.XPN.INTP.RV.ZS"}
+    assert {c for c, s in indicators.INDICATOR_REGISTRY.items() if s.get("max_age_years")} == {"GC.XPN.INTP.RV.ZS"}
     block = _block(_panel("INT_PAYM_PCT_REV", 9.0, year))
     assert (_find(block, "GC.XPN.INTP.RV.ZS") is not None) is kept
     if not kept:
@@ -159,7 +159,7 @@ def test_as_of_is_the_earlier_of_period_end_plus_lag_and_first_seen(period, firs
 def test_as_of_is_never_after_the_run_date():
     """For every source and every recent period: a fetched value, and a
     curated one whose source states its own publication date."""
-    for code, spec in constants.INDICATOR_REGISTRY.items():
+    for code, spec in indicators.INDICATOR_REGISTRY.items():
         for period in (2019, 2024, 2025, 2026):
             if spec.get("panel_col"):
                 block = _block(_panel(spec["panel_col"], 1.0, period))

@@ -8,7 +8,7 @@ drives the same tick on its own schedule alongside the ETL.
 
 Cost control:
   • FMP live quotes are fetched in ONE batched call per tick, and only for asset
-    classes whose market is currently open (``market_hours.is_open``) — crypto is
+    classes whose market is currently open (``is_open``) — crypto is
     24/7, US equities follow the NYSE session, commodities the Globex window.
   • The 1Q/YTD reference closes (FMP history) and the US Treasury yields (FMP
     treasury-rates) refresh at most once per (ET) day; both are skipped on every
@@ -22,11 +22,10 @@ to execute a single tick (used for verification).
 import signal
 import logging
 import threading
-from datetime import datetime, timezone, date
+from datetime import datetime, timedelta, timezone, date
 from typing import Any, Dict, List, Optional, Tuple
 
-from backend.util import constants
-from backend.data_fetching import market_hours
+from backend.data_fetching import market_config
 from backend.data_upsert import feeds
 from backend.data_fetching import fmp_prices_fetch
 
@@ -41,10 +40,91 @@ logger = logging.getLogger("prices_daemon")
 MAX_REFRESH_ATTEMPTS_PER_DAY = 3
 
 # --- Precomputed asset lookups ----------------------------------------------
-_FMP_ASSETS: List[Dict[str, Any]] = [a for a in constants.PRICE_ASSETS if a["source"] == "fmp"]
-_BOND_ASSETS: List[Dict[str, Any]] = [a for a in constants.PRICE_ASSETS if a["source"] == "fmp_treasury"]
-_SORT_ORDER: Dict[str, int] = {a["symbol"]: i for i, a in enumerate(constants.PRICE_ASSETS)}
+_FMP_ASSETS: List[Dict[str, Any]] = [a for a in market_config.PRICE_ASSETS if a["source"] == "fmp"]
+_BOND_ASSETS: List[Dict[str, Any]] = [a for a in market_config.PRICE_ASSETS if a["source"] == "fmp_treasury"]
+_SORT_ORDER: Dict[str, int] = {a["symbol"]: i for i, a in enumerate(market_config.PRICE_ASSETS)}
 _SRC_TO_INTERNAL: Dict[str, str] = {a["source_symbol"]: a["symbol"] for a in _FMP_ASSETS}
+
+
+# --- Market hours ----------------------------------------------------------
+# Market-hours gating for the Prices daemon.
+#
+# The daemon polls FMP every few minutes; to keep API hits (and cost) down it
+# fetches each asset class only while that market is open. Crypto trades 24/7;
+# US equities follow the NYSE regular session; commodity futures follow the CME
+# Globex window. Sovereign yields are not gated here — the daemon refreshes them
+# once per day.
+#
+# US Eastern time is derived with a small self-contained DST calculation rather
+# than ``zoneinfo`` so this works on Windows without the optional ``tzdata``
+# package. DST (EDT, UTC-4) runs from the second Sunday of March to the first
+# Sunday of November; otherwise EST (UTC-5). The hour-of-transition ambiguity at
+# 02:00 ET is irrelevant to trading windows.
+#
+# Holidays are intentionally not modeled: on a market holiday FMP simply returns
+# the prior close, costing a few redundant calls a year — acceptable.
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> date:
+    """Return the date of the ``n``-th ``weekday`` (Mon=0..Sun=6) in a month."""
+    d = date(year, month, 1)
+    offset = (weekday - d.weekday()) % 7
+    return d + timedelta(days=offset + 7 * (n - 1))
+
+
+def _is_us_dst(d: date) -> bool:
+    """True if ``d`` falls in US daylight saving time (EDT)."""
+    dst_start = _nth_weekday(d.year, 3, 6, 2)   # 2nd Sunday of March
+    dst_end = _nth_weekday(d.year, 11, 6, 1)    # 1st Sunday of November
+    return dst_start <= d < dst_end
+
+
+def eastern_now(now_utc: datetime) -> datetime:
+    """Convert an aware UTC datetime to a naive US Eastern wall-clock datetime."""
+    if now_utc.tzinfo is None:
+        now_utc = now_utc.replace(tzinfo=timezone.utc)
+    now_utc = now_utc.astimezone(timezone.utc)
+    offset = -4 if _is_us_dst(now_utc.date()) else -5
+    return (now_utc + timedelta(hours=offset)).replace(tzinfo=None)
+
+
+def _commodities_open(weekday: int, hour_dec: float) -> bool:
+    """CME Globex window, approximated: Sun 18:00 ET → Fri 17:00 ET, with a
+    daily 17:00–18:00 ET maintenance break Mon–Thu."""
+    if weekday == 5:  # Saturday
+        return False
+    if weekday == 6:  # Sunday — opens at the evening Globex restart
+        return hour_dec >= market_config.GLOBEX_BREAK_END_ET
+    if weekday == 4:  # Friday — closes at the afternoon break
+        return hour_dec < market_config.GLOBEX_BREAK_START_ET
+    # Mon–Thu: open except the daily maintenance break
+    return not (market_config.GLOBEX_BREAK_START_ET <= hour_dec < market_config.GLOBEX_BREAK_END_ET)
+
+
+def is_open(asset_class: str, now_utc: datetime) -> bool:
+    """Whether ``asset_class`` is actively trading at ``now_utc`` (aware UTC).
+
+    crypto      → always
+    stocks      → NYSE regular session, Mon–Fri 09:30–16:00 ET
+    commodities → CME Globex window
+    bonds       → not gated (refreshed daily); returns True
+    """
+    if asset_class == "crypto":
+        return True
+    if asset_class == "bonds":
+        return True
+
+    et = eastern_now(now_utc)
+    weekday = et.weekday()  # Mon=0 .. Sun=6
+    hour_dec = et.hour + et.minute / 60.0
+
+    if asset_class == "stocks":
+        return weekday <= 4 and market_config.NYSE_OPEN_ET <= hour_dec < market_config.NYSE_CLOSE_ET
+    if asset_class == "commodities":
+        return _commodities_open(weekday, hour_dec)
+
+    # Unknown class: don't gate.
+    return True
 
 
 def _pct(px: Optional[float], ref: Optional[float]) -> Optional[float]:
@@ -56,7 +136,7 @@ def _pct(px: Optional[float], ref: Optional[float]) -> Optional[float]:
 
 def _today_et(now_utc: datetime) -> date:
     """ET calendar date — daily rollovers align to the US trading day."""
-    return market_hours.eastern_now(now_utc).date()
+    return eastern_now(now_utc).date()
 
 
 class PricesDaemon:
@@ -204,7 +284,7 @@ class PricesDaemon:
         self.maybe_refresh_yields(now)
 
         # Only poll FMP classes whose market is open right now.
-        open_assets = [a for a in _FMP_ASSETS if market_hours.is_open(a["asset_class"], now)]
+        open_assets = [a for a in _FMP_ASSETS if is_open(a["asset_class"], now)]
         if not open_assets:
             logger.info("No FMP markets open; skipping live fetch this tick.")
             return
@@ -241,7 +321,7 @@ class PricesDaemon:
         """Run the poll loop until a stop signal is received."""
         self._install_signals()
         self.load_state()
-        poll = constants.PRICES_POLL_SECONDS
+        poll = market_config.PRICES_POLL_SECONDS
         logger.info("Prices daemon started (poll=%ss). Running until stopped - press Ctrl-C to quit.", poll)
         while not self._stop.is_set():
             started = datetime.now(timezone.utc)

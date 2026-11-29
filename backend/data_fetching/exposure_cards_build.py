@@ -32,7 +32,7 @@ import tempfile
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from backend.util import constants, paths
+from backend.util import roster, paths
 
 REPO = "https://github.com/factbook/factbook.json.git"
 
@@ -132,7 +132,7 @@ def build(clone: Optional[Path] = None) -> Dict[str, Dict]:
 
     cards: Dict[str, Dict] = {}
     editions = set()
-    for c in constants.COUNTRY_ROSTER:
+    for c in roster.COUNTRY_ROSTER:
         iso2 = c["iso2"]
         path = FACTBOOK_PATH[iso2] + ".json"
         sha, date = _git(clone, "log", "-1", "--format=%H %cs", "--", path).split()

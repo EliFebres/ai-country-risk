@@ -37,7 +37,7 @@ from backend.data_upsert import store
 from backend.llm import combine, instrument, client, scorer, reconstruct
 from backend.llm import gate as gate_mod
 from backend.llm.scorer_payload import count_tokens
-from backend.util import constants, db, usage
+from backend.util import roster, db, usage
 
 __all__ = ["run_replay", "KIND", "GATE_KIND", "LEGACY_PARAMS"]
 
@@ -218,7 +218,7 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: client.ModelSpec, 
 
 def _replay_gate(iso2: str, dates: Sequence[dt.date], spec: client.ModelSpec, variant: str,
                  meter: usage.Meter, cap_usd: float, project_only: bool) -> List[Dict[str, Any]]:
-    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    name = roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
     out = []
     prepared = []
     for d in dates:

@@ -16,9 +16,9 @@ import support
 from backend.llm import digest, scorer, masking
 from backend.llm.outlook import assemble as outlook_assemble
 from backend.llm import scorer_payload as payload_builder
-from backend.util import constants, gazetteer
+from backend.util import roster, gazetteer
 
-ROSTER = [c["iso2"] for c in constants.COUNTRY_ROSTER]
+ROSTER = [c["iso2"] for c in roster.COUNTRY_ROSTER]
 RUN = dt.date(2026, 11, 29)
 
 KINDS = ("names", "aliases", "codes", "demonyms", "cities", "currency", "symbols", "extra", "rival")

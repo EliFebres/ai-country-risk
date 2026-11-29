@@ -23,7 +23,7 @@ from backend.llm.outlook.assemble import assemble_outlook_payload
 from backend.llm.outlook.run import (
     OUTLOOK_MODEL, OUTLOOK_VARIANTS, OUTPUT_TOKENS_PER_CALL, PRODUCTION_VARIANT, _system_prompt, run, run_week,
 )
-from backend.util import constants, db, gazetteer, provenance, usage
+from backend.util import roster, db, gazetteer, provenance, usage
 
 __all__ = [
     "backfill", "probe",
@@ -58,7 +58,7 @@ def backfill(
     counted and projected over every call, and the run stops above `cap_usd`.
     """
     db.announce()
-    countries = list(countries or constants.TEST_SET)
+    countries = list(countries or roster.TEST_SET)
     loaded = forecast_noise.load_step5e_repeats()
     print(f"[backfill] repeat rows available for the noise floor: {loaded}")
     pairs = _stored_pairs(countries)
@@ -165,7 +165,7 @@ def probe(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
         print(f"[probe] {iso2} {run_date}: FAILED {result['failed']}")
         return {"iso2": iso2, "run_date": run_date.isoformat(), "verdict": "failed", "error": result["failed"]}
     parsed = result["parsed"] or {}
-    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    name = roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
     guesses = sorted(parsed.get("guesses") or [], key=lambda g: -g.get("probability", 0))
     top = guesses[0] if guesses else None
     correct = bool(top) and _same_country(top["country"], name, iso2)

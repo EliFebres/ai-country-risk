@@ -4,7 +4,7 @@ import json
 from typing import Any, Dict, Sequence
 
 from backend.util.hashing import content_hash
-from backend.util.constants import FMP_CALENDAR_QUESTION_MAP
+from backend.data_fetching.market_config import FMP_CALENDAR_QUESTION_MAP
 from backend.llm import prompt_files
 from backend.llm.instrument import EVENT_DIRECTIONS, LEDGER_FIELDS, QUESTION_IDS
 
@@ -56,7 +56,7 @@ OUTLOOK_SCORING: Dict[str, Any] = {
     "calendar_impact_factor": {"h": 1.0, "m": 0.6, "other": 0.3},
     "calendar_no_question_cap": 0.5,
     # Added 2026-11-29 (step 7a): a calendar item takes a question code from
-    # its event name (util.constants.FMP_CALENDAR_QUESTION_MAP) and is then
+    # its event name (data_fetching.market_config.FMP_CALENDAR_QUESTION_MAP) and is then
     # not capped; a High-impact item is not capped whatever its code.
     "calendar_question_map": [[code, list(words)] for code, words in FMP_CALENDAR_QUESTION_MAP],
     "calendar_cap_exempt_impacts": ["h"],

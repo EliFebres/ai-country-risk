@@ -30,7 +30,7 @@ from backend.data_upsert import store
 from backend.llm import client, prompt_files, watch
 from backend.llm.outlook import instrument as outlook_instrument, validate as outlook_validate
 from backend.llm.outlook.assemble import _serialize, assemble_outlook_payload, dated_inputs
-from backend.llm.outlook.blocks import _d
+from backend.util.dates import to_date
 from backend.util import provenance, usage
 from backend.util.hashing import content_hash
 
@@ -172,7 +172,7 @@ def run(
     existing = None if force else _existing(iso2, run_date, variant)
     if existing:
         if isinstance(existing.get("run_date"), str):
-            existing["run_date"] = _d(existing["run_date"])
+            existing["run_date"] = to_date(existing["run_date"])
         inputs = dated_inputs(iso2, run_date)
         w = (existing.get("manifest") or {}).get("watch") or {}
         _print_row(iso2, run_date, variant, existing, 0, 0.0, skipped=True)

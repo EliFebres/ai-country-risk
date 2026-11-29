@@ -32,7 +32,7 @@ env.load()
 from backend.data_upsert import schema, store  # noqa: E402
 from backend.llm import instrument  # noqa: E402
 from backend.llm.outlook import instrument as outlook_instrument  # noqa: E402
-from backend.util import constants, db, paths, vintage  # noqa: E402
+from backend.util import indicators, roster, db, paths, vintage  # noqa: E402
 
 OUT_DIR = paths.DATA_DIR / "reports"
 SINCE_STAMPS = dt.date(2026, 11, 9)
@@ -203,6 +203,35 @@ def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
                 setattr(package, key, attr)
 
 
+#: Until 2026-11-29 the roster, the indicator registry and the FMP settings
+#: were one file, which the instrument files of a sha from then import the
+#: calendar question map from.
+UTIL_CONSTANTS = "backend/util/constants.py"
+
+
+@contextmanager
+def _util_constants_at(sha: str) -> Iterator[None]:
+    """While the block runs, `backend.util.constants` is that file as it was at
+    `sha`, when it exists there; afterwards it is gone again."""
+    import sys
+    import types
+
+    import backend.util as package
+
+    if not _exists_at(sha, UTIL_CONSTANTS):
+        yield
+        return
+    mod = types.ModuleType("backend.util.constants")
+    exec(compile(_git_show(sha, UTIL_CONSTANTS), f"util.constants@{sha[:8]}", "exec"), mod.__dict__)
+    sys.modules["backend.util.constants"] = mod
+    package.constants = mod
+    try:
+        yield
+    finally:
+        sys.modules.pop("backend.util.constants", None)
+        del package.constants
+
+
 def code_at(sha: str) -> Dict[str, Any]:
     """The versions the code at `sha` computes: the files that define them
     (`layout_at`) executed alone."""
@@ -211,18 +240,19 @@ def code_at(sha: str) -> Dict[str, Any]:
     got: Dict[str, Any] = {"sha": sha}
     try:
         layout = layout_at(lambda path: _exists_at(sha, path))
-        if layout == ("backend/llm/constants.py",):
-            src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
-                                 text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
-            import sys, types
-            name = f"constants_at_{sha[:8]}"
-            mod = types.ModuleType(name)
-            sys.modules[name] = mod   # @dataclass looks its module up by name
-            exec(compile(src, f"constants@{sha[:8]}", "exec"), mod.__dict__)
-            ns = mod.__dict__
-        else:
-            with _modules_at(sha, layout) as ns:
-                pass
+        with _util_constants_at(sha):
+            if layout == ("backend/llm/constants.py",):
+                src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
+                                     text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
+                import sys, types
+                name = f"constants_at_{sha[:8]}"
+                mod = types.ModuleType(name)
+                sys.modules[name] = mod   # @dataclass looks its module up by name
+                exec(compile(src, f"constants@{sha[:8]}", "exec"), mod.__dict__)
+                ns = mod.__dict__
+            else:
+                with _modules_at(sha, layout) as ns:
+                    pass
         got.update({k: ns.get(k) for k in ("PROMPT_VERSION", "QUESTIONS_VERSION", "OUTLOOK_PROMPT_VERSION")})
         if "MODELS" in ns:
             got["scorer_model"] = ns["MODELS"]["scorer"]["model"]
@@ -396,13 +426,13 @@ def check_indicators(cur) -> Dict[str, Any]:
         cadence = vintage.CADENCE_DAYS.get(freq or "A", 365)
         age = (today - as_of).days
         per_country[iso2][code] = {"period": period, "as_of": as_of.isoformat(), "age_days": age}
-        spec = constants.INDICATOR_REGISTRY.get(code) or {}
+        spec = indicators.INDICATOR_REGISTRY.get(code) or {}
         if spec.get("scored") and age > cadence:
             stale.append({"iso2": iso2, "code": code, "period": period, "as_of": as_of.isoformat(),
                           "age_days": age, "cadence_days": cadence})
-    scored = [c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("scored")]
+    scored = [c for c, s in indicators.INDICATOR_REGISTRY.items() if s.get("scored")]
     lacking = {c["iso2"]: [k for k in scored if k not in per_country.get(c["iso2"], {})]
-               for c in constants.COUNTRY_ROSTER}
+               for c in roster.COUNTRY_ROSTER}
     return {"stale_scored_series": stale, "roster_lacking_scored_series": {k: v for k, v in lacking.items() if v},
             "series_rows": len(rows)}
 

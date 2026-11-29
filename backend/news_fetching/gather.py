@@ -13,7 +13,7 @@ from backend.data_upsert import store
 from backend.llm import digest, gate, scorer_payload
 from backend.llm import stories as stories_mod
 from backend.news_fetching import retrieval
-from backend.util import constants, hashing, usage
+from backend.util import indicators, hashing, usage
 
 
 def fetch_candidate_pool(country_name: str, iso2: str, *, skip: int = 0) -> Tuple[List[Dict], Dict]:
@@ -88,7 +88,7 @@ def gather_candidates(
     #    reach both the LLM payload and the DB upsert.
     panel_reader.prepare_llm_payload_pretty(
         country_iso=iso2,
-        indicators=constants.ALL_INDICATORS,
+        indicators=indicators.ALL_INDICATORS,
         since=2015,
         lookback=10,
         deltas=(1, 5),

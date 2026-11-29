@@ -4,7 +4,7 @@ import pandas as pd
 
 from datetime import datetime, timezone
 
-from backend.util import constants
+from backend.util import indicators as indicators_mod
 from backend.util import paths
 
 
@@ -80,7 +80,7 @@ def prepare_llm_payload_pretty(
     # ---- per-indicator build ----------------------------------------------
     ind_payload: dict[str, dict] = {}
     for raw_col in indicators.keys():
-        pretty_name = constants.NICE_NAME.get(raw_col, raw_col)
+        pretty_name = indicators_mod.NICE_NAME.get(raw_col, raw_col)
 
         # last `lookback` values
         series = (
@@ -114,7 +114,7 @@ def prepare_llm_payload_pretty(
         "latest_year": latest_year,
         "indicators": ind_payload,
         "_meta": {
-            "units": constants.UNITS,
+            "units": indicators_mod.UNITS,
             "source": "World Bank",
             "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
             "series_lookback": lookback,

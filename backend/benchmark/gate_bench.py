@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Sequence
 
 from backend.llm import client
 from backend.llm import gate as gate_mod
-from backend.util import constants, usage
+from backend.util import roster, usage
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 ARTICLES = FIXTURES / "gate_articles.json"
@@ -65,7 +65,7 @@ def classify_all(rows: Sequence[Dict[str, Any]], spec: client.ModelSpec, meter: 
     verdicts: Dict[str, Dict[str, Any]] = {}
     for r in rows:
         iso2 = r["iso2"]
-        got = gate_mod.classify([r["item"]], constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), iso2,
+        got = gate_mod.classify([r["item"]], roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), iso2,
                                  spec=spec, input_mode=mode, run_date=run_date, meter=meter, use_cache=False)
         verdicts[r["id"]] = got.get(gate_mod.relevance_key(r["item"], iso2, mode)) or {}
         meter.check(cap_usd)

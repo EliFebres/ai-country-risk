@@ -25,7 +25,7 @@ env.load()
 
 from langchain_core.messages import SystemMessage
 
-import backend.util.constants as constants
+from backend.data_fetching import market_config
 from backend.llm import client, prompt_files
 
 logger = logging.getLogger(__name__)
@@ -164,7 +164,7 @@ def rank_calendar_events(
     """Score each event's investor importance (US-tilted) with a one-line rationale.
 
     Events are bucketed into weeks of ``week_days`` (default
-    ``constants.CAL_RANK_WEEK_DAYS``) and each week is ranked **relative to
+    ``market_config.CAL_RANK_WEEK_DAYS``) and each week is ranked **relative to
     itself**, so a quiet week still uses the full 0-1 range instead of being
     flattened by a busier adjacent week.
 
@@ -186,7 +186,7 @@ def rank_calendar_events(
         logger.warning("OPENAI_API_KEY not set; skipping calendar importance ranking.")
         return {}
 
-    week_days = week_days or constants.CAL_RANK_WEEK_DAYS
+    week_days = week_days or market_config.CAL_RANK_WEEK_DAYS
 
     structured_llm = client.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
         schema=CAL_RANK_SCHEMA, strict=True, include_raw=True)

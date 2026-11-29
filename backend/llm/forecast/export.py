@@ -16,7 +16,7 @@ from typing import Optional
 
 from backend.data_upsert import store
 from backend.llm.forecast.grade import PRODUCTION_VARIANTS
-from backend.llm.forecast.noise import _d
+from backend.util.dates import to_date
 from backend.llm.forecast.report import _eval_rows, run_report
 from backend.util import db, paths
 
@@ -42,12 +42,12 @@ def export(run_date: Optional[dt.date] = None, out_dir: pathlib.Path = EXPORT_DI
     n = 0
     with open(path, "w", encoding="utf-8") as fh:
         for e in production:
-            o = store.read_outlook(e["country_iso2"], _d(e["run_date"]))
+            o = store.read_outlook(e["country_iso2"], to_date(e["run_date"]))
             if not o:
                 continue
             manifest = o.get("manifest") or {}
             line = {
-                "iso2": e["country_iso2"], "run_date": _d(o["run_date"]).isoformat(), "horizon": e["horizon"],
+                "iso2": e["country_iso2"], "run_date": to_date(o["run_date"]).isoformat(), "horizon": e["horizon"],
                 "payload": manifest.get("payload"),
                 "forecast": {k: o.get(k) for k in ("horizon_4w", "horizon_12w", "ledger_direction", "drivers",
                                                    "base_case", "upside_risk", "downside_risk", "headed_text",

@@ -88,9 +88,7 @@ def upsert_countries(roster: List[Dict[str, Any]]) -> int:
     assignments = ", ".join(
         f"{c} = EXCLUDED.{c}" for c in _COUNTRY_COLUMNS if c != "iso2"
     )
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             extras.execute_values(
                 cur,
@@ -101,13 +99,7 @@ def upsert_countries(roster: List[Dict[str, Any]]) -> int:
                 """,
                 rows,
             )
-        conn.commit()
         return len(rows)
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def read_countries() -> Dict[str, Dict[str, Any]]:
@@ -117,30 +109,23 @@ def read_countries() -> Dict[str, Dict[str, Any]]:
     roster promised actually arrived rather than trusting that the write
     returned without raising.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(f"SELECT {', '.join(_COUNTRY_COLUMNS)} FROM country")
             return {r[0]: dict(zip(_COUNTRY_COLUMNS, r)) for r in cur.fetchall()}
-    finally:
-        conn.close()
 
 
 def read_scored_on(run_date: datetime.date) -> set:
     """The ISO-2 codes with a `risk_snapshot` row on `run_date`."""
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s", (run_date,))
             return {r[0] for r in cur.fetchall()}
-    finally:
-        conn.close()
 
 
 def read_last_complete_week(roster: List[str]) -> Optional[datetime.date]:
     """The newest `run_date` on which every country in `roster` has a snapshot."""
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('public.risk_snapshot')")
             if cur.fetchone()[0] is None:
@@ -153,8 +138,6 @@ def read_last_complete_week(roster: List[str]) -> Optional[datetime.date]:
             )
             row = cur.fetchone()
             return row[0] if row else None
-    finally:
-        conn.close()
 
 
 def read_latest_snapshot_date() -> Optional[datetime.date]:
@@ -164,16 +147,13 @@ def read_latest_snapshot_date() -> Optional[datetime.date]:
     database is populated immediately and a restart after a successful run does
     nothing.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('public.risk_snapshot')")
             if cur.fetchone()[0] is None:
                 return None
             cur.execute("SELECT max(run_date) FROM risk_snapshot")
             return cur.fetchone()[0]
-    finally:
-        conn.close()
 
 
 # --- Economic calendar ------------------------------------------------------
@@ -226,9 +206,7 @@ def upsert_economic_events(events: List[Dict[str, Any]]) -> None:
     if not rows:
         return
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             extras.execute_values(
                 cur,
@@ -255,12 +233,6 @@ def upsert_economic_events(events: List[Dict[str, Any]]) -> None:
                 "DELETE FROM economic_calendar_event "
                 "WHERE event_time < now() - interval '1 day'"
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 # --- Prices -----------------------------------------------------------------
@@ -302,9 +274,7 @@ def upsert_market_prices(rows: List[Dict[str, Any]]) -> None:
     if not tuples:
         return
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             extras.execute_values(
                 cur,
@@ -321,12 +291,6 @@ def upsert_market_prices(rows: List[Dict[str, Any]]) -> None:
                 """,
                 tuples,
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def upsert_price_references(
@@ -359,9 +323,7 @@ def upsert_price_references(
     if not tuples:
         return
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             extras.execute_values(
                 cur,
@@ -375,18 +337,11 @@ def upsert_price_references(
                 """,
                 tuples,
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def read_price_references() -> Dict[str, Dict[str, Any]]:
     """The stored 1Q/YTD reference closes, keyed by symbol."""
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -407,8 +362,6 @@ def read_price_references() -> Dict[str, Dict[str, Any]]:
                     slot["ref_ytd_date"] = ts.date() if ts else None
                 slot["reference_refreshed_on"] = created_at.date() if created_at else None
             return out
-    finally:
-        conn.close()
 
 
 def read_reference_refreshed_on() -> Optional[datetime.date]:
@@ -417,8 +370,7 @@ def read_reference_refreshed_on() -> Optional[datetime.date]:
     The prices loop asks this rather than consulting a process-local flag, so a
     restart inherits the day's work instead of redoing it.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('public.market_price')")
             if cur.fetchone()[0] is None:
@@ -427,14 +379,11 @@ def read_reference_refreshed_on() -> Optional[datetime.date]:
                 "SELECT max(created_at)::date FROM market_price WHERE role <> 'quote'"
             )
             return cur.fetchone()[0]
-    finally:
-        conn.close()
 
 
 def read_yields_updated_at() -> Optional[datetime.datetime]:
     """The newest bond-yield observation, or None."""
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('public.market_price')")
             if cur.fetchone()[0] is None:
@@ -443,8 +392,6 @@ def read_yields_updated_at() -> Optional[datetime.datetime]:
                 "SELECT max(ts) FROM market_price WHERE role = 'quote' AND is_yield"
             )
             return cur.fetchone()[0]
-    finally:
-        conn.close()
 
 
 # --- Alerts -----------------------------------------------------------------
@@ -493,9 +440,7 @@ def upsert_news_alerts(alerts: List[Dict[str, Any]], run_date: datetime.date) ->
     if not rows:
         return
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM news_alert WHERE run_date = %s", (run_date,))
             extras.execute_values(
@@ -509,9 +454,3 @@ def upsert_news_alerts(alerts: List[Dict[str, Any]], run_date: datetime.date) ->
                 """,
                 rows,
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()

@@ -94,15 +94,13 @@ class StampConflict(RuntimeError):
 
 def ensure_schema() -> Dict[str, bool]:
     """Provision the twelve tables, then confirm they exist."""
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         return schema.bootstrap(conn)
-    finally:
-        conn.close()
 
 
 def schema_drift() -> Dict[str, Any]:
     """The drift check alone, read-only: {} when every table matches schema.py."""
+    # Not db.connection(): the drift check also rolls back before closing.
     conn = db.connect()
     try:
         with conn.cursor() as cur:
@@ -133,8 +131,7 @@ def read_artifacts(
     if not wanted:
         return {}
 
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -146,8 +143,6 @@ def read_artifacts(
                 (kind, version, mode, country_iso2, wanted),
             )
             return {r[0]: r[1] for r in cur.fetchall()}
-    finally:
-        conn.close()
 
 
 def write_artifacts(
@@ -174,9 +169,7 @@ def write_artifacts(
     if not batch:
         return 0
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             extras.execute_values(
                 cur,
@@ -189,13 +182,7 @@ def write_artifacts(
                 """,
                 batch,
             )
-        conn.commit()
         return len(batch)
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 # --- The article corpus -----------------------------------------------------
@@ -231,9 +218,7 @@ def upsert_articles(rows: Iterable[Dict[str, Any]]) -> int:
     if not batch:
         return 0
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             extras.execute_values(
                 cur,
@@ -248,26 +233,17 @@ def upsert_articles(rows: Iterable[Dict[str, Any]]) -> int:
                 """,
                 batch,
             )
-        conn.commit()
         return len(batch)
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def _select_articles(where: str, params: Tuple) -> List[Dict[str, Any]]:
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"SELECT {', '.join(_ARTICLE_COLUMNS)} FROM article WHERE {where}",
                 params,
             )
             return [dict(zip(_ARTICLE_COLUMNS, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def read_articles(urls: Iterable[str]) -> Dict[str, Dict[str, Any]]:
@@ -326,9 +302,7 @@ def upsert_indicator_series(rows: Iterable[Dict[str, Any]]) -> int:
     if not batch:
         return 0
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             extras.execute_values(
                 cur,
@@ -342,21 +316,14 @@ def upsert_indicator_series(rows: Iterable[Dict[str, Any]]) -> int:
                 """,
                 batch,
             )
-        conn.commit()
         return len(batch)
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def read_indicator_series(country_iso2: str, code: Optional[str] = None) -> List[Dict[str, Any]]:
     """Stored observations for a country, newest period first."""
     cols = ("country_iso2", "indicator_code", "period", "as_of", "as_of_scheme",
             "value", "unit", "source", "ledger", "freq")
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -367,8 +334,6 @@ def read_indicator_series(country_iso2: str, code: Optional[str] = None) -> List
                 (country_iso2, code, code),
             )
             return [dict(zip(cols, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def read_first_seen(country_iso2: str) -> Dict[tuple, dt.date]:
@@ -380,8 +345,7 @@ def read_first_seen(country_iso2: str) -> Dict[tuple, dt.date]:
     """
     from backend.llm.scorer_payload import seen_key
 
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -392,8 +356,6 @@ def read_first_seen(country_iso2: str) -> Dict[tuple, dt.date]:
                 (country_iso2,),
             )
             return {seen_key(c, p, v): d for c, p, v, d in cur.fetchall()}
-    finally:
-        conn.close()
 
 
 # --- The product ------------------------------------------------------------
@@ -501,9 +463,7 @@ def upsert_snapshot(row: Dict[str, Any]) -> None:
 
     assignments = _assignments("risk_snapshot", _SNAPSHOT_COLUMNS, schema.STAMPED_FIELDS)
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             _check_stamps(cur, row["country_iso2"], row["run_date"], row)
             cur.execute(
@@ -514,18 +474,11 @@ def upsert_snapshot(row: Dict[str, Any]) -> None:
                 """,
                 values,
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def read_snapshot(country_iso2: str, run_date: Any) -> Optional[Dict[str, Any]]:
     """One snapshot back, whole. The consumer side of `upsert_snapshot`."""
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -536,8 +489,6 @@ def read_snapshot(country_iso2: str, run_date: Any) -> Optional[Dict[str, Any]]:
             )
             r = cur.fetchone()
             return dict(zip(_SNAPSHOT_COLUMNS, r)) if r else None
-    finally:
-        conn.close()
 
 
 def read_recent_snapshots(
@@ -550,8 +501,7 @@ def read_recent_snapshots(
     expected because Taiwan always resolved zero, while Portugal going from
     twenty to twelve is a source break, and no fixed threshold tells those apart.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -568,8 +518,6 @@ def read_recent_snapshots(
                  "scoring_model": r[3], "scoring_params": r[4], "prompt_version": r[5]}
                 for r in cur.fetchall()
             ]
-    finally:
-        conn.close()
 
 
 _SERIES_COLUMNS = (
@@ -586,8 +534,7 @@ def read_snapshot_series(
     What the outlook's trend block is computed from. `until` is inclusive and
     is how a backfill stays honest: nothing after the as-of date is returned.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -600,14 +547,11 @@ def read_snapshot_series(
                 (country_iso2, since, since, until, until),
             )
             return [dict(zip(_SERIES_COLUMNS, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def read_roster_scores(*, until: Any = None) -> List[Dict[str, Any]]:
     """Every country's scores up to `until`, for the base rates."""
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -618,8 +562,6 @@ def read_roster_scores(*, until: Any = None) -> List[Dict[str, Any]]:
                 (until, until),
             )
             return [dict(zip(_SERIES_COLUMNS, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 #: What scored a row, read beside the series where an instrument change matters.
@@ -633,8 +575,7 @@ def first_snapshot_on_or_after(country_iso2: str, target: Any) -> Optional[Dict[
     another instrument from one scored by the forecast's own.
     """
     cols = _SERIES_COLUMNS + _STAMP_COLUMNS
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -646,8 +587,6 @@ def first_snapshot_on_or_after(country_iso2: str, target: Any) -> Optional[Dict[
             )
             r = cur.fetchone()
             return dict(zip(cols, r)) if r else None
-    finally:
-        conn.close()
 
 
 # --- The forecast -----------------------------------------------------------
@@ -691,9 +630,7 @@ def write_outlook(row: Dict[str, Any]) -> None:
         values.append(_json(v) if col in _OUTLOOK_JSON and v is not None else v)
     assignments = _assignments("country_outlook", _OUTLOOK_COLUMNS, schema.OUTLOOK_STAMPED_FIELDS)
 
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             _check_stamps_on(
                 cur, table="country_outlook",
@@ -708,17 +645,10 @@ def write_outlook(row: Dict[str, Any]) -> None:
                 """,
                 values,
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def _select_outlooks(where: str, params: Tuple, order: str = "run_date DESC", limit: Optional[int] = None) -> List[Dict[str, Any]]:
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"SELECT {', '.join(_OUTLOOK_COLUMNS)} FROM country_outlook "
@@ -727,8 +657,6 @@ def _select_outlooks(where: str, params: Tuple, order: str = "run_date DESC", li
                 params,
             )
             return [dict(zip(_OUTLOOK_COLUMNS, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def read_outlook(country_iso2: str, run_date: Any) -> Optional[Dict[str, Any]]:
@@ -801,6 +729,7 @@ def upsert_watch_items(rows: Iterable[Dict[str, Any]]) -> Dict[str, int]:
     if not batch:
         return {"inserted": 0, "reseen": 0}
 
+    # Not db.transaction(): the work after the commit stays inside its try.
     conn = db.connect()
     try:
         conn.autocommit = False
@@ -848,8 +777,7 @@ def read_watch_items(
     `first_seen_until` keeps a backfill honest: an item first seen after the
     as-of date did not exist yet.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -862,8 +790,6 @@ def read_watch_items(
                 (country_iso2, status, status, first_seen_until, first_seen_until),
             )
             return [dict(zip(_WATCH_COLUMNS, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def resolve_watch_item(
@@ -878,6 +804,7 @@ def resolve_watch_item(
     db.refuse_production_write("watch_item")
     if status not in schema.WATCH_STATUSES or status == "open":
         raise ValueError(f"not a terminal watch status: {status!r}")
+    # Not db.transaction(): the work after the commit stays inside its try.
     conn = db.connect()
     try:
         conn.autocommit = False
@@ -908,9 +835,7 @@ def update_watch_importance(country_iso2: str, scores: Dict[str, float]) -> None
     db.refuse_production_write("watch_item")
     if not scores:
         return
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             # One statement per item: a country has a few dozen open items at
             # most, and execute_values cannot bind the country beside the list.
@@ -920,12 +845,6 @@ def update_watch_importance(country_iso2: str, scores: Dict[str, float]) -> None
                     "AND item_id = %s AND status = 'open'",
                     (float(importance), country_iso2, item_id),
                 )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 def mark_watch_shown(country_iso2: str, item_ids: Sequence[str]) -> None:
@@ -934,21 +853,13 @@ def mark_watch_shown(country_iso2: str, item_ids: Sequence[str]) -> None:
     ids = [i for i in item_ids if i]
     if not ids:
         return
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "UPDATE watch_item SET ever_shown = TRUE "
                 "WHERE country_iso2 = %s AND item_id = ANY(%s)",
                 (country_iso2, ids),
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
 _CALENDAR_COLUMNS = (
@@ -967,8 +878,7 @@ def read_calendar_events(
     first held after the as-of date was not knowable then. The table keeps no
     history of its own, so this is as far back as it can honestly go.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -982,8 +892,6 @@ def read_calendar_events(
                 (country_code, start, end, list(importance), created_before, created_before),
             )
             return [dict(zip(_CALENDAR_COLUMNS, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def read_calendar_rows_by_id(event_ids: Sequence[str]) -> Dict[str, Dict[str, Any]]:
@@ -992,8 +900,7 @@ def read_calendar_rows_by_id(event_ids: Sequence[str]) -> Dict[str, Dict[str, An
     ids = [e for e in event_ids if e]
     if not ids:
         return {}
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"SELECT {', '.join(_CALENDAR_COLUMNS)} FROM economic_calendar_event "
@@ -1001,8 +908,6 @@ def read_calendar_rows_by_id(event_ids: Sequence[str]) -> Dict[str, Dict[str, An
                 (ids,),
             )
             return {r[0]: dict(zip(_CALENDAR_COLUMNS, r)) for r in cur.fetchall()}
-    finally:
-        conn.close()
 
 
 def dump_table_csv(table: str, path: Any) -> int:
@@ -1013,15 +918,12 @@ def dump_table_csv(table: str, path: Any) -> int:
     """
     if table not in schema.TABLES:
         raise ValueError(f"{table!r} is not a table in schema.py")
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur, open(path, "w", encoding="utf-8", newline="") as fh:
             cur.copy_expert(f"COPY {table} TO STDOUT WITH CSV HEADER", fh)
         with conn.cursor() as cur:
             cur.execute(f"SELECT count(*) FROM {table}")
             return int(cur.fetchone()[0])
-    finally:
-        conn.close()
 
 
 # --- What ran, where, and what it cost --------------------------------------
@@ -1057,9 +959,7 @@ def write_ledger(
     db.refuse_production_write("run_ledger")
     started_at = started_at or dt.datetime.now(dt.timezone.utc)
     db_host, db_name = db.where()
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -1082,12 +982,6 @@ def write_ledger(
                  input_tokens, output_tokens, spend_usd,
                  _json(detail or {}), error),
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
     return started_at
 
 
@@ -1097,8 +991,7 @@ def read_ledger(run_date: Any, *, every_attempt: bool = False) -> List[Dict[str,
     cols = ("job_type", "country_iso2", "run_date", "started_at", "finished_at",
             "status", "host", "db_host", "db_name", "git_sha", "input_tokens",
             "output_tokens", "spend_usd", "detail", "error")
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 (f"SELECT {', '.join(cols)} FROM run_ledger WHERE run_date = %s "
@@ -1109,16 +1002,13 @@ def read_ledger(run_date: Any, *, every_attempt: bool = False) -> List[Dict[str,
                 (run_date,),
             )
             return [dict(zip(cols, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def read_latest_ledger(job_type: str, *, country_iso2: str = "") -> Optional[Dict[str, Any]]:
     """The most recent ledger row of one job type."""
     cols = ("job_type", "country_iso2", "run_date", "started_at", "finished_at",
             "status", "git_sha", "spend_usd", "detail", "error")
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"SELECT {', '.join(cols)} FROM run_ledger "
@@ -1128,8 +1018,6 @@ def read_latest_ledger(job_type: str, *, country_iso2: str = "") -> Optional[Dic
             )
             r = cur.fetchone()
             return dict(zip(cols, r)) if r else None
-    finally:
-        conn.close()
 
 
 def read_diagnostics(
@@ -1138,8 +1026,7 @@ def read_diagnostics(
 ) -> List[Dict[str, Any]]:
     """Measurements of one kind, oldest first. The ledger and the report read these."""
     cols = ("country_iso2", "run_date", "kind", "model", "variant", "payload", "created_at")
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
@@ -1154,8 +1041,6 @@ def read_diagnostics(
                 (kind, variant, variant, country_iso2, country_iso2, run_date, run_date, model, model),
             )
             return [dict(zip(cols, r)) for r in cur.fetchall()]
-    finally:
-        conn.close()
 
 
 def read_latest_artifact(
@@ -1166,8 +1051,7 @@ def read_latest_artifact(
     `read_artifacts` needs the hashes; the memo is looked up by recency, with
     `created_before` so a backfill sees the memo that existed on its date.
     """
-    conn = db.connect()
-    try:
+    with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -1184,8 +1068,6 @@ def read_latest_artifact(
                 return None
             return {"content_sha256": r[0], "version": r[1], "model": r[2],
                     "payload": r[3], "created_at": r[4]}
-    finally:
-        conn.close()
 
 
 def write_diagnostic(
@@ -1198,9 +1080,7 @@ def write_diagnostic(
     table; it exists so a measurement has somewhere to go that is not the score.
     """
     db.refuse_diagnostic(kind)
-    conn = db.connect()
-    try:
-        conn.autocommit = False
+    with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -1212,9 +1092,3 @@ def write_diagnostic(
                 """,
                 (country_iso2, run_date, kind, model, variant, _json(payload)),
             )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()

@@ -13,7 +13,7 @@ REPO_ROOT = BACKEND.parent
 
 
 def _module_name(path: Path) -> str:
-    """backend/util/constants.py -> backend.util.constants"""
+    """backend/util/roster.py -> backend.util.roster"""
     rel = path.relative_to(REPO_ROOT).with_suffix("")
     return ".".join(rel.parts)
 
@@ -43,8 +43,8 @@ def _internal_imports(path: Path, known: set) -> set:
             if node.level or not node.module or not node.module.startswith("backend"):
                 continue
             for alias in node.names:
-                # `from backend.util import constants` imports a module;
-                # `from backend.util.constants import X` imports a name.
+                # `from backend.util import roster` imports a module;
+                # `from backend.util.roster import X` imports a name.
                 candidate = f"{node.module}.{alias.name}"
                 found.add(candidate if candidate in known else node.module)
     return {f for f in found if f in known}

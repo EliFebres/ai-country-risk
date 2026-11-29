@@ -31,7 +31,7 @@ from backend.llm import gate as gate_mod
 from backend.llm import scorer_payload as payload_builder
 from backend.llm.scorer_payload import count_tokens
 from backend.news_fetching import retrieval
-from backend.util import constants, db, gazetteer
+from backend.util import roster, db, gazetteer
 from backend.util.hashing import content_hash
 
 __all__ = ["reconstruct", "rebuild_payload", "report"]
@@ -209,7 +209,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
     census = manifest.get("census") or {}
     versions = census.get("versions") or {}
     mode = versions.get("scorer_input") or "named"
-    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    name = roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
     label = instrument.MASKED_COUNTRY_LABEL if mode == "masked" else name
     checks: List[Dict[str, Any]] = []
 
@@ -344,7 +344,7 @@ def report(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
         print("no scored runs to reconstruct")
         return {}
 
-    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    name = roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
     got = reconstruct(iso2, run_date)
 
     print("")

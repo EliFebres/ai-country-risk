@@ -634,6 +634,51 @@ def test_code_at_executes_each_layout_as_it_was_at_the_sha(monkeypatch):
     assert "backend.llm.outlook_instrument" not in sys.modules and not hasattr(package, "outlook_instrument")
     assert prompt_files.load("scorer_checklist") == instrument.CHECKLIST_PROMPT
 
+
+def test_code_at_gives_a_sha_from_before_the_constants_split_its_own_util_constants(monkeypatch):
+    """Until 2026-11-29 the outlook's instrument imported its calendar question
+    map from backend/util/constants.py, which the working tree no longer has.
+    A sha from then executes that file as it was at the sha (an edited map
+    computes its own OUTLOOK_PROMPT_VERSION), and leaves nothing of it behind."""
+    import sys
+
+    import backend.util as util_package
+    from backend.data_fetching import market_config
+    from backend.data_upsert import audit
+    from backend.llm.outlook import instrument as outlook_instrument
+    from backend.util import paths
+
+    new_import = "from backend.data_fetching.market_config import FMP_CALENDAR_QUESTION_MAP"
+    old_import = "from backend.util.constants import FMP_CALENDAR_QUESTION_MAP"
+
+    def show(sha, path):
+        if path == audit.UTIL_CONSTANTS:
+            words = market_config.FMP_CALENDAR_QUESTION_MAP
+            if sha == "edited":
+                words = words + (("O9", ("coup",)),)
+            return f"FMP_CALENDAR_QUESTION_MAP = {words!r}\n"
+        text = (paths.PROJECT_ROOT / path).read_bytes().decode("utf-8")
+        if path == "backend/llm/outlook/instrument.py":
+            assert new_import in text
+            text = text.replace(new_import, old_import)
+        return text
+
+    def exists(sha, path):
+        return path == audit.UTIL_CONSTANTS or (paths.PROJECT_ROOT / path).exists()
+
+    monkeypatch.setattr(audit, "_git_show", show)
+    monkeypatch.setattr(audit, "_exists_at", exists)
+    monkeypatch.setattr(audit, "_CODE_AT", {})
+    assert "backend.util.constants" not in sys.modules
+
+    same = audit.code_at("same")
+    assert "error" not in same, same
+    assert same["OUTLOOK_PROMPT_VERSION"] == outlook_instrument.OUTLOOK_PROMPT_VERSION
+    edited = audit.code_at("edited")
+    assert "error" not in edited, edited
+    assert edited["OUTLOOK_PROMPT_VERSION"] != outlook_instrument.OUTLOOK_PROMPT_VERSION
+    assert "backend.util.constants" not in sys.modules and not hasattr(util_package, "constants")
+
 # --- The frontend's read-only role -------------------------------------------
 # The backend never stores the role's login: `create` prints a new one once,
 # and `prove` / `outlook` act as the role through the owner's connection, in a

@@ -13,7 +13,7 @@ import pytest
 import support
 from backend.data_upsert import store
 from backend.llm import watch
-from backend.util import constants
+from backend.data_fetching import market_config
 
 RUN = dt.date(2026, 11, 29)          # a Sunday
 NEXT = RUN + dt.timedelta(days=7)
@@ -48,7 +48,7 @@ def test_calendar_rows_reach_the_watch_list_only_when_high_or_medium():
     ("Retail Sales MoM", None), ("Fed Chair Speech", None),
 ])
 def test_a_calendar_event_takes_its_question_code_from_its_name(event, code):
-    assert constants.calendar_question(event) == code
+    assert market_config.calendar_question(event) == code
 
 
 def _cal(importance, question, days):

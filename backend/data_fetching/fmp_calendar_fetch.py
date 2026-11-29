@@ -38,7 +38,7 @@ from tenacity import (
     retry_if_exception,
 )
 
-import backend.util.constants as constants
+from backend.data_fetching import market_config
 
 env.load()
 
@@ -74,7 +74,7 @@ def _is_retryable_exc(exc: BaseException) -> bool:
 def _fmp_request(params: Dict[str, str]) -> requests.Response:
     """Single GET to the FMP economic-calendar endpoint, retrying transient errors."""
     resp = requests.get(
-        constants.FMP_ECON_CALENDAR_ENDPOINT,
+        market_config.FMP_ECON_CALENDAR_ENDPOINT,
         params=params,
         headers=_DEFAULT_HEADERS,
         timeout=_TIMEOUT,
@@ -119,12 +119,12 @@ def _normalize_event(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         return None
 
     impact = (raw.get("impact") or "").strip().title()
-    if impact not in constants.FMP_CALENDAR_KEEP_IMPACTS:
+    if impact not in market_config.FMP_CALENDAR_KEEP_IMPACTS:
         return None
 
     code = (raw.get("country") or "").strip().upper()
-    code = constants.FMP_CODE_ALIASES.get(code, code)
-    country_name = constants.FMP_CALENDAR_COUNTRIES.get(code)
+    code = market_config.FMP_CODE_ALIASES.get(code, code)
+    country_name = market_config.FMP_CALENDAR_COUNTRIES.get(code)
     if not country_name:
         return None
 
@@ -141,7 +141,7 @@ def _normalize_event(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         "country_code": code,
         "country_name": country_name,
         "event": event,
-        "importance": constants.FMP_IMPACT_TO_CODE[impact],
+        "importance": market_config.FMP_IMPACT_TO_CODE[impact],
         "currency": (raw.get("currency") or "").strip() or None,
         "previous": _to_float_or_none(raw.get("previous")),
         "estimate": _to_float_or_none(raw.get("estimate")),
@@ -150,7 +150,7 @@ def _normalize_event(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def fetch_economic_calendar(
-    days_ahead: int = constants.FMP_CALENDAR_DAYS_AHEAD,
+    days_ahead: int = market_config.FMP_CALENDAR_DAYS_AHEAD,
 ) -> List[Dict[str, Any]]:
     """Fetch upcoming major economic events from FMP.
 

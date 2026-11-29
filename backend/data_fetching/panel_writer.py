@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from typing import Mapping, Optional
 from datetime import datetime, date, timedelta
 
-from backend.util import constants
+from backend.util import roster
 import backend.data_fetching.world_bank as world_bank
 import backend.data_fetching.political_corruption_fetch as political_corruption_fetch
 
@@ -129,7 +129,7 @@ def ingest_panels_for_all_countries(
 ) -> None:
     """Build and persist per-country panels for the hardcoded country roster.
 
-    The country universe comes from ``constants.COUNTRY_ROSTER`` (ISO-2 / ISO-3).
+    The country universe comes from ``roster.COUNTRY_ROSTER`` (ISO-2 / ISO-3).
     Each country's World Bank panel is augmented with non-WB indicators (e.g. the
     OWID Political Corruption Index) via :func:`merge_extra_indicators`.
 
@@ -143,7 +143,7 @@ def ingest_panels_for_all_countries(
             artifacts are written. On quarterly cleanup days, this directory is
             deleted and recreated at the start of the run.
         indicators (Mapping[str, str]): WB indicator col-name -> code map passed
-            to the panel fetcher (e.g. ``constants.INDICATORS``). Must not be empty.
+            to the panel fetcher (e.g. ``indicators.INDICATORS``). Must not be empty.
         start (Optional[int], keyword-only): First calendar year to include
             (inclusive). If ``None``, the fetcher’s default is used.
         end (Optional[int], keyword-only): Last calendar year to include
@@ -166,12 +166,12 @@ def ingest_panels_for_all_countries(
     if start is not None and end is not None:
         assert start <= end, "`start` year must be ≤ `end` year"
 
-    # Country roster is hardcoded (see constants.COUNTRY_ROSTER); the Excel file
+    # Country roster is hardcoded (see roster.COUNTRY_ROSTER); the Excel file
     # is no longer read.
-    iso3_by_iso2 = constants.ISO3_BY_ISO2
+    iso3_by_iso2 = roster.ISO3_BY_ISO2
 
     # Iterate & Ingest
-    for country in constants.COUNTRY_ROSTER:
+    for country in roster.COUNTRY_ROSTER:
         iso_code = country["iso2"]
 
         # Build the World Bank panel (robust to missing/empty series)

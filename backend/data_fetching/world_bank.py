@@ -12,7 +12,7 @@ from tenacity import (
     retry_if_exception,
 )
 
-import backend.util.constants as constants
+from backend.util import indicators as indicators_mod
 
 
 # ---------------------------- Helpers --------------------------------- #
@@ -111,10 +111,10 @@ def wb_series(
 
     norm_code = (code or "").strip().upper()
 
-    if "?" in constants.WB_ENDPOINT:
+    if "?" in indicators_mod.WB_ENDPOINT:
         raise ValueError("WB_ENDPOINT should not include query parameters")
 
-    url = constants.WB_ENDPOINT.format(code=norm_code, ind=indicator)
+    url = indicators_mod.WB_ENDPOINT.format(code=norm_code, ind=indicator)
     params: Dict[str, str] = {"format": "json", "per_page": "1000"}
     if start is not None and end is not None:
         params["date"] = f"{start}:{end}"

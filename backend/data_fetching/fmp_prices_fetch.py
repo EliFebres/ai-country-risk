@@ -37,7 +37,7 @@ from tenacity import (
     retry_if_exception,
 )
 
-import backend.util.constants as constants
+from backend.data_fetching import market_config
 
 env.load()
 
@@ -108,7 +108,7 @@ def fetch_live_quotes(source_symbols: List[str]) -> Dict[str, Dict[str, Optional
 
     try:
         resp = _fmp_get(
-            constants.FMP_QUOTE_ENDPOINT,
+            market_config.FMP_QUOTE_ENDPOINT,
             {"symbols": ",".join(source_symbols), "apikey": api_key},
         )
         resp.raise_for_status()
@@ -179,7 +179,7 @@ def fetch_treasury_yields(
         "apikey": api_key,
     }
     try:
-        resp = _fmp_get(constants.FMP_TREASURY_ENDPOINT, params)
+        resp = _fmp_get(market_config.FMP_TREASURY_ENDPOINT, params)
         resp.raise_for_status()
         data = resp.json()
     except Exception as e:  # noqa: BLE001 - graceful degradation by design
@@ -254,7 +254,7 @@ def _fetch_history(symbol: str, api_key: str, year_start: date, today: date) -> 
         "to": today.strftime("%Y-%m-%d"),
         "apikey": api_key,
     }
-    resp = _fmp_get(constants.FMP_HISTORICAL_ENDPOINT, params)
+    resp = _fmp_get(market_config.FMP_HISTORICAL_ENDPOINT, params)
     resp.raise_for_status()
     data = resp.json()
 

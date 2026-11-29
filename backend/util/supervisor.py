@@ -35,7 +35,8 @@ from typing import Any, Dict, List, Optional
 
 from backend.data_fetching import prices_loop
 from backend.data_upsert import feeds, store
-from backend.util import constants, pipeline
+from backend.util import roster as roster_mod, pipeline
+from backend.data_fetching import market_config
 
 logger = logging.getLogger("supervisor")
 
@@ -154,7 +155,7 @@ class Supervisor:
         today = now.date()
         try:
             if ran_on is not None:
-                roster = [c["iso2"] for c in constants.COUNTRY_ROSTER]
+                roster = [c["iso2"] for c in roster_mod.COUNTRY_ROSTER]
                 scored = feeds.read_scored_on(ran_on)
                 unscored = [c for c in roster if c not in scored]
                 if unscored:
@@ -220,7 +221,7 @@ class Supervisor:
     def run(self) -> None:
         self._install_signals()
         self.prices.load_state()
-        poll = constants.PRICES_POLL_SECONDS
+        poll = market_config.PRICES_POLL_SECONDS
         logger.info(
             "Supervisor started (poll=%ss, ETL when ratings exceed %dd old). "
             "Running until stopped - press Ctrl-C to quit.",

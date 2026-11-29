@@ -32,7 +32,9 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 from backend.llm import instrument
 from backend.llm.outlook import instrument as outlook_instrument
 from backend.data_upsert import store
-from backend.util import constants
+from backend.util import roster
+from backend.util.dates import to_date
+from backend.data_fetching import market_config
 from backend.util.hashing import content_hash
 
 __all__ = [
@@ -164,19 +166,6 @@ def _row(iso2: str, run_date: dt.date, *, kind: str, title: str, due_date: Optio
     return row
 
 
-def _date(value: Any) -> Optional[dt.date]:
-    if isinstance(value, dt.datetime):
-        return value.date()
-    if isinstance(value, dt.date):
-        return value
-    if isinstance(value, str) and len(value) >= 10:
-        try:
-            return dt.date.fromisoformat(value[:10])
-        except ValueError:
-            return None
-    return None
-
-
 _BRACKET = re.compile(r"\[[^\]]*\]")
 _THE_COUNTRY = re.compile(r"\[the country\]", re.IGNORECASE)
 
@@ -184,7 +173,7 @@ _THE_COUNTRY = re.compile(r"\[the country\]", re.IGNORECASE)
 def fill_placeholders(text: str, iso2: str) -> str:
     """Masked text made publishable: `[the country]` becomes the country's
     name and every other bracket placeholder is dropped."""
-    name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
+    name = roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
     out = _BRACKET.sub("", _THE_COUNTRY.sub(name, text or ""))
     out = re.sub(r"\s+([,.;:)])", r"\1", _SPACE.sub(" ", out)).strip(" ,;:-")
     return out[:1].upper() + out[1:] if out else out
@@ -207,7 +196,7 @@ def published_title(row: Dict[str, Any], iso2: str, article_titles: Dict[str, st
     # it is published as the placeholder's own words rather than as the
     # placeholder. A stray or unclosed bracket never reaches /api/outlook.
     filled = fill_placeholders(masked, iso2) or fill_placeholders(
-        _THE_COUNTRY.sub(constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), masked).replace("[", "").replace("]", ""),
+        _THE_COUNTRY.sub(roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), masked).replace("[", "").replace("]", ""),
         iso2)
     filled = _SPACE.sub(" ", filled.replace("[", "").replace("]", "")).strip()
     if row.get("kind") == "scheduled_event":
@@ -252,21 +241,21 @@ def ingest(
 
     for ev in scheduled_events:
         add(_row(iso2, run_date, kind="scheduled_event", title=ev.get("event") or "",
-                 due_date=_date(ev.get("date")), question=ev.get("question"),
+                 due_date=to_date(ev.get("date")), question=ev.get("question"),
                  direction=ev.get("direction"),
                  source={"article_ids": [ev.get("article_id")] if ev.get("article_id") else [],
                          "from": "scorer"}))
     for w in new_watch:
         add(_row(iso2, run_date, kind=w.get("kind") or "development", title=w.get("title") or "",
-                 due_date=_date(w.get("due_date")), question=w.get("question"),
+                 due_date=to_date(w.get("due_date")), question=w.get("question"),
                  direction=w.get("direction"),
                  source={"article_ids": list(w.get("evidence") or []), "from": "outlook"}))
     for c in calendar_rows:
         if str(c.get("importance") or "").lower()[:1] not in ("h", "m"):
             continue
-        when = _date(c.get("event_time"))
+        when = to_date(c.get("event_time"))
         add(_row(iso2, run_date, kind="calendar", title=c.get("event") or "", due_date=when,
-                 question=constants.calendar_question(c.get("event") or ""), direction="unclear",
+                 question=market_config.calendar_question(c.get("event") or ""), direction="unclear",
                  source={"event_id": c.get("event_id"), "event_time": str(c.get("event_time")),
                          "importance": c.get("importance"), "from": "calendar"}))
     titles = article_titles or {}
@@ -355,7 +344,7 @@ def confirm_calendar(run_date: dt.date, countries: Optional[Iterable[str]] = Non
     """
     confirmed = 0
     now = dt.datetime.now(dt.timezone.utc)
-    for iso2 in countries or [c["iso2"] for c in constants.COUNTRY_ROSTER]:
+    for iso2 in countries or [c["iso2"] for c in roster.COUNTRY_ROSTER]:
         items = [i for i in store.read_watch_items(iso2, status="open") if i["kind"] == "calendar"]
         if not items:
             continue

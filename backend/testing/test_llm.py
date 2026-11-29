@@ -408,7 +408,7 @@ class TestDigestArticles:
 # ---------------------------------------------------------------------------
 
 from backend.llm import scorer_payload as payload_mod  # noqa: E402
-from backend.util import constants as consts  # noqa: E402
+from backend.util import indicators  # noqa: E402
 
 
 def _panel(**cols):
@@ -430,7 +430,7 @@ class TestEconomicsBlock:
         block = payload_mod.build_economics_block(
             _panel(INFLATION={2023: 4.0, 2024: 7.2})
         )
-        assert set(block["ledgers"]) == set(consts.LEDGERS)
+        assert set(block["ledgers"]) == set(indicators.LEDGERS)
         friction = block["ledgers"]["friction"]["indicators"]
         assert [i["code"] for i in friction] == ["FP.CPI.TOTL.ZG"]
 
@@ -475,7 +475,7 @@ class TestEconomicsBlock:
         assert block["resolution"]["dropped"]
         for d in block["resolution"]["dropped"]:
             assert d["reason"]
-            assert d["ledger"] in consts.LEDGERS
+            assert d["ledger"] in indicators.LEDGERS
             assert d["source"]
 
     def test_an_empty_ledger_is_impossible_to_miss(self):
@@ -492,9 +492,9 @@ class TestEconomicsBlock:
         res = block["resolution"]
         # Friction gained the two WGI series (regulatory quality, control of
         # corruption) in step 5c; the count is the registry's, not a literal.
-        from backend.util import constants as util_consts
+        from backend.util import indicators
         assert res["expected_by_ledger"]["friction"] == sum(
-            1 for spec in util_consts.INDICATOR_REGISTRY.values() if spec["ledger"] == "friction")
+            1 for spec in indicators.INDICATOR_REGISTRY.values() if spec["ledger"] == "friction")
         assert res["expected_by_ledger"]["friction"] == 6
         assert res["resolved_by_ledger"]["friction"] == 1
         assert res["by_source"]["World Bank WDI"]["expected"] >= 1
@@ -533,7 +533,7 @@ def _econ(resolved_per_ledger=(4, 4, 2, 3), stale=0):
     expected = {"friction": 4, "order": 4, "information": 2, "edge": 3}
     by_source = {"World Bank WDI": {"expected": 13, "resolved": 0}}
     n = 0
-    for ledger, want in zip(consts.LEDGERS, resolved_per_ledger):
+    for ledger, want in zip(indicators.LEDGERS, resolved_per_ledger):
         inds = []
         for i in range(want):
             n += 1
@@ -550,8 +550,8 @@ def _econ(resolved_per_ledger=(4, 4, 2, 3), stale=0):
         "ledgers": ledgers,
         "resolution": {
             "expected_by_ledger": expected,
-            "resolved_by_ledger": dict(zip(consts.LEDGERS, resolved_per_ledger)),
-            "empty_ledgers": [l for l, c in zip(consts.LEDGERS, resolved_per_ledger) if c == 0],
+            "resolved_by_ledger": dict(zip(indicators.LEDGERS, resolved_per_ledger)),
+            "empty_ledgers": [l for l, c in zip(indicators.LEDGERS, resolved_per_ledger) if c == 0],
             "by_source": by_source,
             "dropped": dropped,
             "as_of_schemes": {"publication-lag-estimate": n},
@@ -711,7 +711,7 @@ class TestQualityReportFlags:
                 "pass_rate": pass_rate, "selected": 16, "budget": 20,
                 "per_ledger_selected": {}, "body_status": {},
                 "digests_failed": 0, "digests_truncated_retry": 0,
-                "resolved_by_ledger": dict(zip(consts.LEDGERS, res)),
+                "resolved_by_ledger": dict(zip(indicators.LEDGERS, res)),
                 "expected_by_ledger": {"friction": 4, "order": 4,
                                        "information": 2, "edge": 3},
                 "empty_ledgers": [], "schema_violations": 0,

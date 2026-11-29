@@ -96,7 +96,7 @@ NO_DATABASE = {"benchmark"}
 FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
     "prices": [("--once", {"action": "store_true", "help": "run a single tick and exit, instead of looping"})],
     "etl": [
-        ("--test-set", {"action": "store_true", "help": "run only the test-set countries (constants.TEST_SET)"}),
+        ("--test-set", {"action": "store_true", "help": "run only the test-set countries (roster_mod.TEST_SET)"}),
         ("--countries", {"nargs": "+", "metavar": "ISO2",
                          "help": "run only these roster countries, e.g. to re-run one after a failure"}),
     ],
@@ -189,15 +189,15 @@ def etl_selection(test_set: bool, countries: list[str] | None) -> list[str] | No
     An unknown code is refused rather than dropped: `run_etl` filters the
     roster by `only`, so a typo would otherwise run nothing and exit cleanly.
     """
-    from backend.util import constants
+    from backend.util import roster as roster_mod
 
     if test_set and countries:
         raise SystemExit("etl: --test-set and --countries are exclusive")
     if test_set:
-        return list(constants.TEST_SET)
+        return list(roster_mod.TEST_SET)
     if not countries:
         return None
-    roster = {c["iso2"] for c in constants.COUNTRY_ROSTER}
+    roster = {c["iso2"] for c in roster_mod.COUNTRY_ROSTER}
     wanted = [c.upper() for c in countries]
     unknown = [c for c in wanted if c not in roster]
     if unknown:

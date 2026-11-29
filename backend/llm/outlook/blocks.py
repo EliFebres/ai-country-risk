@@ -13,7 +13,9 @@ from backend.data_upsert import store
 from backend.llm import instrument
 from backend.llm.forecast import grade as forecast_grade
 from backend.llm.outlook import instrument as outlook_instrument
-from backend.util import constants
+from backend.util import indicators as indicators_mod
+from backend.util.dates import to_date
+from backend.data_fetching import market_config
 
 
 S = outlook_instrument.OUTLOOK_SCORING
@@ -22,21 +24,8 @@ S = outlook_instrument.OUTLOOK_SCORING
 # --- small helpers ----------------------------------------------------------
 
 
-def _d(value: Any) -> Optional[dt.date]:
-    if isinstance(value, dt.datetime):
-        return value.date()
-    if isinstance(value, dt.date):
-        return value
-    if isinstance(value, str) and len(value) >= 10:
-        try:
-            return dt.date.fromisoformat(value[:10])
-        except ValueError:
-            return None
-    return None
-
-
 def _iso(value: Any) -> Optional[str]:
-    d = _d(value)
+    d = to_date(value)
     return d.isoformat() if d else None
 
 
@@ -201,7 +190,7 @@ def _block_data(manifest: Dict[str, Any], scoring: Dict[str, Any], prev_manifest
     as_of = {i.get("code"): i for i in manifest.get("indicators") or []}
     entries = []
     for code, e in indicators.items():
-        spec = constants.INDICATOR_REGISTRY.get(code) or {}
+        spec = indicators_mod.INDICATOR_REGISTRY.get(code) or {}
         p = prev.get(code)
         delta = None
         if p and p.get("value") is not None and e.get("value") is not None:
@@ -232,7 +221,7 @@ def _block_data(manifest: Dict[str, Any], scoring: Dict[str, Any], prev_manifest
 
 
 def _calendar_rows(iso2: str, run_date: dt.date) -> Tuple[List[Dict[str, Any]], str]:
-    if iso2 not in constants.FMP_CALENDAR_COUNTRIES:
+    if iso2 not in market_config.FMP_CALENDAR_COUNTRIES:
         return [], "not available (country not in the FMP calendar allowlist)"
     window = dict(start=run_date, end=run_date + dt.timedelta(days=S["calendar_horizon_days"]),
                   created_before=run_date)
@@ -297,7 +286,7 @@ def _block_memory(iso2: str, run_date: dt.date) -> Tuple[Dict[str, Any], Optiona
     evals = []
     for d in store.read_diagnostics(kind=forecast_grade.EVAL_KIND, country_iso2=iso2, run_date=prev["run_date"]):
         p = d.get("payload") or {}
-        realized_on = _d(p.get("realized_run_date"))
+        realized_on = to_date(p.get("realized_run_date"))
         if d["variant"] in forecast_grade.PRODUCTION_VARIANTS and realized_on and realized_on <= run_date:
             evals.append({
                 "horizon": d["variant"], "realized": p.get("realized"), "range_hit": p.get("range_hit"),

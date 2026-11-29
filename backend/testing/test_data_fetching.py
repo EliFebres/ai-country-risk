@@ -225,7 +225,7 @@ class TestCuratedLoader:
 # ---------------------------------------------------------------------------
 
 from backend.data_fetching import curated_build  # noqa: E402
-from backend.util import constants as _consts  # noqa: E402
+from backend.util import indicators, roster as _roster  # noqa: E402
 
 
 class TestCuratedBuildGuards:
@@ -243,7 +243,7 @@ class TestCuratedBuildGuards:
             assert len(names) == 2, f"{iso2} mapped from {names}"
 
     def test_every_mapped_code_is_in_the_roster(self):
-        roster = {c["iso2"] for c in _consts.COUNTRY_ROSTER}
+        roster = {c["iso2"] for c in _roster.COUNTRY_ROSTER}
         for name, iso2 in curated_build.PISA_NAME_TO_ISO2.items():
             assert iso2 in roster, f"{name} -> {iso2} is not in the roster"
 
@@ -262,7 +262,7 @@ class TestCuratedFileAsCommitted:
 
     def test_it_loads_and_covers_the_whole_roster_for_press_freedom(self):
         rows = curated_loader.load_curated()
-        roster = [c["iso2"] for c in _consts.COUNTRY_ROSTER]
+        roster = [c["iso2"] for c in _roster.COUNTRY_ROSTER]
         missing = [i for i in roster if "RSF.PRESS.SCORE" not in rows.get(i, {})]
         assert missing == [], f"no press-freedom score for {missing}"
 
@@ -293,7 +293,7 @@ class TestCuratedFileAsCommitted:
         rows = curated_loader.load_curated()
         for iso2, by_code in rows.items():
             for code, row in by_code.items():
-                source = _consts.INDICATOR_REGISTRY[code]["source"]
+                source = indicators.INDICATOR_REGISTRY[code]["source"]
                 as_of = d.date.fromisoformat(row["as_of"])
                 assert vintage.is_plausible(as_of, source, row["period"]), \
                     f"{iso2} {code}: as_of {as_of} vs period {row['period']}"
@@ -310,29 +310,29 @@ class TestMonetaryRegime:
     def test_every_roster_country_has_a_declared_regime(self):
         """A country whose monetary regime is unstated has its whole payload
         read against a guess about how its economy works."""
-        roster = {c["iso2"] for c in _consts.COUNTRY_ROSTER}
-        assert set(_consts.MONETARY_REGIME) == roster
+        roster = {c["iso2"] for c in _roster.COUNTRY_ROSTER}
+        assert set(_roster.MONETARY_REGIME) == roster
 
     def test_the_euro_area_has_no_monetary_sovereignty(self):
         """The policy rate is set in Frankfurt for the whole area."""
         for iso2 in ("PT", "DE", "IE", "GR"):
-            assert _consts.MONETARY_REGIME[iso2]["sovereignty"] == "none", iso2
+            assert _roster.MONETARY_REGIME[iso2]["sovereignty"] == "none", iso2
 
     def test_a_currency_board_is_not_the_same_as_a_peg(self):
         """Hong Kong's base is fully backed and the rate defended mechanically;
         a conventional peg leaves more room and more ways to fail."""
-        assert _consts.MONETARY_REGIME["HK"]["sovereignty"] == "none"
-        assert _consts.MONETARY_REGIME["SA"]["sovereignty"] == "constrained"
-        assert _consts.MONETARY_REGIME["HK"]["regime"] != _consts.MONETARY_REGIME["SA"]["regime"]
+        assert _roster.MONETARY_REGIME["HK"]["sovereignty"] == "none"
+        assert _roster.MONETARY_REGIME["SA"]["sovereignty"] == "constrained"
+        assert _roster.MONETARY_REGIME["HK"]["regime"] != _roster.MONETARY_REGIME["SA"]["regime"]
 
     def test_a_heavily_managed_float_still_counts_as_sovereign(self):
         """The instrument is theirs, whatever they choose to do with it."""
         for iso2 in ("TR", "EG", "IN"):
-            assert _consts.MONETARY_REGIME[iso2]["sovereignty"] == "full", iso2
+            assert _roster.MONETARY_REGIME[iso2]["sovereignty"] == "full", iso2
 
     def test_every_sovereignty_value_is_one_of_three(self):
         allowed = {"full", "constrained", "none"}
-        for iso2, spec in _consts.MONETARY_REGIME.items():
+        for iso2, spec in _roster.MONETARY_REGIME.items():
             assert spec["sovereignty"] in allowed, iso2
             assert spec["regime"], iso2
 
@@ -340,7 +340,7 @@ class TestMonetaryRegime:
 class TestStructuralFactsAsCommitted:
     def test_the_file_covers_the_whole_roster(self):
         facts = structural_facts.load()
-        roster = {c["iso2"] for c in _consts.COUNTRY_ROSTER}
+        roster = {c["iso2"] for c in _roster.COUNTRY_ROSTER}
         assert set(facts) == roster
 
     def test_every_country_carries_region_income_and_regime(self):

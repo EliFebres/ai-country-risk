@@ -30,7 +30,7 @@ import csv
 import datetime as dt
 from typing import Any, Dict, Optional
 
-from backend.util import constants, paths
+from backend.util import indicators, paths
 
 __all__ = ["CURATED_CSV", "CuratedFileError", "load_curated", "load_for_country"]
 
@@ -93,12 +93,12 @@ def load_curated(path: Optional[Any] = None) -> Dict[str, Dict[str, Dict[str, An
 
             if not iso2:
                 _fail(line_no, "no country_iso2")
-            if code not in constants.INDICATOR_REGISTRY:
+            if code not in indicators.INDICATOR_REGISTRY:
                 _fail(line_no, f"{code!r} is not in INDICATOR_REGISTRY")
-            if code not in constants.CURATED_CODES:
+            if code not in indicators.CURATED_CODES:
                 _fail(
                     line_no,
-                    f"{code!r} is fetched from {constants.INDICATOR_REGISTRY[code]['source']}, "
+                    f"{code!r} is fetched from {indicators.INDICATOR_REGISTRY[code]['source']}, "
                     f"not curated — a curated row would shadow the real source",
                 )
 

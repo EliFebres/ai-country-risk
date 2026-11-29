@@ -103,8 +103,8 @@ def _alerting(monkeypatch, *, last, scored, etl=None):
 
 
 def _roster():
-    from backend.util import constants
-    return [c["iso2"] for c in constants.COUNTRY_ROSTER]
+    from backend.util import roster as _roster
+    return [c["iso2"] for c in _roster.COUNTRY_ROSTER]
 
 
 def test_once_exits_clean_without_running_when_the_week_is_not_due(monkeypatch):
@@ -214,7 +214,8 @@ class TestContentHash:
 
 import datetime as _dt  # noqa: E402
 
-from backend.util import constants as _constants, trends as _trends, vintage as _vintage  # noqa: E402
+from backend.llm import scorer_payload as _scorer_payload  # noqa: E402
+from backend.util import indicators, vintage as _vintage  # noqa: E402
 
 
 class TestPeriodEnd:
@@ -275,7 +276,7 @@ class TestAsOfInvariant:
 
 
     def test_every_registry_source_produces_a_plausible_date(self):
-        for code, spec in _constants.INDICATOR_REGISTRY.items():
+        for code, spec in indicators.INDICATOR_REGISTRY.items():
             for year in (2019, 2022, 2024):
                 as_of, _ = _vintage.as_of_for(spec["source"], year, freq=spec["freq"])
                 assert _vintage.is_plausible(as_of, spec["source"], year, spec["freq"]), \
@@ -290,42 +291,42 @@ class TestAsOfInvariant:
 class TestDirection:
 
     def test_a_clear_fall_is_falling(self):
-        assert _trends.direction_of([20.0, 15.0, 10.0, 8.0, 7.0]) == "falling"
+        assert _scorer_payload.direction_of([20.0, 15.0, 10.0, 8.0, 7.0]) == "falling"
 
     def test_movement_inside_the_band_is_flat(self):
-        assert _trends.direction_of([5.0, 5.1, 4.95, 5.05, 5.02]) == "flat"
+        assert _scorer_payload.direction_of([5.0, 5.1, 4.95, 5.05, 5.02]) == "flat"
 
     def test_two_points_are_a_line_not_a_trend(self):
-        assert _trends.direction_of([1.0, 9.0]) == "unknown"
+        assert _scorer_payload.direction_of([1.0, 9.0]) == "unknown"
 
     def test_gaps_do_not_stop_a_direction_being_read(self):
-        assert _trends.direction_of([2.0, None, 5.0, None, 9.0]) == "rising"
+        assert _scorer_payload.direction_of([2.0, None, 5.0, None, 9.0]) == "rising"
 
     def test_nothing_observed_is_unknown_not_flat(self):
         """`flat` is a claim about the country; `unknown` is a claim about us."""
-        assert _trends.direction_of([None, None, None, None, None]) == "unknown"
+        assert _scorer_payload.direction_of([None, None, None, None, None]) == "unknown"
 
 
 class TestAnnualHistory:
     def test_a_missing_year_is_present_and_empty_rather_than_absent(self):
         """A filled gap is a number the model treats as measured, and it never
         was; a shortened window hides that the gap existed."""
-        got = _trends.describe({2022: 1.0, 2024: 3.0}, latest_year=2024)
+        got = _scorer_payload.describe({2022: 1.0, 2024: 3.0}, latest_year=2024)
         years = [h["year"] for h in got["history"]]
         assert years == [2020, 2021, 2022, 2023, 2024]
         assert got["history"][3]["value"] == "unknown"
         assert got["missing"] == 3
 
     def test_nothing_is_interpolated(self):
-        got = _trends.describe({2020: 0.0, 2024: 100.0}, latest_year=2024)
+        got = _scorer_payload.describe({2020: 0.0, 2024: 100.0}, latest_year=2024)
         values = [h["value"] for h in got["history"]]
         assert values == [0.0, "unknown", "unknown", "unknown", 100.0]
 
     def test_acceleration_needs_enough_points_to_claim(self):
-        assert _trends.describe({2023: 1.0, 2024: 2.0}, latest_year=2024)["accelerating"] is None
+        assert _scorer_payload.describe({2023: 1.0, 2024: 2.0}, latest_year=2024)["accelerating"] is None
 
     def test_a_steepening_rise_is_accelerating(self):
-        got = _trends.describe(
+        got = _scorer_payload.describe(
             {2020: 1.0, 2021: 2.0, 2022: 3.0, 2023: 8.0, 2024: 20.0}, latest_year=2024
         )
         assert got["direction"] == "rising"
@@ -381,3 +382,39 @@ def test_the_week_report_writes_week_date_json_and_md(tmp_path, monkeypatch):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["week_2026-11-29.json", "week_2026-11-29.md"]
     assert _json.loads((tmp_path / "week_2026-11-29.json").read_text(encoding="utf-8"))["run_date"] == "2026-11-29"
     assert (tmp_path / "week_2026-11-29.md").read_text(encoding="utf-8").startswith("# 2026-11-29: 0 scored")
+
+
+# --- util/dates ---------------------------------------------------------------
+
+_EST = _dt.timezone(_dt.timedelta(hours=-5))
+
+
+@pytest.mark.parametrize("value, expected", [
+    (None, None),
+    ("", None),
+    ("2026-11-2", None),
+    ("2026-11-29", _dt.date(2026, 11, 29)),
+    ("2026-11-29T23:59:59Z", _dt.date(2026, 11, 29)),
+    ("2026-11-29T23:59:59+05:00", _dt.date(2026, 11, 29)),
+    ("  2026-11-29", None),
+    ("2026-02-30", None),
+    ("garbage!!!!", None),
+    (20261129, None),
+    (_dt.date(2026, 11, 29), _dt.date(2026, 11, 29)),
+    (_dt.datetime(2026, 11, 29, 23, 30), _dt.date(2026, 11, 29)),
+    (_dt.datetime(2026, 11, 29, 23, 30, tzinfo=_EST), _dt.date(2026, 11, 29)),
+])
+def test_to_date_takes_a_date_a_datetime_or_an_iso_prefix_and_nothing_else(value, expected):
+    """A datetime gives its own date, never converted to UTC; a string gives
+    the date of its first ten characters, or None."""
+    from backend.util.dates import to_date
+
+    got = to_date(value)
+    assert got == expected and type(got) is type(expected)
+
+
+def test_the_utc_minute_stamp_reads_a_naive_datetime_as_utc():
+    from backend.util.dates import utc_minute_stamp
+
+    assert utc_minute_stamp(_dt.datetime(2026, 11, 29, 23, 30, 59)) == "2026-11-29T23:30Z"
+    assert utc_minute_stamp(_dt.datetime(2026, 11, 29, 23, 30, tzinfo=_EST)) == "2026-11-30T04:30Z"

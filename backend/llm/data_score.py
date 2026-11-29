@@ -22,16 +22,16 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from backend.util import constants
+from backend.util import indicators
 
 __all__ = ["scale_value", "score_indicator", "ledger_data_scores", "SCORED_CODES"]
 
 SCORED_CODES = tuple(
-    code for code, spec in constants.INDICATOR_REGISTRY.items() if spec.get("scored")
+    code for code, spec in indicators.INDICATOR_REGISTRY.items() if spec.get("scored")
 )
 
 for _code in SCORED_CODES:
-    _scale = constants.INDICATOR_REGISTRY[_code].get("risk_scale") or {}
+    _scale = indicators.INDICATOR_REGISTRY[_code].get("risk_scale") or {}
     if "zero_at" not in _scale or "hundred_at" not in _scale or _scale["zero_at"] == _scale["hundred_at"]:
         raise RuntimeError(
             f"INDICATOR_REGISTRY[{_code!r}] is scored but has no usable risk_scale"
@@ -45,7 +45,7 @@ _TRANSFORMS = {
 
 def scale_value(code: str, value: float) -> Dict[str, Any]:
     """Map one raw value onto its registry scale. Returns value, transformed value, score."""
-    scale = constants.INDICATOR_REGISTRY[code]["risk_scale"]
+    scale = indicators.INDICATOR_REGISTRY[code]["risk_scale"]
     x = _TRANSFORMS[scale.get("transform")](float(value))
     zero, hundred = float(scale["zero_at"]), float(scale["hundred_at"])
     raw = 100.0 * (x - zero) / (hundred - zero)
@@ -60,7 +60,7 @@ def scale_value(code: str, value: float) -> Dict[str, Any]:
 def score_indicator(entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Score one resolved economics-block entry, or None if it is not scored."""
     code = entry.get("code")
-    spec = constants.INDICATOR_REGISTRY.get(code)
+    spec = indicators.INDICATOR_REGISTRY.get(code)
     if not spec or not spec.get("scored") or entry.get("value") is None:
         return None
     return {
@@ -89,13 +89,13 @@ def ledger_data_scores(ledgers: Dict[str, Any]) -> Dict[str, Any]:
     data_scores: Dict[str, Optional[float]] = {}
     n_by_ledger: Dict[str, int] = {}
 
-    for ledger in constants.LEDGERS:
+    for ledger in indicators.LEDGERS:
         block = ledgers.get(ledger) or {}
         vals: List[float] = []
         for entry in block.get("indicators") or []:
             got = score_indicator(entry)
             if got is None:
-                if entry.get("code") in constants.INDICATOR_REGISTRY:
+                if entry.get("code") in indicators.INDICATOR_REGISTRY:
                     unscored.append(entry["code"])
                 continue
             scored[got["code"]] = got

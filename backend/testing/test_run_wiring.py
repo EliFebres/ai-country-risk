@@ -382,9 +382,9 @@ def _faulty(name: str, fn: Callable) -> Callable:
 def _wb_fixture(iso2: str, code: str) -> Optional[bytes]:
     """The stored World Bank answers. A country with no sample stored for an
     indicator reads Portugal's answer to it under its own codes."""
-    from backend.util import constants
+    from backend.util import roster
 
-    iso3 = constants.ISO3_BY_ISO2.get(iso2, iso2)
+    iso3 = roster.ISO3_BY_ISO2.get(iso2, iso2)
     p = FIX / f"wb_{iso3}_{code}.json"
     if p.exists():
         return p.read_bytes()
@@ -523,10 +523,10 @@ def _news() -> Dict[str, List[Dict[str, Any]]]:
 
 def _gnews(rec: Recorder, news: Dict[str, List[Dict[str, Any]]]) -> Callable:
     from backend.news_fetching import retrieval
-    from backend.util import constants
+    from backend.util import roster
 
     by_query = {}
-    for c in constants.COUNTRY_ROSTER:
+    for c in roster.COUNTRY_ROSTER:
         if c["iso2"] in news:
             name = retrieval.query_name(c["iso2"], c["name"])
             for theme, q in retrieval.build_queries(name).items():

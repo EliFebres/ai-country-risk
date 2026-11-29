@@ -40,10 +40,11 @@ import statistics
 from typing import Any, Dict, List, Optional, Sequence
 
 from backend.data_upsert import store
-from backend.llm.forecast.noise import LEDGERS, S, _d, noise_floor
+from backend.llm.forecast.noise import LEDGERS, S, noise_floor
+from backend.util.dates import to_date
 from backend.llm.outlook import instrument as outlook_instrument
 from backend.llm.outlook.validate import band_of
-from backend.util import constants
+from backend.util import roster
 
 __all__ = [
     "EVAL_KIND", "ARM_KIND", "WATCH_EVAL_KIND", "PRODUCTION_VARIANTS",
@@ -138,9 +139,9 @@ def evaluate_one(
     return {
         "horizon": horizon,
         "arm": arm,
-        "origin_run_date": _d(outlook["run_date"]).isoformat(),
+        "origin_run_date": to_date(outlook["run_date"]).isoformat(),
         "origin_score_12m": origin["score_12m"],
-        "target_date": (_d(outlook["run_date"]) + dt.timedelta(days=S["horizons_days"][horizon])).isoformat(),
+        "target_date": (to_date(outlook["run_date"]) + dt.timedelta(days=S["horizons_days"][horizon])).isoformat(),
         "realized_run_date": realized["run_date"].isoformat(),
         "days_late": days_late,
         "forecast": {"direction": h["direction"], "score_low": lo, "score_high": hi, "p_band": p},
@@ -189,7 +190,7 @@ def instrument_offset(iso2: str, run_date: dt.date) -> Optional[Dict[str, Any]]:
 def _evaluate_rows(rows: Sequence[Dict[str, Any]], *, noise: Dict[str, Any], arm: Optional[str]) -> Dict[str, int]:
     counts = {"evaluated": 0, "late": 0, "instrument": 0, "pending": 0}
     for o in rows:
-        iso2, run_date = o["country_iso2"], _d(o["run_date"])
+        iso2, run_date = o["country_iso2"], to_date(o["run_date"])
         origin = _origin(iso2, run_date)
         if not origin:
             continue
@@ -235,7 +236,7 @@ def run(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
             slot[k] += v
     watch_rows = 0
     if run_date:
-        for entry in constants.COUNTRY_ROSTER:
+        for entry in roster.COUNTRY_ROSTER:
             if store.read_watch_items(entry["iso2"]):
                 watch_eval(entry["iso2"], run_date)
                 watch_rows += 1
@@ -286,9 +287,9 @@ def watch_eval(iso2: str, run_date: dt.date) -> Dict[str, Any]:
 def _scorer_by_week() -> Dict[str, Dict[dt.date, Optional[str]]]:
     """Every stored week's scorer tag, per country."""
     out: Dict[str, Dict[dt.date, Optional[str]]] = {}
-    for entry in constants.COUNTRY_ROSTER:
+    for entry in roster.COUNTRY_ROSTER:
         for row in store.read_recent_snapshots(entry["iso2"], limit=1000):
-            out.setdefault(entry["iso2"], {})[_d(row["run_date"])] = _scorer(row)
+            out.setdefault(entry["iso2"], {})[to_date(row["run_date"])] = _scorer(row)
     return out
 
 
@@ -311,7 +312,7 @@ def pending_across_switch(outlooks: Sequence[Dict[str, Any]], graded: set) -> Di
     weeks = _scorer_by_week()
     items = []
     for o in outlooks:
-        iso2, when = o["country_iso2"], _d(o["run_date"])
+        iso2, when = o["country_iso2"], to_date(o["run_date"])
         mine = weeks.get(iso2, {})
         if not mine:
             continue

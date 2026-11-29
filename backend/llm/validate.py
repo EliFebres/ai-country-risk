@@ -39,7 +39,7 @@ import unicodedata
 from typing import Any, Dict, List, Optional, Sequence
 
 from backend.llm import instrument
-from backend.util import constants as util_constants
+from backend.util import indicators
 
 __all__ = ["validate", "ValidationResult", "COUNT_KEYS", "ROUTINE_DEADLINE_PATTERNS",
            "article_texts", "title_only_ids", "date_in_text", "is_routine_deadline",
@@ -211,7 +211,7 @@ def date_in_text(when: dt.date, text: str) -> bool:
 #: be told from an invented article id when it is counted.
 _INDICATOR_NAMES = {
     s.lower()
-    for code, spec in util_constants.INDICATOR_REGISTRY.items()
+    for code, spec in indicators.INDICATOR_REGISTRY.items()
     for s in (code, spec["label"], spec["label"].split(" (")[0])
 }
 

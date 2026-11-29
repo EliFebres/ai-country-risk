@@ -32,7 +32,7 @@ from statistics import median
 from typing import Any, Dict, List, Optional, Sequence
 
 from backend.data_upsert import store
-from backend.util import constants, db, provenance
+from backend.util import indicators as indicators_mod, roster as roster_mod, db, provenance
 
 __all__ = ["collect", "flags_for", "run_report"]
 
@@ -76,7 +76,7 @@ def _manifest_state(manifest: Dict[str, Any]) -> Dict[str, Any]:
 def collect(run_date: dt.date) -> List[Dict[str, Any]]:
     """State for every country scored on `run_date`, with its own baseline."""
     rows: List[Dict[str, Any]] = []
-    for entry in constants.COUNTRY_ROSTER:
+    for entry in roster_mod.COUNTRY_ROSTER:
         iso2 = entry["iso2"]
         snapshot = store.read_snapshot(iso2, run_date)
         if not snapshot:
@@ -162,7 +162,7 @@ def flags_for(row: Dict[str, Any], consecutive_failures: int = 0) -> List[str]:
     if not history:
         return out   # first run: nothing else to compare against
 
-    for ledger in constants.LEDGERS:
+    for ledger in indicators_mod.LEDGERS:
         base = _baseline(history, "resolved_by_ledger", ledger)
         now = (state["resolved_by_ledger"] or {}).get(ledger, 0)
         if base is None or base <= 0:
@@ -211,7 +211,7 @@ def _format(rows: Sequence[Dict[str, Any]], run_date: dt.date) -> List[str]:
         resolved = sum((s["resolved_by_ledger"] or {}).values())
         expected = sum((s["expected_by_ledger"] or {}).values())
         no_articles = [
-            led for led in constants.LEDGERS
+            led for led in indicators_mod.LEDGERS
             if not (s["per_ledger_selected"] or {}).get(led)
         ]
         bodies = ", ".join(f"{k}:{v}" for k, v in sorted(s["body_status"].items()))
@@ -307,7 +307,7 @@ def completeness_line(today: dt.date) -> str:
     """
     from backend.data_upsert import feeds
 
-    roster = [c["iso2"] for c in constants.COUNTRY_ROSTER]
+    roster = [c["iso2"] for c in roster_mod.COUNTRY_ROSTER]
     try:
         last = feeds.read_last_complete_week(roster)
     except Exception as exc:  # noqa: BLE001

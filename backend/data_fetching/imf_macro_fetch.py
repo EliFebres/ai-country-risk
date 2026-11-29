@@ -6,10 +6,10 @@ country mid-shock shows a badly stale headline (e.g. Argentina inflation reading
 the 2024 annual average of ~220% when the current monthly y/y print is ~32%).
 A few of those indicators exist at monthly/quarterly frequency from the IMF; this
 module fetches the **freshest observation** for each one configured in
-``constants.IMF_RECENT_INDICATORS`` so the pipeline can store it in
+``indicators.IMF_RECENT_INDICATORS`` so the pipeline can store it in
 ``indicator_series`` beside the annual values, at its own sub-annual period.
 
-Source: the current IMF Data API (SDMX 2.1) at ``constants.IMF_DATA_ENDPOINT``.
+Source: the current IMF Data API (SDMX 2.1) at ``indicators.IMF_DATA_ENDPOINT``.
 The legacy IFS host (``dataservices.imf.org``) was retired. The country dimension
 is ISO-3 (e.g. ``ARG``); for the CPI dataset the IMF already publishes a
 pre-computed year-over-year percent change, so no manual y/y math is required.
@@ -26,7 +26,7 @@ from xml.etree import ElementTree as ET
 
 import requests
 
-from backend.util import constants
+from backend.util import indicators
 
 logger = logging.getLogger(__name__)
 
@@ -82,7 +82,7 @@ def _fetch_latest_obs(dataflow: str, key: str, *, start_period: str) -> Optional
     strings are zero-padded (``2026-M03``), so a plain string ``max`` orders them
     correctly within a single frequency.
     """
-    url = f"{constants.IMF_DATA_ENDPOINT}/{dataflow}/{key}"
+    url = f"{indicators.IMF_DATA_ENDPOINT}/{dataflow}/{key}"
     try:
         resp = requests.get(url, headers=_HEADERS, params={"startPeriod": start_period}, timeout=_TIMEOUT)
         if resp.status_code != 200 or not resp.text:
@@ -129,7 +129,7 @@ def fetch_recent_indicators(iso3: str) -> Dict[str, Dict[str, Any]]:
     # years back guarantees at least one observation even for laggy reporters.
     start_period = str(_dt.date.today().year - 2)
 
-    for name, spec in constants.IMF_RECENT_INDICATORS.items():
+    for name, spec in indicators.IMF_RECENT_INDICATORS.items():
         key = spec["key"].format(iso3=iso3)
         latest = _fetch_latest_obs(spec["dataflow"], key, start_period=start_period)
         if latest is None:

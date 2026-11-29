@@ -92,10 +92,10 @@ def test_the_exposure_cards_file_sits_beside_the_gate_and_loads_every_roster_cou
     JSON behind must fail here, not as an empty spillover test."""
     from pathlib import Path
 
-    from backend.util import constants
+    from backend.util import roster
 
     assert gate_mod.EXPOSURE_CARDS_PATH == Path(gate_mod.__file__).with_name("exposure_cards.json")
     assert gate_mod.EXPOSURE_CARDS_PATH.is_file()
     assert gate_mod.EXPOSURE_CARDS, "exposure_cards.json loaded no cards"
-    missing = [c["iso2"] for c in constants.COUNTRY_ROSTER if not gate_mod.EXPOSURE_CARDS.get(c["iso2"])]
+    missing = [c["iso2"] for c in roster.COUNTRY_ROSTER if not gate_mod.EXPOSURE_CARDS.get(c["iso2"])]
     assert not missing, missing

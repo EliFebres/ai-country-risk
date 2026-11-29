@@ -10,7 +10,7 @@ import pathlib
 from typing import Dict, List, Optional
 
 from backend.data_fetching import panel_writer, world_bank
-from backend.util import constants, vintage
+from backend.util import indicators as indicators_mod, roster as roster_mod, vintage
 
 
 def _has_country_partition(root: pathlib.Path, iso2: str) -> bool:
@@ -41,7 +41,7 @@ def _has_country_partition(root: pathlib.Path, iso2: str) -> bool:
                 f"SELECT column_name FROM (DESCRIBE SELECT * FROM read_parquet('{glob}'))"
             ).fetchall()
         }
-        want = set(constants.ALL_INDICATORS)
+        want = set(indicators_mod.ALL_INDICATORS)
         missing = want - have
         if missing:
             print(f"[{iso2}] panel is missing {sorted(missing)} — rebuilding.")
@@ -57,13 +57,13 @@ def ensure_missing_country_panels(root: pathlib.Path,
                                   end: int | None = None,
                                   roster: Optional[List[Dict]] = None) -> None:
     """
-    Make sure every country in constants.COUNTRY_ROSTER has a partition under root.
+    Make sure every country in roster_mod.COUNTRY_ROSTER has a partition under root.
     Only (re)build and write partitions that are missing or empty.
     """
     root.mkdir(parents=True, exist_ok=True)
 
-    roster = roster or constants.COUNTRY_ROSTER
-    iso3_by_iso2 = constants.ISO3_BY_ISO2
+    roster = roster or roster_mod.COUNTRY_ROSTER
+    iso3_by_iso2 = roster_mod.ISO3_BY_ISO2
 
     missing = []
     for country in roster:
@@ -130,7 +130,7 @@ def series_rows(iso2: str, econ: Dict) -> List[Dict]:
 
 
 def _ledger_of(code: str) -> str:
-    return (constants.INDICATOR_REGISTRY.get(code) or {}).get("ledger", "")
+    return (indicators_mod.INDICATOR_REGISTRY.get(code) or {}).get("ledger", "")
 
 
 def imf_series_rows(iso2: str, recent: Dict) -> List[Dict]:
@@ -139,10 +139,10 @@ def imf_series_rows(iso2: str, recent: Dict) -> List[Dict]:
     for name, d in (recent or {}).items():
         if not isinstance(d, dict) or d.get("value") is None or not d.get("period"):
             continue
-        code = constants.CODE_BY_LABEL.get(name)
+        code = indicators_mod.CODE_BY_LABEL.get(name)
         if not code:
             continue
-        spec = constants.INDICATOR_REGISTRY.get(code) or {}
+        spec = indicators_mod.INDICATOR_REGISTRY.get(code) or {}
         rows.append({
             "country_iso2": iso2,
             "indicator_code": code,

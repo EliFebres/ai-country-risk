@@ -11,7 +11,7 @@ indicator.
 
 Scale: 0-1, **higher = more corrupt** (opposite polarity to the WB z-score
 indicators). Country code in the source CSV is ISO-3; callers pass an
-ISO-2 -> ISO-3 mapping (see ``constants.ISO3_BY_ISO2``).
+ISO-2 -> ISO-3 mapping (see ``roster.ISO3_BY_ISO2``).
 
 The whole CSV (all countries, all years) is downloaded **once per process** via
 ``functools.lru_cache`` — one HTTP GET serves every country in a run.
@@ -104,7 +104,7 @@ def corruption_series_for_iso2(
 
     Args:
         iso2: ISO-2 country code (the World Bank / DB key).
-        iso3_by_iso2: Mapping ISO-2 -> ISO-3 (e.g. ``constants.ISO3_BY_ISO2``);
+        iso3_by_iso2: Mapping ISO-2 -> ISO-3 (e.g. ``roster.ISO3_BY_ISO2``);
             the OWID CSV is keyed by ISO-3.
         max_year: If given, drop years greater than this. Used to clamp the
             series to the World Bank panel's latest year so adding this indicator

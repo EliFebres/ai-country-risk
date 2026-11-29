@@ -33,7 +33,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from backend.util import constants  # noqa: E402
+from backend.util import indicators  # noqa: E402
+from backend.data_fetching import market_config
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 UA = {"User-Agent": "Mozilla/5.0 (compatible; fixture-recorder/1.0)"}
@@ -63,7 +64,7 @@ WB_CASES = (
 
 def record_wb() -> None:
     for code, ind in WB_CASES:
-        url = constants.WB_ENDPOINT.format(code=code, ind=ind)
+        url = indicators.WB_ENDPOINT.format(code=code, ind=ind)
         params = {"format": "json", "per_page": "1000", "date": "2017:2025"}
         r = requests.get(url, params=params, headers=UA, timeout=30)
         r.raise_for_status()
@@ -81,9 +82,9 @@ IMF_KEEP_OBS = 6
 
 
 def record_imf() -> None:
-    spec = constants.IMF_RECENT_INDICATORS["Inflation (% y/y)"]
+    spec = indicators.IMF_RECENT_INDICATORS["Inflation (% y/y)"]
     for iso3 in IMF_CASES:
-        url = f"{constants.IMF_DATA_ENDPOINT}/{spec['dataflow']}/{spec['key'].format(iso3=iso3)}"
+        url = f"{indicators.IMF_DATA_ENDPOINT}/{spec['dataflow']}/{spec['key'].format(iso3=iso3)}"
         start = str(dt.date.today().year - 2)
         r = requests.get(url, params={"startPeriod": start}, headers=UA, timeout=60)
         r.raise_for_status()
@@ -170,14 +171,14 @@ def record_fmp() -> None:
         raise SystemExit("FMP_API_KEY is not in backend/.env")
     now = dt.datetime.now(dt.timezone.utc)
     params = {"from": now.strftime("%Y-%m-%d"),
-              "to": (now + dt.timedelta(days=constants.FMP_CALENDAR_DAYS_AHEAD)).strftime("%Y-%m-%d"),
+              "to": (now + dt.timedelta(days=market_config.FMP_CALENDAR_DAYS_AHEAD)).strftime("%Y-%m-%d"),
               "apikey": key}
-    r = requests.get(constants.FMP_ECON_CALENDAR_ENDPOINT, params=params, headers=UA, timeout=30)
+    r = requests.get(market_config.FMP_ECON_CALENDAR_ENDPOINT, params=params, headers=UA, timeout=30)
     r.raise_for_status()
     data = r.json()
 
-    keep = constants.FMP_CALENDAR_KEEP_IMPACTS
-    allowed = set(constants.FMP_CALENDAR_COUNTRIES)
+    keep = market_config.FMP_CALENDAR_KEEP_IMPACTS
+    allowed = set(market_config.FMP_CALENDAR_COUNTRIES)
     picks, wanted = [], [
         lambda e: e.get("impact") == "High" and e.get("country") in allowed,
         lambda e: e.get("impact") == "High" and e.get("country") in allowed,

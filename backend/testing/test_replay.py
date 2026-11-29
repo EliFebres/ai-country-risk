@@ -28,7 +28,7 @@ from backend.llm import digest as digest_mod, scorer, masking, reconstruct
 from backend.llm import gate as gate_mod
 from backend.llm import scorer_payload as payload_builder
 from backend.news_fetching import gather, retrieval
-from backend.util import constants
+from backend.util import roster
 
 STEP6 = support.FIXTURES / "freeze" / "step6" / "digest_none"
 COUNTRIES = ("HK", "KW", "PT", "RU", "TW", "US")
@@ -69,7 +69,7 @@ def _week(iso2):
     coverage = {k: v for k, v in p["evidence_coverage_components"].items() if k != "note"}
 
     sent_payload = payload_builder.build_scoring_payload(
-        iso2, constants.COUNTRY_NAME_BY_ISO2[iso2], mode="masked",
+        iso2, roster.COUNTRY_NAME_BY_ISO2[iso2], mode="masked",
         structural=structural_facts.for_country(iso2), economics={}, pool_report=pool_report, gate=gate,
         coverage=coverage, full_text_k=gate_mod.FULL_TEXT_K, body_cap_chars=digest_mod.BODY_CAP_CHARS,
         as_of=run_date, window_days=retrieval.WINDOW_DAYS)

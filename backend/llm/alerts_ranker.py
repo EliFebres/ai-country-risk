@@ -25,7 +25,6 @@ env.load()
 
 from langchain_core.messages import SystemMessage
 
-import backend.util.constants as constants
 from backend.llm import client, prompt_files
 
 logger = logging.getLogger(__name__)
@@ -36,6 +35,11 @@ MAX_OUTPUT_TOKENS = client.max_tokens_for("alert_ranker")
 
 # Cap how much summary text reaches the prompt (keeps the single call bounded).
 _SUMMARY_CHARS = 300
+
+# Global news-alert ranking: after the per-country loop pools every country's
+# Top-3 articles, the LLM ranks them by importance to the global economy and
+# only the top-N are persisted to the `news_alert` table each run.
+ALERTS_TOP_N: int = 30
 
 
 # ---------------------------------------------------------------------------
@@ -139,7 +143,7 @@ def rank_global_alerts(
             ``country_name`` plus ``url`` / ``title`` / ``source`` /
             ``published_at`` / ``summary`` / ``image``.
         top_n: how many top-ranked alerts to return; defaults to
-            ``constants.ALERTS_TOP_N``.
+            ``ALERTS_TOP_N``.
 
     Returns:
         The global top-``top_n`` alerts, sorted by importance (desc), each enriched
@@ -150,7 +154,7 @@ def rank_global_alerts(
     if not articles:
         return []
 
-    top_n = top_n or constants.ALERTS_TOP_N
+    top_n = top_n or ALERTS_TOP_N
 
     api_key = api_key or os.getenv("OPENAI_API_KEY")
     if not api_key:

@@ -1,5 +1,5 @@
 {
-  "_source": "Region and income group: World Bank country classifications, https://api.worldbank.org/v2/country. Monetary regime: declared in backend/util/constants.py::MONETARY_REGIME.",
+  "_source": "Region and income group: World Bank country classifications, https://api.worldbank.org/v2/country. Monetary regime: declared in backend/util/roster.py::MONETARY_REGIME.",
   "countries": {
     "AE": {
       "classification_source": "World Bank country classification",

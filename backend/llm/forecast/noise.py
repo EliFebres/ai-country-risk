@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 from backend.data_upsert import store
 from backend.llm.outlook import instrument as outlook_instrument
 from backend.util import paths
+from backend.util.dates import to_date
 
 __all__ = [
     "REPEAT_KIND", "load_step5e_repeats", "noise_floor",
@@ -33,19 +34,6 @@ MERGES_DIR = paths.BACKEND_DIR / "benchmark" / "fixtures" / "step5e" / "merges"
 #: the rows of the scorer in force.
 LUNA_REPEAT_MODEL = "gpt-6-luna"
 LUNA_MERGES_DIR = paths.BACKEND_DIR / "benchmark" / "fixtures" / "step6" / "scorer_low" / "merges"
-
-
-def _d(value: Any) -> Optional[dt.date]:
-    if isinstance(value, dt.datetime):
-        return value.date()
-    if isinstance(value, dt.date):
-        return value
-    if isinstance(value, str) and len(value) >= 10:
-        try:
-            return dt.date.fromisoformat(value[:10])
-        except ValueError:
-            return None
-    return None
 
 
 # --- the noise floor --------------------------------------------------------
@@ -77,7 +65,7 @@ def load_step5e_repeats(merges_dir: pathlib.Path = MERGES_DIR, arm: str = "new_m
         if payload_path.exists():
             try:
                 frozen = json.loads(payload_path.read_text(encoding="utf-8"))
-                as_of = _d((frozen.get("payload") or frozen).get("as_of")) or _d(frozen.get("as_of"))
+                as_of = to_date((frozen.get("payload") or frozen).get("as_of")) or to_date(frozen.get("as_of"))
             except (OSError, ValueError):
                 as_of = None
         run_date = as_of or dt.date(2026, 11, 8)

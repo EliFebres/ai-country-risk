@@ -19,7 +19,7 @@ import logging
 import os
 from contextlib import contextmanager
 from functools import lru_cache
-from typing import FrozenSet, Iterable, Iterator, NamedTuple, Optional, Tuple
+from typing import Any, FrozenSet, Iterable, Iterator, NamedTuple, Optional, Tuple
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,8 @@ __all__ = [
     "refuse_production_write",
     "refuse_diagnostic",
     "read_only",
+    "transaction",
+    "connection",
 ]
 
 #: The one variable that holds the connection string.
@@ -193,3 +195,29 @@ def connect():
     if _READ_ONLY.get():
         conn.set_session(readonly=True)
     return conn
+
+
+@contextmanager
+def transaction() -> Iterator[Any]:
+    """A connection for one write: committed if the block finishes, rolled back
+    (and the error re-raised) if it raises, closed either way."""
+    conn = connect()
+    try:
+        conn.autocommit = False
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+@contextmanager
+def connection() -> Iterator[Any]:
+    """A connection for reads: never committed, closed when the block ends."""
+    conn = connect()
+    try:
+        yield conn
+    finally:
+        conn.close()

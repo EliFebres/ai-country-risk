@@ -14,9 +14,10 @@ from backend.llm.forecast.grade import (
     EVAL_KIND, INSTRUMENT_SUFFIX, LATE_SUFFIX, PRODUCTION_VARIANTS, WATCH_EVAL_KIND, _rate,
     pending_across_switch, run, scorer_switches,
 )
-from backend.llm.forecast.noise import LEDGERS, S, _d, noise_floor
+from backend.llm.forecast.noise import LEDGERS, S, noise_floor
+from backend.util.dates import to_date
 from backend.llm.outlook import instrument as outlook_instrument
-from backend.util import constants, db, provenance
+from backend.util import roster, db, provenance
 from backend.util.hashing import content_hash
 
 __all__ = [
@@ -133,10 +134,10 @@ def _first_maturation(outlooks: Sequence[Dict[str, Any]], graded: set, horizon: 
     """The earliest date a not-yet-graded production forecast can mature."""
     pending = []
     for o in outlooks:
-        key = (o["country_iso2"], _d(o["run_date"]), horizon)
+        key = (o["country_iso2"], to_date(o["run_date"]), horizon)
         if key in graded:
             continue
-        target = _d(o["run_date"]) + dt.timedelta(days=S["horizons_days"][horizon])
+        target = to_date(o["run_date"]) + dt.timedelta(days=S["horizons_days"][horizon])
         pending.append((target, o["country_iso2"]))
     if not pending:
         return None
@@ -179,14 +180,14 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
     instrument = _eval_rows(lambda v: v.endswith(INSTRUMENT_SUFFIX) and "|" not in v)
     arms = _eval_rows(lambda v: "|" in v)
     noise = noise_floor()
-    graded = {(e["country_iso2"], _d(e["run_date"]), e["horizon"]) for e in production + late + instrument}
+    graded = {(e["country_iso2"], to_date(e["run_date"]), e["horizon"]) for e in production + late + instrument}
     switch = scorer_switches()
     pending_across = pending_across_switch(outlooks, graded)
 
     coverage = {
         "outlooks": len(outlooks),
         "countries": len({o["country_iso2"] for o in outlooks}),
-        "run_dates": sorted({_d(o["run_date"]).isoformat() for o in outlooks}),
+        "run_dates": sorted({to_date(o["run_date"]).isoformat() for o in outlooks}),
         "matured": {h: sum(1 for e in production if e["horizon"] == h) for h in PRODUCTION_VARIANTS},
         "late": {h: sum(1 for e in late if e["horizon"] == h) for h in PRODUCTION_VARIANTS},
         "instrument": {h: sum(1 for e in instrument if e["horizon"] == h) for h in PRODUCTION_VARIANTS},
@@ -218,7 +219,7 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
             arm_table[h][name] = _aggregate([e for e in arms if e["variant"] == f"{name}|{h}"])
     arm_late = [e for e in arms if e["variant"].endswith(LATE_SUFFIX)]
     watch_rows = []
-    for entry in constants.COUNTRY_ROSTER:
+    for entry in roster.COUNTRY_ROSTER:
         rows = store.read_diagnostics(kind=WATCH_EVAL_KIND, country_iso2=entry["iso2"])
         if rows:
             watch_rows.append({"iso2": entry["iso2"], **(rows[-1]["payload"] or {})})

@@ -14,7 +14,7 @@ Three facts, from two kinds of source:
   they are fetched rather than typed — a hand-copied income group is a fact that
   silently goes stale the year a country is reclassified.
 
-* **Monetary regime** is declared in `constants.MONETARY_REGIME`. There is no
+* **Monetary regime** is declared in `roster.MONETARY_REGIME`. There is no
   machine-readable source that says what a currency board is; the IMF's own
   classification is published annually as a PDF table. It is a small, slow-moving
   judgement, so it is written down once with its reasoning rather than scraped.
@@ -33,7 +33,7 @@ import json
 import urllib.request
 from typing import Any, Dict, Optional
 
-from backend.util import constants, paths
+from backend.util import roster, paths
 
 __all__ = ["FACTS_PATH", "fetch", "load", "for_country"]
 
@@ -45,7 +45,7 @@ WB_COUNTRY_URL = "https://api.worldbank.org/v2/country?format=json&per_page=400"
 SOURCE_NOTE = (
     "Region and income group: World Bank country classifications, "
     "https://api.worldbank.org/v2/country. Monetary regime: declared in "
-    "backend/util/constants.py::MONETARY_REGIME."
+    "backend/util/roster.py::MONETARY_REGIME."
 )
 
 # Countries the World Bank does not classify. Stated rather than silently
@@ -78,12 +78,12 @@ def fetch(out_path: Any = None) -> Dict[str, Dict[str, Any]]:
 
     facts: Dict[str, Dict[str, Any]] = {}
     missing = []
-    for entry in constants.COUNTRY_ROSTER:
+    for entry in roster.COUNTRY_ROSTER:
         iso2 = entry["iso2"]
-        regime = constants.MONETARY_REGIME.get(iso2)
+        regime = roster.MONETARY_REGIME.get(iso2)
         if regime is None:
             raise ValueError(
-                f"{iso2} has no entry in constants.MONETARY_REGIME. A country "
+                f"{iso2} has no entry in roster.MONETARY_REGIME. A country "
                 f"whose monetary regime is unstated has its whole payload read "
                 f"against a guess."
             )

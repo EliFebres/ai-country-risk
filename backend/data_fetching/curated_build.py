@@ -36,7 +36,7 @@ import sys
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
 
-from backend.util import constants, paths
+from backend.util import roster as roster_mod, paths
 
 __all__ = ["build", "fetch_rsf", "fetch_pisa"]
 
@@ -96,7 +96,7 @@ def fetch_rsf(years: Tuple[int, ...] = RSF_YEARS) -> Dict[str, Dict[int, float]]
         ValueError: if a year's file is missing countries the roster needs, or a
             spot check fails.
     """
-    wanted = {c["iso3"]: c["iso2"] for c in constants.COUNTRY_ROSTER}
+    wanted = {c["iso3"]: c["iso2"] for c in roster_mod.COUNTRY_ROSTER}
     out: Dict[str, Dict[int, float]] = {iso3: {} for iso3 in wanted}
 
     for year in years:
@@ -298,7 +298,7 @@ def fetch_pisa() -> Dict[str, Dict[str, float]]:
             "science": round(science, 2),
         }
 
-    roster = {c["iso2"] for c in constants.COUNTRY_ROSTER}
+    roster = {c["iso2"] for c in roster_mod.COUNTRY_ROSTER}
     absent = sorted(roster - set(out))
     print(f"  PISA {PISA_ROUND}: {len(out)}/{len(roster)} roster countries")
     print(f"  PISA {PISA_ROUND}: absent, left absent rather than substituted: {absent}")
@@ -316,7 +316,7 @@ def build(out_path: Any = None) -> int:
 
     print("Reporters Without Borders — World Press Freedom Index")
     rsf = fetch_rsf()
-    iso2_by_iso3 = {c["iso3"]: c["iso2"] for c in constants.COUNTRY_ROSTER}
+    iso2_by_iso3 = {c["iso3"]: c["iso2"] for c in roster_mod.COUNTRY_ROSTER}
     for iso3, series in sorted(rsf.items()):
         for period, score in sorted(series.items()):
             index_year = period - RSF_PERIOD_OFFSET

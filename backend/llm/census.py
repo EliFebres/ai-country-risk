@@ -33,7 +33,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any, Dict, List, Sequence
 
-from backend.util import constants
+from backend.util import indicators
 from backend.util.hashing import content_hash
 
 __all__ = [
@@ -81,7 +81,7 @@ def payload_fingerprint(
     country moved from one that moved because the model did.
     """
     parts: List[str] = []
-    for ledger in constants.LEDGERS:
+    for ledger in indicators.LEDGERS:
         for ind in economics["ledgers"][ledger]["indicators"]:
             parts.append(f"{ind['code']}@{ind['period']}~{ind['as_of']}")
     parts.append("|")
@@ -112,7 +112,7 @@ def evidence_coverage(
     # costs a quarter of this component however many the others resolved. A
     # payload can be rich overall and blind in one quarter of the framework.
     per_ledger = []
-    for ledger in constants.LEDGERS:
+    for ledger in indicators.LEDGERS:
         expected = res["expected_by_ledger"].get(ledger, 0)
         resolved = res["resolved_by_ledger"].get(ledger, 0)
         per_ledger.append((resolved / expected) if expected else 0.0)
@@ -120,7 +120,7 @@ def evidence_coverage(
 
     resolved_all = [
         ind
-        for ledger in constants.LEDGERS
+        for ledger in indicators.LEDGERS
         for ind in economics["ledgers"][ledger]["indicators"]
     ]
     if resolved_all:
