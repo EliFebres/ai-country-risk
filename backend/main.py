@@ -6,6 +6,7 @@
     python -m backend.main forecast-report  # the forecast ledger (also: bootstrap, report, forecast-export)
     python -m backend.main replay ...       # stored weeks through another model (--help for the flags)
     python -m backend.main benchmark ...    # a candidate model against the stored references (costs money)
+    python -m backend.main backup           # every table to CSV, read-only (also: audit, week-report, readonly-role)
 
 This file is argument parsing and dispatch. It holds no business logic: each
 command is a row in two tables that hand off to a function in the folder that
@@ -72,13 +73,22 @@ COMMANDS: Dict[str, Command] = {
     "replay": Command("backend.llm.replay", "run_replay",
                       "re-score stored weeks through another model from the database alone, into snapshot_diagnostic"),
     "backup": Command("backend.data_upsert.backup", "run_backup",
-                      "every table of the selected database to CSV under backend/data/backups/, read-only"),
+                      "every table of the database to CSV under backend/data/backups/, read-only"),
+    "audit": Command("backend.llm.db_audit", "run_audit",
+                     "does the record say what the code means: read-only checks, a JSON report under "
+                     "backend/data/reports/"),
+    "week-report": Command("backend.llm.step7c_week", "run_week_report",
+                           "one week, every country, from the database, read-only: JSON and Markdown under "
+                           "backend/data/reports/"),
+    "readonly-role": Command("backend.util.readonly_role", "run_readonly_role",
+                             "the frontend's read-only role: create it (or rotate its password), or prove what "
+                             "it cannot do"),
     "benchmark": Command("backend.benchmark.run", "run_benchmark",
                          "a candidate model against the production instrument's stored references: the scorer "
                          "on six frozen payloads, the gate on Eli's 60 labels; costs money, no database"),
 }
 
-#: Commands that never open a database: no target is resolved or announced.
+#: Commands that never open a database: no database is resolved or announced.
 NO_DATABASE = {"benchmark"}
 
 # Each command's flags, passed to its handler by name. A command absent here
@@ -91,6 +101,17 @@ FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
                          "help": "run only these roster countries, e.g. to re-run one after a failure"}),
     ],
     "backup": [("--label", {"default": "", "help": "added to the filenames, e.g. before-migration"})],
+    "audit": [
+        ("--label", {"default": "", "help": "names the report, audit_<label>.json; default today's UTC date"}),
+        ("--only", {"default": "", "help": "comma-separated check names, e.g. stamps,caches; default all"}),
+    ],
+    "week-report": [
+        ("run_date", {"help": "the run_date to report, YYYY-MM-DD"}),
+        ("--log", {"default": "", "help": "that day's run log, from which the story counts are read"}),
+    ],
+    "readonly-role": [("action", {"choices": ("create", "prove"),
+                                  "help": "create (or rotate) the role and write READONLY_DATABASE_URL, "
+                                          "or prove what it cannot do"})],
     "run": [("--once", {"action": "store_true",
                         "help": "one tick, then exit: the form a daily scheduled task runs"})],
     "replay": [
@@ -125,7 +146,7 @@ def _resolve(command: str) -> Callable:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m backend.main",
-        description="AI Country Risk backend. One executable, ten commands.",
+        description="AI Country Risk backend. One executable, thirteen commands.",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="command", required=True)
     for name, spec in COMMANDS.items():
@@ -140,8 +161,8 @@ def main(argv: list[str] | None = None) -> None:
     args = _build_parser().parse_args(argv)
 
     # Environment is loaded and validated once, here, before a handler is
-    # imported - data_upsert snapshots DATABASE_URL at import time, so the
-    # ordering is load, validate, then import.
+    # imported, so a missing key is named before anything is reached: load,
+    # validate, announce the database, then import.
     env.load()
     env.require(args.command)
     if args.command not in NO_DATABASE:

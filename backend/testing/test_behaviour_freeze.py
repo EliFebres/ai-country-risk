@@ -573,7 +573,7 @@ def _harden(mp) -> None:
         def _r(*a, **kw):
             raise RuntimeError(f"freeze: may not {what}")
         return _r
-    for name in ("RISK_DB_TARGET", "DATABASE_URL", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "OPENAI_API_KEY",
+    for name in ("DATABASE_URL", "READONLY_DATABASE_URL", "OPENAI_API_KEY",
                  "FMP_API_KEY", "CRAWLBASE_TOKEN", "CRAWLBASE_JS_TOKEN", "SERPAPI_API_KEY", "LANGSMITH_API_KEY",
                  "LANGCHAIN_API_KEY"):
         mp.delenv(name, raising=False)

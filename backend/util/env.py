@@ -12,9 +12,8 @@ printed error with a successful-looking exit. Now it fails at launch, naming the
 key.
 
 Ordering matters and is the reason this is a function rather than an import side
-effect: ``data_upsert.data_push`` snapshots ``DATABASE_URL`` into a module-level
-constant when it is imported, so the .env must be loaded before that import, and
-mutating os.environ afterwards has no effect on it.
+effect: ``main`` loads and validates the .env before it imports a handler, so a
+missing key is named before any module that needs it is reached.
 """
 
 import os
@@ -28,21 +27,21 @@ from backend.util import paths
 #: The .env the project has always used. Named, not searched for.
 ENV_FILE = paths.BACKEND_DIR / ".env"
 
-#: Without these a command cannot do its work at all.
-#:
-#: `RISK_DB_TARGET` rather than a connection string: the URL itself is resolved
-#: by `util.db` from the chosen target, and there is deliberately no default. A
-#: bare `DATABASE_URL` is the variable every tool and stray script picks up
-#: without being told to, and on this project that bare name pointed at the
-#: database everything had been writing to for weeks.
+#: Without these a command cannot do its work at all. `DATABASE_URL` is the
+#: owner connection string of the one database (`util.db`).
 REQUIRED = {
-    "etl": ("RISK_DB_TARGET", "OPENAI_API_KEY", "FMP_API_KEY"),
-    "prices": ("RISK_DB_TARGET", "FMP_API_KEY"),
-    "run": ("RISK_DB_TARGET", "OPENAI_API_KEY", "FMP_API_KEY"),
-    "bootstrap": ("RISK_DB_TARGET",),
-    "backup": ("RISK_DB_TARGET",),
-    "report": ("RISK_DB_TARGET",),
-    "replay": ("RISK_DB_TARGET", "OPENAI_API_KEY"),
+    "etl": ("DATABASE_URL", "OPENAI_API_KEY", "FMP_API_KEY"),
+    "prices": ("DATABASE_URL", "FMP_API_KEY"),
+    "run": ("DATABASE_URL", "OPENAI_API_KEY", "FMP_API_KEY"),
+    "bootstrap": ("DATABASE_URL",),
+    "backup": ("DATABASE_URL",),
+    "report": ("DATABASE_URL",),
+    "forecast-report": ("DATABASE_URL",),
+    "forecast-export": ("DATABASE_URL",),
+    "replay": ("DATABASE_URL", "OPENAI_API_KEY"),
+    "audit": ("DATABASE_URL",),
+    "week-report": ("DATABASE_URL",),
+    "readonly-role": ("DATABASE_URL",),
     "benchmark": ("OPENAI_API_KEY",),
 }
 
@@ -104,18 +103,17 @@ def describe_optional() -> str:
 def announce(command: str, project_root) -> None:
     """Say what was resolved, before doing any work.
 
-    The database line names the target and the database it resolved to, because
-    "which database did this write to" should be answerable from the run output
-    rather than from memory.
+    The database line names the host and the database, because "which database
+    did this write to" should be answerable from the run output rather than
+    from memory.
     """
     from backend.util import db
 
     print(f"[main] command      : {command}")
     print(f"[main] project root : {project_root}")
     try:
-        print(f"[main] db target    : {db.resolve()}")
         print(f"[main] database     : {db.redact()}")
-    except db.DbTargetError as exc:
+    except db.DatabaseNotConfigured as exc:
         raise SystemExit(f"[main] {exc}")
     print(f"[main] env file     : {ENV_FILE} ({'found' if ENV_FILE.exists() else 'MISSING'})")
     print(f"[main] optional keys: {describe_optional()}")

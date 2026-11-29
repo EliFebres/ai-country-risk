@@ -45,7 +45,7 @@ class DatabaseForbidden(RuntimeError):
 
 @contextmanager
 def no_database() -> Iterator[List[str]]:
-    """Make every way of connecting raise, and production writes refuse.
+    """Make every way of connecting raise, and production and diagnostic writes refuse.
 
     Yields the list of attempts: a caller deep inside may swallow the raise (a
     gate call that fails is logged and skipped), so the benchmark also refuses
@@ -62,7 +62,7 @@ def no_database() -> Iterator[List[str]]:
     saved = db.connect, psycopg2.connect
     db.connect = psycopg2.connect = refuse
     try:
-        with db.measurement("benchmark"):
+        with db.restricted("benchmark"):
             yield attempts
     finally:
         db.connect, psycopg2.connect = saved

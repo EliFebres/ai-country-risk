@@ -43,6 +43,9 @@ __all__ = ["run_replay", "KIND", "GATE_KIND", "LEGACY_PARAMS"]
 
 KIND = "replay"
 GATE_KIND = "replay-gate"
+#: The only rows a replay may write: `snapshot_diagnostic` of these kinds
+#: (`--kind replay` or `rescore` for the scorer, `replay-gate` for the gate).
+DIAGNOSTIC_KINDS = (KIND, "rescore", GATE_KIND)
 LEGACY_PARAMS = "gpt4o"
 CALLS_PER_MERGE = 4.2      # step 5e's mean
 OUTPUT_TOKENS_PER_CALL = 1500
@@ -269,9 +272,19 @@ def run_replay(*, model: str, params: str = "none", countries: Sequence[str], fr
                kind: str = KIND) -> Dict[str, Any]:
     """Replay every stored week of `countries` in `[from_date, to_date]` through `model`.
 
+    Everything runs under `db.restricted`: a production table write raises, and
+    so does a diagnostic of any kind but `DIAGNOSTIC_KINDS`.
+
     Returns:
         ``{"spec", "variant", "role", "per_country": {iso2: [...]}, "spend_usd"}``.
     """
+    with db.restricted("replay", diagnostics=DIAGNOSTIC_KINDS):
+        return _replay(model=model, params=params, countries=countries, from_date=from_date, to_date=to_date,
+                       cap_usd=cap_usd, role=role, project_only=project_only, kind=kind)
+
+
+def _replay(*, model: str, params: str, countries: Sequence[str], from_date: str, to_date: str,
+            cap_usd: float, role: str, project_only: bool, kind: str) -> Dict[str, Any]:
     spec = spec_for(model, params)
     if spec.reasons:
         # The production scorer's headroom for reasoning tokens, when the

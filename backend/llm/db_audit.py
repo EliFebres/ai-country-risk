@@ -1,11 +1,12 @@
-"""The dev database audit (step 6, Part 6): does the record say what the code means?
+"""The database audit (step 6, Part 6): does the record say what the code means?
 
 Read-only. Every check reads the twelve tables as they stand and writes one
-JSON report; nothing is written to the database (the connection is rolled
-back). Run it before and after a fix, with a label:
+JSON report, `backend/data/reports/audit_<label>.json`; nothing is written to
+the database (every connection is read-only). Run it before and after a fix,
+with a label:
 
-    RISK_DB_TARGET=dev python -m backend.llm.db_audit --label before
-    RISK_DB_TARGET=dev python -m backend.llm.db_audit --label after --only stamps,caches
+    python -m backend.main audit --label before
+    python -m backend.main audit --label after --only stamps,caches
 
 The checks, in order: schema, cadence, stamps, carry, rebuild, caches,
 indicators, watch, ledger, integrity, run_ledger. Each returns a dict with
@@ -14,7 +15,6 @@ fact about the data.
 """
 from __future__ import annotations
 
-import argparse
 import datetime as dt
 import json
 import re
@@ -55,7 +55,7 @@ def check_schema(cur) -> Dict[str, Any]:
                            "drift": schema.drift(cur), "always_null": {}, "never_written_by_code": {}}
     code = "\n".join(p.read_text(encoding="utf-8", errors="ignore")
                      for p in paths.BACKEND_DIR.rglob("*.py")
-                     if "measurements" not in p.parts and p.name != "schema.py" and "testing" not in p.parts)
+                     if p.name != "schema.py" and "testing" not in p.parts)
     for table in schema.TABLE_NAMES if hasattr(schema, "TABLE_NAMES") else out["verify"]:
         cols = _cols(cur, table)
         n = _q(cur, f"SELECT count(*) FROM {table}")[0][0]
@@ -414,22 +414,28 @@ CHECKS: Dict[str, Callable] = {
 }
 
 
+def run_audit(label: str = "", only: str = "") -> Dict[str, Any]:
+    """`main.py audit`: the checks named in the comma-separated `only`, or all of
+    them, into `audit_<label>.json`; the label defaults to today's UTC date."""
+    db.announce()
+    label = label or dt.datetime.now(dt.timezone.utc).date().isoformat()
+    return run(label, [s.strip() for s in only.split(",") if s.strip()] or None)
+
+
 def run(label: str, only: Optional[List[str]] = None) -> Dict[str, Any]:
     """Every check, on every connection read-only: the server refuses a write.
 
-    Step 7c opened it to prod. Before that it was a bare `assert` on dev, which
-    `python -O` skips; read-only connections are a guarantee the server keeps.
+    Before step 7c it was a bare `assert`, which `python -O` skips; read-only
+    connections are a guarantee the server keeps.
     """
-    target = db.resolve()
-    if target not in ("dev", "prod"):
-        raise SystemExit(f"the audit reads dev or prod, not {target}")
     with db.read_only():
-        return _run(label, only, target)
+        return _run(label, only)
 
 
-def _run(label: str, only: Optional[List[str]], target: str) -> Dict[str, Any]:
+def _run(label: str, only: Optional[List[str]]) -> Dict[str, Any]:
+    host, database = db.where()
     conn = db.connect()
-    out: Dict[str, Any] = {"label": label, "target": target,
+    out: Dict[str, Any] = {"label": label, "host": host, "database": database,
                            "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                            "checks": {}}
     try:
@@ -451,15 +457,3 @@ def _run(label: str, only: Optional[List[str]], target: str) -> Dict[str, Any]:
     path.write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
     print(f"[audit] wrote {path}")
     return out
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--label", required=True)
-    ap.add_argument("--only", default="", help="comma-separated check names")
-    args = ap.parse_args()
-    run(args.label, [s.strip() for s in args.only.split(",") if s.strip()] or None)
-
-
-if __name__ == "__main__":
-    main()

@@ -1,14 +1,15 @@
-"""The frontend's read-only role on prod: create it, then prove what it cannot do.
+"""The frontend's read-only role: create it, then prove what it cannot do.
 
-    RISK_DB_TARGET=prod python -m backend.util.readonly_role create
-    RISK_DB_TARGET=prod python -m backend.util.readonly_role prove
+    python -m backend.main readonly-role create
+    python -m backend.main readonly-role prove
 
 `create` is idempotent. It makes `frontend_ro` (LOGIN, a generated password),
 grants CONNECT on the database, USAGE on `public`, SELECT on every table, and
 default privileges so a table the owner creates later is readable too. It
 writes the role's connection string to `backend/.env` as
-`PROD_READONLY_DATABASE_URL` and never prints the password. Re-running it
-rotates the password and rewrites that line.
+`READONLY_DATABASE_URL` and never prints the password. Re-running it rotates
+the password and rewrites that line; a line under the name it had before there
+was one database (`OLD_VAR`) is replaced by it.
 
 `prove` connects as the role and shows SELECT works while INSERT, UPDATE,
 DELETE and CREATE each raise. Every attempt is in a transaction rolled back
@@ -16,7 +17,6 @@ afterwards, so even a grant that was wrong would leave nothing behind.
 """
 from __future__ import annotations
 
-import argparse
 import os
 import re
 import secrets
@@ -29,13 +29,10 @@ env.load()
 from backend.util import db, paths  # noqa: E402
 
 ROLE = "frontend_ro"
-VAR = "PROD_READONLY_DATABASE_URL"
+VAR = "READONLY_DATABASE_URL"
+#: The name `VAR` had before there was one database; `create` replaces its line.
+OLD_VAR = "PROD_" + VAR
 ENV_FILE = paths.BACKEND_DIR / ".env"
-
-
-def _require_prod() -> None:
-    if db.resolve() != "prod":
-        raise SystemExit(f"{ROLE} lives on prod; run with RISK_DB_TARGET=prod")
 
 
 def _role_url(owner_url: str, password: str) -> str:
@@ -45,15 +42,25 @@ def _role_url(owner_url: str, password: str) -> str:
 
 
 def _write_env(url: str) -> None:
+    """Write `VAR` into backend/.env: over its own line, else over the old name's, else appended.
+
+    Either way no line under the old name is left behind.
+    """
     text = ENV_FILE.read_text(encoding="utf-8")
     line = f"{VAR}='{url}'"
     pattern = re.compile(rf"^{VAR}=.*$", re.MULTILINE)
-    text = pattern.sub(lambda _m: line, text) if pattern.search(text) else text.rstrip("\n") + "\n" + line + "\n"
+    old = re.compile(rf"^{OLD_VAR}=.*$", re.MULTILINE)
+    if pattern.search(text):
+        text = pattern.sub(lambda _m: line, text)
+    elif old.search(text):
+        text = old.sub(lambda _m: line, text, count=1)
+    else:
+        text = text.rstrip("\n") + "\n" + line + "\n"
+    text = re.sub(rf"^{OLD_VAR}=.*(\r?\n|$)", "", text, flags=re.MULTILINE)
     ENV_FILE.write_text(text, encoding="utf-8")
 
 
 def create() -> None:
-    _require_prod()
     password = secrets.token_urlsafe(32)
     conn = db.connect()
     try:
@@ -77,19 +84,18 @@ def create() -> None:
         raise
     finally:
         conn.close()
-    _write_env(_role_url(db.url_for("prod"), password))
-    os.environ[VAR] = _role_url(db.url_for("prod"), password)
+    _write_env(_role_url(db.database_url(), password))
+    os.environ[VAR] = _role_url(db.database_url(), password)
     print(f"[role] {verb.lower()}d {ROLE} on {database} (owner {owner}); SELECT on all tables, "
           f"default privileges for future tables; {VAR} written to backend/.env")
 
 
 def prove() -> bool:
-    _require_prod()
     import psycopg2
 
     url = (os.getenv(VAR) or "").strip()
     if not url:
-        raise SystemExit(f"{VAR} is not set; run `create` first")
+        raise SystemExit(f"{VAR} is not set; run `readonly-role create` first")
     attempts = [
         ("SELECT", "SELECT count(*) FROM risk_snapshot", True),
         ("INSERT", "INSERT INTO country (iso2) VALUES ('ZZ')", False),
@@ -123,16 +129,10 @@ def prove() -> bool:
     return ok
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=("create", "prove"))
-    args = ap.parse_args()
+def run_readonly_role(action: str) -> None:
+    """`main.py readonly-role {create,prove}`; a failed proof exits 1."""
     db.announce()
-    if args.action == "create":
+    if action == "create":
         create()
     elif not prove():
         raise SystemExit(1)
-
-
-if __name__ == "__main__":
-    main()

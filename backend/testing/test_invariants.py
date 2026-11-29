@@ -157,6 +157,9 @@ EXPECTED_COMMANDS = {
     "forecast-export": ("backend.llm.forecast_eval", "run_export"),
     "replay": ("backend.llm.replay", "run_replay"),
     "backup": ("backend.data_upsert.backup", "run_backup"),
+    "audit": ("backend.llm.db_audit", "run_audit"),
+    "week-report": ("backend.llm.step7c_week", "run_week_report"),
+    "readonly-role": ("backend.util.readonly_role", "run_readonly_role"),
     "benchmark": ("backend.benchmark.run", "run_benchmark"),
 }
 
@@ -276,14 +279,33 @@ def test_nothing_stamps_an_indicator_as_of_from_the_clock():
     assert not offenders, offenders
 
 
-def test_there_is_no_unqualified_database_url():
-    """A bare name is what every tool grabs by default, and that default was the
-    database everything had been writing to for weeks."""
-    for name, path in MODULES.items():
-        text = path.read_text(encoding="utf-8")
-        for i, line in enumerate(text.splitlines(), start=1):
-            if "getenv(\"DATABASE_URL\")" in line or "getenv('DATABASE_URL')" in line:
-                raise AssertionError(f"{name} line {i} reads a bare DATABASE_URL")
+#: The names the database had before there was one. Nothing outside the suite
+#: may name them: a line that read one would be a second way to a database.
+RETIRED_DATABASE_VARS = ("RISK_DB_TARGET", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "PROD_READONLY_DATABASE_URL")
+
+
+def test_no_file_names_a_retired_database_variable():
+    """Code, scripts, the example .env and the CI workflow; `backend/.env` (the
+    owner's secrets) and `backend/data/` (output) are not scanned."""
+    suffixes = {".py", ".cmd", ".bat", ".ps1", ".sh", ".md", ".txt", ".toml", ".ini", ".cfg", ".yml", ".yaml",
+                ".example"}
+    files = [p for p in BACKEND.rglob("*") if p.is_file() and p.suffix in suffixes
+             and not {"testing", "data", "__pycache__"} & set(p.relative_to(BACKEND).parts)]
+    files += [p for p in (REPO_ROOT / ".github").rglob("*") if p.is_file()]
+    assert any(p.name == ".env.example" for p in files) and any(p.name == "scheduled_run.cmd" for p in files)
+    found = [f"{p.relative_to(REPO_ROOT)} line {i}: {var}"
+             for p in files for i, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1)
+             for var in RETIRED_DATABASE_VARS if var in line]
+    assert not found, found
+
+
+def test_only_util_db_reads_the_database_url():
+    """Every connection goes through `db.connect()`, so the connection string is
+    read in one place; `util/env.py` only names it as required."""
+    readers = [name for name, path in MODULES.items()
+               if '"DATABASE_URL"' in path.read_text(encoding="utf-8")
+               or "'DATABASE_URL'" in path.read_text(encoding="utf-8")]
+    assert sorted(readers) == ["backend.util.db", "backend.util.env"], readers
 
 
 def test_the_scoring_model_is_named_once_and_dated():

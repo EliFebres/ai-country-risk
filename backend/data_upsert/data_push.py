@@ -195,7 +195,7 @@ def upsert_economic_events(events: List[Dict[str, Any]]) -> None:
     A null AI score never overwrites an existing one: only the next-14-day
     subset is ranked, and the rest of the window arrives unscored every run.
     """
-    db.refuse_in_measurement("economic_calendar_event")
+    db.refuse_production_write("economic_calendar_event")
     if not events:
         return
 
@@ -277,7 +277,7 @@ def upsert_market_prices(rows: List[Dict[str, Any]]) -> None:
     The daemon omits whole rows for markets it did not poll, so a symbol gains
     no observation this tick rather than having its last values blanked.
     """
-    db.refuse_in_measurement("market_price")
+    db.refuse_production_write("market_price")
     if not rows:
         return
 
@@ -333,7 +333,7 @@ def upsert_price_references(
     refs: Dict[str, Dict[str, Any]], refreshed_on: datetime.date
 ) -> None:
     """Store the quarter-start and year-start closes as dated observations."""
-    db.refuse_in_measurement("market_price")
+    db.refuse_production_write("market_price")
     if not refs:
         return
 
@@ -456,7 +456,7 @@ def upsert_news_alerts(alerts: List[Dict[str, Any]], run_date: datetime.date) ->
     Replace-today semantics: every row for `run_date` is deleted and re-inserted,
     so a re-run cannot leave a stale rank behind. Earlier dates are preserved.
     """
-    db.refuse_in_measurement("news_alert")
+    db.refuse_production_write("news_alert")
     if not alerts:
         return
 

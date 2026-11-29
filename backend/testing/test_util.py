@@ -356,7 +356,7 @@ def test_the_quality_report_opens_with_days_since_the_last_complete_week(monkeyp
     assert len(seen["roster"]) == 48
 
 
-# --- the step 7c week report reads the log and compares without a database ----
+# --- the step 7c week report reads the log and names its files by date --------
 
 
 def test_week_report_reads_the_story_count_from_the_gate_line(tmp_path):
@@ -367,24 +367,17 @@ def test_week_report_reads_the_story_count_from_the_gate_line(tmp_path):
     assert step7c_week._log(str(log)) == {"AU": {"stories": 33}}
 
 
-def test_prod_minus_dev_names_the_reason(tmp_path, monkeypatch):
+def test_the_week_report_writes_week_date_json_and_md(tmp_path, monkeypatch):
     import json as _json
     from backend.llm import step7c_week
+    from backend.util import db
     monkeypatch.setattr(step7c_week, "OUT_DIR", tmp_path)
-    led = {k: {"news": 10, "data": 10, "score": 10, "mode": "both"} for k in step7c_week.LEDGERS}
-
-    def row(score, urls, q):
-        return {"score_12m": score, "selected_urls": urls, "questions": q, "ledgers": led,
-                "data_only": 20.0, "git_sha": "abc"}
-
-    same = [f"u{i}" for i in range(10)]
-    prod = {"AA": row(30, same, {"E1": 2}), "BB": row(40, [f"p{i}" for i in range(10)], {"E1": 1}), "CC": row(5, same, {})}
-    dev = {"AA": row(25, same, {"E1": 1}), "BB": row(35, same, {"E1": 1}), "CC": row(6, same, {})}
-    for t, rows in (("prod", prod), ("dev", dev)):
-        (tmp_path / f"week_{t}_2026-11-29.json").write_text(_json.dumps({"countries": rows}), encoding="utf-8")
-    out = step7c_week.compare(__import__("datetime").date(2026, 11, 29))
-    by = {r["iso2"]: r for r in out["rows"]}
-    assert by["AA"]["reason"] == "a different vote on largely the same articles"
-    assert by["BB"]["reason"] == "different articles"
-    assert by["CC"]["reason"] is None
-    assert [r["iso2"] for r in out["over_threshold"]] == ["AA", "BB"]
+    monkeypatch.setattr(db, "announce", lambda: ("h", "neondb"))
+    seen = []
+    monkeypatch.setattr(step7c_week, "week", lambda d, log: seen.append((d, log)) or
+                        {"run_date": d.isoformat(), "countries": {}, "unscored": []})
+    step7c_week.run_week_report("2026-11-29", log="run.log")
+    assert seen == [(__import__("datetime").date(2026, 11, 29), "run.log")]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["week_2026-11-29.json", "week_2026-11-29.md"]
+    assert _json.loads((tmp_path / "week_2026-11-29.json").read_text(encoding="utf-8"))["run_date"] == "2026-11-29"
+    assert (tmp_path / "week_2026-11-29.md").read_text(encoding="utf-8").startswith("# 2026-11-29: 0 scored")

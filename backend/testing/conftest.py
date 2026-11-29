@@ -33,9 +33,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-#: Every variable that names a service or carries a credential.
+#: Every variable that names a service or carries a credential. The four names
+#: the database had before there was one (the first row) stay scrubbed, so a
+#: leftover line in someone's shell cannot reach a test.
 SERVICE_VARS = (
-    "RISK_DB_TARGET", "DATABASE_URL", "DEV_DATABASE_URL", "PROD_DATABASE_URL",
+    "RISK_DB_TARGET", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "PROD_READONLY_DATABASE_URL",
+    "DATABASE_URL", "READONLY_DATABASE_URL",
     "OPENAI_API_KEY", "FMP_API_KEY", "CRAWLBASE_TOKEN", "CRAWLBASE_JS_TOKEN",
     "SERPAPI_API_KEY", "LANGSMITH_API_KEY", "LANGCHAIN_API_KEY",
 )
@@ -50,7 +53,7 @@ for _name in SERVICE_VARS:
 from backend.util import db as _db  # noqa: E402
 
 #: The real functions, before the fixture below replaces them, for a test
-#: that exercises a guard inside one (the prod-target check in `db.connect`
+#: that exercises a guard inside one (the empty-URL check in `db.connect`
 #: raises before psycopg2 is reached, which the guard would also refuse).
 ORIGINALS = {"db.connect": _db.connect}
 

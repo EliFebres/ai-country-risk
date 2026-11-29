@@ -5372,6 +5372,37 @@
     "problem": null
    }
   },
+  "cli.command.audit": {
+   "flags": [
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": "",
+     "dest": "label",
+     "nargs": null,
+     "option_strings": [
+      "--label"
+     ],
+     "required": false,
+     "type": null
+    },
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": "",
+     "dest": "only",
+     "nargs": null,
+     "option_strings": [
+      "--only"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "target": "backend.llm.db_audit:run_audit"
+  },
   "cli.command.backup": {
    "flags": [
     {
@@ -5520,6 +5551,25 @@
     }
    ],
    "target": "backend.data_fetching.prices_daemon:run_daemon"
+  },
+  "cli.command.readonly-role": {
+   "flags": [
+    {
+     "action": "_StoreAction",
+     "choices": [
+      "create",
+      "prove"
+     ],
+     "const": null,
+     "default": null,
+     "dest": "action",
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    }
+   ],
+   "target": "backend.util.readonly_role:run_readonly_role"
   },
   "cli.command.replay": {
    "flags": [
@@ -5671,6 +5721,35 @@
    ],
    "target": "backend.util.supervisor:run_supervisor"
   },
+  "cli.command.week-report": {
+   "flags": [
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": null,
+     "dest": "run_date",
+     "nargs": null,
+     "option_strings": [],
+     "required": true,
+     "type": null
+    },
+    {
+     "action": "_StoreAction",
+     "choices": null,
+     "const": null,
+     "default": "",
+     "dest": "log",
+     "nargs": null,
+     "option_strings": [
+      "--log"
+     ],
+     "required": false,
+     "type": null
+    }
+   ],
+   "target": "backend.llm.step7c_week:run_week_report"
+  },
   "cli.commands": [
    "etl",
    "prices",
@@ -5681,6 +5760,9 @@
    "forecast-export",
    "replay",
    "backup",
+   "audit",
+   "week-report",
+   "readonly-role",
    "benchmark"
   ],
   "cli.top_level": [
@@ -11747,6 +11829,17 @@
    ],
    "prefix": "version.forecast.repeat_sources",
    "reason": "3b: MERGES_DIR and LUNA_MERGES_DIR moved from backend/measurements/ to byte-identical copies under backend/benchmark/fixtures/ (same layout)"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "cli.command.audit",
+    "cli.command.readonly-role",
+    "cli.command.week-report",
+    "cli.commands"
+   ],
+   "prefix": "cli",
+   "reason": "3a: one database; three new commands audit, week-report and readonly-role (db_audit.run_audit, step7c_week.run_week_report, readonly_role.run_readonly_role) move the last python -m entry points into main.py"
   }
  ]
 }

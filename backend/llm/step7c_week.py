@@ -1,11 +1,10 @@
 """Step 7c: one week, all 48 countries, per country, from the database. Read-only.
 
-    RISK_DB_TARGET=dev  python -m backend.llm.step7c_week 2026-11-29 --log backend/data/logs/2026-11-29-dev-etl.log
-    RISK_DB_TARGET=prod python -m backend.llm.step7c_week 2026-11-29 --log backend/data/logs/2026-11-29-prod-etl.log
+    python -m backend.main week-report 2026-11-29 --log backend/data/logs/run-2026-11-29.log
 
-Every connection is read-only (`db.read_only`), so this runs against prod. It
-is a report, not a measurement: it pays for nothing and writes only
-`backend/data/reports/week_<target>_<date>.{json,md}`.
+Every connection is read-only (`db.read_only`). It is a report, not a
+measurement: it pays for nothing and writes only
+`backend/data/reports/week_<date>.{json,md}`.
 
 Three numbers are not stored and are derived here:
   * the story count, from the run log's `[gate] XX: N relevant in S stories`
@@ -17,7 +16,6 @@ Three numbers are not stored and are derived here:
 """
 from __future__ import annotations
 
-import argparse
 import datetime as dt
 import json
 import re
@@ -183,7 +181,7 @@ def week(run_date: dt.date, log_path: Optional[str]) -> Dict[str, Any]:
             else:
                 row["ran_this_log"] = iso2 in logged
                 rows[iso2] = row
-    return {"target": db.resolve(), "run_date": run_date.isoformat(), "countries": rows, "unscored": missing}
+    return {"run_date": run_date.isoformat(), "countries": rows, "unscored": missing}
 
 
 def _fmt(v: Any) -> str:
@@ -195,7 +193,7 @@ def markdown(got: Dict[str, Any]) -> str:
     head = ("| # | iso2 | 12m | 3m | friction d/n | order d/n | info d/n | edge d/n | data-only | gap | "
             "fetched | gate | stories | sel | short | thin | ans/16 | ext | qnull | t-only | wall | "
             "mask h/r/c | ind/13 | cal H/M/L | badge | $ | s |")
-    lines = [f"# {got['target']} {got['run_date']}: {len(rows)} scored, {len(got['unscored'])} unscored", "",
+    lines = [f"# {got['run_date']}: {len(rows)} scored, {len(got['unscored'])} unscored", "",
              head, "|" + "---|" * (head.count("|") - 1)]
     for i, (iso2, c) in enumerate(rows, 1):
         L = c["ledgers"]
@@ -227,64 +225,15 @@ def markdown(got: Dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def compare(run_date: dt.date, threshold: int = 3) -> Dict[str, Any]:
-    """prod minus dev per country, from the two week files: no database.
-
-    For a country more than `threshold` points apart, the reason: how many of
-    the selected articles the two runs share, and which questions answered
-    differently. Different articles with the same answers is retrieval; the
-    same articles with different answers is the vote.
-    """
-    a = json.loads((OUT_DIR / f"week_prod_{run_date}.json").read_text(encoding="utf-8"))["countries"]
-    b = json.loads((OUT_DIR / f"week_dev_{run_date}.json").read_text(encoding="utf-8"))["countries"]
-    rows = []
-    for iso2 in sorted(set(a) | set(b)):
-        p, d = a.get(iso2), b.get(iso2)
-        if not p or not d:
-            rows.append({"iso2": iso2, "prod": p and p["score_12m"], "dev": d and d["score_12m"], "diff": None})
-            continue
-        su, du = set(filter(None, p["selected_urls"])), set(filter(None, d["selected_urls"]))
-        shared = len(su & du)
-        moved = {q: (d["questions"].get(q), lv) for q, lv in p["questions"].items() if d["questions"].get(q) != lv}
-        diff = p["score_12m"] - d["score_12m"]
-        led = {k: round((p["ledgers"][k]["news"] or 0) - (d["ledgers"][k]["news"] or 0), 1) for k in LEDGERS}
-        reason = None
-        if abs(diff) > threshold:
-            overlap = shared / max(len(su | du), 1)
-            reason = ("different articles" if overlap < 0.6 else "a different vote on largely the same articles")
-        rows.append({"iso2": iso2, "prod": p["score_12m"], "dev": d["score_12m"], "diff": diff,
-                     "shared_selected": shared, "prod_selected": len(su), "dev_selected": len(du),
-                     "questions_moved (dev, prod)": moved, "news_diff_by_ledger": led,
-                     "data_only_diff": round((p["data_only"] or 0) - (d["data_only"] or 0), 2),
-                     "same_code": p["git_sha"] == d["git_sha"], "reason": reason})
-    out = {"run_date": run_date.isoformat(), "threshold": threshold, "rows": rows,
-           "over_threshold": [r for r in rows if r["diff"] is not None and abs(r["diff"]) > threshold]}
-    (OUT_DIR / f"compare_{run_date}.json").write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
-    return out
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("run_date")
-    ap.add_argument("--log", default="")
-    ap.add_argument("--compare", action="store_true", help="prod minus dev from the two week files")
-    args = ap.parse_args()
-    rd = dt.date.fromisoformat(args.run_date)
-    if args.compare:
-        out = compare(rd)
-        for r in out["rows"]:
-            print(f"{r['iso2']}: prod {r['prod']} dev {r['dev']} diff {r['diff']}"
-                  + (f" | shared {r['shared_selected']}/{r['prod_selected']} | moved {r['questions_moved (dev, prod)']}"
-                     f" | {r['reason']}" if r.get("reason") else ""))
-        return
-    got = week(rd, args.log or None)
+def run_week_report(run_date: str, log: str = "") -> Dict[str, Any]:
+    """`main.py week-report`: the week as JSON and Markdown under `backend/data/reports/`."""
+    db.announce()
+    rd = dt.date.fromisoformat(run_date)
+    got = week(rd, log or None)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    stem = OUT_DIR / f"week_{got['target']}_{rd.isoformat()}"
+    stem = OUT_DIR / f"week_{rd.isoformat()}"
     stem.with_suffix(".json").write_text(json.dumps(got, indent=1, default=str), encoding="utf-8")
     stem.with_suffix(".md").write_text(markdown(got), encoding="utf-8")
-    print(f"[step7c] {got['target']} {rd}: {len(got['countries'])} scored, {len(got['unscored'])} unscored")
-    print(f"[step7c] wrote {stem}.json and .md")
-
-
-if __name__ == "__main__":
-    main()
+    print(f"[week-report] {rd}: {len(got['countries'])} scored, {len(got['unscored'])} unscored")
+    print(f"[week-report] wrote {stem}.json and .md")
+    return got

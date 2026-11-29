@@ -1,105 +1,65 @@
 """
-Which database, named out loud, every time.
+The one database, named out loud, every time.
 
-There is no default. `RISK_DB_TARGET` must say `prod` or `dev`, and a command
-that does not set it fails before it connects to anything.
+`DATABASE_URL` is the owner connection string of the one database. A command
+that needs it and finds it unset or empty fails before it connects to
+anything, naming the variable and where to set it.
 
-That is deliberate and it is the whole point of this module. A bare
-`DATABASE_URL` is the variable every tool, notebook and stray script picks up
-without being told to, and on this project that bare name pointed at the
-database everything had been writing to for weeks. "Which database did this row
-come from" should be a question with an answer, and the answer should be in the
-row.
-
-Production does not exist yet. `PROD_DATABASE_URL` is declared and blank, so
-asking for `prod` fails loudly and names the missing variable rather than
-falling back to something that happens to be configured.
+Every connection in the backend comes through `connect()`, and every command
+that touches the database prints the host and the database it reached before
+doing any work (`announce`). "Which database did this row come from" should be
+a question with an answer, and the answer is in the row: `run_ledger` carries
+`where()` as `db_host` and `db_name`.
 """
 
 from __future__ import annotations
 
 import contextvars
-import functools
 import logging
 import os
 from contextlib import contextmanager
 from functools import lru_cache
-from typing import Any, Callable, Dict, Iterator, Optional, Tuple
+from typing import FrozenSet, Iterable, Iterator, NamedTuple, Optional, Tuple
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "TARGETS",
-    "resolve",
-    "url_for",
+    "DATABASE_VAR",
+    "database_url",
     "where",
     "redact",
     "connect",
     "announce",
-    "DbTargetError",
+    "DatabaseNotConfigured",
     "PRODUCTION_TABLES",
-    "ProductionWriteRefused",
-    "measurement",
-    "measuring",
-    "refuse_in_measurement",
-    "measurement_entry",
+    "WriteRefused",
+    "restricted",
+    "restriction",
+    "refuse_production_write",
+    "refuse_diagnostic",
+    "read_only",
 ]
 
-
-# target -> the environment variable that holds its connection string
-TARGETS: Dict[str, str] = {
-    "prod": "PROD_DATABASE_URL",
-    "dev": "DEV_DATABASE_URL",
-}
-
-_TARGET_VAR = "RISK_DB_TARGET"
+#: The one variable that holds the connection string.
+DATABASE_VAR = "DATABASE_URL"
 
 
-class DbTargetError(RuntimeError):
-    """The target is missing, unknown, or has no connection string."""
+class DatabaseNotConfigured(RuntimeError):
+    """`DATABASE_URL` is unset or empty."""
 
 
-def resolve() -> str:
-    """Return the chosen target, or raise.
+def database_url() -> str:
+    """Return the connection string, or raise.
 
     Raises:
-        DbTargetError: if `RISK_DB_TARGET` is unset or is not a known target.
+        DatabaseNotConfigured: if `DATABASE_URL` is unset or empty.
     """
-    raw = (os.getenv(_TARGET_VAR) or "").strip().lower()
-    if not raw:
-        raise DbTargetError(
-            f"{_TARGET_VAR} is not set. It must be one of "
-            f"{', '.join(sorted(TARGETS))} — there is deliberately no default, "
-            f"because the default would be whichever database happened to be "
-            f"configured."
-        )
-    if raw not in TARGETS:
-        raise DbTargetError(
-            f"{_TARGET_VAR}={raw!r} is not a known target. "
-            f"Expected one of {', '.join(sorted(TARGETS))}."
-        )
-    return raw
-
-
-def url_for(target: Optional[str] = None) -> str:
-    """Return the connection string for `target`, or raise.
-
-    Raises:
-        DbTargetError: if the target's variable is unset or empty.
-    """
-    target = target or resolve()
-    var = TARGETS[target]
-    url = (os.getenv(var) or "").strip()
+    url = (os.getenv(DATABASE_VAR) or "").strip()
     if not url:
-        raise DbTargetError(
-            f"{_TARGET_VAR}={target} but {var} is empty. "
-            + (
-                "There is no production database yet; set PROD_DATABASE_URL "
-                "when there is one."
-                if target == "prod"
-                else f"Set {var} in backend/.env."
-            )
+        raise DatabaseNotConfigured(
+            f"{DATABASE_VAR} is not set. Set it in backend/.env (see backend/.env.example) "
+            f"to the owner connection string of the database, or export it."
         )
     return url
 
@@ -111,100 +71,96 @@ def where(url: Optional[str] = None) -> Tuple[str, str]:
     ledger row, because two Neon projects with confusable names cost a day once
     and the fix is to make the answer a column rather than a memory.
     """
-    parsed = urlparse(url or url_for())
+    parsed = urlparse(url or database_url())
     return (parsed.hostname or "?", (parsed.path or "").lstrip("/") or "?")
 
 
 def redact(url: Optional[str] = None) -> str:
     """A connection string safe to print: scheme, user, host, database."""
-    parsed = urlparse(url or url_for())
+    parsed = urlparse(url or database_url())
     user = f"{parsed.username}@" if parsed.username else ""
     port = f":{parsed.port}" if parsed.port else ""
     return f"{parsed.scheme}://{user}{parsed.hostname or '?'}{port}/{(parsed.path or '').lstrip('/')}"
 
 
 @lru_cache(maxsize=1)
-def announce() -> str:
-    """Log the resolved target once, before anything connects, and return it."""
-    target = resolve()
+def announce() -> Tuple[str, str]:
+    """Print the host and database once, before anything connects, and return them."""
     host, database = where()
-    logger.info("database target %s -> %s / %s", target, host, database)
-    print(f"[db] target={target}  host={host}  database={database}")
-    return target
+    logger.info("database %s / %s", host, database)
+    print(f"[db] host={host}  database={database}")
+    return host, database
 
 
-# --- Measurement never writes what production reads --------------------------
+# --- Only the weekly run writes what production reads -------------------------
 #
-# A measurement (step 5e, step 6, a gate bake-off) may write the evidence it
-# reads and pays for — articles, indicator series, the model-output caches —
-# and its own `snapshot_diagnostic` rows. It may not write a table the
-# dashboard, the outlook or the forecast ledger reads as production: a score,
-# a forecast, a watch item, a ledger row, the calendar, prices or alerts. That
-# was a docstring convention until 2026-11-29 (step 7b); it is now refused.
+# A tool that is not the weekly run (`replay`, the benchmark) runs under
+# `restricted(name, diagnostics=...)`. Inside it, every writer of a table the
+# dashboard, the outlook or the forecast ledger reads as production - a score,
+# a forecast, a watch item, a ledger row, the calendar, prices or alerts -
+# raises before it connects, and `snapshot_diagnostic` rows may be written only
+# of the kinds the tool names. The weekly run is unrestricted.
 
-#: Tables only production writes.
+#: Tables only the weekly run writes.
 PRODUCTION_TABLES = ("risk_snapshot", "country_outlook", "watch_item", "run_ledger",
                      "economic_calendar_event", "market_price", "news_alert")
 
-_MEASURING: "contextvars.ContextVar[Optional[str]]" = contextvars.ContextVar("measuring", default=None)
+
+class _Restriction(NamedTuple):
+    name: str
+    diagnostics: FrozenSet[str]
 
 
-class ProductionWriteRefused(RuntimeError):
-    """A measurement tried to write a production table."""
+_RESTRICTED: "contextvars.ContextVar[Optional[_Restriction]]" = contextvars.ContextVar("restricted", default=None)
+
+
+class WriteRefused(RuntimeError):
+    """A restricted tool tried to write what it may not."""
 
 
 @contextmanager
-def measurement(name: str) -> Iterator[None]:
-    """Run the enclosed code as the measurement `name`: production writes raise."""
-    token = _MEASURING.set(name)
+def restricted(name: str, diagnostics: Iterable[str] = ()) -> Iterator[None]:
+    """Run the enclosed code as the tool `name`: production writes raise, and
+    `snapshot_diagnostic` rows may be written only of the kinds in `diagnostics`."""
+    token = _RESTRICTED.set(_Restriction(name, frozenset(diagnostics)))
     try:
         yield
     finally:
-        _MEASURING.reset(token)
+        _RESTRICTED.reset(token)
 
 
-def measuring() -> Optional[str]:
-    """The measurement in force, or None in production."""
-    return _MEASURING.get()
+def restriction() -> Optional[str]:
+    """The restricted tool in force, or None in the weekly run."""
+    r = _RESTRICTED.get()
+    return r.name if r is not None else None
 
 
-def refuse_in_measurement(table: str) -> None:
+def refuse_production_write(table: str) -> None:
     """Called by every writer of a `PRODUCTION_TABLES` table, before it connects.
 
     Raises:
-        ProductionWriteRefused: inside `measurement(...)`.
+        WriteRefused: inside `restricted(...)`.
     """
-    name = _MEASURING.get()
-    if name is not None:
-        raise ProductionWriteRefused(
-            f"{name} is a measurement and may not write {table}: production tables "
+    r = _RESTRICTED.get()
+    if r is not None:
+        raise WriteRefused(
+            f"{r.name} may not write {table}: production tables "
             f"({', '.join(PRODUCTION_TABLES)}) are written by the weekly run only."
         )
 
 
-class MeasurementOnProdRefused(RuntimeError):
-    """A measurement was started with `RISK_DB_TARGET=prod`."""
+def refuse_diagnostic(kind: str) -> None:
+    """Called by `store.write_diagnostic`, before it connects.
 
-
-def measurement_entry(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
-    """Mark a module's `main` as a measurement: everything it runs is under
-    `measurement(name)`, and it refuses to start against prod at all (step 7c):
-    the production database holds one instrument's weekly record, and nothing a
-    measurement writes - evidence, caches, diagnostics - belongs in it. The
-    wrapped function is `__wrapped__`."""
-    def mark(fn: Callable[..., Any]) -> Callable[..., Any]:
-        @functools.wraps(fn)
-        def entry(*args: Any, **kwargs: Any) -> Any:
-            if (os.getenv(_TARGET_VAR) or "").strip().lower() == "prod":
-                raise MeasurementOnProdRefused(
-                    f"{name} is a measurement and does not run with {_TARGET_VAR}=prod. "
-                    f"Run it against dev."
-                )
-            with measurement(name):
-                return entry.__wrapped__(*args, **kwargs)
-        entry.measurement = name  # type: ignore[attr-defined]
-        return entry
-    return mark
+    Raises:
+        WriteRefused: inside `restricted(...)`, for a kind the tool did not name.
+    """
+    r = _RESTRICTED.get()
+    if r is not None and kind not in r.diagnostics:
+        raise WriteRefused(
+            f"{r.name} may write snapshot_diagnostic rows of kind "
+            f"{', '.join(sorted(r.diagnostics)) or '(none)'} only, not {kind!r}."
+        )
 
 
 _READ_ONLY: "contextvars.ContextVar[bool]" = contextvars.ContextVar("read_only", default=False)
@@ -214,9 +170,9 @@ _READ_ONLY: "contextvars.ContextVar[bool]" = contextvars.ContextVar("read_only",
 def read_only() -> Iterator[None]:
     """Every connection opened inside is read-only: the server refuses any write.
 
-    For what reads production and must never change it - the audit, the backup,
-    the week report. psycopg2 applies it at each BEGIN, so it holds through a
-    transaction pooler too.
+    For what reads the database and must never change it - the audit, the
+    backup, the week report. psycopg2 applies it at each BEGIN, so it holds
+    through a transaction pooler too.
     """
     token = _READ_ONLY.set(True)
     try:
@@ -225,15 +181,15 @@ def read_only() -> Iterator[None]:
         _READ_ONLY.reset(token)
 
 
-def connect(target: Optional[str] = None):
-    """Open a connection to the resolved target.
+def connect():
+    """Open a connection to the database.
 
     Every connection in the backend comes through here, so there is exactly one
     place that decides which database is being written to.
     """
     import psycopg2
 
-    conn = psycopg2.connect(url_for(target))
+    conn = psycopg2.connect(database_url())
     if _READ_ONLY.get():
         conn.set_session(readonly=True)
     return conn

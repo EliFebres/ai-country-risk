@@ -230,8 +230,8 @@ def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
     Returns:
         ``{"run_date", "rows", "flags"}``.
     """
-    print(completeness_line(dt.datetime.now(dt.timezone.utc).date()))
     db.announce()
+    print(completeness_line(dt.datetime.now(dt.timezone.utc).date()))
     run_date = run_date or store_latest_run_date()
     if run_date is None:
         print("[report] no scored runs to report on")
