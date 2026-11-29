@@ -239,8 +239,12 @@ def build_scoring_payload(
     as_of: Any = None,
     mode: str = "named",
     window_days: int = 30,
+    masked_publishers: bool = False,
 ) -> Dict[str, Any]:
     """Assemble the payload, in the order the model reads it.
+
+    `masked_publishers` puts the publisher back into a masked payload: only a
+    rebuild of a week sent before 2026-11-28 needs it.
 
     `as_of` is the run date and `window_days` how far back retrieval reached;
     both are written at the top (step 5e, Fix 5), because the articles carry
@@ -299,7 +303,7 @@ def build_scoring_payload(
             title = a.get("title")
         entry = {
             "id": a["id"],
-            **({} if masked else {"publisher": a.get("source")}),
+            **({} if masked and not masked_publishers else {"publisher": a.get("source")}),
             "published": (a.get("page_published_at") or a.get("published") or "")[:10],
             "title": title,
             "themes": a.get("themes", []),
@@ -333,7 +337,7 @@ def build_scoring_payload(
         full_texts.append({
             "id": a["id"],
             "title": title_by_id[a["id"]],
-            **({} if masked else {"publisher": a.get("source")}),
+            **({} if masked and not masked_publishers else {"publisher": a.get("source")}),
             "body_status": a.get("body_status"),
             "chars_read": len(body),
             "chars_original": a.get("body_chars_original"),

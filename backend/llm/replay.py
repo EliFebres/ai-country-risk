@@ -66,9 +66,10 @@ def _run_dates(iso2: str, from_date: dt.date, to_date: dt.date) -> List[dt.date]
         conn.close()
 
 
-def _own_history(iso2: str, spec: langchain_llm.ModelSpec, variant: str, before: dt.date) -> List[Dict[str, Any]]:
+def _own_history(iso2: str, spec: langchain_llm.ModelSpec, variant: str, before: dt.date,
+                 kind: str = KIND) -> List[Dict[str, Any]]:
     """The replay's earlier weeks, newest first, in the shape carry-forward reads."""
-    rows = store.read_diagnostics(kind=KIND, variant=variant, country_iso2=iso2)
+    rows = store.read_diagnostics(kind=kind, variant=variant, country_iso2=iso2)
     own = [r for r in rows if r["model"] == spec.model and r["run_date"] < before and (r["payload"] or {}).get("scoring")]
     return [{"run_date": r["run_date"], "evidence_coverage": None, "manifest": {"scoring": r["payload"]["scoring"]}}
             for r in sorted(own, key=lambda r: r["run_date"], reverse=True)]
@@ -126,7 +127,8 @@ def _print_series(iso2: str, rows: List[Dict[str, Any]]) -> None:
 
 
 def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.ModelSpec, variant: str,
-                   meter: usage.Meter, cap_usd: float, project_only: bool) -> List[Dict[str, Any]]:
+                   meter: usage.Meter, cap_usd: float, project_only: bool,
+                   kind: str = KIND) -> List[Dict[str, Any]]:
     series = []
     prepared = []
     for d in dates:
@@ -177,7 +179,7 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
             raise
         except Exception as exc:
             print(f"[replay] {iso2} {d}: FAILED {str(exc)[:160]}")
-            store.write_diagnostic(country_iso2=iso2, run_date=d, kind=KIND, model=spec.model, variant=variant,
+            store.write_diagnostic(country_iso2=iso2, run_date=d, kind=kind, model=spec.model, variant=variant,
                                    payload={"status": "failed", "error": str(exc)[:300], "calls": calls,
                                             "request": spec.params(), "source": built["source"]})
             continue
@@ -190,7 +192,7 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
             for k, v in (c.get("counts") or {}).items():
                 counts[k] = counts.get(k, 0) + v
         scoring = combine.combine(answer=result["answer"], data=data, article_ids=ids, run_date=d,
-                                  history=_own_history(iso2, spec, variant, d),
+                                  history=_own_history(iso2, spec, variant, d, kind),
                                   validation={"violations": violations, "counts": counts})
         diff = _diff(stored, scoring)
         row = {
@@ -202,7 +204,8 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
             "seconds": round((dt.datetime.now(dt.timezone.utc) - started).total_seconds(), 1),
             "response_models": sorted({str(c["meta"].get("response_model")) for c in calls}),
         }
-        store.write_diagnostic(country_iso2=iso2, run_date=d, kind=KIND, model=spec.model, variant=variant, payload=row)
+        row["request_stamp"] = spec.stamp()
+        store.write_diagnostic(country_iso2=iso2, run_date=d, kind=kind, model=spec.model, variant=variant, payload=row)
         _print_week(iso2, d, diff, built["source"], prompt_mismatch)
         series.append({"run_date": d, "stored_12m": stored["score_12m"], "now_12m": scoring["score_12m"], "diff": diff})
     if series:
@@ -262,19 +265,26 @@ def _replay_gate(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.ModelS
 
 
 def run_replay(*, model: str, params: str = "none", countries: Sequence[str], from_date: str, to_date: str,
-               cap_usd: float = 1.0, role: str = "scorer", project_only: bool = False) -> Dict[str, Any]:
+               cap_usd: float = 1.0, role: str = "scorer", project_only: bool = False,
+               kind: str = KIND) -> Dict[str, Any]:
     """Replay every stored week of `countries` in `[from_date, to_date]` through `model`.
 
     Returns:
         ``{"spec", "variant", "role", "per_country": {iso2: [...]}, "spend_usd"}``.
     """
     spec = spec_for(model, params)
+    if spec.reasons:
+        # The production scorer's headroom for reasoning tokens, when the
+        # replay asks for the production model at its effort.
+        prod = langchain_llm.spec_for("scorer")
+        if prod.model == spec.model:
+            spec = spec.with_effort(spec.reasoning_effort, budget=prod.reasoning_budget)
     usage.price_of(spec.model)
     first, last = dt.date.fromisoformat(from_date), dt.date.fromisoformat(to_date)
     assert first <= last, "--from must not be after --to"
     db.announce()
     print(f"[replay] {role} through {spec.tag()} ({json.dumps(spec.params())}) for {list(countries)} "
-          f"from {first} to {last}; results to snapshot_diagnostic kind={KIND if role == 'scorer' else GATE_KIND} "
+          f"from {first} to {last}; results to snapshot_diagnostic kind={kind if role == 'scorer' else GATE_KIND} "
           f"variant={params}")
     meter = usage.Meter()
     out: Dict[str, Any] = {"spec": spec.params(), "variant": params, "role": role, "per_country": {}}
@@ -283,8 +293,10 @@ def run_replay(*, model: str, params: str = "none", countries: Sequence[str], fr
         if not dates:
             print(f"[replay] {iso2}: no stored weeks between {first} and {last}")
             continue
-        runner = _replay_scorer if role == "scorer" else _replay_gate
-        out["per_country"][iso2] = runner(iso2, dates, spec, params, meter, cap_usd, project_only)
+        if role == "scorer":
+            out["per_country"][iso2] = _replay_scorer(iso2, dates, spec, params, meter, cap_usd, project_only, kind)
+        else:
+            out["per_country"][iso2] = _replay_gate(iso2, dates, spec, params, meter, cap_usd, project_only)
     out["spend_usd"] = round(meter.spend_usd, 4)
     print(meter.summary())
     return out

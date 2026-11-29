@@ -599,21 +599,30 @@ def read_roster_scores(*, until: Any = None) -> List[Dict[str, Any]]:
         conn.close()
 
 
+#: What scored a row, read beside the series where an instrument change matters.
+_STAMP_COLUMNS = ("scoring_model", "scoring_params", "prompt_version")
+
+
 def first_snapshot_on_or_after(country_iso2: str, target: Any) -> Optional[Dict[str, Any]]:
-    """The first snapshot at or after `target`, or None. How a forecast matures."""
+    """The first snapshot at or after `target`, or None. How a forecast matures.
+
+    Carries the scorer's stamps, so a grade can tell a realization scored by
+    another instrument from one scored by the forecast's own.
+    """
+    cols = _SERIES_COLUMNS + _STAMP_COLUMNS
     conn = db.connect()
     try:
         with conn.cursor() as cur:
             cur.execute(
                 f"""
-                SELECT {", ".join(_SERIES_COLUMNS)} FROM risk_snapshot
+                SELECT {", ".join(cols)} FROM risk_snapshot
                  WHERE country_iso2 = %s AND run_date >= %s
                  ORDER BY run_date LIMIT 1
                 """,
                 (country_iso2, target),
             )
             r = cur.fetchone()
-            return dict(zip(_SERIES_COLUMNS, r)) if r else None
+            return dict(zip(cols, r)) if r else None
     finally:
         conn.close()
 

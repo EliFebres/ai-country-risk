@@ -188,14 +188,57 @@ def _block_reading(snapshot: Dict[str, Any], scoring: Dict[str, Any], articles: 
     }
 
 
-def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], run_date: dt.date) -> Dict[str, Any]:
+def combine_scorer_tag(row: Dict[str, Any]) -> Optional[str]:
+    from backend.llm import combine
+    return combine.scorer_tag(row)
+
+
+def _scorer_changes(series: List[Dict[str, Any]], scorer_by_date: Dict[str, Optional[str]],
+                    offset: Optional[float]) -> List[Dict[str, Any]]:
+    """Where the scorer changed inside the series, said in words, so a step
+    in the score at that date is not read as the country moving."""
+    out, prev = [], None
+    for p in series:
+        tag = scorer_by_date.get(_iso(p["run_date"]))
+        if tag is None:
+            continue
+        if prev is not None and tag != prev:
+            out.append({
+                "run_date": _iso(p["run_date"]), "from": prev, "to": tag,
+                "note": ("the scorer model changed at this date; a step in score_12m between the week before "
+                         "and this one is the instrument changing, not the country"
+                         + (f" (re-scoring the earlier weeks on the new scorer moved score_12m by about "
+                            f"{offset:+g} points for this country)" if offset is not None else "")),
+            })
+        prev = tag
+    return out
+
+
+def _rescore_offset(iso2: Optional[str]) -> Optional[float]:
+    """The median step the step 6 re-score measured for a country, or None."""
+    if not iso2:
+        return None
+    rows = store.read_diagnostics(kind="rescore", country_iso2=iso2)
+    deltas = [((r["payload"] or {}).get("diff") or {}).get("score_12m", {}).get("delta") for r in rows]
+    deltas = sorted(d for d in deltas if d is not None)
+    if not deltas:
+        return None
+    return deltas[len(deltas) // 2] if len(deltas) % 2 else (deltas[len(deltas) // 2 - 1] + deltas[len(deltas) // 2]) / 2
+
+
+def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], run_date: dt.date,
+                 iso2: Optional[str] = None) -> Dict[str, Any]:
+    from backend.llm import combine
     ledgers = ("friction", "order", "information", "edge")
+    scorer_by_date = {_iso(h["run_date"]): combine.scorer_tag(h) for h in history}
     points = [{
         "run_date": _iso(p["run_date"]),
         "weeks_ago": _weeks(run_date, p["run_date"]),
         "score_12m": p["score_12m"], "score_3m": p["score_3m"],
         **{led: p.get(f"{led}_score") for led in ledgers},
     } for p in series]
+    changes = _scorer_changes(series, scorer_by_date, _rescore_offset(iso2)) if scorer_by_date else []
+    change_dates = [c["run_date"] for c in changes]
 
     def change(days: int) -> Dict[str, Any]:
         target = run_date - dt.timedelta(days=days)
@@ -203,8 +246,10 @@ def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], ru
         if not cands or not series:
             return {"available": False, "note": f"no snapshot {days} or more days before this one"}
         ref, cur = cands[-1], series[-1]
+        spans = [d for d in change_dates if _iso(ref["run_date"]) < d <= _iso(cur["run_date"])]
         return {
             "available": True,
+            **({"spans_scorer_change": spans} if spans else {}),
             "from_run_date": _iso(ref["run_date"]),
             "gap_days": (run_date - ref["run_date"]).days,
             "score_12m": cur["score_12m"] - ref["score_12m"],
@@ -230,6 +275,7 @@ def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], ru
         "change_4w": change(S["horizons_days"]["4w"]),
         "change_12w": change(S["horizons_days"]["12w"]),
         "question_levels_by_week": levels,
+        **({"scorer_changes": changes} if changes else {}),
         "note": "computed by code over this country's stored snapshots; nothing here needs arithmetic",
     }
 
@@ -425,7 +471,7 @@ def assemble_outlook_payload(iso2: str, run_date: dt.date) -> Dict[str, Any]:
 
     payload = {
         "reading": _block_reading(snapshot, scoring, articles),
-        "trend": _block_trend(series, history, run_date),
+        "trend": _block_trend(series, history, run_date, iso2),
         "data": _block_data(manifest, scoring, prev_manifest),
         "dated_items": _block_dated(scoring, open_items, calendar_rows, calendar_status, run_date),
         "memory": memory,
@@ -441,6 +487,7 @@ def assemble_outlook_payload(iso2: str, run_date: dt.date) -> Dict[str, Any]:
     inputs_fingerprint = content_hash(json.dumps({
         "snapshot_fingerprint": snapshot.get("payload_fingerprint"),
         "series": [_iso(p["run_date"]) for p in series],
+        "scorers": sorted({str(combine_scorer_tag(h)) for h in history}),
         "open_items": sorted((i["item_id"], _iso(i["last_seen_run_date"])) for i in open_items),
         "calendar": sorted(c["event_id"] for c in calendar_rows),
         "previous_outlook": _iso(prev_run_date),

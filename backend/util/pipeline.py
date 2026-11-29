@@ -780,6 +780,9 @@ def assemble_country(
                 "rewrite_prompt_version": _mask_versions()["rewrite_prompt_version"],
                 "gazetteer_version": _mask_versions()["gazetteer_version"],
                 "scorer_input": "masked",
+                # Added 2026-11-28: the masked payload carries no publisher.
+                # A week without this key was sent with publishers.
+                "masked_publishers": False,
                 # Added 2026-11-09: the request parameters per role, the
                 # cache versions the digests were read under (they carry the
                 # model since this date), the structural facts' hash, and the

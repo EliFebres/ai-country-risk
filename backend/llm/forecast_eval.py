@@ -62,6 +62,13 @@ WATCH_EVAL_KIND = "watch-eval"
 REPEAT_KIND = "repeat"
 PRODUCTION_VARIANTS = tuple(S["horizons_days"])            # ("4w", "12w")
 LATE_SUFFIX = "-late"
+#: A grade whose forecast and realization were scored by different scorers
+#: (model and effort): the change it measures includes the switch, not only
+#: the country. Excluded everywhere a `-late` row is (every reader matches
+#: the bare horizon exactly), listed with the measured offset from the step 6
+#: re-score (`snapshot_diagnostic` kind `rescore`).
+INSTRUMENT_SUFFIX = "-instrument"
+RESCORE_KIND = "rescore"
 LEDGERS = ("friction", "order", "information", "edge")
 #: The scorer whose repeat runs make the noise floor.
 REPEAT_SOURCE_MODEL = "gpt-4o-2024-08-06"
@@ -269,12 +276,29 @@ def evaluate_one(
 
 
 def _origin(iso2: str, run_date: dt.date) -> Optional[Dict[str, Any]]:
-    rows = store.read_snapshot_series(iso2, since=run_date, until=run_date)
-    return rows[0] if rows else None
+    row = store.first_snapshot_on_or_after(iso2, run_date)
+    return row if row and row["run_date"] == run_date else None
+
+
+def _scorer(row: Dict[str, Any]) -> Optional[str]:
+    from backend.llm import combine
+    return combine.scorer_tag(row)
+
+
+def instrument_offset(iso2: str, run_date: dt.date) -> Optional[Dict[str, Any]]:
+    """The measured step at the switch for one stored week: the re-score's
+    `score_12m` minus the stored one (step 6, Part 2f), or None if not measured."""
+    rows = store.read_diagnostics(kind=RESCORE_KIND, country_iso2=iso2, run_date=run_date)
+    if not rows:
+        return None
+    p = rows[-1]["payload"] or {}
+    d = p.get("diff") or {}
+    return {"model": rows[-1]["model"], "variant": rows[-1]["variant"],
+            "score_12m": (d.get("score_12m") or {}).get("delta")}
 
 
 def _evaluate_rows(rows: Sequence[Dict[str, Any]], *, noise: Dict[str, Any], arm: Optional[str]) -> Dict[str, int]:
-    counts = {"evaluated": 0, "late": 0, "pending": 0}
+    counts = {"evaluated": 0, "late": 0, "instrument": 0, "pending": 0}
     for o in rows:
         iso2, run_date = o["country_iso2"], _d(o["run_date"])
         origin = _origin(iso2, run_date)
@@ -287,11 +311,21 @@ def _evaluate_rows(rows: Sequence[Dict[str, Any]], *, noise: Dict[str, Any], arm
                 continue
             payload = evaluate_one(o, horizon, m["snapshot"], origin, noise=noise,
                                    days_late=m["days_late"], arm=arm)
-            variant = m["variant"] if arm is None else f"{arm}|{m['variant']}"
+            graded_variant = m["variant"]
+            origin_scorer, realized_scorer = _scorer(origin), _scorer(m["snapshot"])
+            payload["origin_scorer"], payload["realized_scorer"] = origin_scorer, realized_scorer
+            payload["origin_prompt_version"] = origin.get("prompt_version")
+            payload["realized_prompt_version"] = m["snapshot"].get("prompt_version")
+            if origin_scorer != realized_scorer:
+                graded_variant += INSTRUMENT_SUFFIX
+                payload["instrument_offset"] = instrument_offset(iso2, run_date)
+            variant = graded_variant if arm is None else f"{arm}|{graded_variant}"
             store.write_diagnostic(country_iso2=iso2, run_date=run_date, kind=EVAL_KIND,
                                    model=o.get("outlook_model") or "?", variant=variant, payload=payload)
             counts["evaluated"] += 1
-            if m["variant"].endswith(LATE_SUFFIX):
+            if graded_variant.endswith(INSTRUMENT_SUFFIX):
+                counts["instrument"] += 1
+            elif graded_variant.endswith(LATE_SUFFIX):
                 counts["late"] += 1
     return counts
 
@@ -307,7 +341,7 @@ def run(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
         row = dict(d["payload"] or {})
         row["country_iso2"], row["run_date"] = d["country_iso2"], d["run_date"]
         c = _evaluate_rows([row], noise=noise, arm=d["variant"])
-        slot = arms.setdefault(d["variant"], {"evaluated": 0, "late": 0, "pending": 0})
+        slot = arms.setdefault(d["variant"], {"evaluated": 0, "late": 0, "instrument": 0, "pending": 0})
         for k, v in c.items():
             slot[k] += v
     watch_rows = 0
@@ -317,7 +351,8 @@ def run(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
                 watch_eval(entry["iso2"], run_date)
                 watch_rows += 1
     out = {"production": production, "arms": arms, "watch_evals": watch_rows, "noise_floor": noise.get("floor_12m")}
-    print(f"[forecast-eval] production: {production['evaluated']} graded ({production['late']} late), "
+    print(f"[forecast-eval] production: {production['evaluated']} graded ({production['late']} late, "
+          f"{production['instrument']} across the scorer switch), "
           f"{production['pending']} pending; arms: "
           + (", ".join(f"{k} {v['evaluated']} graded" for k, v in arms.items()) or "none")
           + f"; watch-eval rows {watch_rows}")
@@ -499,6 +534,48 @@ def _table(title: str, cuts: Dict[str, Dict[str, Any]]) -> List[str]:
     return lines
 
 
+def _scorer_by_week() -> Dict[str, Dict[dt.date, Optional[str]]]:
+    """Every stored week's scorer tag, per country."""
+    out: Dict[str, Dict[dt.date, Optional[str]]] = {}
+    for entry in constants.COUNTRY_ROSTER:
+        for row in store.read_recent_snapshots(entry["iso2"], limit=1000):
+            out.setdefault(entry["iso2"], {})[_d(row["run_date"])] = _scorer(row)
+    return out
+
+
+def scorer_switches() -> List[Dict[str, Any]]:
+    """The dates the scorer changed, from the stamps: ``[{date, from, to, countries}]``."""
+    found: Dict[tuple, set] = {}
+    for iso2, weeks in _scorer_by_week().items():
+        prev = None
+        for when in sorted(weeks):
+            tag = weeks[when]
+            if prev is not None and tag != prev:
+                found.setdefault((when.isoformat(), prev, tag), set()).add(iso2)
+            prev = tag
+    return [{"date": d, "from": a, "to": b, "countries": sorted(c)} for (d, a, b), c in sorted(found.items())]
+
+
+def pending_across_switch(outlooks: Sequence[Dict[str, Any]], graded: set) -> Dict[str, Any]:
+    """Pending production horizons whose forecast week was scored by another
+    scorer than the country's latest week: they will grade as `-instrument`."""
+    weeks = _scorer_by_week()
+    items = []
+    for o in outlooks:
+        iso2, when = o["country_iso2"], _d(o["run_date"])
+        mine = weeks.get(iso2, {})
+        if not mine:
+            continue
+        latest = mine[max(mine)]
+        for h in PRODUCTION_VARIANTS:
+            if (iso2, when, h) in graded:
+                continue
+            if mine.get(when) != latest:
+                items.append({"iso2": iso2, "run_date": when.isoformat(), "horizon": h,
+                              "origin_scorer": mine.get(when), "current_scorer": latest})
+    return {"count": len(items), "items": items}
+
+
 def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[str, Any]:
     """Print the ledger and return it. Order: coverage, 4w, 12w, arms, the
     late plumbing table, the watch list, systematic errors."""
@@ -506,9 +583,12 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
     outlooks = store.read_all_outlooks()
     production = _eval_rows(lambda v: v in PRODUCTION_VARIANTS)
     late = _eval_rows(lambda v: v.endswith(LATE_SUFFIX) and "|" not in v)
+    instrument = _eval_rows(lambda v: v.endswith(INSTRUMENT_SUFFIX) and "|" not in v)
     arms = _eval_rows(lambda v: "|" in v)
     noise = noise_floor()
-    graded = {(e["country_iso2"], _d(e["run_date"]), e["horizon"]) for e in production}
+    graded = {(e["country_iso2"], _d(e["run_date"]), e["horizon"]) for e in production + late + instrument}
+    switch = scorer_switches()
+    pending_across = pending_across_switch(outlooks, graded)
 
     coverage = {
         "outlooks": len(outlooks),
@@ -516,6 +596,9 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
         "run_dates": sorted({_d(o["run_date"]).isoformat() for o in outlooks}),
         "matured": {h: sum(1 for e in production if e["horizon"] == h) for h in PRODUCTION_VARIANTS},
         "late": {h: sum(1 for e in late if e["horizon"] == h) for h in PRODUCTION_VARIANTS},
+        "instrument": {h: sum(1 for e in instrument if e["horizon"] == h) for h in PRODUCTION_VARIANTS},
+        "scorer_switches": switch,
+        "pending_across_switch": pending_across,
         "first_maturation": {h: _first_maturation(outlooks, graded, h, today) for h in PRODUCTION_VARIANTS},
         "noise_floor": noise.get("floor_12m"),
         "noise_source": noise.get("source"),
@@ -554,7 +637,13 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
         nxt = ("none pending" if not fm else
                (f"first possible {fm['date']} ({', '.join(fm['countries'])})" if fm["date"] else "no future target")
                + (f"; {fm['passed']} target(s) already passed without a qualifying snapshot" if fm["passed"] else ""))
-        lines.append(f"  {h}: {coverage['matured'][h]} production-matured, {coverage['late'][h]} late (plumbing); {nxt}")
+        lines.append(f"  {h}: {coverage['matured'][h]} production-matured, {coverage['late'][h]} late (plumbing), "
+                     f"{coverage['instrument'][h]} across the scorer switch; {nxt}")
+    for sw in switch:
+        lines.append(f"  scorer switch on {sw['date']}: {sw['from']} -> {sw['to']} ({', '.join(sw['countries'])})")
+    if switch:
+        lines.append(f"  {pending_across['count']} pending forecast horizon(s) were made on an earlier scorer "
+                     f"and will grade as {INSTRUMENT_SUFFIX}")
     lines.append(f"  noise floor: {noise.get('phrase')}")
     for h in PRODUCTION_VARIANTS:
         label = "short term (4 weeks)" if h == "4w" else "long term (12 weeks)"
@@ -587,6 +676,18 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
                      f"({e['realized']['change']:+d}) on {e['realized_run_date']}, {e['days_late']} days late | "
                      f"range {'hit' if e['range_hit'] else 'miss'}, direction {'hit' if e['direction_hit'] else 'miss'}, "
                      f"brier {e['brier']:.3f}")
+    lines.append("")
+    lines.append(f"  PLUMBING CHECK: forecast and realization scored by different scorers ({INSTRUMENT_SUFFIX}). "
+                 f"Excluded like the late rows; the offset is the step 6 re-score of the forecast's own week.")
+    if not instrument:
+        lines.append("    none")
+    for e in sorted(instrument, key=lambda e: (e["horizon"], e["country_iso2"])):
+        f, off = e["forecast"], e.get("instrument_offset") or {}
+        lines.append(f"    {e['country_iso2']} {e['origin_run_date']} {e['horizon']}: forecast {f['direction']} "
+                     f"{f['score_low']}-{f['score_high']} | realized {e['realized']['score_12m']} "
+                     f"({e['realized']['change']:+d}) on {e['realized_run_date']} | "
+                     f"{e.get('origin_scorer')} -> {e.get('realized_scorer')} | measured offset "
+                     f"{off.get('score_12m') if off.get('score_12m') is not None else 'not measured'}")
     for e in sorted(arm_late, key=lambda e: (e["variant"], e["country_iso2"])):
         f = e["forecast"]
         lines.append(f"    arm {e['variant']} {e['country_iso2']} {e['origin_run_date']}: forecast {f['direction']} "
@@ -622,7 +723,7 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
         print(line)
 
     out = {"run_date": today.isoformat(), "coverage": coverage, "tables": tables, "arms": arm_table,
-           "late": late, "watch": watch_rows, "systematic_errors": errors,
+           "late": late, "instrument": instrument, "watch": watch_rows, "systematic_errors": errors,
            "outlook_prompt_version": ai_constants.OUTLOOK_PROMPT_VERSION}
     if record:
         try:

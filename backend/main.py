@@ -85,6 +85,8 @@ FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
         ("--cap-usd", {"type": float, "default": 1.0, "help": "metered spend ceiling for the whole replay"}),
         ("--role", {"choices": ("scorer", "gate"), "default": "scorer", "help": "which model's role is replayed"}),
         ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
+        ("--kind", {"choices": ("replay", "rescore"), "default": "replay",
+                    "help": "the diagnostic kind written; rescore is the step 6 switch measurement"}),
     ],
 }
 

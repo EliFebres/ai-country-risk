@@ -231,7 +231,10 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
     by_hash = store.read_articles_by_hash(s.get("content_sha256") for s in selected)
     by_url = store.read_articles(s.get("url") for s in selected)
     hashes = [s["content_sha256"] for s in selected if s.get("content_sha256")]
-    digests = store.read_artifacts(hashes, kind="digest", version=versions.get("digest_prompt_version") or "", mode="named")
+    # The digests were cached under `*_cache_version` from 2026-11-09 (the
+    # version hashes the model); before that under the prompt version.
+    digests = store.read_artifacts(hashes, kind="digest", version=versions.get("digest_cache_version")
+                                   or versions.get("digest_prompt_version") or "", mode="named")
     masked_digests: Dict[str, Any] = {}
     rewrites: Dict[str, Any] = {}
     if mode == "masked":
@@ -242,9 +245,11 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
             if row.get("body"):
                 keys[s["url"]] = mask_engine._masked_key((row.get("title") or "").strip(), row["body"][:cap])
         masked_digests = {u: d for u, k in keys.items() for h, d in store.read_artifacts(
-            [k], kind="digest", version=versions.get("masked_digest_prompt_version") or "",
+            [k], kind="digest", version=versions.get("masked_digest_cache_version")
+            or versions.get("masked_digest_prompt_version") or "",
             mode="masked", country_iso2=iso2).items()}
-        rewrites = store.read_artifacts(hashes, kind="rewrite", version=versions.get("rewrite_prompt_version") or "",
+        rewrites = store.read_artifacts(hashes, kind="rewrite", version=versions.get("rewrite_cache_version")
+                                        or versions.get("rewrite_prompt_version") or "",
                                         mode="masked", country_iso2=iso2)
 
     articles, fallback_digests, fallback_texts, missing_digests = [], 0, 0, 0
@@ -287,6 +292,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
             iso2, name, structural=structural_facts.for_country(iso2), economics={}, pool_report=pool_report,
             gate=gate, coverage=snapshot.get("coverage_components") or {}, full_text_k=relevance.FULL_TEXT_K,
             body_cap_chars=digest_engine.BODY_CAP_CHARS, as_of=run_date, mode=mode, window_days=core.WINDOW_DAYS,
+            masked_publishers=versions.get("masked_publishers", True),
         )
     except ValueError as exc:
         checks.append(_check("payload rebuilt", False, str(exc)[:160]))
