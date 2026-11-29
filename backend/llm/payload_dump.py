@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional
 
 from backend.llm.payload import count_tokens
 from backend.util import constants, paths
+from backend.util.db import measurement_entry
 
 __all__ = ["inspect", "write_report"]
 
@@ -196,6 +197,7 @@ def write_report(iso2: str, role: str, dump_dir: Path = DUMP_DIR) -> Optional[Di
             "census": census}
 
 
+@measurement_entry("payload_dump")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--quiet", required=True, help="ISO-2 of the quiet country")

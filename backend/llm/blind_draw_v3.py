@@ -42,6 +42,7 @@ from backend.data_upsert import store
 from backend.llm import digest_engine
 from backend.news_fetching.source_filter import is_blocked_url
 from backend.util import constants, db, paths, usage
+from backend.util.db import measurement_entry
 from backend.util.hashing import content_hash
 
 __all__ = ["build"]
@@ -383,6 +384,7 @@ _TEMPLATE = """<!doctype html>
 """
 
 
+@measurement_entry("blind_draw_v3")
 def main() -> None:
     build()
 

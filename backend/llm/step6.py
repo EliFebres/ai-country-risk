@@ -19,7 +19,7 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Sequence
 
 os.environ.setdefault("RISK_DB_TARGET", "dev")
 
@@ -31,6 +31,7 @@ from langchain_openai import ChatOpenAI  # noqa: E402
 from backend.llm import constants as ai_constants  # noqa: E402
 from backend.llm import langchain_llm  # noqa: E402
 from backend.util import usage  # noqa: E402
+from backend.util.db import measurement_entry  # noqa: E402
 
 OUT_DIR = Path(__file__).resolve().parents[1] / "measurements" / "step6"
 OUT = OUT_DIR / "smoke.json"
@@ -350,6 +351,12 @@ def outlook_measure() -> None:
 COMMANDS = {"smoke": smoke, "outlook": outlook_measure}
 
 
-if __name__ == "__main__":
+@measurement_entry("step6")
+def main(argv: Optional[Sequence[str]] = None) -> None:
     import sys
-    COMMANDS[sys.argv[1] if len(sys.argv) > 1 else "smoke"]()
+    argv = sys.argv[1:] if argv is None else list(argv)
+    COMMANDS[argv[0] if argv else "smoke"]()
+
+
+if __name__ == "__main__":
+    main()

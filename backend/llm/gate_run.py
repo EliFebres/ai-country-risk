@@ -22,6 +22,7 @@ from typing import Any, Dict, List
 
 from backend.llm import digest_engine, relevance
 from backend.util import constants, pipeline, usage
+from backend.util.db import measurement_entry
 
 __all__ = ["run"]
 
@@ -87,6 +88,7 @@ def run(countries: List[str], cap_usd: float = 1.0) -> Dict[str, Any]:
     return report
 
 
+@measurement_entry("gate_run")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, help="JSON file for the full report")

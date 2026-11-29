@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from backend.data_upsert import store
 from backend.llm import digest_engine, langchain_llm, relevance
 from backend.util import constants, usage
+from backend.util.db import measurement_entry
 
 __all__ = ["load_set", "run_cell", "score"]
 
@@ -128,6 +129,7 @@ def _parse_cells(text: str) -> List[Tuple[langchain_llm.ModelSpec, str]]:
     return cells
 
 
+@measurement_entry("gate_eval")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--set", action="append", required=True,

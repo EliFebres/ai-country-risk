@@ -38,6 +38,7 @@ from typing import Any, Dict, List
 from backend.llm import relevance
 from backend.news_fetching import core
 from backend.util import constants, paths, usage
+from backend.util.db import measurement_entry
 
 CANDIDATE_MODELS = (
     "gpt-4o-mini-2024-07-18",
@@ -234,6 +235,7 @@ def _write(report, pool, runs, payloads, out_dir: Path) -> None:
           f"({len(rows)} articles, for Part 7's hand labelling)")
 
 
+@measurement_entry("gate_bakeoff")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--countries", default="US,PT,KW",

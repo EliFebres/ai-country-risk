@@ -18,10 +18,13 @@ falling back to something that happens to be configured.
 
 from __future__ import annotations
 
+import contextvars
+import functools
 import logging
 import os
+from contextlib import contextmanager
 from functools import lru_cache
-from typing import Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, Optional, Tuple
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
@@ -35,6 +38,12 @@ __all__ = [
     "connect",
     "announce",
     "DbTargetError",
+    "PRODUCTION_TABLES",
+    "ProductionWriteRefused",
+    "measurement",
+    "measuring",
+    "refuse_in_measurement",
+    "measurement_entry",
 ]
 
 
@@ -122,6 +131,68 @@ def announce() -> str:
     logger.info("database target %s -> %s / %s", target, host, database)
     print(f"[db] target={target}  host={host}  database={database}")
     return target
+
+
+# --- Measurement never writes what production reads --------------------------
+#
+# A measurement (step 5e, step 6, a gate bake-off) may write the evidence it
+# reads and pays for — articles, indicator series, the model-output caches —
+# and its own `snapshot_diagnostic` rows. It may not write a table the
+# dashboard, the outlook or the forecast ledger reads as production: a score,
+# a forecast, a watch item, a ledger row, the calendar, prices or alerts. That
+# was a docstring convention until 2026-11-29 (step 7b); it is now refused.
+
+#: Tables only production writes.
+PRODUCTION_TABLES = ("risk_snapshot", "country_outlook", "watch_item", "run_ledger",
+                     "economic_calendar_event", "market_price", "news_alert")
+
+_MEASURING: "contextvars.ContextVar[Optional[str]]" = contextvars.ContextVar("measuring", default=None)
+
+
+class ProductionWriteRefused(RuntimeError):
+    """A measurement tried to write a production table."""
+
+
+@contextmanager
+def measurement(name: str) -> Iterator[None]:
+    """Run the enclosed code as the measurement `name`: production writes raise."""
+    token = _MEASURING.set(name)
+    try:
+        yield
+    finally:
+        _MEASURING.reset(token)
+
+
+def measuring() -> Optional[str]:
+    """The measurement in force, or None in production."""
+    return _MEASURING.get()
+
+
+def refuse_in_measurement(table: str) -> None:
+    """Called by every writer of a `PRODUCTION_TABLES` table, before it connects.
+
+    Raises:
+        ProductionWriteRefused: inside `measurement(...)`.
+    """
+    name = _MEASURING.get()
+    if name is not None:
+        raise ProductionWriteRefused(
+            f"{name} is a measurement and may not write {table}: production tables "
+            f"({', '.join(PRODUCTION_TABLES)}) are written by the weekly run only."
+        )
+
+
+def measurement_entry(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+    """Mark a module's `main` as a measurement: everything it runs is under
+    `measurement(name)`. The wrapped function is `__wrapped__`."""
+    def mark(fn: Callable[..., Any]) -> Callable[..., Any]:
+        @functools.wraps(fn)
+        def entry(*args: Any, **kwargs: Any) -> Any:
+            with measurement(name):
+                return entry.__wrapped__(*args, **kwargs)
+        entry.measurement = name  # type: ignore[attr-defined]
+        return entry
+    return mark
 
 
 def connect(target: Optional[str] = None):

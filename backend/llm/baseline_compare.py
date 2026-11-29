@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Optional
 
 from backend.data_upsert import store
 from backend.util import constants
+from backend.util.db import measurement_entry
 
 __all__ = ["score_relevance_old", "old_selection", "report"]
 
@@ -191,6 +192,7 @@ def report(countries: List[str]) -> Dict[str, Any]:
     return out
 
 
+@measurement_entry("baseline_compare")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--countries", default="US,PT,KW")

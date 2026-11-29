@@ -58,6 +58,7 @@ from backend.llm import validate
 from backend.llm import scorer_measure as sm
 from backend.llm.payload import count_tokens
 from backend.util import constants, gazetteer, paths, pipeline, usage
+from backend.util.db import measurement_entry
 from backend.news_fetching import core
 
 OUT_DIR = paths.PROJECT_ROOT / "backend" / "measurements" / "step5e"
@@ -1210,6 +1211,7 @@ def compare(arm: str, countries: List[str]) -> Dict[str, Any]:
 # --- CLI ---------------------------------------------------------------------
 
 
+@measurement_entry("step5e")
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)

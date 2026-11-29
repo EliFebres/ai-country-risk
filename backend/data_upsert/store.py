@@ -472,6 +472,7 @@ def upsert_snapshot(row: Dict[str, Any]) -> None:
             evidence and versions behind it is not a valid row.
         StampConflict: if the write would alter an existing row's provenance.
     """
+    db.refuse_in_measurement("risk_snapshot")
     if not row.get("manifest"):
         raise ValueError(
             f"{row.get('country_iso2')}: refusing to write a snapshot with no "
@@ -661,6 +662,7 @@ def write_outlook(row: Dict[str, Any]) -> None:
         ValueError: if the manifest or a scoreable horizon is missing.
         StampConflict: if the write would alter an existing row's provenance.
     """
+    db.refuse_in_measurement("country_outlook")
     if not row.get("manifest"):
         raise ValueError(
             f"{row.get('country_iso2')}: refusing to write an outlook with no "
@@ -773,6 +775,7 @@ def upsert_watch_items(rows: Iterable[Dict[str, Any]]) -> Dict[str, int]:
     `question` are filled; nothing else does, and a closed item is left closed. The
     model proposing an item that already happened does not reopen it.
     """
+    db.refuse_in_measurement("watch_item")
     batch: List[Tuple] = []
     seen = set()
     for r in rows:
@@ -861,6 +864,7 @@ def resolve_watch_item(
     Only an open item can be resolved: the terminal states are final, and a
     second verdict on a closed item is ignored rather than rewriting history.
     """
+    db.refuse_in_measurement("watch_item")
     if status not in schema.WATCH_STATUSES or status == "open":
         raise ValueError(f"not a terminal watch status: {status!r}")
     conn = db.connect()
@@ -890,6 +894,7 @@ def resolve_watch_item(
 
 def update_watch_importance(country_iso2: str, scores: Dict[str, float]) -> None:
     """Store this week's computed importance for a country's open items."""
+    db.refuse_in_measurement("watch_item")
     if not scores:
         return
     conn = db.connect()
@@ -914,6 +919,7 @@ def update_watch_importance(country_iso2: str, scores: Dict[str, float]) -> None
 
 def mark_watch_shown(country_iso2: str, item_ids: Sequence[str]) -> None:
     """Record that these items made the displayed top five."""
+    db.refuse_in_measurement("watch_item")
     ids = [i for i in item_ids if i]
     if not ids:
         return
@@ -1037,6 +1043,7 @@ def write_ledger(
     both times (the return value is that timestamp); one that writes once may
     leave it to default to now.
     """
+    db.refuse_in_measurement("run_ledger")
     started_at = started_at or dt.datetime.now(dt.timezone.utc)
     db_host, db_name = db.where()
     conn = db.connect()

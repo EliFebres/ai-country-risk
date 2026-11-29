@@ -35,6 +35,7 @@ env.load()
 from backend.llm import constants as ai_constants  # noqa: E402
 from backend.llm import langchain_llm, relevance, step5e  # noqa: E402
 from backend.util import usage  # noqa: E402
+from backend.util.db import measurement_entry  # noqa: E402
 
 OUT_DIR = Path(__file__).resolve().parents[1] / "measurements" / "step7a"
 TWINS_DIR = OUT_DIR / "twins"
@@ -335,6 +336,7 @@ def ai_constants_name(iso2: str) -> str:
     return next(c["name"] for c in constants.COUNTRY_ROSTER if c["iso2"] == iso2)
 
 
+@measurement_entry("step7a")
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)

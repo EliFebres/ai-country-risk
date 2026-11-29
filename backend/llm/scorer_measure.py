@@ -60,6 +60,7 @@ from backend.llm import langchain_llm, payload_health, relevance, validate
 from backend.llm import payload as payload_builder
 from backend.llm.payload import count_tokens
 from backend.util import constants, paths, pipeline, usage
+from backend.util.db import measurement_entry
 
 __all__ = ["freeze", "ARMS", "score_arm", "analyse"]
 
@@ -696,6 +697,7 @@ def analyse() -> Dict[str, Any]:
     return out
 
 
+@measurement_entry("scorer_measure")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)

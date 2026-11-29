@@ -40,6 +40,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from backend.data_upsert import store
 from backend.llm import relevance
 from backend.util import constants, paths, usage
+from backend.util.db import measurement_entry
 
 __all__ = ["build"]
 
@@ -280,6 +281,7 @@ def build(size: int = SAMPLE_SIZE) -> int:
     return len(picked)
 
 
+@measurement_entry("blind_sample")
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--size", type=int, default=SAMPLE_SIZE)
