@@ -1,0 +1,1680 @@
+{
+ "spec": {
+  "model": "gpt-6-luna",
+  "temperature": null,
+  "seed": 42,
+  "reasoning_effort": "low",
+  "dropped": [
+   "temperature"
+  ],
+  "reasoning_budget": 4000,
+  "endpoint": "chat",
+  "libraries": {
+   "langchain-openai": "1.2.2",
+   "openai": "2.41.0"
+  }
+ },
+ "rows": [
+  {
+   "iso2": "US",
+   "run_date": "2026-09-25",
+   "seconds": 5.6,
+   "meta": {
+    "input_tokens": 4718,
+    "cached_input_tokens": 0,
+    "output_tokens": 671,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.3,
+      "elevated": 0.6
+     },
+     "direction": "up",
+     "score_low": 58,
+     "score_high": 60
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.05,
+      "high": 0.45,
+      "elevated": 0.5
+     },
+     "direction": "up",
+     "score_low": 59,
+     "score_high": 62
+    },
+    "confidence": 0.7,
+    "headed_text": "4 weeks, 58-60, up, due to increased political tensions and fiscal pressures.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 56,
+     "score_high": 60,
+     "p_band": {
+      "low": 0.03,
+      "elevated": 0.94,
+      "high": 0.03
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 54,
+     "score_high": 62,
+     "p_band": {
+      "low": 0.04,
+      "elevated": 0.92,
+      "high": 0.04
+     }
+    },
+    "confidence": 0.35,
+    "headed_text": "12 weeks: 54-62, flat. Recent court rulings and scrutiny of restrictions on news outlets sustain institutional strain, while the absence of historical snapshots limits confidence in a directional move."
+   }
+  },
+  {
+   "iso2": "PT",
+   "run_date": "2026-09-25",
+   "seconds": 4.5,
+   "meta": {
+    "input_tokens": 4487,
+    "cached_input_tokens": 1477,
+    "output_tokens": 609,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.2,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 38,
+     "score_high": 40
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.05,
+      "high": 0.3,
+      "elevated": 0.65
+     },
+     "direction": "up",
+     "score_low": 39,
+     "score_high": 42
+    },
+    "confidence": 0.7,
+    "headed_text": "4 weeks, 38-40, up: Inflation is expected to accelerate, impacting economic stability.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {
+     "midpoint band elevated is not the modal band": 2
+    },
+    "violations": 2,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 2,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 37,
+     "score_high": 39,
+     "p_band": {
+      "low": 0.7,
+      "elevated": 0.28,
+      "high": 0.02
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 36,
+     "score_high": 40,
+     "p_band": {
+      "low": 0.68,
+      "elevated": 0.3,
+      "high": 0.02
+     }
+    },
+    "confidence": 0.36,
+    "headed_text": "4 weeks: 37-39, flat. The score is expected to stay near 38 as inflation and energy-cost pressures are partly offset by fiscal relief."
+   }
+  },
+  {
+   "iso2": "KW",
+   "run_date": "2026-09-25",
+   "seconds": 4.4,
+   "meta": {
+    "input_tokens": 4502,
+    "cached_input_tokens": 1477,
+    "output_tokens": 623,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.1,
+      "elevated": 0.8
+     },
+     "direction": "flat",
+     "score_low": 53,
+     "score_high": 55
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.2,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 54,
+     "score_high": 57
+    },
+    "confidence": 0.7,
+    "headed_text": "4 weeks: 53-55, flat. The sukuk law provides new financing options, potentially easing sovereign debt pressures.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 53,
+     "score_high": 55,
+     "p_band": {
+      "low": 0.01,
+      "elevated": 0.97,
+      "high": 0.02
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 52,
+     "score_high": 56,
+     "p_band": {
+      "low": 0.01,
+      "elevated": 0.96,
+      "high": 0.03
+     }
+    },
+    "confidence": 0.28,
+    "headed_text": "12 weeks: 52-56, flat. Fiscal pressures and war-related economic headwinds are counterbalanced by new financing options and reported governance initiatives."
+   }
+  },
+  {
+   "iso2": "HK",
+   "run_date": "2026-09-25",
+   "seconds": 5.2,
+   "meta": {
+    "input_tokens": 4903,
+    "cached_input_tokens": 1477,
+    "output_tokens": 735,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.1,
+      "elevated": 0.8
+     },
+     "direction": "flat",
+     "score_low": 53,
+     "score_high": 55
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.2,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 54,
+     "score_high": 57
+    },
+    "confidence": 0.7,
+    "headed_text": "4 weeks: 53-55, flat. The score is expected to remain stable due to ongoing economic initiatives and external pressures, with minor fluctuations. 12 weeks: 54-57, up. New economic initiatives and potential growth in business formation and investment suggest an upward trend.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 52,
+     "score_high": 56,
+     "p_band": {
+      "low": 0.03,
+      "elevated": 0.94,
+      "high": 0.03
+     }
+    },
+    "12w": {
+     "direction": "up",
+     "score_low": 52,
+     "score_high": 58,
+     "p_band": {
+      "low": 0.02,
+      "elevated": 0.93,
+      "high": 0.05
+     }
+    },
+    "confidence": 0.32,
+    "headed_text": "At 4 weeks, 52-56, flat: persistent press-freedom and rule-of-law concerns add pressure, but no dated near-term event or clear evidence of a rapid shift supports a move beyond the current moderate level."
+   }
+  },
+  {
+   "iso2": "TW",
+   "run_date": "2026-09-25",
+   "seconds": 4.7,
+   "meta": {
+    "input_tokens": 4871,
+    "cached_input_tokens": 1477,
+    "output_tokens": 640,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.1,
+      "elevated": 0.7
+     },
+     "direction": "flat",
+     "score_low": 36,
+     "score_high": 38
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.2,
+      "elevated": 0.6
+     },
+     "direction": "flat",
+     "score_low": 35,
+     "score_high": 39
+    },
+    "confidence": 0.7,
+    "headed_text": "4 weeks, 36-38, flat: Inflation is manageable and economic growth is strong, but political stability is under pressure from external influences.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {
+     "midpoint band elevated is not the modal band": 2
+    },
+    "violations": 2,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 2,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 36,
+     "score_high": 38,
+     "p_band": {
+      "low": 0.94,
+      "elevated": 0.05,
+      "high": 0.01
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 35,
+     "score_high": 39,
+     "p_band": {
+      "low": 0.91,
+      "elevated": 0.08,
+      "high": 0.01
+     }
+    },
+    "confidence": 0.35,
+    "headed_text": "4 weeks: 36-38, flat. Recent easing in inflation is balanced by continuing external political pressure, while the available time series is too short to establish a directional trend."
+   }
+  },
+  {
+   "iso2": "US",
+   "run_date": "2026-11-07",
+   "seconds": 8.9,
+   "meta": {
+    "input_tokens": 11906,
+    "cached_input_tokens": 0,
+    "output_tokens": 1189,
+    "reasoning_tokens": 220,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {
+     "midpoint band low is not the modal band": 2
+    },
+    "violations": 2,
+    "4w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.2,
+      "elevated": 0.6
+     },
+     "direction": "up",
+     "score_low": 26,
+     "score_high": 30
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.2,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 28,
+     "score_high": 34
+    },
+    "confidence": 0.75,
+    "headed_text": "4 weeks, 26-30, up, due to persistent inflation pressures and political tensions related to federal resource use.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 23,
+     "score_high": 30,
+     "p_band": {
+      "low": 0.85,
+      "elevated": 0.14,
+      "high": 0.01
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 22,
+     "score_high": 33,
+     "p_band": {
+      "low": 0.78,
+      "elevated": 0.21,
+      "high": 0.01
+     }
+    },
+    "confidence": 0.42,
+    "headed_text": "4 weeks, 23-30, flat, as inflation pressure is offset by routine elections and strong investment-related findings."
+   }
+  },
+  {
+   "iso2": "PT",
+   "run_date": "2026-11-07",
+   "seconds": 8.3,
+   "meta": {
+    "input_tokens": 8021,
+    "cached_input_tokens": 0,
+    "output_tokens": 1270,
+    "reasoning_tokens": 271,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.7,
+      "high": 0.0,
+      "elevated": 0.3
+     },
+     "direction": "flat",
+     "score_low": 16,
+     "score_high": 18
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.6,
+      "high": 0.0,
+      "elevated": 0.4
+     },
+     "direction": "flat",
+     "score_low": 16,
+     "score_high": 19
+    },
+    "confidence": 0.8,
+    "headed_text": "4 weeks, 16-18, flat: Routine tax changes ease fiscal friction, while protests over housing continue.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 14,
+     "score_high": 21,
+     "p_band": {
+      "low": 0.82,
+      "elevated": 0.16,
+      "high": 0.02
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 13,
+     "score_high": 23,
+     "p_band": {
+      "low": 0.78,
+      "elevated": 0.2,
+      "high": 0.02
+     }
+    },
+    "confidence": 0.47,
+    "headed_text": "4 weeks, 14-21, flat: The score is expected to hold near its current low level as protest pressure is balanced by subdued inflation and strong business investment."
+   }
+  },
+  {
+   "iso2": "KW",
+   "run_date": "2026-11-07",
+   "seconds": 7.1,
+   "meta": {
+    "input_tokens": 7782,
+    "cached_input_tokens": 0,
+    "output_tokens": 1144,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.1,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 41,
+     "score_high": 44
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.1,
+      "elevated": 0.8
+     },
+     "direction": "up",
+     "score_low": 42,
+     "score_high": 46
+    },
+    "confidence": 0.6,
+    "headed_text": "4 weeks: 41-44, up. The corruption scandal involving the pension fund is a significant issue that could increase friction in the country's governance and economic environment.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 38,
+     "score_high": 43,
+     "p_band": {
+      "low": 0.02,
+      "elevated": 0.96,
+      "high": 0.02
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 37,
+     "score_high": 45,
+     "p_band": {
+      "low": 0.03,
+      "elevated": 0.94,
+      "high": 0.03
+     }
+    },
+    "confidence": 0.55,
+    "headed_text": "4 weeks: 38-43, flat. The score has recently fallen sharply, but the latest snapshot combines a pension-fund corruption concern and regional security pressure with favorable investment signals, leaving no clear basis for another directional move."
+   }
+  },
+  {
+   "iso2": "HK",
+   "run_date": "2026-11-07",
+   "seconds": 9.7,
+   "meta": {
+    "input_tokens": 7860,
+    "cached_input_tokens": 0,
+    "output_tokens": 1403,
+    "reasoning_tokens": 354,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.7,
+      "high": 0.0,
+      "elevated": 0.3
+     },
+     "direction": "flat",
+     "score_low": 23,
+     "score_high": 25
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.6,
+      "high": 0.0,
+      "elevated": 0.4
+     },
+     "direction": "flat",
+     "score_low": 23,
+     "score_high": 26
+    },
+    "confidence": 0.8,
+    "headed_text": "4 weeks: 23-25, flat. The score is expected to remain stable due to ongoing judicial pressures and weakening business investment.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 20,
+     "score_high": 29,
+     "p_band": {
+      "low": 0.75,
+      "elevated": 0.23,
+      "high": 0.02
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 18,
+     "score_high": 31,
+     "p_band": {
+      "low": 0.72,
+      "elevated": 0.26,
+      "high": 0.02
+     }
+    },
+    "confidence": 0.46,
+    "headed_text": "4 weeks: 20-29, flat. The score is expected to stay near its current low level as court pressure and weaker startup funding are balanced by stable government conditions."
+   }
+  },
+  {
+   "iso2": "TW",
+   "run_date": "2026-11-07",
+   "seconds": 8.8,
+   "meta": {
+    "input_tokens": 7639,
+    "cached_input_tokens": 0,
+    "output_tokens": 1410,
+    "reasoning_tokens": 258,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {
+     "midpoint band low is not the modal band": 2
+    },
+    "violations": 2,
+    "4w": {
+     "p_band": {
+      "low": 0.3,
+      "high": 0.1,
+      "elevated": 0.6
+     },
+     "direction": "up",
+     "score_low": 20,
+     "score_high": 23
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.3,
+      "elevated": 0.5
+     },
+     "direction": "up",
+     "score_low": 20,
+     "score_high": 25
+    },
+    "confidence": 0.6,
+    "headed_text": "4 weeks, 20-23, up: Persistent inflation and currency interventions, along with rising geopolitical tensions, are driving the score upwards.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 18,
+     "score_high": 23,
+     "p_band": {
+      "low": 0.74,
+      "elevated": 0.23,
+      "high": 0.03
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 17,
+     "score_high": 25,
+     "p_band": {
+      "low": 0.72,
+      "elevated": 0.25,
+      "high": 0.03
+     }
+    },
+    "confidence": 0.56,
+    "headed_text": "4 weeks, 18-23, flat: The latest score is 20 after a sharp fall from the prior snapshot; persistent inflation and external security pressures are offset by a lower current level and no clear evidence of broad deterioration."
+   }
+  },
+  {
+   "iso2": "US",
+   "run_date": "2026-11-09",
+   "seconds": 7.2,
+   "meta": {
+    "input_tokens": 21005,
+    "cached_input_tokens": 0,
+    "output_tokens": 1063,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {
+     "midpoint band low is not the modal band": 2,
+     "open item not addressed, left still_open": 1
+    },
+    "violations": 3,
+    "4w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.2,
+      "elevated": 0.6
+     },
+     "direction": "up",
+     "score_low": 27,
+     "score_high": 31
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.2,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 29,
+     "score_high": 35
+    },
+    "confidence": 0.7,
+    "headed_text": "4 weeks, 27-31, up, due to persistent inflation pressures and political instability from opposition control.",
+    "calendar_class_excluded": 52
+   },
+   "luna": {
+    "violations_by_type": {
+     "midpoint band low is not the modal band": 2
+    },
+    "violations": 2,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 2,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "up",
+     "score_low": 26,
+     "score_high": 33,
+     "p_band": {
+      "low": 0.18,
+      "elevated": 0.78,
+      "high": 0.04
+     }
+    },
+    "12w": {
+     "direction": "up",
+     "score_low": 27,
+     "score_high": 39,
+     "p_band": {
+      "low": 0.12,
+      "elevated": 0.82,
+      "high": 0.06
+     }
+    },
+    "confidence": 0.52,
+    "headed_text": "4 weeks, 26-33, up, as congressional conflict and regional security risks persist despite the sharp recent score decline."
+   }
+  },
+  {
+   "iso2": "PT",
+   "run_date": "2026-11-09",
+   "seconds": 8.6,
+   "meta": {
+    "input_tokens": 8786,
+    "cached_input_tokens": 0,
+    "output_tokens": 1390,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {
+     "midpoint band low is not the modal band": 1
+    },
+    "violations": 1,
+    "4w": {
+     "p_band": {
+      "low": 0.5,
+      "high": 0.0,
+      "elevated": 0.5
+     },
+     "direction": "up",
+     "score_low": 20,
+     "score_high": 24
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.3,
+      "high": 0.0,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 22,
+     "score_high": 28
+    },
+    "confidence": 0.7,
+    "headed_text": "4 weeks, 20-24, up: Protests and inflation concerns are driving an increase in friction and disorder.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "up",
+     "score_low": 21,
+     "score_high": 25,
+     "p_band": {
+      "low": 0.72,
+      "elevated": 0.27,
+      "high": 0.01
+     }
+    },
+    "12w": {
+     "direction": "up",
+     "score_low": 21,
+     "score_high": 28,
+     "p_band": {
+      "low": 0.65,
+      "elevated": 0.34,
+      "high": 0.01
+     }
+    },
+    "confidence": 0.48,
+    "headed_text": "4 weeks, 21-25, up: Significant protest unrest and the November 18 student march add near-term pressure, partly offset by investment activity and routine tax changes."
+   }
+  },
+  {
+   "iso2": "KW",
+   "run_date": "2026-11-09",
+   "seconds": 7.6,
+   "meta": {
+    "input_tokens": 8841,
+    "cached_input_tokens": 0,
+    "output_tokens": 1231,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {
+     "unknown article id, dropped": 1
+    },
+    "violations": 1,
+    "4w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.1,
+      "elevated": 0.7
+     },
+     "direction": "up",
+     "score_low": 41,
+     "score_high": 44
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.1,
+      "elevated": 0.8
+     },
+     "direction": "up",
+     "score_low": 42,
+     "score_high": 46
+    },
+    "confidence": 0.6,
+    "headed_text": "4 weeks: 41-44, up. The corruption scandal involving the pension fund continues to be a significant issue, potentially increasing friction in governance and economic environments.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "up",
+     "score_low": 40,
+     "score_high": 43,
+     "p_band": {
+      "low": 0.08,
+      "elevated": 0.82,
+      "high": 0.1
+     }
+    },
+    "12w": {
+     "direction": "up",
+     "score_low": 40,
+     "score_high": 44,
+     "p_band": {
+      "low": 0.1,
+      "elevated": 0.78,
+      "high": 0.12
+     }
+    },
+    "confidence": 0.45,
+    "headed_text": "4 weeks: 40-43, up. Persistent pension-fund corruption concerns and regional security pressure point to a modest rise, while strong investment and the recent score stability constrain the move."
+   }
+  },
+  {
+   "iso2": "HK",
+   "run_date": "2026-11-09",
+   "seconds": 9.4,
+   "meta": {
+    "input_tokens": 8773,
+    "cached_input_tokens": 0,
+    "output_tokens": 1395,
+    "reasoning_tokens": 293,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {},
+    "violations": 0,
+    "4w": {
+     "p_band": {
+      "low": 0.6,
+      "high": 0.0,
+      "elevated": 0.4
+     },
+     "direction": "flat",
+     "score_low": 24,
+     "score_high": 26
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.5,
+      "high": 0.0,
+      "elevated": 0.5
+     },
+     "direction": "flat",
+     "score_low": 24,
+     "score_high": 27
+    },
+    "confidence": 0.8,
+    "headed_text": "4 weeks: 24-26, flat. The score is expected to remain stable due to ongoing judicial pressures and strong business investment initiatives.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "flat",
+     "score_low": 24,
+     "score_high": 27,
+     "p_band": {
+      "low": 0.85,
+      "elevated": 0.14,
+      "high": 0.01
+     }
+    },
+    "12w": {
+     "direction": "flat",
+     "score_low": 23,
+     "score_high": 28,
+     "p_band": {
+      "low": 0.8,
+      "elevated": 0.19,
+      "high": 0.01
+     }
+    },
+    "confidence": 0.64,
+    "headed_text": "4 weeks: 24-27, flat. The score is expected to remain near 25 as the sharp earlier decline has paused, with continuing judicial pressure offset by routine policy changes."
+   }
+  },
+  {
+   "iso2": "TW",
+   "run_date": "2026-11-09",
+   "seconds": 8.8,
+   "meta": {
+    "input_tokens": 9050,
+    "cached_input_tokens": 0,
+    "output_tokens": 1394,
+    "reasoning_tokens": 0,
+    "response_model": "gpt-6-luna",
+    "system_fingerprint": null,
+    "finish_reason": "stop",
+    "request": {
+     "model": "gpt-6-luna",
+     "temperature": null,
+     "seed": 42,
+     "reasoning_effort": "low",
+     "dropped": [
+      "temperature"
+     ],
+     "reasoning_budget": 4000,
+     "endpoint": "chat",
+     "libraries": {
+      "langchain-openai": "1.2.2",
+      "openai": "2.41.0"
+     }
+    }
+   },
+   "gpt4o": {
+    "violations_by_type": {
+     "midpoint band low is not the modal band": 2
+    },
+    "violations": 2,
+    "4w": {
+     "p_band": {
+      "low": 0.2,
+      "high": 0.2,
+      "elevated": 0.6
+     },
+     "direction": "up",
+     "score_low": 21,
+     "score_high": 24
+    },
+    "12w": {
+     "p_band": {
+      "low": 0.1,
+      "high": 0.4,
+      "elevated": 0.5
+     },
+     "direction": "up",
+     "score_low": 22,
+     "score_high": 27
+    },
+    "confidence": 0.65,
+    "headed_text": "4 weeks, 21-24, up: Persistent inflation and currency interventions, along with rising geopolitical tensions, are driving the score upwards.",
+    "calendar_class_excluded": 0
+   },
+   "luna": {
+    "violations_by_type": {},
+    "violations": 0,
+    "counts": {
+     "range_out_of_range": 0,
+     "range_swapped": 0,
+     "p_band_renormalised": 0,
+     "p_band_midpoint_not_modal": 0,
+     "ledger_direction_invalid": 0,
+     "drivers_truncated": 0,
+     "drivers_dropped": 0,
+     "driver_ledger_corrected": 0,
+     "driver_evidence_dropped": 0,
+     "uncertainties_truncated": 0,
+     "confidence_clamped": 0,
+     "prose_clipped": 0,
+     "headed_clipped": 0,
+     "headed_em_dash": 0,
+     "headed_range_missing": 0,
+     "headed_direction_missing": 0,
+     "watch_resolution_unknown_item": 0,
+     "watch_resolution_duplicate": 0,
+     "watch_unaddressed": 0,
+     "watch_evidence_dropped": 0,
+     "new_watch_truncated": 0,
+     "new_watch_dropped": 0,
+     "new_watch_kind_corrected": 0,
+     "new_watch_evidence_dropped": 0,
+     "mask_leak_in_output": 0
+    },
+    "4w": {
+     "direction": "up",
+     "score_low": 21,
+     "score_high": 25,
+     "p_band": {
+      "low": 0.75,
+      "elevated": 0.23,
+      "high": 0.02
+     }
+    },
+    "12w": {
+     "direction": "up",
+     "score_low": 21,
+     "score_high": 29,
+     "p_band": {
+      "low": 0.68,
+      "elevated": 0.29,
+      "high": 0.03
+     }
+    },
+    "confidence": 0.47,
+    "headed_text": "4 weeks, 21-25, up: Persistent inflation and currency-market pressure, alongside election-related concerns, support a modest increase from the current low score."
+   }
+  }
+ ],
+ "spend_usd": 0.0199,
+ "tokens": {
+  "input": 123144,
+  "output": 16167,
+  "reasoning": 1396
+ },
+ "gpt4o_violation_filter": "calendar-speech class (unaddressed calendar items, fixed e499e48) excluded"
+}
