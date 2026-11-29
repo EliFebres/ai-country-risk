@@ -156,6 +156,7 @@ EXPECTED_COMMANDS = {
     "forecast-report": ("backend.llm.forecast_eval", "run_report"),
     "forecast-export": ("backend.llm.forecast_eval", "run_export"),
     "replay": ("backend.llm.replay", "run_replay"),
+    "backup": ("backend.data_upsert.backup", "run_backup"),
 }
 
 

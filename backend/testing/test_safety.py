@@ -1,4 +1,4 @@
-"""The guards that keep a run from writing the wrong thing, or paying for nothing.
+﻿"""The guards that keep a run from writing the wrong thing, or paying for nothing.
 
 Each is tested from the side it protects: a stored row's provenance, a
 database in the wrong shape, production by accident, and a second run on
@@ -310,3 +310,76 @@ def test_a_run_under_its_cap_runs_every_country(monkeypatch):
     assert cap == 10.0
     assert sorted(calls["assembled"]) == ["KW", "PT", "US"]
     assert calls["ledger"][-1]["status"] == "ok"
+
+
+# --- Prod is never measured, and what reads prod cannot write it (step 7c) ----
+
+
+@pytest.mark.parametrize("name", MEASUREMENT_MODULES)
+def test_every_measurement_entry_point_refuses_the_prod_target(monkeypatch, name):
+    """Not only the production tables: a measurement does not start against prod."""
+    import importlib
+    mod = importlib.import_module(f"backend.llm.{name}")
+    ran = []
+    monkeypatch.setattr(mod.main, "__wrapped__", lambda *a, **kw: ran.append(1))
+    monkeypatch.setenv("RISK_DB_TARGET", "prod")
+    with pytest.raises(db.MeasurementOnProdRefused, match=name):
+        mod.main()
+    assert ran == []
+
+
+class _Conn:
+    def __init__(self):
+        self.sessions = []
+
+    def set_session(self, **kw):
+        self.sessions.append(kw)
+
+
+def test_connections_opened_under_read_only_are_read_only(monkeypatch):
+    import psycopg2
+    opened = []
+    monkeypatch.setattr(psycopg2, "connect", lambda url: opened.append(_Conn()) or opened[-1])
+    monkeypatch.setattr(db, "url_for", lambda target=None: "postgresql://x/y")
+    from conftest import ORIGINALS
+    monkeypatch.setattr(db, "connect", ORIGINALS["db.connect"])
+    db.connect()
+    with db.read_only():
+        db.connect()
+    db.connect()
+    assert [c.sessions for c in opened] == [[], [{"readonly": True}], []]
+
+
+def test_the_audit_and_the_backup_read_through_read_only_connections(monkeypatch):
+    """Both are run against prod; neither may be able to change it."""
+    from backend.data_upsert import backup
+    from backend.llm import db_audit
+
+    seen = []
+    monkeypatch.setenv("RISK_DB_TARGET", "prod")
+    monkeypatch.setattr(db_audit, "_run", lambda label, only, target: seen.append(db._READ_ONLY.get()) or {})
+    db_audit.run("t")
+    monkeypatch.setattr(db, "announce", lambda: "prod")
+    monkeypatch.setattr(db, "where", lambda url=None: ("h", "neondb"))
+    monkeypatch.setattr(backup, "backup_paths", lambda *a, **kw: {"country": _Missing()})
+    monkeypatch.setattr(backup.BACKUP_DIR.__class__, "mkdir", lambda *a, **kw: None)
+    monkeypatch.setattr(backup.store, "dump_table_csv", lambda t, p: seen.append(db._READ_ONLY.get()) or 0)
+    backup.run_backup()
+    assert seen == [True, True]
+
+
+class _Missing:
+    name = "x.csv"
+
+    def exists(self):
+        return False
+
+
+def test_a_backup_filename_names_its_target():
+    import datetime as _dt
+    from backend.data_upsert import backup
+    files = backup.backup_paths("prod", "neondb", _dt.date(2026, 11, 29), label="first")
+    assert len(files) == 12
+    assert files["risk_snapshot"].name == "2026-11-29-prod-neondb-first-risk_snapshot.csv"
+    with pytest.raises(ValueError):
+        backup.backup_paths("prod", "neondb", _dt.date(2026, 11, 29), label="../x")

@@ -69,6 +69,8 @@ COMMANDS: Dict[str, Command] = {
                                "the matured outlooks with payloads and grades, as JSONL under backend/data/exports/"),
     "replay": Command("backend.llm.replay", "run_replay",
                       "re-score stored weeks through another model from the database alone, into snapshot_diagnostic"),
+    "backup": Command("backend.data_upsert.backup", "run_backup",
+                      "every table of the selected database to CSV under backend/data/backups/, read-only"),
 }
 
 # Each command's flags, passed to its handler by name. A command absent here
@@ -80,6 +82,7 @@ FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
         ("--countries", {"nargs": "+", "metavar": "ISO2",
                          "help": "run only these roster countries, e.g. to re-run one after a failure"}),
     ],
+    "backup": [("--label", {"default": "", "help": "added to the filenames, e.g. before-migration"})],
     "run": [("--once", {"action": "store_true",
                         "help": "one tick, then exit: the form a daily scheduled task runs"})],
     "replay": [
@@ -106,7 +109,7 @@ def _resolve(command: str) -> Callable:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m backend.main",
-        description="AI Country Risk backend. One executable, eight commands.",
+        description="AI Country Risk backend. One executable, nine commands.",
     )
     subparsers = parser.add_subparsers(dest="command", metavar="command", required=True)
     for name, spec in COMMANDS.items():

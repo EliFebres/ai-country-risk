@@ -182,17 +182,47 @@ def refuse_in_measurement(table: str) -> None:
         )
 
 
+class MeasurementOnProdRefused(RuntimeError):
+    """A measurement was started with `RISK_DB_TARGET=prod`."""
+
+
 def measurement_entry(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Mark a module's `main` as a measurement: everything it runs is under
-    `measurement(name)`. The wrapped function is `__wrapped__`."""
+    `measurement(name)`, and it refuses to start against prod at all (step 7c):
+    the production database holds one instrument's weekly record, and nothing a
+    measurement writes - evidence, caches, diagnostics - belongs in it. The
+    wrapped function is `__wrapped__`."""
     def mark(fn: Callable[..., Any]) -> Callable[..., Any]:
         @functools.wraps(fn)
         def entry(*args: Any, **kwargs: Any) -> Any:
+            if (os.getenv(_TARGET_VAR) or "").strip().lower() == "prod":
+                raise MeasurementOnProdRefused(
+                    f"{name} is a measurement and does not run with {_TARGET_VAR}=prod. "
+                    f"Run it against dev."
+                )
             with measurement(name):
                 return entry.__wrapped__(*args, **kwargs)
         entry.measurement = name  # type: ignore[attr-defined]
         return entry
     return mark
+
+
+_READ_ONLY: "contextvars.ContextVar[bool]" = contextvars.ContextVar("read_only", default=False)
+
+
+@contextmanager
+def read_only() -> Iterator[None]:
+    """Every connection opened inside is read-only: the server refuses any write.
+
+    For what reads production and must never change it - the audit, the backup,
+    the week report. psycopg2 applies it at each BEGIN, so it holds through a
+    transaction pooler too.
+    """
+    token = _READ_ONLY.set(True)
+    try:
+        yield
+    finally:
+        _READ_ONLY.reset(token)
 
 
 def connect(target: Optional[str] = None):
@@ -203,4 +233,7 @@ def connect(target: Optional[str] = None):
     """
     import psycopg2
 
-    return psycopg2.connect(url_for(target))
+    conn = psycopg2.connect(url_for(target))
+    if _READ_ONLY.get():
+        conn.set_session(readonly=True)
+    return conn

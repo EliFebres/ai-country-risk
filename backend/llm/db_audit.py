@@ -297,8 +297,9 @@ def check_indicators(cur) -> Dict[str, Any]:
             stale.append({"iso2": iso2, "code": code, "period": period, "as_of": as_of.isoformat(),
                           "age_days": age, "cadence_days": cadence})
     scored = [c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("scored")]
-    lacking = {iso2: [c for c in scored if c not in per_country.get(iso2, {})] for iso2 in constants.TEST_SET}
-    return {"stale_scored_series": stale, "test_set_lacking_scored_series": {k: v for k, v in lacking.items() if v},
+    lacking = {c["iso2"]: [k for k in scored if k not in per_country.get(c["iso2"], {})]
+               for c in constants.COUNTRY_ROSTER}
+    return {"stale_scored_series": stale, "roster_lacking_scored_series": {k: v for k, v in lacking.items() if v},
             "series_rows": len(rows)}
 
 
@@ -414,9 +415,22 @@ CHECKS: Dict[str, Callable] = {
 
 
 def run(label: str, only: Optional[List[str]] = None) -> Dict[str, Any]:
-    assert db.resolve() == "dev", "the audit reads dev only"
+    """Every check, on every connection read-only: the server refuses a write.
+
+    Step 7c opened it to prod. Before that it was a bare `assert` on dev, which
+    `python -O` skips; read-only connections are a guarantee the server keeps.
+    """
+    target = db.resolve()
+    if target not in ("dev", "prod"):
+        raise SystemExit(f"the audit reads dev or prod, not {target}")
+    with db.read_only():
+        return _run(label, only, target)
+
+
+def _run(label: str, only: Optional[List[str]], target: str) -> Dict[str, Any]:
     conn = db.connect()
-    out: Dict[str, Any] = {"label": label, "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+    out: Dict[str, Any] = {"label": label, "target": target,
+                           "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                            "checks": {}}
     try:
         with conn.cursor() as cur:
