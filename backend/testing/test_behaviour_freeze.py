@@ -110,14 +110,15 @@ def _bind() -> SimpleNamespace:
     from backend.llm import client, legal, masking, scorer
     from backend.llm import scorer_payload, census, reconstruct, validate, watch
     from backend.llm import gate, selection, stories
+    from backend.llm import assemble, settle
     from backend.llm.outlook import assemble as outlook_assemble, backfill as outlook_backfill
     from backend.llm.outlook import instrument as outlook_instrument, run as outlook_run
     from backend.llm.outlook import validate as outlook_validate
     from backend.llm.forecast import grade as forecast_grade, noise as forecast_noise
     from backend.llm.forecast import report as forecast_report
-    from backend.news_fetching import retrieval, source_filter
+    from backend.news_fetching import gather, retrieval, source_filter
     from backend.util import constants as uc
-    from backend.util import gazetteer, hashing, paths, pipeline, provenance, supervisor, usage, vintage
+    from backend.util import gazetteer, hashing, paths, provenance, supervisor, usage, vintage
 
     def _names(module, *names):
         return {n: getattr(module, n) for n in names}
@@ -142,6 +143,11 @@ def _bind() -> SimpleNamespace:
                  "INSTRUMENT_SUFFIX", "RESCORE_KIND"),
         **_names(forecast_noise, "REPEAT_KIND", "LEDGERS", "REPEAT_SOURCE_MODEL", "LUNA_REPEAT_MODEL", "MERGES_DIR",
                  "LUNA_MERGES_DIR"))
+    # The weekly run's own constants (the scorer's spec, the thin-pool rule, the
+    # story rounds), under the one logical name.
+    pipeline = SimpleNamespace(
+        **_names(assemble, "SCORING_SPEC", "SCORING_MODEL", "THIN_POOL_MIN"),
+        **_names(settle, "STORY_CHECK_ROUNDS"))
 
     return SimpleNamespace(
         # --- modules some lookups and patches need whole ---------------------
@@ -185,7 +191,7 @@ def _bind() -> SimpleNamespace:
         rewrite_cache_version=masking.rewrite_cache_version, masked_key=masking._masked_key,
         masked_digest_articles=masking.masked_digest_articles,
         rewrite_full_texts=masking.rewrite_full_texts,
-        body_hash=pipeline._body_hash, article_rows=pipeline._article_rows,
+        body_hash=gather.body_hash, article_rows=gather.article_rows,
         payload_fingerprint=census.payload_fingerprint, build_census=census.build_census,
         evidence_coverage=census.evidence_coverage,
         fingerprint_from_manifest=reconstruct._fingerprint_from_manifest,

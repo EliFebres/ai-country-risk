@@ -12,7 +12,8 @@ import pytest
 import support
 from backend.llm import digest, client
 from backend.llm import gate as gate_mod, selection as selection_mod, stories as stories_mod
-from backend.util import pipeline
+from backend.llm import assemble, settle
+from backend.news_fetching import gather
 
 LONG = "A full article body about the country. " * 30   # well over the 500-character wall floor
 
@@ -81,7 +82,7 @@ def test_within_a_ledger_the_newest_comes_first_and_an_unused_outlet_wins_a_tie(
 ])
 def test_a_body_under_500_characters_is_read_as_a_headline(text, title_only):
     assert digest.WALL_MIN_CHARS == 500
-    assert pipeline._is_title_only({"text": text}) is title_only
+    assert settle._is_title_only({"text": text}) is title_only
 
 
 def test_a_slot_freed_after_selection_goes_to_the_next_eligible_article_under_the_same_caps():
@@ -101,7 +102,7 @@ def _settle(monkeypatch, arts, *, budget, story_rounds_dupes=()):
     monkeypatch.setattr(digest, "digest_articles",
                         lambda todo, meter=None: {"digests": {a["publisher_link"]: {"body_quality": "full"}
                                                               for a in todo}, "counts": {"generated": len(todo)}})
-    monkeypatch.setattr(pipeline, "get_article_assets", lambda *a, **kw: (None, None, None))
+    monkeypatch.setattr(settle, "get_article_assets", lambda *a, **kw: (None, None, None))
     rounds = list(story_rounds_dupes)
     checks = []
 
@@ -112,9 +113,9 @@ def _settle(monkeypatch, arts, *, budget, story_rounds_dupes=()):
         return {"same_story_as": hit, "method": "llm", "problem": None}
 
     monkeypatch.setattr(stories_mod, "dedupe_selected", dedupe_selected)
-    out = pipeline.settle_selection(gate, country_name="Portugal", iso2="PT",
-                                    run_meter=__import__("backend.util.usage", fromlist=["Meter"]).Meter(),
-                                    digest_mode="named")
+    out = settle.settle_selection(gate, country_name="Portugal", iso2="PT",
+                                  run_meter=__import__("backend.util.usage", fromlist=["Meter"]).Meter(),
+                                  digest_mode="named")
     return out, checks
 
 
@@ -129,7 +130,7 @@ def test_the_settled_selection_holds_no_headline_and_records_the_shortfall(monke
 
 
 def test_the_story_check_runs_at_most_three_times_after_selection(monkeypatch):
-    assert pipeline.STORY_CHECK_ROUNDS == 3
+    assert settle.STORY_CHECK_ROUNDS == 3
     arts = [_art(i, date=f"2026-11-{28 - i:02d}") for i in range(10)]
     out, checks = _settle(monkeypatch, arts, budget=4, story_rounds_dupes=[{1}, {2}, {3}, {4}])
     assert len(checks) == 3
@@ -149,18 +150,18 @@ def test_a_clean_story_check_ends_the_rounds(monkeypatch):
 
 @pytest.mark.parametrize("settled, triggered", [(14, True), (15, False), (20, False)])
 def test_a_country_with_fewer_than_15_selected_fetches_results_11_to_20(monkeypatch, settled, triggered):
-    assert pipeline.THIN_POOL_MIN == 15
+    assert assemble.THIN_POOL_MIN == 15
     fired = []
 
     class Stop(Exception):
         pass
 
-    def settle(gate, **kw):
+    def settle_(gate, **kw):
         return {"items": [], "digests": {}, "selection": {"selected": settled, "passes": 1}, "mask": {},
                 "post_selection_same_story": []}
 
-    monkeypatch.setattr(pipeline, "settle_selection", settle)
-    monkeypatch.setattr(pipeline, "thin_pool_extra",
+    monkeypatch.setattr(settle, "settle_selection", settle_)
+    monkeypatch.setattr(gather, "thin_pool_extra",
                         lambda *a, **kw: fired.append(1) or {"candidates": [], "labels": {}, "report": {
                             "extra_new": 0, "extra_relevant": 0}})
     monkeypatch.setattr(stories_mod, "dedupe_stories", lambda *a, **kw: {
@@ -169,7 +170,7 @@ def test_a_country_with_fewer_than_15_selected_fetches_results_11_to_20(monkeypa
     gathered = {"econ": {}, "candidates": [], "pool_report": {}, "labels": {},
                 "stories": {"same_story_as": {}, "method": "llm", "problem": None, "counts": {"stories": 0}}}
     with pytest.raises(Stop):
-        pipeline.assemble_country("Portugal", "PT", None, None, gathered=gathered)
+        assemble.assemble_country("Portugal", "PT", None, None, gathered=gathered)
     assert bool(fired) is triggered
 
 
@@ -177,14 +178,14 @@ def test_the_second_page_skips_the_first_ten_and_gates_only_what_is_new(monkeypa
     page1 = [_art(i) for i in range(3)]
     page2 = [_art(i) for i in (2, 3, 4)]          # one overlaps page one
     seen = {}
-    monkeypatch.setattr(pipeline, "_fetch_candidate_pool",
+    monkeypatch.setattr(gather, "fetch_candidate_pool",
                         lambda name, iso2, skip=0: seen.setdefault("skip", skip) and (page2, {"per_theme": {}, "fetched": 3}))
     monkeypatch.setattr(digest, "cached_body_quality", lambda new: {})
     gated = []
     monkeypatch.setattr(gate_mod, "classify",
                         lambda new, name, iso2, meter=None: gated.extend(_urls(new)) or {})
     from backend.util import usage
-    got = pipeline.thin_pool_extra("Portugal", "PT", page1, {}, usage.Meter())
+    got = gather.thin_pool_extra("Portugal", "PT", page1, {}, usage.Meter())
     assert seen["skip"] == 10
     assert sorted(gated) == ["a03", "a04"]
     assert got["report"]["extra_new"] == 2

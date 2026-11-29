@@ -51,14 +51,24 @@ Its stored inputs are copies under `backend/testing/fixtures/freeze/`, checked b
 
 It re-records only the keys under that prefix (adding new ones, dropping ones the code no longer produces) and appends the date, the keys and the reason to the fixture's `updates` log. There is no record-everything default and no update without a reason.
 
+## The run's wiring
+
+The freeze pins the parts; `backend/testing/test_run_wiring.py` pins how the weekly run puts them together. It drives the real `pipeline.run_etl` three times against one in-process database: a first run (PT the ordinary path, with a headline-only drop and refill and a post-selection story round; US, whose assembly fails on a database read; KW, a thin pool that fetches its second page, splits the vote and whose outlook raises), the same run again on the same date (the same-day guard: nothing fetched, paid or written), and a run the next day whose first country spends past the weekly cap. What crosses the run's boundaries is recorded in order and held against `backend/testing/fixtures/run_wiring.json`: every `store`/`feeds` write with its arguments and the SQL that reached the table, every model call (role, model, schema, a sha256 of the messages), every fetch, and every stdout line.
+
+Faked, at the boundaries only: the clock (frozen), the git sha, library versions, the hostname, the token counter, HTTP (World Bank, IMF, OWID, FMP, Crawlbase and article pages answered from the stored fetcher samples), Google News (`fetch_links.gnews_rss`: the stored feed sample plus fixed articles), the model client (`client.make_client`: a fixed answer per role, chosen from what was sent) and the database (the store's own SQL in DuckDB). Each fake replaces every module-level binding of the real function, so it holds wherever the caller looks the name up. Normalised and nothing else: the frozen clock's timestamps, durations, the temporary panel directory, and the path separator in a repository path.
+
+A difference fails with the first differing record. Re-record only when the run's wiring is meant to move, with a reason that is appended to the fixture's `updates`:
+
+    python backend/testing/test_run_wiring.py --record --reason "<one line: why it moved>"
+
 ## Every guard can fail: `mutate.py`
 
 A test that passes on broken code is worse than none. `backend/testing/mutate.py` proves each guard has a test that catches it:
 
-    python backend/testing/mutate.py            # all 68 mutations, about five minutes
+    python backend/testing/mutate.py            # all 77 mutations, about ten minutes
     python backend/testing/mutate.py -k quote   # only the guards whose name matches
 
-It copies the git-tracked tree once into a temporary directory (so `backend/.env` and untracked files never come along), then for each mutation deletes a check, inverts a comparison or drops a key component in one place, runs the suite with `-x`, records the first failing test, and restores the file. The working tree is never written. A mutation the suite survives is a missing test: add one and rerun. All 68 are caught.
+It copies the git-tracked tree once into a temporary directory (so `backend/.env` and untracked files never come along), then for each mutation deletes a check, inverts a comparison or drops a key component in one place, runs the suite with `-x`, records the first failing test, and restores the file. The working tree is never written. A mutation the suite survives is a missing test: add one and rerun. All 77 are caught.
 
 Each mutation's `old` text must occur exactly once in its file, or the script stops, so a mutation that silently stopped applying is never reported as caught. Two consequences when editing code: a line holding one of those strings must not be reformatted without updating `mutate.py`, and a file rename updates its path in `mutate.py` in the same change.
 
@@ -80,6 +90,7 @@ Each mutation's `old` text must occur exactly once in its file, or the script st
 | Safety | stamps refuse a change and an empty write never erases one; `bootstrap` refuses a drifted table; the same-day guard skips before paying; the weekly spend cap | `test_safety.py` |
 | Run ledger and meter | every attempt kept; readers take the latest; every row names its machine and database; reasoning and cached tokens billed at their rates | `test_ledger.py` |
 | Fetchers | World Bank, IMF, RSF, PISA, FMP calendar and Google News parsed from the recorded samples | `test_fetchers.py` |
-| Wiring | the census is written and stored in the snapshot, the gate decides what is scored, the report reads history | `test_invariants.py` (source checks, kept because no test runs the whole pipeline) |
+| Run wiring | the real `run_etl`, offline, end to end over three runs (an ordinary country, a thin pool, a country whose assembly fails, an outlook that fails, the same-day guard, the weekly cap): every database write and its arguments, every model call, every fetch and every stdout line, in order, against `fixtures/run_wiring.json` | `test_run_wiring.py` |
+| Wiring (source) | the census is written and stored in the snapshot, the gate decides what is scored, the report reads history | `test_invariants.py` (source checks) |
 
 Not covered: the frontend's SQL, including the track record's filter to production grades, because the frontend has no test runner yet.

@@ -108,11 +108,11 @@ MUTATIONS = [
      "if t5 >= t5_cap and not", "if t5 >= t5_cap + 10 and not"),
     ("wall: under 500 characters is a headline", "backend/llm/digest.py",
      "return bool(body) and len(body) < WALL_MIN_CHARS", "return False"),
-    ("thin pool: under 15 fetches page two", "backend/util/pipeline.py",
+    ("thin pool: under 15 fetches page two", "backend/llm/assemble.py",
      'if settled["selection"]["selected"] < THIN_POOL_MIN:', "if False:"),
     ("story check: every id answered", "backend/llm/stories.py",
      "    if missing or unknown:", "    if unknown:"),
-    ("story check: three rounds at most", "backend/util/pipeline.py",
+    ("story check: three rounds at most", "backend/llm/settle.py",
      "            if pass_no > story_rounds:", "            if pass_no > story_rounds + 5:"),
 
     # --- masking -------------------------------------------------------------
@@ -181,6 +181,18 @@ MUTATIONS = [
     ("the weekly spend cap", "backend/util/pipeline.py",
      "            run_meter.check(instrument.WEEKLY_CAP_USD)\n        except usage.BudgetExhausted as e:\n            left",
      "            pass\n        except usage.BudgetExhausted as e:\n            left"),
+    # The run's wiring, caught by test_run_wiring: what one country's failure
+    # may not take with it, and what every scored country leaves behind.
+    ("wiring: a failed outlook does not fail its country", "backend/util/pipeline.py",
+     "    except Exception as outlook_err:\n        outlook_failed = str(outlook_err)",
+     "    except ZeroDivisionError as outlook_err:\n        outlook_failed = str(outlook_err)"),
+    ("wiring: a failed country does not stop the run", "backend/util/pipeline.py",
+     '    except Exception as e:\n        outcome = f"ERROR: {e}"',
+     '    except ZeroDivisionError as e:\n        outcome = f"ERROR: {e}"'),
+    ("wiring: every scored country records its raw scorer calls", "backend/util/pipeline.py",
+     "    _record_scorer_calls(iso2, run_as_of, input_sha, merge, calls)\n", "    pass\n"),
+    ("wiring: the country's ledger row carries its spend", "backend/util/pipeline.py",
+     "            spend_usd=round(spent, 6),\n", ""),
 
     # --- the forecast ledger and the watch list ---------------------------------
     ("noise floor: at least 1 point", "backend/llm/forecast/noise.py",

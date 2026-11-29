@@ -13,6 +13,9 @@ import pytest
 import conftest
 import support
 from backend.data_upsert import schema, store
+from backend.data_fetching import panels
+from backend.llm import assemble
+from backend.news_fetching import gather
 from backend.util import db, pipeline
 
 RUN = dt.date(2026, 11, 29)
@@ -232,8 +235,9 @@ def test_a_country_already_scored_today_is_skipped_before_anything_is_paid_for(m
     monkeypatch.setattr(pipeline.db, "announce", lambda: ("h", "neondb"))
     monkeypatch.setattr(pipeline.client, "announce_params", lambda: None)
     monkeypatch.setattr(pipeline.store, "read_snapshot", lambda iso2, d: {"country_iso2": iso2, "run_date": d})
-    for name in ("seed_roster", "gather_candidates", "assemble_country"):
-        monkeypatch.setattr(pipeline, name, forbidden)
+    monkeypatch.setattr(pipeline, "seed_roster", forbidden)
+    monkeypatch.setattr(gather, "gather_candidates", forbidden)
+    monkeypatch.setattr(assemble, "assemble_country", forbidden)
     monkeypatch.setattr(pipeline.store, "write_ledger", forbidden)
     monkeypatch.setattr(pipeline.store, "ensure_schema", forbidden)
     assert pipeline.run_etl(only=["PT", "KW"]) is None
@@ -418,7 +422,7 @@ def _quiet_run(monkeypatch, spent_before_loop):
     monkeypatch.setattr(pipeline, "seed_roster", lambda: 0)
     monkeypatch.setattr(pipeline.store, "ensure_schema", lambda: {})
     monkeypatch.setattr(pipeline.store, "write_artifacts", lambda *a, **kw: 0)
-    monkeypatch.setattr(pipeline, "ensure_missing_country_panels", lambda **kw: None)
+    monkeypatch.setattr(panels, "ensure_missing_country_panels", lambda **kw: None)
     monkeypatch.setattr(pipeline.imf_macro_fetch, "fetch_recent_indicators", lambda iso3: {})
     monkeypatch.setattr(pipeline.forecast_grade, "run", lambda d: {})
     monkeypatch.setattr(pipeline.forecast_report, "write_lessons", lambda d: None)
@@ -437,11 +441,11 @@ def _quiet_run(monkeypatch, spent_before_loop):
 
     monkeypatch.setattr(pipeline.usage, "Meter", meter)
 
-    def assemble(name, iso2, *a, **kw):
+    def assemble_(name, iso2, *a, **kw):
         calls["assembled"].append(iso2)
         raise RuntimeError("stop here: the country's paid work would start")
 
-    monkeypatch.setattr(pipeline, "assemble_country", assemble)
+    monkeypatch.setattr(assemble, "assemble_country", assemble_)
     pipeline.run_etl(only=["PT", "KW", "US"])
     return calls, instrument.WEEKLY_CAP_USD
 

@@ -27,8 +27,8 @@ from backend.data_upsert import store
 from backend.llm import digest as digest_mod, scorer, masking, reconstruct
 from backend.llm import gate as gate_mod
 from backend.llm import scorer_payload as payload_builder
-from backend.news_fetching import retrieval
-from backend.util import constants, pipeline
+from backend.news_fetching import gather, retrieval
+from backend.util import constants
 
 STEP6 = support.FIXTURES / "freeze" / "step6" / "digest_none"
 COUNTRIES = ("HK", "KW", "PT", "RU", "TW", "US")
@@ -76,16 +76,16 @@ def _week(iso2):
     sent = scorer.sent_bytes(sent_payload)
 
     # What the run stores.
-    rows = {r["content_sha256"]: r for r in pipeline._article_rows(items)}
+    rows = {r["content_sha256"]: r for r in gather.article_rows(items)}
     cap = digest_mod.BODY_CAP_CHARS
     caches = {
-        ("digest", "named"): {pipeline._body_hash(a): a["digest"] for a in items},
+        ("digest", "named"): {gather.body_hash(a): a["digest"] for a in items},
         ("digest", "masked"): {masking._masked_key(a["title"].strip(), a["text"][:cap]): a["masked_digest"]
                                for a in items},
-        ("rewrite", "masked"): {pipeline._body_hash(a): {"text": a["masked_text"]} for a in items if "masked_text" in a},
+        ("rewrite", "masked"): {gather.body_hash(a): {"text": a["masked_text"]} for a in items if "masked_text" in a},
     }
     manifest = {
-        "selected": [{"id": a["id"], "url": a["publisher_link"], "content_sha256": pipeline._body_hash(a),
+        "selected": [{"id": a["id"], "url": a["publisher_link"], "content_sha256": gather.body_hash(a),
                       "body_status": a["body_status"], "body_quality": a["body_quality"], "title": a["title"],
                       "themes": a["themes"]} for a in items],
         "indicators": [],

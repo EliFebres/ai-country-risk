@@ -218,10 +218,14 @@ def test_entry_point_and_paths_agree_on_the_root():
 
 
 def test_a_scoring_run_writes_a_census():
-    """The countermeasure only works if the run actually records one."""
-    src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
-    assert "census_mod.build_census(" in src, "the run builds no census"
-    assert "store.upsert_snapshot(" in src, "the run does not write a snapshot"
+    """The countermeasure only works if the run actually records one: the run
+    assembles each country's payload, the assembly builds the census, and the
+    run writes the snapshot."""
+    run = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
+    assembly = (BACKEND / "llm" / "assemble.py").read_text(encoding="utf-8")
+    assert "assemble.assemble_country(" in run, "the run assembles no payload"
+    assert "census_mod.build_census(" in assembly, "the run builds no census"
+    assert "store.upsert_snapshot(" in run, "the run does not write a snapshot"
 
 
 def test_the_census_travels_inside_the_snapshot():
@@ -240,9 +244,10 @@ def test_the_quality_report_compares_against_a_country_s_own_history():
 def test_the_relevance_gate_decides_what_is_scored():
     """A classifier whose verdict nothing acts on is the failure the gate
     replaced, wearing a different hat."""
-    src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
-    assert "gate_mod.classify(" in src
-    assert "selection_mod.select(" in src
+    gathered = (BACKEND / "news_fetching" / "gather.py").read_text(encoding="utf-8")
+    assembly = (BACKEND / "llm" / "assemble.py").read_text(encoding="utf-8")
+    assert "gate.classify(" in gathered
+    assert "gather.gather_candidates(" in assembly and "selection.select(" in assembly
 
 
 def test_nothing_stamps_an_indicator_as_of_from_the_clock():
@@ -321,7 +326,8 @@ def test_the_scoring_model_is_named_once_and_dated():
     from backend.llm import models
     assert set(models.MODELS) >= {"scorer", "outlook", "gate", "story", "digest", "masked_digest",
                                         "rewrite", "calendar_ranker", "alert_ranker", "probe"}
-    for module in ("util/pipeline.py", "llm/gate.py", "llm/selection.py", "llm/stories.py",
+    for module in ("util/pipeline.py", "data_fetching/panels.py", "news_fetching/gather.py",
+                   "llm/assemble.py", "llm/settle.py", "llm/gate.py", "llm/selection.py", "llm/stories.py",
                    "llm/digest.py", "llm/masking.py",
                    "llm/outlook/run.py", "llm/outlook/blocks.py", "llm/outlook/assemble.py",
                    "llm/outlook/backfill.py", "llm/outlook/validate.py",

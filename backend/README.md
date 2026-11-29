@@ -68,7 +68,12 @@ python backend/test.py
 
 * `backend/main.py` — argument parsing and dispatch only: `etl`, `prices`, `run`.
 * `backend/util/supervisor.py` — the `run` loop: prices every tick, the ETL when the stored ratings go stale.
-* `backend/util/pipeline.py` — orchestrates the ETL: data payload → news → LLM scoring → DB upsert.
+* `backend/util/pipeline.py` — orchestrates the ETL: `run_etl` is the run's table of contents (open the run, the feeds, the country loop, the after-loop stages), and each stage is a function beside it.
+* `backend/data_fetching/panels.py` — the panel stage: missing World Bank panels rebuilt, and the `indicator_series` rows from the panel and the IMF refresh.
+* `backend/news_fetching/gather.py` — one country's candidate pool before selection: economics, retrieval, the gate, the first story check, the thin pool's second page, and the article rows.
+* `backend/llm/selection.py` — the first cut of the selection, and the refill.
+* `backend/llm/settle.py` — the selection made final: headline-only drops, the post-selection story rounds, the full-text slots, masking.
+* `backend/llm/assemble.py` — one country's scoring payload: selection settled (with the thin pool), the evidence stored, the census, the masked and named payloads, the tripwire.
 * `backend/util/paths.py` — the one project-root resolver.
 * `backend/util/env.py` — the one place `.env` is read and required keys are validated.
 * `backend/news_fetching/html_scraper.py` — single-request extractor for summary, full text, and thumbnail.
