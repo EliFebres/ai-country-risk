@@ -190,21 +190,28 @@ def fill_placeholders(text: str, iso2: str) -> str:
 
 
 def published_title(row: Dict[str, Any], iso2: str, article_titles: Dict[str, str]) -> str:
-    """What `/api/outlook` shows. A scheduled event is the cited article's real
-    title as read (the manifest's `selected[].title`) with the event date; one
-    that cites no known article, and every development or deadline, is the
-    masked text with its placeholders filled. A calendar row is the feed's own
-    name, which was never masked."""
+    """What `/api/outlook` shows: the masked text with `[the country]` named
+    and every other placeholder dropped; a scheduled event adds its date. A
+    calendar row is the feed's own name, which was never masked.
+
+    The brief (step 7a) asked for the cited article's real title instead; on
+    the one open item it changed, the headline was not the event ("Public
+    hearing on proposed tariffs" became a Korea tariff-cap headline), so Eli
+    chose the event text on 2026-11-29. The cited article's real title as read
+    is kept in `source.article_title` for a "from:" line."""
     masked = row.get("title_masked") or row.get("title") or ""
     if row.get("kind") == "calendar":
         return masked
+    filled = fill_placeholders(masked, iso2) or masked
     if row.get("kind") == "scheduled_event":
         ids = (row.get("source") or {}).get("article_ids") or []
         real = next((article_titles[i] for i in ids if article_titles.get(i)), None)
         if real:
-            due = row.get("due_date")
-            return (f"{real} ({_iso_date(due)})" if due else real)[:300]
-    return fill_placeholders(masked, iso2)[:300] or masked
+            row["source"] = {**(row.get("source") or {}), "article_title": real}
+        due = row.get("due_date")
+        if due:
+            filled = f"{filled} ({_iso_date(due)})"
+    return filled[:300]
 
 
 def _iso_date(d: Any) -> str:
