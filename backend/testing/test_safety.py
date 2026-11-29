@@ -163,3 +163,19 @@ def test_a_country_not_yet_scored_today_goes_on_to_the_run(monkeypatch):
     with pytest.raises(Reached):
         pipeline.run_etl(only=["PT", "KW"])
     assert started["detail"] == {"only": ["PT"]}
+
+
+@pytest.mark.parametrize("field", sorted(STAMPS))
+def test_a_later_write_that_leaves_a_stamp_empty_does_not_erase_it(monkeypatch, field):
+    con = support.duck_db(monkeypatch, "risk_snapshot")
+    store.upsert_snapshot(_snapshot())
+    store.upsert_snapshot(_snapshot(score_12m=43, **{field: None}))
+    assert _stored(con, [field, "score_12m"]) == (STAMPS[field], 43)
+
+
+@pytest.mark.parametrize("field", schema.OUTLOOK_STAMPED_FIELDS)
+def test_a_later_outlook_write_that_leaves_a_stamp_empty_does_not_erase_it(monkeypatch, field):
+    con = support.duck_db(monkeypatch, "country_outlook")
+    store.write_outlook(_outlook())
+    store.write_outlook(_outlook(**{field: None}))
+    assert con.execute(f"SELECT {field} FROM country_outlook").fetchone() == (_outlook()[field],)
