@@ -154,3 +154,20 @@ def test_a_closed_item_is_never_reopened_or_re_resolved(monkeypatch):
     for col in ("importance", "source", "title"):
         assert f"{col} = CASE WHEN watch_item.status = 'open' THEN EXCLUDED.{col} ELSE watch_item.{col} END" in sql
     assert "status" not in sql.split("DO UPDATE SET", 1)[1].split("RETURNING")[0].replace("watch_item.status", "")
+
+
+@pytest.mark.parametrize("masked, published", [
+    ("[The country]'s parliament votes on the budget", "Portugal's parliament votes on the budget"),
+    ("Budget vote in [the capital]", "Budget vote in"),
+    ("[a city] mayoral election", "Mayoral election"),
+    ("[a city]", "A city"),                              # nothing left once placeholders go
+    ("[a city] [another country]", "A city another country"),
+    ("Talks with [another country", "Talks with another country"),   # an unclosed bracket
+    ("Vote on [the country]] reform", "Vote on Portugal reform"),
+])
+def test_a_published_watch_title_carries_no_placeholder(masked, published):
+    for kind in ("development", "scheduled_event", "deadline"):
+        row = {"kind": kind, "title_masked": masked, "due_date": None, "source": {}}
+        got = watch.published_title(row, "PT", {})
+        assert "[" not in got and "]" not in got, (kind, got)
+        assert got == published, (kind, got)
