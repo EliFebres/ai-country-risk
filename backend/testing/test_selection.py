@@ -10,7 +10,8 @@ ineligible ones, with the shortfall recorded.
 import pytest
 
 import support
-from backend.llm import digest, client, relevance
+from backend.llm import digest, client
+from backend.llm import gate as gate_mod, selection as selection_mod, stories as stories_mod
 from backend.util import pipeline
 
 LONG = "A full article body about the country. " * 30   # well over the 500-character wall floor
@@ -33,8 +34,8 @@ def _art(i, *, ledger="friction", test="T1", date="2026-11-20", pub=None, hie=Fa
 
 
 def _select(arts, **kw):
-    labels = {relevance.relevance_key(a, "PT"): a["_v"] for a in arts}
-    return relevance.select(arts, labels, "PT", **kw)
+    labels = {gate_mod.relevance_key(a, "PT"): a["_v"] for a in arts}
+    return selection_mod.select(arts, labels, "PT", **kw)
 
 
 def _urls(xs):
@@ -44,7 +45,7 @@ def _urls(xs):
 # --- Order and caps ----------------------------------------------------------
 
 def test_a_spillover_article_comes_after_every_other_in_its_ledger_and_at_most_two_are_selected():
-    assert relevance.T5_MAX_SELECTED == 2
+    assert selection_mod.T5_MAX_SELECTED == 2
     arts = ([_art(i, test="T5", date="2026-11-28") for i in range(5)]     # newest, but spillover
             + [_art(10 + i, test="T1", date="2026-11-01") for i in range(3)])
     got = _select(arts)
@@ -88,7 +89,7 @@ def test_a_slot_freed_after_selection_goes_to_the_next_eligible_article_under_th
     gate = _select(arts, budget=4)
     held = gate["selected"]
     assert _urls(held) == ["a00", "a01", "a02", "a03"]
-    relevance.refill(gate, exclude={arts[1]["publisher_link"]: "title-only"})
+    selection_mod.refill(gate, exclude={arts[1]["publisher_link"]: "title-only"})
     assert _urls(held) == ["a00", "a02", "a03", "a04"]   # in place, ranking order kept
     assert gate["counts"]["selected"] == 4
 
@@ -110,7 +111,7 @@ def _settle(monkeypatch, arts, *, budget, story_rounds_dupes=()):
         hit = {a["publisher_link"]: "kept" for a in items if int(_urls([a])[0][1:]) in dupes}
         return {"same_story_as": hit, "method": "llm", "problem": None}
 
-    monkeypatch.setattr(relevance, "dedupe_selected", dedupe_selected)
+    monkeypatch.setattr(stories_mod, "dedupe_selected", dedupe_selected)
     out = pipeline.settle_selection(gate, country_name="Portugal", iso2="PT",
                                     run_meter=__import__("backend.util.usage", fromlist=["Meter"]).Meter(),
                                     digest_mode="named")
@@ -162,9 +163,9 @@ def test_a_country_with_fewer_than_15_selected_fetches_results_11_to_20(monkeypa
     monkeypatch.setattr(pipeline, "thin_pool_extra",
                         lambda *a, **kw: fired.append(1) or {"candidates": [], "labels": {}, "report": {
                             "extra_new": 0, "extra_relevant": 0}})
-    monkeypatch.setattr(relevance, "dedupe_stories", lambda *a, **kw: {
+    monkeypatch.setattr(stories_mod, "dedupe_stories", lambda *a, **kw: {
         "same_story_as": {}, "method": "llm", "problem": None, "counts": {"stories": 0}})
-    monkeypatch.setattr(relevance, "duplicate_story_report", lambda items: (_ for _ in ()).throw(Stop()))
+    monkeypatch.setattr(stories_mod, "duplicate_story_report", lambda items: (_ for _ in ()).throw(Stop()))
     gathered = {"econ": {}, "candidates": [], "pool_report": {}, "labels": {},
                 "stories": {"same_story_as": {}, "method": "llm", "problem": None, "counts": {"stories": 0}}}
     with pytest.raises(Stop):
@@ -180,7 +181,7 @@ def test_the_second_page_skips_the_first_ten_and_gates_only_what_is_new(monkeypa
                         lambda name, iso2, skip=0: seen.setdefault("skip", skip) and (page2, {"per_theme": {}, "fetched": 3}))
     monkeypatch.setattr(digest, "cached_body_quality", lambda new: {})
     gated = []
-    monkeypatch.setattr(relevance, "classify",
+    monkeypatch.setattr(gate_mod, "classify",
                         lambda new, name, iso2, meter=None: gated.extend(_urls(new)) or {})
     from backend.util import usage
     got = pipeline.thin_pool_extra("Portugal", "PT", page1, {}, usage.Meter())
@@ -231,7 +232,7 @@ ITEMS = [{"title": "Parliament passes the budget after a long night", "what_happ
 def test_every_id_must_be_answered_exactly_once_or_titles_decide_and_say_so(monkeypatch, links, method, clusters):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setattr(client, "make_client", lambda spec, **kw: _StoryClient(links))
-    got = relevance.story_clusters(ITEMS, "Portugal")
+    got = stories_mod.story_clusters(ITEMS, "Portugal")
     assert got["method"] == method
     assert got["clusters"] == clusters
     assert (got["problem"] is None) is (method == "llm")
@@ -242,9 +243,9 @@ def test_the_story_kept_is_the_full_body_then_the_newest_then_a_new_outlet():
     b = {"publisher_link": "u/b", "source": "B", "published": "2026-11-20", "body_quality": "full"}
     c = {"publisher_link": "u/c", "source": "C", "published": "2026-11-25", "body_quality": "full"}
     d = {"publisher_link": "u/d", "source": "D", "published": "2026-11-25", "body_quality": "full"}
-    same, _ = relevance._same_story_from_groups([[a, b, c]])
+    same, _ = stories_mod._same_story_from_groups([[a, b, c]])
     assert same == {"u/a": "u/c", "u/b": "u/c"}           # full beats partial; then newest
     # c's outlet is already used by a single-article story: d is kept instead.
     used = {"publisher_link": "u/x", "source": "C", "published": "2026-11-01"}
-    same, _ = relevance._same_story_from_groups([[used], [c, d]])
+    same, _ = stories_mod._same_story_from_groups([[used], [c, d]])
     assert same == {"u/c": "u/d"}

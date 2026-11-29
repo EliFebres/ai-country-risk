@@ -12,7 +12,7 @@ Three numbers are not stored and are derived here:
   * the data-only composite: `combine.composite_12m` over the stored ledger
     data halves, the same weights and renormalisation as `score_12m`;
   * the outlook block's calendar rows by importance, re-read with the window
-    and the Low fallback `outlook._calendar_rows` uses.
+    and the Low fallback `outlook.blocks._calendar_rows` uses.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ env.load()
 
 from backend.data_upsert import store  # noqa: E402
 from backend.llm import combine  # noqa: E402
-from backend.llm import outlook_instrument  # noqa: E402
+from backend.llm.outlook import instrument as outlook_instrument  # noqa: E402
 from backend.util import constants, db, paths  # noqa: E402
 
 LEDGERS = ("friction", "order", "information", "edge")
@@ -58,7 +58,7 @@ def _ledger_rows(run_date: dt.date) -> Dict[str, Dict[str, Any]]:
 
 
 def _calendar(iso2: str, run_date: dt.date) -> Dict[str, Any]:
-    """The outlook block's calendar rows by importance, as `outlook._calendar_rows` picks them."""
+    """The outlook block's calendar rows by importance, as `outlook.blocks._calendar_rows` picks them."""
     if iso2 not in constants.FMP_CALENDAR_COUNTRIES:
         return {"H": 0, "M": 0, "L": 0, "status": "not in the FMP allowlist"}
     S = outlook_instrument.OUTLOOK_SCORING

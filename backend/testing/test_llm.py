@@ -11,7 +11,7 @@ and a test that would construct one fails loudly rather than reaching OpenAI.
 
 import pytest
 
-from backend.llm import relevance
+from backend.llm import gate as gate_mod, selection as selection_mod, stories as stories_mod
 from backend.util import usage
 
 
@@ -32,7 +32,7 @@ def _labels(pairs, iso2="PT"):
     """Build a labels map: [(article, label, ledgers), ...]."""
     out = {}
     for article, label, ledgers in pairs:
-        out[relevance.relevance_key(article, iso2)] = {
+        out[gate_mod.relevance_key(article, iso2)] = {
             "label": label,
             "reason": "because",
             "ledgers": list(ledgers),
@@ -46,7 +46,7 @@ class TestPromptVersion:
         cache serves answers to a question nobody is asking any more."""
         from backend.util.hashing import content_hash
 
-        assert relevance.RELEVANCE_PROMPT_VERSION == content_hash(relevance.RELEVANCE_PROMPT)
+        assert gate_mod.RELEVANCE_PROMPT_VERSION == content_hash(gate_mod.RELEVANCE_PROMPT)
 
 
 class TestRelevanceKey:
@@ -54,11 +54,11 @@ class TestRelevanceKey:
         """A German election story that mentions Portugal once is relevant for
         Germany and irrelevant for Portugal, so one row per text would be wrong."""
         a = _article("http://x/1", "German coalition collapses")
-        assert relevance.relevance_key(a, "DE") != relevance.relevance_key(a, "PT")
+        assert gate_mod.relevance_key(a, "DE") != gate_mod.relevance_key(a, "PT")
 
     def test_the_same_article_and_country_is_stable(self):
         a = _article("http://x/1", "Rates rise")
-        assert relevance.relevance_key(a, "PT") == relevance.relevance_key(dict(a), "PT")
+        assert gate_mod.relevance_key(a, "PT") == gate_mod.relevance_key(dict(a), "PT")
 
 
 class TestSelectionEligibility:
@@ -70,7 +70,7 @@ class TestSelectionEligibility:
             (good, "relevant", ["order"]),
             (bad, "irrelevant", []),
         ])
-        out = relevance.select([good, bad], labels, "PT")
+        out = selection_mod.select([good, bad], labels, "PT")
         assert [a["title"] for a in out["selected"]] == ["Prosecutions collapsing"]
 
     def test_nothing_tops_up_from_ineligible_articles(self):
@@ -81,14 +81,14 @@ class TestSelectionEligibility:
             [(a, "relevant", ["friction"]) for a in good]
             + [(a, "irrelevant", []) for a in bad]
         )
-        out = relevance.select(good + bad, labels, "PT")
+        out = selection_mod.select(good + bad, labels, "PT")
         assert out["counts"]["selected"] == 6
         assert out["counts"]["budget"] == 20
 
     def test_an_article_the_gate_never_answered_on_is_not_admitted(self):
         """A failed call must not read as a pass."""
         a = _article("http://x/1", "Unclassified")
-        out = relevance.select([a], {}, "PT")
+        out = selection_mod.select([a], {}, "PT")
         assert out["selected"] == []
         assert out["rejected"][0]["label"] == "unclassified"
 
@@ -96,7 +96,7 @@ class TestSelectionEligibility:
         """Without the record nobody can ask later whether the gate judged well."""
         bad = _article("http://x/2", "Benfica win 3-1")
         labels = _labels([(bad, "irrelevant", [])])
-        out = relevance.select([bad], labels, "PT")
+        out = selection_mod.select([bad], labels, "PT")
         r = out["rejected"][0]
         assert r["title"] == "Benfica win 3-1"
         assert r["label"] == "irrelevant"
@@ -112,8 +112,8 @@ class TestSelectionOrder:
         coup = _article("http://x/2", "Government falls",
                         published="2026-09-01T00:00:00Z")
         labels = _labels([(trend, "relevant", ["friction"]), (coup, "relevant", ["order"])])
-        labels[relevance.relevance_key(coup, "PT")]["high_impact_event"] = True
-        out = relevance.select([trend, coup], labels, "PT")
+        labels[gate_mod.relevance_key(coup, "PT")]["high_impact_event"] = True
+        out = selection_mod.select([trend, coup], labels, "PT")
         assert out["selected"][0]["title"] == "Government falls"
 
     def test_the_budget_spreads_across_ledgers_rather_than_one_story(self):
@@ -130,7 +130,7 @@ class TestSelectionOrder:
             [(a, "relevant", ["friction"]) for a in friction]
             + [(a, "relevant", ["edge"]) for a in edge]
         )
-        out = relevance.select(friction + edge, labels, "PT", budget=6)
+        out = selection_mod.select(friction + edge, labels, "PT", budget=6)
         assert out["per_ledger"]["edge"] == 3, out["per_ledger"]
         assert out["per_ledger"]["friction"] == 3
 
@@ -138,14 +138,14 @@ class TestSelectionOrder:
         """Round-robin is not a floor: it never admits anything ineligible."""
         a = _article("http://x/1", "Only friction here")
         labels = _labels([(a, "relevant", ["friction"])])
-        out = relevance.select([a], labels, "PT")
+        out = selection_mod.select([a], labels, "PT")
         assert out["per_ledger"] == {"friction": 1, "order": 0, "information": 0, "edge": 0}
 
     def test_a_relevant_article_with_no_ledger_is_still_selectable(self):
         """Eligible is eligible; it follows the ledgered ones rather than vanishing."""
         a = _article("http://x/1", "Structural but unledgered")
         labels = _labels([(a, "relevant", [])])
-        out = relevance.select([a], labels, "PT")
+        out = selection_mod.select([a], labels, "PT")
         assert len(out["selected"]) == 1
 
     def test_one_outlet_cannot_take_the_whole_budget(self):
@@ -153,7 +153,7 @@ class TestSelectionOrder:
                 for i in range(5)]
         one = [_article("http://b/1", "Bloomberg piece", publisher="Bloomberg")]
         labels = _labels([(a, "relevant", ["order"]) for a in many + one])
-        out = relevance.select(many + one, labels, "PT", budget=2)
+        out = selection_mod.select(many + one, labels, "PT", budget=2)
         pubs = {a["source"] for a in out["selected"]}
         assert pubs == {"Reuters", "Bloomberg"}
 
@@ -161,8 +161,8 @@ class TestSelectionOrder:
         arts = [_article(f"http://x/{i}", f"Story {i}", published="2026-09-20T00:00:00Z")
                 for i in range(8)]
         labels = _labels([(a, "relevant", ["order"]) for a in arts])
-        first = [a["title"] for a in relevance.select(arts, labels, "PT", budget=4)["selected"]]
-        again = [a["title"] for a in relevance.select(arts, labels, "PT", budget=4)["selected"]]
+        first = [a["title"] for a in selection_mod.select(arts, labels, "PT", budget=4)["selected"]]
+        again = [a["title"] for a in selection_mod.select(arts, labels, "PT", budget=4)["selected"]]
         assert first == again
 
     def test_more_eligible_articles_never_produce_fewer_selected(self):
@@ -174,8 +174,8 @@ class TestSelectionOrder:
             a = _article(f"http://x/{i}", f"Story {i}",
                          published=f"2026-09-{(i % 28) + 1:02d}T00:00:00Z")
             pool.append(a)
-            labels.update(_labels([(a, "relevant", [relevance.LEDGERS[i % 4]])]))
-            n = relevance.select(pool, labels, "PT")["counts"]["selected"]
+            labels.update(_labels([(a, "relevant", [gate_mod.LEDGERS[i % 4]])]))
+            n = selection_mod.select(pool, labels, "PT")["counts"]["selected"]
             assert n >= previous, f"adding article {i} reduced selection {previous} -> {n}"
             previous = n
         assert previous == 20
@@ -186,10 +186,10 @@ class TestClassifyCaching:
         """A same-day re-run should cost almost nothing. If it still calls, the
         cache is decoration."""
         arts = [_article(f"http://x/{i}", f"Story {i}") for i in range(3)]
-        keys = [relevance.relevance_key(a, "PT") for a in arts]
+        keys = [gate_mod.relevance_key(a, "PT") for a in arts]
 
         monkeypatch.setattr(
-            relevance.store,
+            gate_mod.store,
             "read_artifacts",
             lambda hashes, **kw: {
                 k: {"label": "relevant", "reason": "r", "ledgers": ["order"]}
@@ -200,9 +200,9 @@ class TestClassifyCaching:
         def boom(*a, **kw):
             raise AssertionError("constructed a model client for a fully cached country")
 
-        monkeypatch.setattr(relevance.client, "ChatOpenAI", boom)
+        monkeypatch.setattr(gate_mod.client, "ChatOpenAI", boom)
 
-        out = relevance.classify(arts, "Portugal", "PT")
+        out = gate_mod.classify(arts, "Portugal", "PT")
         assert len(out) == 3
         assert all(v["cached"] for v in out.values())
 
@@ -210,9 +210,9 @@ class TestClassifyCaching:
         def down(*a, **kw):
             raise RuntimeError("cache unavailable")
 
-        monkeypatch.setattr(relevance.store, "read_artifacts", down)
-        monkeypatch.setattr(relevance.os, "getenv", lambda *a: None)  # no key -> no calls
-        out = relevance.classify([_article("http://x/1", "T")], "Portugal", "PT")
+        monkeypatch.setattr(gate_mod.store, "read_artifacts", down)
+        monkeypatch.setattr(gate_mod.os, "getenv", lambda *a: None)  # no key -> no calls
+        out = gate_mod.classify([_article("http://x/1", "T")], "Portugal", "PT")
         assert out == {}
 
 
@@ -257,7 +257,7 @@ class TestDuplicateStoryReport:
             _article("http://b/1", "Central bank raises rates sharply", publisher="AP"),
             _article("http://c/1", "Education spending falls again", publisher="FT"),
         ]
-        rep = relevance.duplicate_story_report(sel)
+        rep = stories_mod.duplicate_story_report(sel)
         assert rep["duplicated_slots"] == 1
         assert len(rep["clusters"]) == 1
 
@@ -266,7 +266,7 @@ class TestDuplicateStoryReport:
             _article("http://a/1", "Central bank raises rates"),
             _article("http://b/1", "Education spending falls"),
         ]
-        assert relevance.duplicate_story_report(sel)["duplicated_slots"] == 0
+        assert stories_mod.duplicate_story_report(sel)["duplicated_slots"] == 0
 
 # ---------------------------------------------------------------------------
 # Stage one: the digest engine.

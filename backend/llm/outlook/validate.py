@@ -20,7 +20,8 @@ import datetime as dt
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
-from backend.llm import instrument, outlook_instrument
+from backend.llm import instrument
+from backend.llm.outlook import instrument as outlook_instrument
 from backend.util import gazetteer
 
 __all__ = ["validate_outlook", "COUNT_KEYS", "band_of", "range_in_text"]

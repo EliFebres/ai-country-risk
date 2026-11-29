@@ -153,8 +153,8 @@ EXPECTED_COMMANDS = {
     "run": ("backend.util.supervisor", "run_supervisor"),
     "bootstrap": ("backend.data_upsert.store", "ensure_schema"),
     "report": ("backend.llm.quality_report", "run_report"),
-    "forecast-report": ("backend.llm.forecast_eval", "run_report"),
-    "forecast-export": ("backend.llm.forecast_eval", "run_export"),
+    "forecast-report": ("backend.llm.forecast.report", "run_report"),
+    "forecast-export": ("backend.llm.forecast.export", "run_export"),
     "replay": ("backend.llm.replay", "run_replay"),
     "backup": ("backend.data_upsert.backup", "run_backup"),
     "audit": ("backend.data_upsert.audit", "run_audit"),
@@ -241,8 +241,8 @@ def test_the_relevance_gate_decides_what_is_scored():
     """A classifier whose verdict nothing acts on is the failure the gate
     replaced, wearing a different hat."""
     src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
-    assert "relevance.classify(" in src
-    assert "relevance.select(" in src
+    assert "gate_mod.classify(" in src
+    assert "selection_mod.select(" in src
 
 
 def test_nothing_stamps_an_indicator_as_of_from_the_clock():
@@ -321,10 +321,14 @@ def test_the_scoring_model_is_named_once_and_dated():
     from backend.llm import models
     assert set(models.MODELS) >= {"scorer", "outlook", "gate", "story", "digest", "masked_digest",
                                         "rewrite", "calendar_ranker", "alert_ranker", "probe"}
-    for module in ("util/pipeline.py", "llm/relevance.py", "llm/digest.py", "llm/masking.py",
-                   "llm/outlook.py", "llm/alerts_ranker.py", "llm/calendar_ranker.py",
+    for module in ("util/pipeline.py", "llm/gate.py", "llm/selection.py", "llm/stories.py",
+                   "llm/digest.py", "llm/masking.py",
+                   "llm/outlook/run.py", "llm/outlook/blocks.py", "llm/outlook/assemble.py",
+                   "llm/outlook/backfill.py", "llm/outlook/validate.py",
+                   "llm/forecast/grade.py", "llm/forecast/report.py", "llm/forecast/export.py",
+                   "llm/alerts_ranker.py", "llm/calendar_ranker.py",
                    "llm/client.py", "llm/scorer.py", "llm/legal.py", "llm/instrument.py",
-                   "llm/outlook_instrument.py", "llm/combine.py", "llm/prompt_files.py"):
+                   "llm/outlook/instrument.py", "llm/combine.py", "llm/prompt_files.py"):
         text = (BACKEND / module).read_text(encoding="utf-8")
         for literal in ('"gpt-4o', '"gpt-6', '"gpt-4.1', '"gpt-5'):
             assert literal not in text, f"{module} names a model ({literal}) outside models.MODELS"

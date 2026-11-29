@@ -30,7 +30,8 @@ from backend.util import env
 env.load()
 
 from backend.data_upsert import schema, store  # noqa: E402
-from backend.llm import instrument, outlook_instrument  # noqa: E402
+from backend.llm import instrument  # noqa: E402
+from backend.llm.outlook import instrument as outlook_instrument  # noqa: E402
 from backend.util import constants, db, paths, vintage  # noqa: E402
 
 OUT_DIR = paths.DATA_DIR / "reports"
@@ -112,8 +113,10 @@ _CODE_AT: Dict[str, Dict[str, Any]] = {}
 #: is used for a sha when every one of its files exists there. Until 2026-11-29
 #: they were all in llm/constants.py; since then models, the scorer's
 #: instrument and the outlook's instrument are separate files, executed in this
-#: order, and the prompt texts are files under llm/prompts/.
+#: order, and the prompt texts are files under llm/prompts/. Since the outlook
+#: became the llm/outlook/ package its instrument is llm/outlook/instrument.py.
 CODE_AT_LAYOUTS = (
+    ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook/instrument.py"),
     ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook_instrument.py"),
     ("backend/llm/constants.py",),
 )
@@ -145,9 +148,11 @@ def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
     """Execute the layout's files as they were at `sha`, each importing the others
     (and its prompt files) from that sha rather than from the working tree.
 
-    While they run, `backend.llm.<name>` resolves to the sha's copy, both in
-    `sys.modules` and on the package; afterwards both are put back. Yields one
-    namespace with every name the files define, later files winning.
+    While they run, `backend.llm.<name>` (a dotted name for a file in a
+    subfolder, `backend.llm.outlook.instrument`) resolves to the sha's copy,
+    both in `sys.modules` and on its parent package; afterwards both are put
+    back. Yields one namespace with every name the files define, later files
+    winning.
     """
     import importlib
     import sys
@@ -155,15 +160,20 @@ def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
 
     from backend.llm import prompt_files
 
-    package = importlib.import_module("backend.llm")
     missing = object()
     saved: Dict[str, Any] = {}
 
+    def parent_of(name: str) -> Tuple[Any, str]:
+        """The package a module named `backend.llm.<name>` is an attribute of, and that attribute."""
+        parent, _, attr = f"backend.llm.{name}".rpartition(".")
+        return importlib.import_module(parent), attr
+
     def install(name: str, mod: Any) -> None:
         full = f"backend.llm.{name}"
-        saved.setdefault(name, (sys.modules.get(full, missing), getattr(package, name, missing)))
+        package, attr = parent_of(name)
+        saved.setdefault(name, (sys.modules.get(full, missing), getattr(package, attr, missing)))
         sys.modules[full] = mod
-        setattr(package, name, mod)
+        setattr(package, attr, mod)
 
     files_at = types.ModuleType("backend.llm.prompt_files")
     files_at.load = lambda name: prompt_files.checked(
@@ -172,7 +182,7 @@ def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
     try:
         install("prompt_files", files_at)
         for path in layout:
-            name = Path(path).stem
+            name = ".".join(Path(path).relative_to("backend/llm").with_suffix("").parts)
             mod = types.ModuleType(f"backend.llm.{name}")
             install(name, mod)   # @dataclass looks its module up by name
             exec(compile(_git_show(sha, path), f"{name}@{sha[:8]}", "exec"), mod.__dict__)
@@ -185,11 +195,12 @@ def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
                 sys.modules.pop(full, None)
             else:
                 sys.modules[full] = mod
+            package, key = parent_of(name)
             if attr is missing:
-                if hasattr(package, name):
-                    delattr(package, name)
+                if hasattr(package, key):
+                    delattr(package, key)
             else:
-                setattr(package, name, attr)
+                setattr(package, key, attr)
 
 
 def code_at(sha: str) -> Dict[str, Any]:
@@ -334,9 +345,10 @@ def check_rebuild(cur, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- caches
 
 def _current_versions() -> Dict[str, set]:
-    from backend.llm import digest, masking, relevance
+    from backend.llm import digest, masking
+    from backend.llm import gate as gate_mod
     return {
-        "relevance": {relevance.cache_version(relevance.DEFAULT_SPEC.tag(), m) for m in relevance.INPUT_MODES},
+        "relevance": {gate_mod.cache_version(gate_mod.DEFAULT_SPEC.tag(), m) for m in gate_mod.INPUT_MODES},
         "digest": {digest.cache_version(), masking.masked_cache_version()},
         "rewrite": {masking.rewrite_cache_version()},
         "lessons": {outlook_instrument.OUTLOOK_PROMPT_VERSION},
@@ -426,20 +438,20 @@ def check_watch(cur) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- forecast ledger
 
 def check_ledger(cur) -> Dict[str, Any]:
-    from backend.llm import forecast_eval
+    from backend.llm.forecast import grade as forecast_grade, report as forecast_report
     rows = _q(cur, "SELECT variant, count(*) FROM snapshot_diagnostic WHERE kind = 'outlook-eval' GROUP BY 1 ORDER BY 1")
     outlooks = store.read_all_outlooks()
     graded = {(r[0], r[1], r[2]) for r in _q(cur, "SELECT country_iso2, run_date, payload->>'horizon' "
                                                    "FROM snapshot_diagnostic WHERE kind = 'outlook-eval' "
                                                    "AND variant NOT LIKE '%%|%%'")}
     today = dt.date.today()
-    first = {h: forecast_eval._first_maturation(outlooks, graded, h, today) for h in forecast_eval.PRODUCTION_VARIANTS}
-    pending = sum(1 for o in outlooks for h in forecast_eval.PRODUCTION_VARIANTS
+    first = {h: forecast_report._first_maturation(outlooks, graded, h, today) for h in forecast_grade.PRODUCTION_VARIANTS}
+    pending = sum(1 for o in outlooks for h in forecast_grade.PRODUCTION_VARIANTS
                   if (o["country_iso2"], o["run_date"], h) not in graded)
     return {"by_variant": {v: n for v, n in rows}, "outlooks": len(outlooks), "pending_horizons": pending,
             "first_possible_maturation": first,
-            "pending_across_switch": forecast_eval.pending_across_switch(outlooks, graded)["count"],
-            "scorer_switches": forecast_eval.scorer_switches()}
+            "pending_across_switch": forecast_grade.pending_across_switch(outlooks, graded)["count"],
+            "scorer_switches": forecast_grade.scorer_switches()}
 
 
 # --------------------------------------------------------------------------- integrity

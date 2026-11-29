@@ -5528,11 +5528,11 @@
   },
   "cli.command.forecast-export": {
    "flags": [],
-   "target": "backend.llm.forecast_eval:run_export"
+   "target": "backend.llm.forecast.export:run_export"
   },
   "cli.command.forecast-report": {
    "flags": [],
-   "target": "backend.llm.forecast_eval:run_report"
+   "target": "backend.llm.forecast.report:run_report"
   },
   "cli.command.prices": {
    "flags": [
@@ -11895,6 +11895,15 @@
    ],
    "prefix": "cli",
    "reason": "readonly-role: actions create/prove/outlook, --rotate, --iso2; no stored login"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "cli.command.forecast-export",
+    "cli.command.forecast-report"
+   ],
+   "prefix": "cli",
+   "reason": "S2b: forecast_eval became the llm/forecast package; dispatch targets follow"
   }
  ]
 }

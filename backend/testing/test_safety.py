@@ -183,14 +183,15 @@ def test_a_database_command_without_database_url_stops_at_launch_naming_it(monke
 
 def _handlers():
     from backend.data_upsert import audit, backup, readonly_role, week_report
-    from backend.llm import forecast_eval, quality_report
+    from backend.llm import quality_report
+    from backend.llm.forecast import report as forecast_report
     return {
         "backup": lambda: backup.run_backup(),
         "audit": lambda: audit.run_audit(only="schema"),
         "week-report": lambda: week_report.run_week_report("2026-11-29"),
         "readonly-role prove": lambda: readonly_role.run_readonly_role("prove"),
         "readonly-role create": lambda: readonly_role.run_readonly_role("create"),
-        "forecast-report": forecast_eval.run_report,
+        "forecast-report": forecast_report.run_report,
         "report": lambda: quality_report.run_report(RUN),
     }
 
@@ -419,8 +420,8 @@ def _quiet_run(monkeypatch, spent_before_loop):
     monkeypatch.setattr(pipeline.store, "write_artifacts", lambda *a, **kw: 0)
     monkeypatch.setattr(pipeline, "ensure_missing_country_panels", lambda **kw: None)
     monkeypatch.setattr(pipeline.imf_macro_fetch, "fetch_recent_indicators", lambda iso3: {})
-    monkeypatch.setattr(pipeline.forecast_eval, "run", lambda d: {})
-    monkeypatch.setattr(pipeline.forecast_eval, "write_lessons", lambda d: None)
+    monkeypatch.setattr(pipeline.forecast_grade, "run", lambda d: {})
+    monkeypatch.setattr(pipeline.forecast_report, "write_lessons", lambda d: None)
     monkeypatch.setattr(pipeline.quality_report, "run_report", lambda d: None)
     monkeypatch.setattr(pipeline.canary, "run_canary",
                         lambda *a, **kw: calls.__setitem__("canary", calls["canary"] + 1) or {})
@@ -549,56 +550,84 @@ def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch)
 
 
 
-def test_code_at_reads_the_new_layout_first_and_falls_back_to_constants():
+def test_code_at_reads_the_newest_layout_first_and_falls_back_to_older_ones():
     """Rows stamped before the 2026-11-29 split name a sha where the versions are
-    in llm/constants.py; rows after it, a sha where they are in three files."""
+    in llm/constants.py; rows after it, a sha where they are in three files: the
+    outlook's instrument first as llm/outlook_instrument.py, then, once the
+    outlook became a package, as llm/outlook/instrument.py."""
     from backend.data_upsert import audit
 
-    new = ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook_instrument.py")
+    new = ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook/instrument.py")
+    split = ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook_instrument.py")
     old = ("backend/llm/constants.py",)
-    assert audit.layout_at(lambda p: p in new + old) == new
+    assert audit.CODE_AT_LAYOUTS == (new, split, old)
+    assert audit.layout_at(lambda p: p in new + split + old) == new
     assert audit.layout_at(lambda p: p in new) == new
+    assert audit.layout_at(lambda p: p in split) == split
+    assert audit.layout_at(lambda p: p in split + old) == split
     assert audit.layout_at(lambda p: p in old) == old
-    # half a new layout is not the new layout
+    # half a layout is not that layout
     assert audit.layout_at(lambda p: p in old + new[:2]) == old
     with pytest.raises(FileNotFoundError):
         audit.layout_at(lambda p: False)
 
 
-def test_code_at_executes_the_new_layout_as_it_was_at_the_sha(monkeypatch):
+def test_code_at_executes_each_layout_as_it_was_at_the_sha(monkeypatch):
     """The files and the prompts come from the sha, never from the working tree:
-    a sha whose checklist prompt differed computes its own PROMPT_VERSION."""
+    a sha whose checklist prompt differed computes its own PROMPT_VERSION. A sha
+    from before the outlook package executes llm/outlook_instrument.py as
+    `backend.llm.outlook_instrument`, and leaves nothing of it behind."""
+    import importlib
     import sys
 
     from backend.data_upsert import audit
-    from backend.llm import instrument, models, outlook_instrument, prompt_files
+    from backend.llm import instrument, models, prompt_files
+    from backend.llm.outlook import instrument as outlook_instrument
     from backend.util import paths
 
+    shown = []
+
     def show(sha, path):
+        shown.append((sha, path))
+        if sha == "split" and path == "backend/llm/outlook_instrument.py":
+            path = "backend/llm/outlook/instrument.py"   # the same file, before the move
         text = (paths.PROJECT_ROOT / path).read_bytes().decode("utf-8")
         if sha == "edited" and path.endswith("prompts/scorer_checklist.txt"):
             text += " One more sentence."
         return text
 
+    def exists(sha, path):
+        if sha == "split" and path.startswith("backend/llm/outlook"):
+            return path == "backend/llm/outlook_instrument.py"
+        return (paths.PROJECT_ROOT / path).exists()
+
     monkeypatch.setattr(audit, "_git_show", show)
-    monkeypatch.setattr(audit, "_exists_at", lambda sha, path: (paths.PROJECT_ROOT / path).exists())
+    monkeypatch.setattr(audit, "_exists_at", exists)
     monkeypatch.setattr(audit, "_CODE_AT", {})
-    loaded = {n: sys.modules[f"backend.llm.{n}"] for n in ("instrument", "models", "outlook_instrument",
+    loaded = {n: sys.modules[f"backend.llm.{n}"] for n in ("instrument", "models", "outlook.instrument",
                                                             "prompt_files")}
+    versions = (instrument.PROMPT_VERSION, instrument.QUESTIONS_VERSION, outlook_instrument.OUTLOOK_PROMPT_VERSION)
 
     same = audit.code_at("same")
     assert "error" not in same, same
-    assert (same["PROMPT_VERSION"], same["QUESTIONS_VERSION"], same["OUTLOOK_PROMPT_VERSION"]) == (
-        instrument.PROMPT_VERSION, instrument.QUESTIONS_VERSION, outlook_instrument.OUTLOOK_PROMPT_VERSION)
+    assert (same["PROMPT_VERSION"], same["QUESTIONS_VERSION"], same["OUTLOOK_PROMPT_VERSION"]) == versions
     assert same["scorer_model"] == models.MODELS["scorer"]["model"]
+    assert ("same", "backend/llm/outlook/instrument.py") in shown
     edited = audit.code_at("edited")
     assert "error" not in edited, edited
     assert edited["PROMPT_VERSION"] != instrument.PROMPT_VERSION
     assert edited["QUESTIONS_VERSION"] == instrument.QUESTIONS_VERSION
-    # the real modules are back, in sys.modules and on the package
-    import backend.llm as package
+    split = audit.code_at("split")
+    assert "error" not in split, split
+    assert (split["PROMPT_VERSION"], split["QUESTIONS_VERSION"], split["OUTLOOK_PROMPT_VERSION"]) == versions
+    assert ("split", "backend/llm/outlook_instrument.py") in shown
+    assert ("split", "backend/llm/outlook/instrument.py") not in shown
+    # the real modules are back, in sys.modules and on their packages
     for name, module in loaded.items():
-        assert sys.modules[f"backend.llm.{name}"] is module and getattr(package, name) is module
+        parent, _, attr = f"backend.llm.{name}".rpartition(".")
+        assert sys.modules[f"backend.llm.{name}"] is module and getattr(importlib.import_module(parent), attr) is module
+    import backend.llm as package
+    assert "backend.llm.outlook_instrument" not in sys.modules and not hasattr(package, "outlook_instrument")
     assert prompt_files.load("scorer_checklist") == instrument.CHECKLIST_PROMPT
 
 # --- The frontend's read-only role -------------------------------------------

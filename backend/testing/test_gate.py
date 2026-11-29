@@ -11,7 +11,7 @@ import pytest
 
 import support
 from backend.benchmark import gate_bench
-from backend.llm import relevance
+from backend.llm import gate as gate_mod
 
 GATE = support.FIXTURES / "step6" / "gate.json"
 CELL = "gpt-6-luna@none:body"
@@ -27,7 +27,7 @@ CELL = "gpt-6-luna@none:body"
     (None, "T1", "irrelevant"),            # no exclusion code is not "none"
 ])
 def test_an_article_is_relevant_only_when_nothing_excludes_it_and_a_test_passes(exclusion, test, label):
-    assert relevance.label_of({"exclusion": exclusion, "test": test}) == label
+    assert gate_mod.label_of({"exclusion": exclusion, "test": test}) == label
 
 
 def _eli_truth():
@@ -54,8 +54,8 @@ def test_gate_labels_reproduce_eli_agreement():
     verdicts = {}
     for rid, v in cell["verdicts"].items():
         if v:
-            assert relevance.label_of(v) == v["label"], rid
-            verdicts[rid] = {**v, "label": relevance.label_of(v)}
+            assert gate_mod.label_of(v) == v["label"], rid
+            verdicts[rid] = {**v, "label": gate_mod.label_of(v)}
 
     everything = gate_bench.score(run["rows"], verdicts)
     assert (everything["n"], everything["agree"]) == (60, 51)
@@ -74,15 +74,28 @@ def test_gate_labels_reproduce_eli_agreement():
     ({"title": "t", "text": "A body."}, "snippet", "snippet"),
 ])
 def test_the_gate_reads_the_body_when_there_is_one_and_the_snippet_otherwise(article, asked, read):
-    assert relevance.effective_input_mode(article, asked) == read
-    text = relevance.article_input_text({**article, "snippet": "THE SNIPPET", "source": "Outlet"}, asked)
+    assert gate_mod.effective_input_mode(article, asked) == read
+    text = gate_mod.article_input_text({**article, "snippet": "THE SNIPPET", "source": "Outlet"}, asked)
     assert ("THE SNIPPET" in text) is (read == "snippet")
 
 
 def test_body_mode_reads_the_first_1500_characters_of_the_body():
     article = {"title": "Head", "source": "Outlet", "text": "x" * 1500 + "TAIL"}
-    text = relevance.article_input_text(article, "body")
+    text = gate_mod.article_input_text(article, "body")
     assert text.endswith("x" * 1500) and "TAIL" not in text
-    assert relevance.DEFAULT_INPUT_MODE == "body"
+    assert gate_mod.DEFAULT_INPUT_MODE == "body"
     with pytest.raises(ValueError):
-        relevance.effective_input_mode(article, "headline")
+        gate_mod.effective_input_mode(article, "headline")
+
+def test_the_exposure_cards_file_sits_beside_the_gate_and_loads_every_roster_country():
+    """`gate.py` finds the cards beside itself at import; a move that leaves the
+    JSON behind must fail here, not as an empty spillover test."""
+    from pathlib import Path
+
+    from backend.util import constants
+
+    assert gate_mod.EXPOSURE_CARDS_PATH == Path(gate_mod.__file__).with_name("exposure_cards.json")
+    assert gate_mod.EXPOSURE_CARDS_PATH.is_file()
+    assert gate_mod.EXPOSURE_CARDS, "exposure_cards.json loaded no cards"
+    missing = [c["iso2"] for c in constants.COUNTRY_ROSTER if not gate_mod.EXPOSURE_CARDS.get(c["iso2"])]
+    assert not missing, missing

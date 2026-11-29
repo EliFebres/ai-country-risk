@@ -29,7 +29,8 @@ import datetime as dt
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-from backend.llm import instrument, outlook_instrument
+from backend.llm import instrument
+from backend.llm.outlook import instrument as outlook_instrument
 from backend.data_upsert import store
 from backend.util import constants
 from backend.util.hashing import content_hash

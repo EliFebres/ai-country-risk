@@ -10,7 +10,8 @@ import pytest
 
 import support
 from backend.data_upsert import schema, store
-from backend.llm import digest, client, masking, relevance
+from backend.llm import digest, client, masking
+from backend.llm import gate as gate_mod
 
 PK = ("content_sha256", "kind", "version", "mode", "country_iso2")
 
@@ -91,16 +92,16 @@ def gate(monkeypatch):
 
 
 def test_a_gate_verdict_is_served_to_the_same_model_and_never_to_another(gate):
-    first = relevance.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
+    first = gate_mod.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
     assert gate.asked == 3 and not any(v["cached"] for v in first.values())
 
-    again = relevance.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
+    again = gate_mod.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
     assert gate.asked == 3 and all(v["cached"] for v in again.values())
 
-    relevance.classify(ARTICLES, "Portugal", "PT", spec=MINI)
+    gate_mod.classify(ARTICLES, "Portugal", "PT", spec=MINI)
     assert gate.asked == 6          # another model: every article asked again
 
-    relevance.classify(ARTICLES, "Portugal", "PT", spec=client.ModelSpec("gpt-6-luna", reasoning_effort="low"))
+    gate_mod.classify(ARTICLES, "Portugal", "PT", spec=client.ModelSpec("gpt-6-luna", reasoning_effort="low"))
     assert gate.asked == 9          # another effort is another instrument
 
 
@@ -110,10 +111,10 @@ def test_a_gate_verdict_is_served_to_the_same_model_and_never_to_another(gate):
     {"iso2": "ES"},
 ])
 def test_a_gate_verdict_is_not_served_across_mode_input_or_country(gate, change):
-    relevance.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
+    gate_mod.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
     assert gate.asked == 3
     iso2 = change.get("iso2", "PT")
-    relevance.classify(ARTICLES, "Portugal", iso2, spec=LUNA, mode=change.get("mode", "named"),
+    gate_mod.classify(ARTICLES, "Portugal", iso2, spec=LUNA, mode=change.get("mode", "named"),
                        input_mode=change.get("input_mode", "body"))
     assert gate.asked == 6
 
@@ -147,8 +148,8 @@ def test_every_artifact_version_changes_with_the_model():
     """The model reaches the key through the version column; a version that
     ignored it would serve one model's work to another."""
     a, b = LUNA, MINI
-    assert relevance.cache_version(a.tag(), "body") != relevance.cache_version(b.tag(), "body")
-    assert relevance.cache_version(a.tag(), "body") != relevance.cache_version(a.tag(), "snippet")
+    assert gate_mod.cache_version(a.tag(), "body") != gate_mod.cache_version(b.tag(), "body")
+    assert gate_mod.cache_version(a.tag(), "body") != gate_mod.cache_version(a.tag(), "snippet")
     assert digest.cache_version(a) != digest.cache_version(b)
     assert masking.masked_cache_version(a) != masking.masked_cache_version(b)
     assert masking.rewrite_cache_version(a) != masking.rewrite_cache_version(b)

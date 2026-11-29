@@ -26,7 +26,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from backend.data_fetching import structural_facts
 from backend.data_upsert import feeds, store
-from backend.llm import instrument, digest, scorer, masking, relevance
+from backend.llm import instrument, digest, scorer, masking
+from backend.llm import gate as gate_mod
 from backend.llm import scorer_payload as payload_builder
 from backend.llm.scorer_payload import count_tokens
 from backend.news_fetching import retrieval
@@ -294,7 +295,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
     try:
         payload = payload_builder.build_scoring_payload(
             iso2, name, structural=structural_facts.for_country(iso2), economics={}, pool_report=pool_report,
-            gate=gate, coverage=snapshot.get("coverage_components") or {}, full_text_k=relevance.FULL_TEXT_K,
+            gate=gate, coverage=snapshot.get("coverage_components") or {}, full_text_k=gate_mod.FULL_TEXT_K,
             body_cap_chars=digest.BODY_CAP_CHARS, as_of=run_date, mode=mode, window_days=retrieval.WINDOW_DAYS,
             masked_publishers=versions.get("masked_publishers", True),
         )

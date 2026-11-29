@@ -11,7 +11,7 @@ import pytest
 
 import support
 from backend.llm import instrument
-from backend.llm import outlook_validate
+from backend.llm.outlook import validate as outlook_validate
 from backend.llm import validate as v
 
 RUN = dt.date(2026, 11, 29)

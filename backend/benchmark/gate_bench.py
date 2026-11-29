@@ -1,8 +1,8 @@
 """The gate half of the benchmark.
 
-`relevance.classify` in the production input mode on Eli's 60 labelled articles,
+`gate.classify` in the production input mode on Eli's 60 labelled articles,
 scored against his labels: agreement on all 60, and agreement and recall on the
-46 the prompt's worked examples do not include (`relevance.EXAMPLE_IDS`; the
+46 the prompt's worked examples do not include (`gate.EXAMPLE_IDS`; the
 gate was shown the other 14's answers). What `gate_eval` did, at git tag
 `v2-research-archive`.
 
@@ -19,7 +19,8 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
-from backend.llm import client, relevance
+from backend.llm import client
+from backend.llm import gate as gate_mod
 from backend.util import constants, usage
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -60,13 +61,13 @@ def load_rows() -> List[Dict[str, Any]]:
 def classify_all(rows: Sequence[Dict[str, Any]], spec: client.ModelSpec, meter: usage.Meter,
                  cap_usd: float, run_date: dt.date) -> Dict[str, Dict[str, Any]]:
     """One fresh call per article: `use_cache=False` neither reads nor writes the cache."""
-    mode = relevance.DEFAULT_INPUT_MODE
+    mode = gate_mod.DEFAULT_INPUT_MODE
     verdicts: Dict[str, Dict[str, Any]] = {}
     for r in rows:
         iso2 = r["iso2"]
-        got = relevance.classify([r["item"]], constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), iso2,
+        got = gate_mod.classify([r["item"]], constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), iso2,
                                  spec=spec, input_mode=mode, run_date=run_date, meter=meter, use_cache=False)
-        verdicts[r["id"]] = got.get(relevance.relevance_key(r["item"], iso2, mode)) or {}
+        verdicts[r["id"]] = got.get(gate_mod.relevance_key(r["item"], iso2, mode)) or {}
         meter.check(cap_usd)
     return verdicts
 
@@ -92,14 +93,14 @@ def score(rows: Sequence[Dict[str, Any]], verdicts: Dict[str, Dict[str, Any]]) -
 
 def summarise(rows: Sequence[Dict[str, Any]], verdicts: Dict[str, Dict[str, Any]],
               baseline: Dict[str, Any]) -> Dict[str, Any]:
-    held = [r for r in rows if r["id"] not in relevance.EXAMPLE_IDS]
+    held = [r for r in rows if r["id"] not in gate_mod.EXAMPLE_IDS]
     every, rest = score(rows, verdicts), score(held, verdicts)
     base_all, base_rest = baseline["all"], baseline["not_examples"]
     no_worse = (every["agree"] >= base_all["agree"] and rest["agree"] >= base_rest["agree"]
                 and (rest["recall_relevant"] or 0.0) >= base_rest["recall_relevant"] - 1e-9)
     return {
         "all": every, "not_examples": rest, "no_worse_than_baseline": no_worse, "baseline": baseline,
-        "input_mode": relevance.DEFAULT_INPUT_MODE, "prompt_version": relevance.RELEVANCE_PROMPT_VERSION,
+        "input_mode": gate_mod.DEFAULT_INPUT_MODE, "prompt_version": gate_mod.RELEVANCE_PROMPT_VERSION,
         # Codes and labels only: no title is ever printed or stored beside a label.
         "verdicts": {i: {k: v.get(k) for k in ("label", "exclusion", "test", "input_mode")}
                      for i, v in sorted(verdicts.items())},

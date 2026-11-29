@@ -34,7 +34,8 @@ from backend.util import env
 env.load()
 
 from backend.data_upsert import store
-from backend.llm import combine, instrument, client, scorer, reconstruct, relevance
+from backend.llm import combine, instrument, client, scorer, reconstruct
+from backend.llm import gate as gate_mod
 from backend.llm.scorer_payload import count_tokens
 from backend.util import constants, db, usage
 
@@ -234,7 +235,7 @@ def _replay_gate(iso2: str, dates: Sequence[dt.date], spec: client.ModelSpec, va
             items.append({"publisher_link": g["url"], "title": a.get("title") or "", "source": a.get("publisher") or "",
                           "text": a.get("body") or "", "snippet": a.get("abstract") or "", "themes": g.get("themes") or [],
                           "page_published_at": a.get("page_published_at") or a.get("published_at")})
-        prepared.append((d, snapshot, labels, items, (census.get("versions") or {}).get("gate_input_mode") or relevance.DEFAULT_INPUT_MODE))
+        prepared.append((d, snapshot, labels, items, (census.get("versions") or {}).get("gate_input_mode") or gate_mod.DEFAULT_INPUT_MODE))
 
     calls = sum(len(items) for _, _, _, items, _ in prepared)
     usage.project(f"replay {iso2} gate {spec.tag()}", model=spec.model, calls=calls or 1,
@@ -242,13 +243,13 @@ def _replay_gate(iso2: str, dates: Sequence[dt.date], spec: client.ModelSpec, va
     if project_only:
         return []
     for d, snapshot, labels, items, input_mode in prepared:
-        verdicts = relevance.classify(items, name, iso2, spec=spec, input_mode=input_mode, run_date=d,
+        verdicts = gate_mod.classify(items, name, iso2, spec=spec, input_mode=input_mode, run_date=d,
                                       meter=meter, use_cache=False)
         meter.check(cap_usd)
         per_url = {}
         agree = {"label": 0, "test": 0, "ledger": 0}
         for g, it in zip(labels, items):
-            v = verdicts.get(relevance.relevance_key(it, iso2, input_mode)) or {}
+            v = verdicts.get(gate_mod.relevance_key(it, iso2, input_mode)) or {}
             per_url[g["url"]] = {"stored": {k: g.get(k) for k in ("label", "test", "ledger")},
                                  "now": {k: v.get(k) for k in ("label", "test", "ledger")}, "failed": not v}
             for k in agree:

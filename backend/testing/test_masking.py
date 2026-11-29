@@ -13,7 +13,8 @@ import datetime as dt
 import pytest
 
 import support
-from backend.llm import digest, scorer, masking, outlook
+from backend.llm import digest, scorer, masking
+from backend.llm.outlook import assemble as outlook_assemble
 from backend.llm import scorer_payload as payload_builder
 from backend.util import constants, gazetteer
 
@@ -175,7 +176,7 @@ def test_the_masked_scorer_payload_has_no_publisher_and_no_country_field():
 
 def test_the_outlook_payload_has_no_publisher_and_no_country_term(monkeypatch):
     from backend.data_upsert import store
-    from backend.llm import forecast_eval
+    from backend.llm.forecast import noise as forecast_noise
 
     snapshot = {"run_date": RUN, "score_12m": 40, "score_3m": 41, "manifest": {
         "selected": [{"id": "a1", "url": "https://pub.example/1", "themes": ["friction"], "body_status": "full"}],
@@ -188,16 +189,16 @@ def test_the_outlook_payload_has_no_publisher_and_no_country_term(monkeypatch):
         "title": "Lisbon budget vote", "publisher": "Portugal News", "published_at": "2026-11-20"}})
     monkeypatch.setattr(store, "read_watch_items", lambda *a, **kw: [])
     monkeypatch.setattr(store, "read_latest_artifact", lambda **kw: None)
-    monkeypatch.setattr(outlook, "_calendar_rows", lambda iso2, d: ([], "none"))
-    monkeypatch.setattr(outlook, "_block_memory", lambda iso2, d: ({"note": "Last week in Porto."}, None))
-    monkeypatch.setattr(outlook, "_block_trend", lambda *a: {"note": "Escudo memories"})
-    monkeypatch.setattr(outlook, "_block_data", lambda *a: {"indicators": []})
-    monkeypatch.setattr(outlook, "_block_dated", lambda *a: {"scheduled_events_this_week": [],
+    monkeypatch.setattr(outlook_assemble, "_calendar_rows", lambda iso2, d: ([], "none"))
+    monkeypatch.setattr(outlook_assemble, "_block_memory", lambda iso2, d: ({"note": "Last week in Porto."}, None))
+    monkeypatch.setattr(outlook_assemble, "_block_trend", lambda *a: {"note": "Escudo memories"})
+    monkeypatch.setattr(outlook_assemble, "_block_data", lambda *a: {"indicators": []})
+    monkeypatch.setattr(outlook_assemble, "_block_dated", lambda *a: {"scheduled_events_this_week": [],
                                                              "open_calendar_items": []})
-    monkeypatch.setattr(outlook, "_block_base_rates", lambda *a: {"snapshots_on_record": 0})
-    monkeypatch.setattr(forecast_eval, "noise_floor", lambda *a, **kw: {"floor_in_use": 1})
+    monkeypatch.setattr(outlook_assemble, "_block_base_rates", lambda *a: {"snapshots_on_record": 0})
+    monkeypatch.setattr(forecast_noise, "noise_floor", lambda *a, **kw: {"floor_in_use": 1})
 
-    got = outlook.assemble_outlook_payload("PT", RUN)
+    got = outlook_assemble.assemble_outlook_payload("PT", RUN)
     payload = got["payload"]
     assert got["manifest"]["redactions"]          # the terms were there, and were replaced
     assert "publisher" not in _keys(payload) and "country" not in _keys(payload)

@@ -20,13 +20,14 @@ import support
 from backend.benchmark import gate_bench, scorer_bench
 from backend.benchmark import run as benchmark
 from backend.llm import instrument
-from backend.llm import client, scorer, relevance
+from backend.llm import client, scorer
+from backend.llm import gate as gate_mod
 from backend.util import db, gazetteer, usage
 
 REPLAY = support.load_json(support.FIXTURES / "benchmark_replay.json")["countries"]
 GATE = support.load_json(support.FIXTURES / "step6" / "gate.json")["cells"]["gpt-6-luna@none:body"]["verdicts"]
 TODAY = dt.date(2026, 11, 29)
-SCHEMA_FIELDS = tuple(relevance.RELEVANCE_SCHEMA["schema"]["properties"])
+SCHEMA_FIELDS = tuple(gate_mod.RELEVANCE_SCHEMA["schema"]["properties"])
 
 
 class FakeModel:
@@ -40,14 +41,14 @@ class FakeModel:
         self.served = {iso2: 0 for iso2 in self.scorer}
         self.by_sent = {scorer.sent_bytes(scorer_bench.load_payload(c)["payload"]): c
                         for c in scorer_bench.COUNTRIES}
-        self.by_text = {relevance.article_input_text(r["item"]): r["id"] for r in gate_bench.load_rows()}
+        self.by_text = {gate_mod.article_input_text(r["item"]): r["id"] for r in gate_bench.load_rows()}
 
     def make_client(self, spec, *, api_key=None, max_tokens=None):
         fake = self
 
         class Structured:
             def __init__(self, schema):
-                self.gate = schema is relevance.RELEVANCE_SCHEMA
+                self.gate = schema is gate_mod.RELEVANCE_SCHEMA
 
             def invoke(self, messages):
                 return fake._gate(messages) if self.gate else fake._score(messages)
@@ -213,22 +214,22 @@ def test_every_canary_reference_loads_and_its_payload_is_the_frozen_one():
 
 
 def test_the_noise_floor_loader_reads_the_stored_merges(monkeypatch):
-    """`outlook.backfill` loads the step 5e repeat rows; the gpt-6-luna merges
+    """`outlook.backfill.backfill` loads the step 5e repeat rows; the gpt-6-luna merges
     load the same way. Six rows each, dated from the frozen payloads."""
     from backend.data_upsert import store
-    from backend.llm import forecast_eval
+    from backend.llm.forecast import noise as forecast_noise
 
     support.duck_db(monkeypatch, "snapshot_diagnostic")
-    assert forecast_eval.load_step5e_repeats() == 6
-    assert forecast_eval.load_step5e_repeats(
-        forecast_eval.LUNA_MERGES_DIR, model=forecast_eval.LUNA_REPEAT_MODEL, variant="step6-new_masked",
-        payloads_dir=forecast_eval.MERGES_DIR.parent) == 12
-    rows = store.read_diagnostics(kind=forecast_eval.REPEAT_KIND)
-    assert {r["model"] for r in rows} == {forecast_eval.REPEAT_SOURCE_MODEL, forecast_eval.LUNA_REPEAT_MODEL}
+    assert forecast_noise.load_step5e_repeats() == 6
+    assert forecast_noise.load_step5e_repeats(
+        forecast_noise.LUNA_MERGES_DIR, model=forecast_noise.LUNA_REPEAT_MODEL, variant="step6-new_masked",
+        payloads_dir=forecast_noise.MERGES_DIR.parent) == 12
+    rows = store.read_diagnostics(kind=forecast_noise.REPEAT_KIND)
+    assert {r["model"] for r in rows} == {forecast_noise.REPEAT_SOURCE_MODEL, forecast_noise.LUNA_REPEAT_MODEL}
     assert all(r["payload"]["n"] == 5 and r["payload"]["source"].startswith("backend/benchmark/fixtures/")
                for r in rows)
     assert {str(r["run_date"])[:10] for r in rows} == {"2026-11-08", "2026-11-09"}
-    luna = {r["country_iso2"]: r["payload"]["score_12m"] for r in rows if r["model"] == forecast_eval.LUNA_REPEAT_MODEL}
+    luna = {r["country_iso2"]: r["payload"]["score_12m"] for r in rows if r["model"] == forecast_noise.LUNA_REPEAT_MODEL}
     assert luna == {c: scorer_bench.load_reference(c)["all_merges_score_12m"] for c in scorer_bench.COUNTRIES}
 
 
@@ -236,7 +237,7 @@ def test_the_exported_articles_are_the_ones_eli_labelled():
     rows = gate_bench.load_rows()
     assert len(rows) == 60
     assert sorted(r["id"] for r in rows) == [f"b{i:02d}" for i in range(1, 31)] + [f"h{i:02d}" for i in range(1, 31)]
-    assert len([r for r in rows if r["id"] not in relevance.EXAMPLE_IDS]) == 46
+    assert len([r for r in rows if r["id"] not in gate_mod.EXAMPLE_IDS]) == 46
     # Each text ends on a visible character, so the gate's strip()[:1500] reads
     # what it read from the full body.
     assert all(r["item"]["text"] and not r["item"]["text"][-1].isspace() for r in rows)

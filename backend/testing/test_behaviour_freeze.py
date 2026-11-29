@@ -106,12 +106,42 @@ def _bind() -> SimpleNamespace:
     from backend.data_fetching import structural_facts
     from backend.data_upsert import schema, store
     from backend.llm import alerts_ranker, calendar_ranker, canary, combine, data_score, digest
-    from backend.llm import instrument, models, outlook_instrument
-    from backend.llm import client, forecast_eval, legal, masking, outlook, outlook_validate, scorer
-    from backend.llm import scorer_payload, census, reconstruct, relevance, validate, watch
+    from backend.llm import instrument, models
+    from backend.llm import client, legal, masking, scorer
+    from backend.llm import scorer_payload, census, reconstruct, validate, watch
+    from backend.llm import gate, selection, stories
+    from backend.llm.outlook import assemble as outlook_assemble, backfill as outlook_backfill
+    from backend.llm.outlook import instrument as outlook_instrument, run as outlook_run
+    from backend.llm.outlook import validate as outlook_validate
+    from backend.llm.forecast import grade as forecast_grade, noise as forecast_noise
+    from backend.llm.forecast import report as forecast_report
     from backend.news_fetching import retrieval, source_filter
     from backend.util import constants as uc
     from backend.util import gazetteer, hashing, paths, pipeline, provenance, supervisor, usage, vintage
+
+    def _names(module, *names):
+        return {n: getattr(module, n) for n in names}
+
+    # The relevance gate, selection and the story check, under the one logical name.
+    relevance = SimpleNamespace(
+        **_names(gate, "RELEVANCE_PROMPT", "RELEVANCE_PROMPT_VERSION", "RELEVANCE_SCHEMA", "EXAMPLE_IDS",
+                 "EXPOSURE_CARDS", "EXPOSURE_CARDS_VERSION", "DEFAULT_SPEC", "DEFAULT_MODEL",
+                 "DEFAULT_INPUT_MODE", "INPUT_MODES", "MAX_OUTPUT_TOKENS", "ARTICLE_BUDGET", "FULL_TEXT_K",
+                 "BODY_INPUT_CHARS", "LEDGERS", "LABELS", "EXCLUSIONS", "TESTS", "RISK_AREAS",
+                 "LEDGER_OF_AREA"),
+        **_names(selection, "T5_MAX_SELECTED"),
+        **_names(stories, "STORY_PROMPT", "STORY_PROMPT_VERSION", "STORY_MAX_OUTPUT_TOKENS", "STORY_TITLE_JACCARD"))
+    # The outlook's call and its assembled payload, under the one logical name.
+    outlook = SimpleNamespace(
+        **_names(outlook_run, "OUTLOOK_SPEC", "OUTLOOK_MODEL", "OUTPUT_TOKENS_PER_CALL", "PRODUCTION_VARIANT",
+                 "OUTLOOK_VARIANTS", "ARM_KIND"),
+        **_names(outlook_assemble, "assemble_outlook_payload"))
+    # The forecast ledger's kinds and the noise floor's sources, under the one logical name.
+    forecast_eval = SimpleNamespace(
+        **_names(forecast_grade, "EVAL_KIND", "ARM_KIND", "WATCH_EVAL_KIND", "PRODUCTION_VARIANTS", "LATE_SUFFIX",
+                 "INSTRUMENT_SUFFIX", "RESCORE_KIND"),
+        **_names(forecast_noise, "REPEAT_KIND", "LEDGERS", "REPEAT_SOURCE_MODEL", "LUNA_REPEAT_MODEL", "MERGES_DIR",
+                 "LUNA_MERGES_DIR"))
 
     return SimpleNamespace(
         # --- modules some lookups and patches need whole ---------------------
@@ -145,10 +175,10 @@ def _bind() -> SimpleNamespace:
         prompt_for=instrument.prompt_for, outlook_prompt_for=outlook_instrument.outlook_prompt_for,
         build_checklist_schema=instrument.build_checklist_schema,
         build_outlook_schema=outlook_instrument.build_outlook_schema,
-        gate_cache_version=relevance.cache_version, relevance_key=relevance.relevance_key,
-        article_input_text=relevance.article_input_text, effective_input_mode=relevance.effective_input_mode,
-        gate_prompt=relevance.gate_prompt, classify=relevance.classify, label_of=relevance.label_of,
-        story_clusters=relevance.story_clusters, story_schema=relevance._story_schema,
+        gate_cache_version=gate.cache_version, relevance_key=gate.relevance_key,
+        article_input_text=gate.article_input_text, effective_input_mode=gate.effective_input_mode,
+        gate_prompt=gate.gate_prompt, classify=gate.classify, label_of=gate.label_of,
+        story_clusters=stories.story_clusters, story_schema=stories._story_schema,
         digest_cache_version=digest.cache_version, digest_text=digest.digest_text,
         digest_articles=digest.digest_articles, is_wall=digest.is_wall,
         masked_cache_version=masking.masked_cache_version,
@@ -168,12 +198,12 @@ def _bind() -> SimpleNamespace:
         title_only_ids=validate.title_only_ids, quote_found=validate.quote_found,
         is_routine_deadline=validate.is_routine_deadline,
         validate_outlook=outlook_validate.validate_outlook,
-        outlook_run=outlook.run, outlook_probe=outlook.probe,
+        outlook_run=outlook_run.run, outlook_probe=outlook_backfill.probe,
         rank_global_alerts=alerts_ranker.rank_global_alerts,
         rank_calendar_events=calendar_ranker.rank_calendar_events,
         run_canary=canary.run_canary,
-        noise_floor=forecast_eval.noise_floor, evaluate_one=forecast_eval.evaluate_one,
-        write_lessons=forecast_eval.write_lessons,
+        noise_floor=forecast_noise.noise_floor, evaluate_one=forecast_grade.evaluate_one,
+        write_lessons=forecast_report.write_lessons,
         watch_ingest=watch.ingest, watch_item_id=watch.item_id, watch_importance=watch.importance,
         watch_window_end=watch.window_end, published_title=watch.published_title,
         anchor_week=watch.anchor_week, normalize_title=watch.normalize_title,

@@ -13,7 +13,8 @@ import json
 import pytest
 
 from backend.data_upsert import store
-from backend.llm import forecast_eval
+from backend.llm.forecast import export as forecast_export, grade as forecast_grade
+from backend.llm.forecast import noise as forecast_noise, report as forecast_report
 
 ORIGIN = dt.date(2026, 10, 4)
 
@@ -32,7 +33,7 @@ def test_a_horizon_is_graded_on_time_late_or_not_at_all(monkeypatch, days_after_
     target = ORIGIN + dt.timedelta(days=28)
     monkeypatch.setattr(store, "first_snapshot_on_or_after",
                         lambda iso2, d: _snap(target + dt.timedelta(days=days_after_target), 40))
-    got = forecast_eval.matured("PT", ORIGIN, "4w")
+    got = forecast_grade.matured("PT", ORIGIN, "4w")
     assert (got or {}).get("variant") == variant
 
 
@@ -44,7 +45,7 @@ def test_the_twelve_week_horizon_targets_84_days():
         return None
     import unittest.mock as m
     with m.patch.object(store, "first_snapshot_on_or_after", first):
-        assert forecast_eval.matured("PT", ORIGIN, "12w") is None
+        assert forecast_grade.matured("PT", ORIGIN, "12w") is None
     assert seen == [ORIGIN + dt.timedelta(days=84)]
 
 
@@ -53,7 +54,7 @@ def _noise(rows):
     diag = [{"model": "gpt-6-luna", "variant": "v", "payload": {"score_12m": s, "ledgers": {}, "n": len(s)}}
             for s in rows]
     with m.patch.object(store, "read_diagnostics", lambda kind=None, **kw: diag):
-        return forecast_eval.noise_floor("gpt-6-luna")
+        return forecast_noise.noise_floor("gpt-6-luna")
 
 
 @pytest.mark.parametrize("spreads, measured, in_use", [
@@ -74,7 +75,7 @@ def test_the_noise_floor_is_the_measured_spread_but_never_under_one_point(spread
 def test_a_change_within_the_floor_is_flat(change, floor, direction):
     outlook = {"run_date": ORIGIN, "horizon_4w": {"direction": direction, "score_low": 35, "score_high": 45,
                                                     "p_band": {"low": 0.1, "elevated": 0.8, "high": 0.1}}}
-    got = forecast_eval.evaluate_one(outlook, "4w", _snap(ORIGIN + dt.timedelta(days=28), 40 + change),
+    got = forecast_grade.evaluate_one(outlook, "4w", _snap(ORIGIN + dt.timedelta(days=28), 40 + change),
                                      _snap(ORIGIN, 40), noise={"floor_in_use": floor}, days_late=0)
     assert got["realized"]["change"] == change
     assert got["direction_hit"] is True
@@ -102,8 +103,8 @@ def _outlook(d=ORIGIN):
 def test_a_forecast_across_a_scorer_switch_is_graded_as_instrument(monkeypatch):
     ledger = Ledger(monkeypatch, [_snap(ORIGIN, 40, "gpt-4o"), _snap(ORIGIN + dt.timedelta(days=28), 41),
                                   _snap(ORIGIN + dt.timedelta(days=84), 41)])
-    monkeypatch.setattr(forecast_eval, "instrument_offset", lambda iso2, d: {"score_12m": 2})
-    counts = forecast_eval._evaluate_rows([_outlook()], noise={"floor_in_use": 1}, arm=None)
+    monkeypatch.setattr(forecast_grade, "instrument_offset", lambda iso2, d: {"score_12m": 2})
+    counts = forecast_grade._evaluate_rows([_outlook()], noise={"floor_in_use": 1}, arm=None)
     assert sorted(d["variant"] for d in ledger.diag) == ["12w-instrument", "4w-instrument"]
     assert counts["instrument"] == 2
     assert ledger.diag[0]["payload"]["instrument_offset"] == {"score_12m": 2}
@@ -112,7 +113,7 @@ def test_a_forecast_across_a_scorer_switch_is_graded_as_instrument(monkeypatch):
 def test_a_same_scorer_forecast_is_graded_on_the_bare_horizon(monkeypatch):
     ledger = Ledger(monkeypatch, [_snap(ORIGIN, 40), _snap(ORIGIN + dt.timedelta(days=30), 41),
                                   _snap(ORIGIN + dt.timedelta(days=100), 41)])
-    forecast_eval._evaluate_rows([_outlook()], noise={"floor_in_use": 1}, arm=None)
+    forecast_grade._evaluate_rows([_outlook()], noise={"floor_in_use": 1}, arm=None)
     assert sorted(d["variant"] for d in ledger.diag) == ["12w-late", "4w"]
 
 
@@ -121,7 +122,7 @@ VARIANTS = ["4w", "12w", "4w-late", "12w-late", "4w-instrument", "12w-instrument
 
 @pytest.fixture
 def graded(monkeypatch, tmp_path):
-    rows = [{"kind": forecast_eval.EVAL_KIND, "variant": v, "country_iso2": "PT", "run_date": ORIGIN,
+    rows = [{"kind": forecast_grade.EVAL_KIND, "variant": v, "country_iso2": "PT", "run_date": ORIGIN,
              "payload": {"horizon": v.split("|")[-1].split("-")[0], "range_hit": True, "range_width": 10,
                          "direction_hit": True, "direction_hit_within_noise": True, "abs_error_to_midpoint": 1.0,
                          "signed_error": 1.0, "brier": 0.1, "log_loss": 0.2, "ledger_direction_hits": {},
@@ -134,23 +135,23 @@ def graded(monkeypatch, tmp_path):
 
 def test_only_on_time_same_instrument_grades_reach_the_memo(monkeypatch, graded):
     seen = {}
-    monkeypatch.setattr(forecast_eval, "systematic_errors",
+    monkeypatch.setattr(forecast_report, "systematic_errors",
                         lambda rows: seen.setdefault("rows", rows) and {"countries_clustered": []} or {"countries_clustered": []})
-    monkeypatch.setattr(forecast_eval, "_memo_text", lambda errors, aggregates: "memo")
+    monkeypatch.setattr(forecast_report, "_memo_text", lambda errors, aggregates: "memo")
     monkeypatch.setattr(store, "read_latest_artifact", lambda **kw: None)
     monkeypatch.setattr(store, "write_artifacts", lambda *a, **kw: 1)
-    forecast_eval.write_lessons(ORIGIN)
+    forecast_report.write_lessons(ORIGIN)
     assert sorted(r["variant"] for r in seen["rows"]) == ["12w", "4w"]
 
 
 def test_only_on_time_same_instrument_grades_reach_the_export(monkeypatch, graded, tmp_path):
     monkeypatch.setattr(store, "read_outlook", lambda iso2, d: {"run_date": d, "manifest": {"payload": {}}})
-    path = forecast_eval.export(ORIGIN, out_dir=tmp_path)
+    path = forecast_export.export(ORIGIN, out_dir=tmp_path)
     lines = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
     assert sorted(x["horizon"] for x in lines) == ["12w", "4w"]
     assert len(lines) == 2
 
 
 def test_the_production_variants_are_exactly_the_two_bare_horizons():
-    assert forecast_eval.PRODUCTION_VARIANTS == ("4w", "12w")
-    assert not any(v in forecast_eval.PRODUCTION_VARIANTS for v in VARIANTS if v not in ("4w", "12w"))
+    assert forecast_grade.PRODUCTION_VARIANTS == ("4w", "12w")
+    assert not any(v in forecast_grade.PRODUCTION_VARIANTS for v in VARIANTS if v not in ("4w", "12w"))

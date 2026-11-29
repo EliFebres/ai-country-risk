@@ -20,7 +20,7 @@ Both halves are read against the production instrument's own numbers on the same
 - `failed_calls`, `failed_merges`.
 - Per country: `questions_agreeing` (of 16, the modal level equals the reference's), `delta_12m` (median minus the reference median), and the per-question levels.
 
-**Gate.** `relevance.classify` in the production input mode (`body`) on Eli's 60 labelled articles: agreement on all 60, and agreement and recall on `relevant` over the 46 that are not among the prompt's worked examples (`relevance.EXAMPLE_IDS`).
+**Gate.** `gate.classify` in the production input mode (`body`) on Eli's 60 labelled articles: agreement on all 60, and agreement and recall on `relevant` over the 46 that are not among the prompt's worked examples (`gate.EXAMPLE_IDS`).
 
 ## Reading the report
 
@@ -47,9 +47,9 @@ The folders under `fixtures/` mirror `backend/measurements/`, where the files ca
 |---|---|---|
 | `step5e/payload_{US,PT,KW,HK,TW,RU}.json` | step 5e, frozen masked payloads | benchmark, canary (KW), noise-floor loader, freeze test |
 | `step5e/reference_KW.json` | step 5e, gpt-4o reference | canary |
-| `step5e/merges/new_masked_*.jsonl` | step 5e, gpt-4o merges | noise-floor loader (`forecast_eval.MERGES_DIR`) |
+| `step5e/merges/new_masked_*.jsonl` | step 5e, gpt-4o merges | noise-floor loader (`forecast.noise.MERGES_DIR`) |
 | `step6/scorer_low/reference_*.json` | step 6, gpt-6-luna@low references | benchmark, canary (KW), freeze test |
-| `step6/scorer_low/merges/new_masked_*.jsonl` | step 6, gpt-6-luna@low merges | `forecast_eval.LUNA_MERGES_DIR` |
+| `step6/scorer_low/merges/new_masked_*.jsonl` | step 6, gpt-6-luna@low merges | `forecast.noise.LUNA_MERGES_DIR` |
 | `gpt6luna/none/reference_KW.json` | gpt-6-luna@none reference | canary |
 | `labels/blind-labels*.csv`, `labels/blind-labels*-key.json` | `docs/` | benchmark (the truth and the content hashes) |
 | `gate_articles.json` | exported from the dev database on 2026-11-29 | benchmark (what the gate reads) |

@@ -41,10 +41,12 @@ from backend.llm import digest as digest_mod
 from backend.llm import scorer_payload as payload_builder
 from backend.llm import census as census_mod
 from backend.llm import quality_report
-from backend.llm import relevance
+from backend.llm import gate as gate_mod, selection as selection_mod, stories as stories_mod
 from backend.llm import calendar_ranker
 from backend.llm import alerts_ranker
-from backend.llm import canary, forecast_eval, outlook, watch
+from backend.llm import canary, watch
+from backend.llm.forecast import grade as forecast_grade, report as forecast_report
+from backend.llm.outlook import run as outlook_run
 from backend.data_upsert import feeds, store
 from backend.news_fetching import retrieval
 from backend.data_fetching import world_bank
@@ -384,20 +386,20 @@ def gather_candidates(
     #     the rest: if six qualify, six are scored. In `body` mode a
     #     body a previous digest called `not_article` is read as a
     #     snippet; the cache is the only digest available this early.
-    if relevance.DEFAULT_INPUT_MODE == "body":
+    if gate_mod.DEFAULT_INPUT_MODE == "body":
         known = digest_mod.cached_body_quality(candidates)
         for c in candidates:
             q = known.get(c.get("publisher_link") or c.get("link"))
             if q:
                 c["body_quality"] = q
-    labels = relevance.classify(
+    labels = gate_mod.classify(
         candidates, country_name or iso2, iso2, meter=run_meter
     )
     # 2b') One story, one article, before the budget is filled. A story
     #      five outlets carried is one event, and five slots would make it
     #      read as a trend. The copies set aside free their slots for the
     #      next eligible article.
-    stories = relevance.dedupe_stories(
+    stories = stories_mod.dedupe_stories(
         candidates, labels, country_name or iso2, iso2, meter=run_meter
     )
     sc = stories["counts"]
@@ -438,13 +440,13 @@ def thin_pool_extra(country_name: str, iso2: str, candidates: List[Dict], labels
     known = {_link(c) for c in candidates}
     merged = retrieval.dedupe(candidates + extra)
     new = [c for c in merged if _link(c) not in known]
-    if relevance.DEFAULT_INPUT_MODE == "body":
+    if gate_mod.DEFAULT_INPUT_MODE == "body":
         q = digest_mod.cached_body_quality(new)
         for c in new:
             if q.get(_link(c)):
                 c["body_quality"] = q[_link(c)]
     before = run_meter.calls
-    new_labels = relevance.classify(new, country_name or iso2, iso2, meter=run_meter)
+    new_labels = gate_mod.classify(new, country_name or iso2, iso2, meter=run_meter)
     gate_calls = run_meter.calls - before
     return {
         "candidates": merged,
@@ -472,12 +474,12 @@ def settle_selection(
 ) -> Dict:
     """Turn the first cut of the selection into the final one.
 
-    The first cut (`relevance.select`) is made before any body has been
+    The first cut (`selection.select`) is made before any body has been
     read. Two things can only be known after: whether an article is a
     headline alone (its body is missing or the digest calls it a wall), and
     whether two selected articles tell one story (the gate's sentence can be
     wrong for a headline-only article). Both drop the article and give its
-    slot to the next eligible one (`relevance.refill`), and both are checked
+    slot to the next eligible one (`selection.refill`), and both are checked
     again on the refilled set until nothing changes (step 5e, Fixes 1 and 2).
 
     Each pass digests the newcomers, drops every headline-only or denylisted
@@ -571,7 +573,7 @@ def settle_selection(
                         blocked_dropped.append({"url": url_of(it), "title": it.get("title")})
                 exclude.update(bad)
                 before = [url_of(it) for it in items]
-                relevance.refill(gate, exclude=exclude)
+                selection_mod.refill(gate, exclude=exclude)
                 print(f"[select] {iso2}: pass {pass_no} dropped {len(bad)} "
                       f"({sum(1 for r in bad.values() if r == 'title-only')} headline-only, "
                       f"{sum(1 for r in bad.values() if r == 'blocked')} blocked), "
@@ -581,7 +583,7 @@ def settle_selection(
             if pass_no > story_rounds:
                 break
             # (A) One story, one article, checked on what was actually selected.
-            dup = relevance.dedupe_selected(items, country_name or iso2, meter=run_meter)
+            dup = stories_mod.dedupe_selected(items, country_name or iso2, meter=run_meter)
             story_checks += 1
             if not dup["same_story_as"]:
                 final_story_check_clean = True
@@ -593,7 +595,7 @@ def settle_selection(
                                             "pass": "post_selection", "round": story_checks,
                                             "method": dup["method"]})
                     exclude[u] = "same_story"
-            relevance.refill(gate, exclude=exclude)
+            selection_mod.refill(gate, exclude=exclude)
             print(f"[select] {iso2}: post-selection story check {story_checks} set aside "
                   f"{len(dup['same_story_as'])} second telling(s) ({dup['method']}), "
                   f"{len(items)} selected after refill")
@@ -604,7 +606,7 @@ def settle_selection(
         full_reads = 0
         for it in items:
             attach_digest(it)
-            reads_full = it["body_quality"] == "full" and full_reads < relevance.FULL_TEXT_K
+            reads_full = it["body_quality"] == "full" and full_reads < gate_mod.FULL_TEXT_K
             status, clipped, original = digest_mod.body_status_for(
                 it, full_text=reads_full, quality=it["body_quality"]
             )
@@ -639,7 +641,7 @@ def settle_selection(
                     mask["fallback_digests"] += 1
                 it["masked_digest"] = m
                 it["masked_title"] = (m or {}).get("masked_title") or gazetteer.redact(iso2, it.get("title") or "")[0]
-            full_items = [it for it in items if it.get("body_status") in ("full", "clipped")][:relevance.FULL_TEXT_K]
+            full_items = [it for it in items if it.get("body_status") in ("full", "clipped")][:gate_mod.FULL_TEXT_K]
             rw = masking.rewrite_full_texts(
                 full_items, iso2=iso2, country_name=country_name or iso2,
                 body_cap_chars=digest_mod.BODY_CAP_CHARS, meter=run_meter)
@@ -733,7 +735,7 @@ def assemble_country(
     labels, stories = g["labels"], g["stories"]
     sc = stories["counts"]
 
-    gate = relevance.select(
+    gate = selection_mod.select(
         candidates, labels, iso2, same_story_as=stories["same_story_as"]
     )
     counts = gate["counts"]
@@ -751,9 +753,9 @@ def assemble_country(
         print(f"[gate] {iso2}: thin pool ({first} < {THIN_POOL_MIN}), fetching results 11-20 per theme")
         more = thin_pool_extra(country_name, iso2, candidates, labels, run_meter)
         candidates, labels = more["candidates"], more["labels"]
-        stories = relevance.dedupe_stories(candidates, labels, country_name or iso2, iso2, meter=run_meter)
+        stories = stories_mod.dedupe_stories(candidates, labels, country_name or iso2, iso2, meter=run_meter)
         sc = stories["counts"]
-        gate = relevance.select(candidates, labels, iso2, same_story_as=stories["same_story_as"])
+        gate = selection_mod.select(candidates, labels, iso2, same_story_as=stories["same_story_as"])
         counts = gate["counts"]
         settled = settle_selection(gate, country_name=country_name, iso2=iso2, run_meter=run_meter)
         thin = {**more["report"], "min": THIN_POOL_MIN, "selected_before": first,
@@ -765,7 +767,7 @@ def assemble_country(
     dc = settled["digests"]
     print(f"[gate] {iso2}: per-ledger {gate['per_ledger']} | per-theme {gate['per_theme']} "
           f"| final {len(items)} after {settled['selection']['passes']} pass(es)")
-    dupes = relevance.duplicate_story_report(items)
+    dupes = stories_mod.duplicate_story_report(items)
     if dupes["duplicated_slots"]:
         print(
             f"[gate] {iso2}: {dupes['duplicated_slots']} of {len(items)} slots "
@@ -816,21 +818,21 @@ def assemble_country(
         versions=provenance.run_versions(
             scoring_model=SCORING_MODEL,
             digest_model=digest_mod.DEFAULT_MODEL,
-            gate_model=relevance.DEFAULT_MODEL,
+            gate_model=gate_mod.DEFAULT_MODEL,
             prompt_version=instrument.PROMPT_VERSION,
             digest_prompt_version=digest_mod.DIGEST_PROMPT_VERSION,
-            relevance_prompt_version=relevance.RELEVANCE_PROMPT_VERSION,
+            relevance_prompt_version=gate_mod.RELEVANCE_PROMPT_VERSION,
             seed=42,
             extra={
-                "gate_input_mode": relevance.DEFAULT_INPUT_MODE,
+                "gate_input_mode": gate_mod.DEFAULT_INPUT_MODE,
                 # Added 2026-11-29 (step 7a): the story check's prompt, and
                 # the thin-pool rule's line (a week without this key had no
                 # second page).
-                "story_prompt_version": relevance.STORY_PROMPT_VERSION,
+                "story_prompt_version": stories_mod.STORY_PROMPT_VERSION,
                 "thin_pool_min": THIN_POOL_MIN,
-                "exposure_cards_version": relevance.EXPOSURE_CARDS_VERSION,
-                "gate_cache_version": relevance.cache_version(
-                    relevance.DEFAULT_SPEC.tag(), relevance.DEFAULT_INPUT_MODE
+                "exposure_cards_version": gate_mod.EXPOSURE_CARDS_VERSION,
+                "gate_cache_version": gate_mod.cache_version(
+                    gate_mod.DEFAULT_SPEC.tag(), gate_mod.DEFAULT_INPUT_MODE
                 ),
                 "questions_version": instrument.QUESTIONS_VERSION,
                 "masked_digest_prompt_version": _mask_versions()["masked_digest_prompt_version"],
@@ -845,7 +847,7 @@ def assemble_country(
                 # model since this date), the structural facts' hash, and the
                 # client libraries. What a replay needs beyond the model ids.
                 "scoring_params": SCORING_SPEC.stamp(),
-                "gate_params": relevance.DEFAULT_SPEC.stamp(),
+                "gate_params": gate_mod.DEFAULT_SPEC.stamp(),
                 "digest_params": digest_mod.DEFAULT_SPEC.stamp(),
                 # Added 2026-11-28: every other role's parameters as sent.
                 "role_params": {role: client.spec_for(role).stamp()
@@ -858,7 +860,7 @@ def assemble_country(
                 "libraries": client.library_versions(),
             },
         ),
-        budget=relevance.ARTICLE_BUDGET,
+        budget=gate_mod.ARTICLE_BUDGET,
     )
     print(census_mod.format_census(census))
 
@@ -879,7 +881,7 @@ def assemble_country(
         pool_report=pool_report,
         gate=gate,
         coverage=census["coverage_components"],
-        full_text_k=relevance.FULL_TEXT_K,
+        full_text_k=gate_mod.FULL_TEXT_K,
         body_cap_chars=digest_mod.BODY_CAP_CHARS,
         as_of=run_as_of,
         window_days=retrieval.WINDOW_DAYS,
@@ -1410,7 +1412,7 @@ def run_etl(
             outlook_cost = 0.0
             try:
                 spend_at = run_meter.spend_usd
-                week = outlook.run_week(iso2, run_as_of, meter=run_meter,
+                week = outlook_run.run_week(iso2, run_as_of, meter=run_meter,
                                         arms=iso2 in constants.TEST_SET)
                 outlook_failed = week["outlook"].get("failed")
                 outlook_cost = run_meter.spend_usd - spend_at
@@ -1556,8 +1558,8 @@ def run_etl(
     #     record, like the quality report, so it is correct about weeks this
     #     process never saw.
     try:
-        forecast_eval.run(run_as_of)
-        forecast_eval.write_lessons(run_as_of)
+        forecast_grade.run(run_as_of)
+        forecast_report.write_lessons(run_as_of)
     except Exception as e:
         print(f"[forecast-eval] ERROR: {e}")
 
