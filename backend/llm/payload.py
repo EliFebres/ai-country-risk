@@ -115,6 +115,13 @@ def _resolve_one(
     except (KeyError, ValueError) as e:
         return None, f"undatable ({e.__class__.__name__})"
 
+    # A source-stated date is believed as given, so it is the one `as_of` the
+    # first-seen ceiling cannot cap. A value its own source dates after the
+    # run was not knowable on the run date (a week rebuilt before RSF
+    # published that year's index), and is dropped the way a missing one is.
+    if as_of > today:
+        return None, f"not yet published (as_of {as_of.isoformat()} is after {today.isoformat()})"
+
     cadence = vintage.CADENCE_DAYS.get(spec.get("freq", "A"), 365)
     stale = vintage.staleness_days(as_of, today)
 
