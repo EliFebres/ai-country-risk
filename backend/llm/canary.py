@@ -26,8 +26,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from backend.data_upsert import store
-from backend.llm import combine, constants as ai_constants, langchain_llm
-from backend.llm import scoring as scoring_rule
+from backend.llm import combine, instrument, client, scorer
 from backend.util import paths, usage
 
 __all__ = ["REFERENCES", "run_canary", "KIND"]
@@ -66,7 +65,7 @@ def _load(path: Path) -> Dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def run_canary(spec: langchain_llm.ModelSpec, meter: usage.Meter, run_date: dt.date,
+def run_canary(spec: client.ModelSpec, meter: usage.Meter, run_date: dt.date,
                *, write: bool = True) -> Dict[str, Any]:
     """Re-score the reference payload under `spec` and compare with its record.
 
@@ -84,19 +83,19 @@ def run_canary(spec: langchain_llm.ModelSpec, meter: usage.Meter, run_date: dt.d
     if entry is None:
         return {"status": "no_reference", "line": f"[run] canary: no reference for {spec.tag()}; add one to canary.REFERENCES"}
     frozen, reference = _load(entry["payload"]), _load(entry["reference"])
-    sent = langchain_llm.sent_bytes(frozen["payload"])
-    assert langchain_llm.sent_sha256(sent) == frozen["payload_sha256"], "the frozen payload has changed"
+    sent = scorer.sent_bytes(frozen["payload"])
+    assert scorer.sent_sha256(sent) == frozen["payload_sha256"], "the frozen payload has changed"
     iso2 = frozen["iso2"]
     row: Dict[str, Any] = {
         "spec": spec.params(), "tag": spec.tag(), "iso2": iso2, "payload_sha256": frozen["payload_sha256"],
         "reference_file": str(entry["reference"].relative_to(paths.PROJECT_ROOT)),
-        "reference_prompt_version": reference["prompt_version"], "prompt_version": ai_constants.PROMPT_VERSION,
+        "reference_prompt_version": reference["prompt_version"], "prompt_version": instrument.PROMPT_VERSION,
         "reference_score_12m": reference["all_merges_score_12m"], "tolerance": entry["tolerance"],
     }
-    if reference["prompt_version"] != ai_constants.PROMPT_VERSION:
+    if reference["prompt_version"] != instrument.PROMPT_VERSION:
         row["status"] = "reference_prompt_mismatch"
         row["line"] = (f"[run] canary {iso2}: reference was frozen under prompt "
-                       f"{reference['prompt_version'][:12]}, the tree is {ai_constants.PROMPT_VERSION[:12]}; re-freeze it")
+                       f"{reference['prompt_version'][:12]}, the tree is {instrument.PROMPT_VERSION[:12]}; re-freeze it")
         _record(row, iso2, run_date, spec, meter, write)
         return row
 
@@ -106,16 +105,16 @@ def run_canary(spec: langchain_llm.ModelSpec, meter: usage.Meter, run_date: dt.d
     calls = []
 
     def call(i: int) -> Dict[str, Any]:
-        got = langchain_llm.score_country(
+        got = scorer.score_country(
             iso2=iso2, payload=frozen["payload"], article_ids=ids, spec=spec, meter=meter,
-            run_date=as_of, country_label=ai_constants.MASKED_COUNTRY_LABEL, masked=True,
+            run_date=as_of, country_label=instrument.MASKED_COUNTRY_LABEL, masked=True,
         )
         calls.append({"i": i, "failed": got["failed"], "answer": got["answer"], "violations": got["violations"],
                       "counts": got["counts"], "meta": got["meta"]})
         return got
 
     try:
-        result = scoring_rule.run_scoring(call)
+        result = combine.run_scoring(call)
         scoring = combine.combine(answer=result["answer"], data=frozen["data"], article_ids=ids,
                                   run_date=as_of, history=None)
     except Exception as exc:
@@ -126,13 +125,13 @@ def run_canary(spec: langchain_llm.ModelSpec, meter: usage.Meter, run_date: dt.d
 
     ref_median = st.median(reference["all_merges_score_12m"])
     diff = scoring["score_12m"] - ref_median
-    ref_levels = {q: reference["answer"]["questions"][q]["level"] for q in ai_constants.QUESTION_IDS}
-    now_levels = {q: scoring["questions"][q]["level"] for q in ai_constants.QUESTION_IDS}
+    ref_levels = {q: reference["answer"]["questions"][q]["level"] for q in instrument.QUESTION_IDS}
+    now_levels = {q: scoring["questions"][q]["level"] for q in instrument.QUESTION_IDS}
     row.update({
         "status": "warn" if abs(diff) > entry["tolerance"] else "ok",
         "score_12m": scoring["score_12m"], "score_3m": scoring["score_3m"], "ledger_ints": scoring["ledger_ints"],
         "reference_median": ref_median, "diff": diff, "k": result["merge"]["k"], "extended": result["merge"]["extended"],
-        "questions_differing": [q for q in ai_constants.QUESTION_IDS if now_levels[q] != ref_levels[q]],
+        "questions_differing": [q for q in instrument.QUESTION_IDS if now_levels[q] != ref_levels[q]],
         "levels": now_levels, "reference_levels": ref_levels, "calls": calls,
         "response_models": sorted({str(c["meta"].get("response_model")) for c in calls}),
         "fingerprints": sorted({str(c["meta"].get("system_fingerprint")) for c in calls}),
@@ -145,7 +144,7 @@ def run_canary(spec: langchain_llm.ModelSpec, meter: usage.Meter, run_date: dt.d
     return row
 
 
-def _record(row: Dict[str, Any], iso2: str, run_date: dt.date, spec: langchain_llm.ModelSpec,
+def _record(row: Dict[str, Any], iso2: str, run_date: dt.date, spec: client.ModelSpec,
             meter: usage.Meter, write: bool) -> None:
     print(row["line"])
     if not write:

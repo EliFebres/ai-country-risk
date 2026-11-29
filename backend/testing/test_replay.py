@@ -24,7 +24,7 @@ import pytest
 import support
 from backend.data_fetching import structural_facts
 from backend.data_upsert import store
-from backend.llm import digest as digest_mod, langchain_llm, masking, reconstruct, relevance
+from backend.llm import digest as digest_mod, scorer, masking, reconstruct, relevance
 from backend.llm import scorer_payload as payload_builder
 from backend.news_fetching import retrieval
 from backend.util import constants, pipeline
@@ -72,7 +72,7 @@ def _week(iso2):
         structural=structural_facts.for_country(iso2), economics={}, pool_report=pool_report, gate=gate,
         coverage=coverage, full_text_k=relevance.FULL_TEXT_K, body_cap_chars=digest_mod.BODY_CAP_CHARS,
         as_of=run_date, window_days=retrieval.WINDOW_DAYS)
-    sent = langchain_llm.sent_bytes(sent_payload)
+    sent = scorer.sent_bytes(sent_payload)
 
     # What the run stores.
     rows = {r["content_sha256"]: r for r in pipeline._article_rows(items)}
@@ -99,7 +99,7 @@ def _week(iso2):
     snapshot = {"manifest": manifest, "prompt_version": "pv",
                 "payload_tokens": payload_builder.count_tokens(sent)["tokens"],
                 "payload_fingerprint": reconstruct._fingerprint_from_manifest(manifest),
-                "coverage_components": coverage, "scorer_input_sha256": langchain_llm.sent_sha256(sent)}
+                "coverage_components": coverage, "scorer_input_sha256": scorer.sent_sha256(sent)}
     return run_date, sent, snapshot, rows, caches
 
 
@@ -121,7 +121,7 @@ def test_a_stored_week_rebuilds_byte_for_byte_from_its_manifest(monkeypatch, iso
     _serve(monkeypatch, rows, caches)
     built = reconstruct.rebuild_payload(iso2, run_date, snapshot=snapshot)
     assert built["source"] == "rebuilt"
-    assert langchain_llm.sent_bytes(built["payload"]) == sent
+    assert scorer.sent_bytes(built["payload"]) == sent
     assert built["sent_sha256"] == snapshot["scorer_input_sha256"]
     assert '"publisher":' not in sent and '"country":' not in sent
     # Every check holds but one: a row stamped with a scorer input whose
@@ -155,4 +155,4 @@ def test_a_stored_scorer_input_is_served_as_sent(monkeypatch):
     _serve(monkeypatch, {}, caches)
     built = reconstruct.rebuild_payload("PT", run_date, snapshot=snapshot)
     assert built["source"] == "stored" and built["ok"]
-    assert langchain_llm.sent_bytes(built["payload"]) == sent
+    assert scorer.sent_bytes(built["payload"]) == sent

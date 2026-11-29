@@ -44,7 +44,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from langchain_core.messages import SystemMessage
 
 from backend.data_upsert import store
-from backend.llm import digest, langchain_llm
+from backend.llm import client, digest, prompt_files
 from backend.util import usage
 from backend.util.hashing import content_hash
 
@@ -102,9 +102,9 @@ BODY_INPUT_CHARS = 1500
 # and the harness change (deferred.md §15).
 #
 # A gate that silently changes model silently changes the evidence behind every
-# score, so the model is read from `constants.MODELS["gate"]` and its tag is in
+# score, so the model is read from `models.MODELS["gate"]` and its tag is in
 # the cache version. Switched to gpt-6-luna at effort none on 2026-11-28.
-DEFAULT_SPEC = langchain_llm.spec_for("gate")
+DEFAULT_SPEC = client.spec_for("gate")
 DEFAULT_MODEL = DEFAULT_SPEC.model
 
 ARTICLE_BUDGET = 20
@@ -113,7 +113,7 @@ FULL_TEXT_K = 3
 # A few times the schema's real size: five short fields and two sentences.
 # Leaving the ceiling at the model's default lets a degenerate input burn
 # thousands of tokens producing nothing usable.
-MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("gate")
+MAX_OUTPUT_TOKENS = client.max_tokens_for("gate")
 
 # What each country is exposed to, for the spillover test (T5). Built by
 # `data_fetching.exposure_cards_build` from the CIA World Factbook.
@@ -127,106 +127,7 @@ EXPOSURE_CARDS_VERSION = content_hash(EXPOSURE_CARDS_PATH.read_text(encoding="ut
 # acted and on whom, not what the article is about. The `ledger` line keeps the
 # three areas the previous prompt defined, word for word. The fourteen worked
 # examples are his articles, in pairs that share a topic and differ in label.
-RELEVANCE_PROMPT = """You screen news for an analyst who scores the investable risk of {country}: how risky it is to hold stocks or bonds, or run a business, exposed to {country}. Decide whether this article belongs in front of that analyst this week.
-
-The test is WHO ACTED, and ON WHOM. Topic alone never decides. An article that mentions {country} alongside words like "military", "press freedom", "customs" or "corruption" is relevant only if it passes one of the tests in Step 2.
-
-{country} exposures (use for Test T5):
-- Main export partners: {export_partners}
-- Main import partners: {import_partners}
-- Main exports: {main_exports}
-- Neighbours: {neighbours}
-- Security rivals: {security_rivals}
-
-Article published: {published_date}. Today: {run_date}.
-
-STEP 1: EXCLUSIONS. If any one applies, stop: the article is excluded.
-E1  Sport, entertainment, celebrity, culture, travel or lifestyle.
-E2  Academic or science programmes: fellowships, scholarships, research centres, course rankings.
-E3  A guide or explainer to rules already in force (how to file, deadlines, checklists). A NEW rule, or a CHANGE to a rule, is not an explainer.
-E4  Opinion, advocacy or proposals from people outside {country}'s government (experts, companies, NGOs, commentators) about something no {country} authority has proposed or decided.
-E5  Ordinary crime or a court case about private individuals: drugs, scams, murder, theft, extradition of a private person. NOT excluded: cases involving politicians, officials, elections, journalists or activists.
-E6  A company's own business: its deals, investments, results or products, especially abroad. NOT excluded: a {country} regulator, court or government acting on a company.
-E7  {country} is only the place where it happened, or is mentioned in passing, and the consequences fall on other countries.
-E8  People or groups outside {country} acting ABOUT {country}: protests held abroad, foreign NGO appeals, anniversaries of old events, when the article's main subject is the people or groups outside {country}, not events inside it.
-
-STEP 2: TESTS. If no exclusion applies, find the first test that passes.
-T1  {country}'s own state acts or speaks officially: head of state, government, ministers, parliament, courts on public matters, regulators, central bank, anti-corruption body, statistics office, armed forces, diplomats. Routine official activity counts: hearings, budgets, trainings, speeches, consultations, agreements, bills introduced in the legislature.
-T2  A measurement or assessment of {country}'s economy, markets, institutions or security: data releases, forecasts, rankings, analysis of conditions.
-T3  {country}'s political process: elections, parties, political violence, prosecution of politicians or officials, election crimes, protests inside {country}.
-T4  An outside state or force acts ON {country}: military strikes or threats against its territory, pressure from a major power over its status, tariffs, sanctions or border measures aimed at it, rules of a bloc it belongs to, agreements it signs.
-T5  Spillover through an exposure: news about one of {country}'s main trade partners' economies or trade policy, its main export commodities, or its neighbours' or security rivals' economies, borders or security, even when {country} is not named.
-
-If no test passes, the answer is none.
-
-HOW TO ANSWER
-- what_happened: one sentence, naming who did what to whom.
-- exclusion: the first exclusion that applies (E1 to E8), or "none".
-- test: if exclusion is "none", the first test that passes (T1 to T5), or "none". If an exclusion applies, "none".
-- high_impact_event: true only for a coup or coup attempt, a military attack on {country}'s territory, a sovereign default, or the killing of a candidate or senior official.
-- ledger: the one area the article bears on most, or `none`.
-    - `friction`: the cost and difficulty of doing business. Taxes, customs, permits, regulation, courts and contract enforcement, corruption, capital controls, expropriation, sanctions on or by {country}.
-    - `order_security`: government stability, elections and their conduct, coups, protests, unrest, armed conflict, terrorism, violence against officials, candidates or journalists, the central bank, inflation, currency, debt, default, IMF programmes, and the state of the economy as a whole.
-    - `information`: whether you can trust what you know about {country}. Press freedom, censorship, the integrity of the statistics office, audits, judicial independence.
-- reason: one sentence saying which words in the article decided the exclusion or test.
-
-EXAMPLES
-
-Country: Turkey. Published: 2026-09-18.
-Article: Turkey must release journalist Ahmet Polad following his transfer from Syria after months of captivity - Committee to Protect Journalists. "The Committee to Protect Journalists calls on Turkish authorities to immediately release Ahmet Polad, a Kurdish-Turkish journalist who was transferred to Turkey this month after nearly eight months of enforced disappearance in Syria and is reported to be in extremely poor health."
-{"what_happened": "Turkish authorities are holding journalist Ahmet Polad after his transfer from Syria, and the CPJ calls for his release.", "exclusion": "none", "test": "T1", "high_impact_event": false, "ledger": "information", "reason": "\"calls on Turkish authorities to immediately release\": Turkey's own authorities hold the journalist."}
-
-Country: Hong Kong SAR, China. Published: 2026-09-14.
-Article: Where is Hong Kong journalist Minnie Chan, who disappeared three years ago in China? - RSF. "It will soon be the third anniversary of Minnie Chan's disappearance. The defence reporter was last seen covering the Forum in 2023. Reporters Without Borders (RSF) remains deeply concerned about her fate and whereabouts, especially as several RSF sources believe she is being detained by the Chinese authorities."
-{"what_happened": "RSF asks where Hong Kong journalist Minnie Chan is, three years after she disappeared in mainland China.", "exclusion": "E8", "test": "none", "high_impact_event": false, "ledger": "none", "reason": "\"third anniversary\" and \"detained by the Chinese authorities\": a foreign NGO appeal about China's action, with nothing new happening in Hong Kong."}
-
-Country: United States. Published: 2026-09-24.
-Article: Four Aliens Charged With Election Fraud - Department of Justice. "Four aliens, including 2 illegal aliens, have been charged with election-related crimes, announced United States Attorney David Metcalf. 'Anyone, including illegal aliens, who votes illegally in our elections will be prosecuted for corrupting our democracy.'"
-{"what_happened": "A US Attorney charged four non-citizens with voting illegally in US elections.", "exclusion": "none", "test": "T3", "high_impact_event": false, "ledger": "order_security", "reason": "\"charged with election-related crimes\": an election crime."}
-
-Country: Hong Kong SAR, China. Published: 2026-09-25.
-Article: Hong Kong Customs seizes suspected ketamine and suspected illicit cigarettes worth about $2.2 million - customs.gov.hk. "Hong Kong Customs on September 22 detected a dangerous drug trafficking case and seized about 5.7 kilograms of suspected ketamine. Twenty-seven thousand six hundred suspected illicit cigarettes were also seized. Three persons were arrested."
-{"what_happened": "Hong Kong Customs seized ketamine and illicit cigarettes and arrested three people.", "exclusion": "E5", "test": "none", "high_impact_event": false, "ledger": "none", "reason": "\"dangerous drug trafficking case\" and \"three persons were arrested\": ordinary crime by private individuals."}
-
-Country: New Zealand. Published: 2026-09-19.
-Article: Real estate agency fined $18k after six-year breach - NZ Herald. "The agency had made numerous genuine attempts to appoint an auditor without success. Last month, the agency was fined $18,000 after admitting a charge of reckless contravention of the Real Estate Agents Act 2008."
-{"what_happened": "New Zealand's Real Estate Authority fined an agency $18,000 for breaching the Real Estate Agents Act.", "exclusion": "none", "test": "T1", "high_impact_event": false, "ledger": "friction", "reason": "\"fined $18,000 ... Real Estate Agents Act 2008\": a New Zealand regulator acting on a company."}
-
-Country: Taiwan. Published: 2026-09-23.
-Article: Taiwan Cement Giant Makes Rare Wartime Investment in Ukraine - Kyiv Post. "Taiwan Cement Corporation (TCC), one of the world's largest cement producers, is set to become a strategic investor in PJSC Ivano-Frankivskcement (IFCEM), Ukraine's leading cement manufacturer. The deal marks a rare example of a global industrial group investing in a Ukrainian manufacturing asset while the country remains at war."
-{"what_happened": "Taiwan Cement Corporation agreed to become the owner of Ukraine's leading cement maker.", "exclusion": "E6", "test": "none", "high_impact_event": false, "ledger": "none", "reason": "\"set to become a strategic investor in ... Ukraine's leading cement manufacturer\": a company's own deal abroad."}
-
-Country: Norway. Published: 2026-09-07.
-Article: Russia Identifies US Missile Sites in Norway It Would Target in a Military Conflict - UNITED24 Media. "Russia has identified US missile deployment sites and their command-and-control centers in Norway as potential targets in the event of a military conflict, following Washington's reported deployment of a missile system capable of launching Tomahawk cruise missiles."
-{"what_happened": "Russia's Foreign Ministry named US missile sites in Norway as targets in a military conflict.", "exclusion": "none", "test": "T4", "high_impact_event": false, "ledger": "order_security", "reason": "\"identified US missile deployment sites ... in Norway as potential targets\": an outside power threatens Norway's territory."}
-
-Country: Hong Kong SAR, China. Published: 2026-09-24.
-Article: Chinese authorities reportedly in possession of F-35 components in Hong Kong - cnbc.com. "Chinese authorities are reportedly in possession of F-35 stealth fighter parts after components of the aircraft were 'inexplicably diverted to Hong Kong.' Shipping giant UPS was sending a cockpit canopy and weapons bay door to the U.S. from Australia in late May when it was diverted."
-{"what_happened": "F-35 parts shipped from Australia to the US were diverted to Hong Kong and are reportedly held by Chinese authorities.", "exclusion": "E7", "test": "none", "high_impact_event": false, "ledger": "none", "reason": "\"inexplicably diverted to Hong Kong\": Hong Kong is only where it happened, and the consequences fall on China, the US and Australia."}
-
-Country: Peru. Published: 2026-09-20.
-Article: Shot dead the journalist and regional candidate Susy Aponte Polo during a rally in Peru - Demócrata. "The journalist and aspiring regional governor Susy Isabel Aponte Polo has been shot dead this Saturday while participating in a campaign event in the city of Caraz, in the northwest of Peru, as confirmed by Peruvian authorities."
-{"what_happened": "A gunman shot dead regional candidate Susy Aponte Polo at a campaign event in Peru.", "exclusion": "none", "test": "T3", "high_impact_event": true, "ledger": "order_security", "reason": "\"shot dead ... while participating in a campaign event\": political violence, the killing of a candidate."}
-
-Country: Turkey. Published: 2026-09-22.
-Article: Greek LGBTQI+ Groups Plan Protest Rally in Solidarity With Turkey's LGBTQI+ Community - tovima.com. "LGBTQI+ collectives and organizations in Greece have called on the public to join a protest outside the Turkish Embassy in Athens, on Friday, September 25, in solidarity with Turkey's LGBTQI+ community."
-{"what_happened": "LGBTQI+ groups in Greece called a protest outside the Turkish Embassy in Athens.", "exclusion": "E8", "test": "none", "high_impact_event": false, "ledger": "none", "reason": "\"a protest outside the Turkish Embassy in Athens\": people abroad acting about Turkey."}
-
-Country: Canada. Published: 2026-09-17.
-Article: Pay cynicism has doubled since 2024 - just as Canada's transparency rules expand - Benefits and Pensions Monitor. "Six provinces now require pay disclosure. The share of employees who believe it's easier to get a pay raise by quitting and rejoining their employer has more than doubled since 2024. This finding lands as Canada's own patchwork of provincial pay transparency laws continues to expand."
-{"what_happened": "Canadian provinces keep adding pay transparency laws, as a survey finds pay cynicism has doubled.", "exclusion": "none", "test": "T1", "high_impact_event": false, "ledger": "friction", "reason": "\"Canada's own patchwork of provincial pay transparency laws continues to expand\": new rules from Canadian governments."}
-
-Country: Hong Kong SAR, China. Published: 2026-09-18.
-Article: Hong Kong Profits Tax Filing Guide 2026: Deadlines, Requirements and Preparation - China Briefing. "The Hong Kong Profits Tax Filing Guide 2026 helps businesses navigate the latest tax return deadlines, filing requirements, and compliance obligations."
-{"what_happened": "China Briefing explains Hong Kong's 2026 profits tax filing deadlines and requirements.", "exclusion": "E3", "test": "none", "high_impact_event": false, "ledger": "none", "reason": "\"helps businesses navigate the latest tax return deadlines\": an explainer of rules already in force."}
-
-Country: United States. Published: 2026-09-24.
-Article: Global trade is changing how the Canadian economy works - Bank of Canada. "Tariffs and other trade barriers are changing where goods are produced. International trade benefits the Canadian economy, but changes to our trade relationships are now forcing businesses to adjust to a new reality."
-{"what_happened": "The Bank of Canada says tariffs and trade barriers are changing how Canada's economy works.", "exclusion": "none", "test": "T5", "high_impact_event": false, "ledger": "friction", "reason": "\"Tariffs and other trade barriers are changing where goods are produced\" in Canada, the United States' top export partner."}
-
-Country: Portugal. Published: 2026-09-23.
-Article: Spain and Brazil take FISU World University beach handball titles in Portugal - IHF. "Honours were split between two of the world heavyweights in beach handball at the 2026 FISU World University Championship Beach Sports championships which concluded in Figueira da Foz, Portugal on Tuesday."
-{"what_happened": "Spain and Brazil won the beach handball titles at a university championship held in Portugal.", "exclusion": "E1", "test": "none", "high_impact_event": false, "ledger": "none", "reason": "\"beach handball titles\": sport, and Portugal is only the venue."}"""
+RELEVANCE_PROMPT = prompt_files.load("gate")
 
 # The fourteen articles above. None of them may report the gate's accuracy.
 EXAMPLE_IDS = ("b21", "h12", "h21", "h10", "b02", "h01", "b29", "h11",
@@ -324,10 +225,6 @@ def relevance_key(article: Dict[str, Any], iso2: str, input_mode: str = DEFAULT_
     return content_hash(f"{iso2}\n\n{article_input_text(article, input_mode)}")
 
 
-def _client(spec: langchain_llm.ModelSpec, api_key: Optional[str]) -> Any:
-    return langchain_llm.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS)
-
-
 def _listed(values: Sequence[str]) -> str:
     return ", ".join(values) if values else "none"
 
@@ -373,7 +270,7 @@ def classify(
     run_date: Optional[dt.date] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
-    spec: Optional[langchain_llm.ModelSpec] = None,
+    spec: Optional[client.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     use_cache: bool = True,
     mode: str = "named",
@@ -403,7 +300,7 @@ def classify(
     if not articles:
         return {}
 
-    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
+    spec = spec or (client.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
     keys = {id(a): relevance_key(a, iso2, input_mode) for a in articles}
     version = cache_version(spec.tag(), input_mode)
 
@@ -434,7 +331,7 @@ def classify(
         logger.error("OPENAI_API_KEY not set; the relevance gate cannot run.")
         return out
 
-    llm = _client(spec, api_key)
+    llm = client.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS)
     structured = llm.with_structured_output(
         schema=RELEVANCE_SCHEMA, strict=True, include_raw=True
     )
@@ -805,21 +702,14 @@ def refill(gate: Dict[str, Any], *, exclude: Dict[str, str]) -> List[Dict[str, A
 # the gate's own one-sentence account of each eligible article and groups them,
 # before the budget is filled, and one article per story goes forward.
 
-STORY_SPEC = langchain_llm.spec_for("story")
+STORY_SPEC = client.spec_for("story")
 STORY_MODEL = STORY_SPEC.model
-STORY_MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("story")
+STORY_MAX_OUTPUT_TOKENS = client.max_tokens_for("story")
 
 # The fallback, when the model's answer cannot be read as one story per id.
 STORY_TITLE_JACCARD = 0.6
 
-STORY_PROMPT = """You group news items about {country} by story. Each line is an id and one sentence saying what happened.
-
-Two items are the same story when they report the same underlying event, or its direct follow-up. A shooting and the arrests for that shooting are one story. A bill and the vote on that bill are one story. Items that only share a topic, a place or an institution are different stories: two different corruption cases, or one minister's statements on two different matters.
-
-For every id, answer with the id of the FIRST item in the list that tells the same story. An item whose story no earlier item tells answers with its own id.
-
-ITEMS
-{items}"""
+STORY_PROMPT = prompt_files.load("story")
 
 #: Added 2026-11-29 (step 7a): the story check had no stamp, so a change to
 #: its prompt moved nothing a week records. Stamped in the census.
@@ -910,7 +800,7 @@ def story_clusters(
     model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
-    spec: Optional[langchain_llm.ModelSpec] = None,
+    spec: Optional[client.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     line_of: Optional[Any] = None,
 ) -> Dict[str, Any]:
@@ -936,13 +826,13 @@ def story_clusters(
 
     ids = [f"s{i + 1}" for i in range(len(items))]
     problem: Optional[str] = None
-    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else STORY_SPEC)
+    spec = spec or (client.ModelSpec(model, seed=seed) if model else STORY_SPEC)
     api_key = api_key or os.getenv("OPENAI_API_KEY")
     if not api_key:
         problem = "OPENAI_API_KEY not set"
     else:
         lines = "\n".join(f"{sid}: {line_of(a)}" for sid, a in zip(ids, items))
-        structured = langchain_llm.make_client(
+        structured = client.make_client(
             spec, api_key=api_key, max_tokens=STORY_MAX_OUTPUT_TOKENS,
         ).with_structured_output(schema=_story_schema(ids), strict=True, include_raw=True)
         prompt = STORY_PROMPT.replace("{country}", country_name).replace("{items}", lines)

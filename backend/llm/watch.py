@@ -29,7 +29,7 @@ import datetime as dt
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-import backend.llm.constants as ai_constants
+from backend.llm import instrument, outlook_instrument
 from backend.data_upsert import store
 from backend.util import constants
 from backend.util.hashing import content_hash
@@ -39,7 +39,7 @@ __all__ = [
     "ingest", "resolve", "confirm_calendar", "score_and_rank", "run", "top_items",
 ]
 
-S = ai_constants.OUTLOOK_SCORING
+S = outlook_instrument.OUTLOOK_SCORING
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 _SPACE = re.compile(r"\s+")
 
@@ -80,11 +80,11 @@ def _question_weight(question: Optional[str]) -> float:
     middle."""
     if not question:
         return 0.5
-    ledger = ai_constants.LEDGER_OF_QUESTION.get(question)
-    weight = ai_constants.SCORING["composite_weights"].get(ledger, 0.0)
+    ledger = instrument.LEDGER_OF_QUESTION.get(question)
+    weight = instrument.SCORING["composite_weights"].get(ledger, 0.0)
     if weight <= 0:
         return S["edge_question_weight"]
-    return weight / max(ai_constants.SCORING["composite_weights"].values())
+    return weight / max(instrument.SCORING["composite_weights"].values())
 
 
 def _nearness(kind: str, due_date: Optional[dt.date], run_date: dt.date) -> float:
@@ -153,7 +153,7 @@ def _row(iso2: str, run_date: dt.date, *, kind: str, title: str, due_date: Optio
         "due_date": due_date,
         "window_end": window_end(kind, due_date, run_date),
         "question": question,
-        "expected_direction": direction if direction in ai_constants.WATCH_DIRECTIONS else "unclear",
+        "expected_direction": direction if direction in outlook_instrument.WATCH_DIRECTIONS else "unclear",
         "source": source,
         "first_seen_run_date": run_date,
         "last_seen_run_date": run_date,

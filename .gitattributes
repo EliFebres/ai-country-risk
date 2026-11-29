@@ -1,0 +1,1 @@
+backend/llm/prompts/*.txt text eol=lf

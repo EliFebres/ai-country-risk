@@ -34,10 +34,9 @@ from backend.util import paths
 from backend.data_fetching import curated_loader
 from backend.data_fetching import structural_facts
 from backend.data_fetching import panel_reader
-from backend.llm import constants as ai_constants
+from backend.llm import instrument, models
 from backend.llm import combine, data_score
-from backend.llm import scoring as scoring_rule
-from backend.llm import langchain_llm
+from backend.llm import client, scorer
 from backend.llm import digest as digest_mod
 from backend.llm import scorer_payload as payload_builder
 from backend.llm import census as census_mod
@@ -288,9 +287,9 @@ def _imf_series_rows(iso2: str, recent: Dict) -> List[Dict]:
 
 
 # The scoring model, with the request parameters that go with it, read from
-# the one block in `llm/constants.MODELS`. Four call sites used to carry the
+# the one block in `llm/models.MODELS`. Four call sites used to carry the
 # model string and one of them had already drifted to the undated alias.
-SCORING_SPEC = langchain_llm.spec_for("scorer")
+SCORING_SPEC = client.spec_for("scorer")
 SCORING_MODEL = SCORING_SPEC.model
 
 
@@ -818,7 +817,7 @@ def assemble_country(
             scoring_model=SCORING_MODEL,
             digest_model=digest_mod.DEFAULT_MODEL,
             gate_model=relevance.DEFAULT_MODEL,
-            prompt_version=ai_constants.PROMPT_VERSION,
+            prompt_version=instrument.PROMPT_VERSION,
             digest_prompt_version=digest_mod.DIGEST_PROMPT_VERSION,
             relevance_prompt_version=relevance.RELEVANCE_PROMPT_VERSION,
             seed=42,
@@ -833,7 +832,7 @@ def assemble_country(
                 "gate_cache_version": relevance.cache_version(
                     relevance.DEFAULT_SPEC.tag(), relevance.DEFAULT_INPUT_MODE
                 ),
-                "questions_version": ai_constants.QUESTIONS_VERSION,
+                "questions_version": instrument.QUESTIONS_VERSION,
                 "masked_digest_prompt_version": _mask_versions()["masked_digest_prompt_version"],
                 "rewrite_prompt_version": _mask_versions()["rewrite_prompt_version"],
                 "gazetteer_version": _mask_versions()["gazetteer_version"],
@@ -849,14 +848,14 @@ def assemble_country(
                 "gate_params": relevance.DEFAULT_SPEC.stamp(),
                 "digest_params": digest_mod.DEFAULT_SPEC.stamp(),
                 # Added 2026-11-28: every other role's parameters as sent.
-                "role_params": {role: langchain_llm.spec_for(role).stamp()
-                                for role in ai_constants.ROLES},
+                "role_params": {role: client.spec_for(role).stamp()
+                                for role in models.ROLES},
                 "digest_cache_version": digest_mod.cache_version(),
                 "masked_digest_cache_version": _mask_versions()["masked_digest_cache_version"],
                 "rewrite_cache_version": _mask_versions()["rewrite_cache_version"],
                 "structural_facts_version": hashing.content_hash(
                     json.dumps(structural_facts.for_country(iso2), sort_keys=True, default=str)),
-                "libraries": langchain_llm.library_versions(),
+                "libraries": client.library_versions(),
             },
         ),
         budget=relevance.ARTICLE_BUDGET,
@@ -995,7 +994,7 @@ def run_etl(
     run_git_sha = provenance.git_sha()
     db.announce()
     print(f"[run] stamping every row for this run as_of={run_as_of}")
-    langchain_llm.announce_params()
+    client.announce_params()
 
     # The same-day guard. A snapshot is immutable once stamped, so a second
     # run on the same UTC date can only be refused by `StampConflict` — and
@@ -1045,12 +1044,12 @@ def run_etl(
     #     Written once per version; the cache's DO NOTHING keeps it idempotent.
     try:
         store.write_artifacts(
-            [(ai_constants.PROMPT_VERSION, {
-                "prompt": ai_constants.CHECKLIST_PROMPT, "schema_template": ai_constants.SCHEMA_TEMPLATE,
-                "schema_version": ai_constants.SCHEMA_VERSION, "scoring": ai_constants.SCORING,
-                "questions_version": ai_constants.QUESTIONS_VERSION, "git_sha": run_git_sha,
+            [(instrument.PROMPT_VERSION, {
+                "prompt": instrument.CHECKLIST_PROMPT, "schema_template": instrument.SCHEMA_TEMPLATE,
+                "schema_version": instrument.SCHEMA_VERSION, "scoring": instrument.SCORING,
+                "questions_version": instrument.QUESTIONS_VERSION, "git_sha": run_git_sha,
             })],
-            kind="prompt", version=ai_constants.PROMPT_VERSION, model="code",
+            kind="prompt", version=instrument.PROMPT_VERSION, model="code",
         )
     except Exception as e:
         print(f"[run] prompt text not recorded: {e}")
@@ -1150,7 +1149,7 @@ def run_etl(
     countries = list(country_map.items())
     for position, (country_name, iso2) in enumerate(countries):
         try:
-            run_meter.check(ai_constants.WEEKLY_CAP_USD)
+            run_meter.check(instrument.WEEKLY_CAP_USD)
         except usage.BudgetExhausted as e:
             left = [code for _, code in countries[position:]]
             budget_stop = f"{e}; not scored: {left}"
@@ -1174,15 +1173,15 @@ def run_etl(
             # failed still records what it was asked. The row's
             # `scorer_input_sha256` points at it. JSONB would reorder the
             # keys, so the serialised string is what is stored.
-            sent = langchain_llm.sent_bytes(scoring_payload)
-            input_sha = langchain_llm.sent_sha256(sent)
+            sent = scorer.sent_bytes(scoring_payload)
+            input_sha = scorer.sent_sha256(sent)
             try:
                 store.write_artifacts(
                     [(input_sha, {"sent": sent, "tokens": payload_tokens,
                                   "run_date": run_as_of.isoformat(), "mode": "masked",
-                                  "country_label": ai_constants.MASKED_COUNTRY_LABEL,
+                                  "country_label": instrument.MASKED_COUNTRY_LABEL,
                                   "payload_fingerprint": census["payload_fingerprint"]})],
-                    kind="scorer_input", version=ai_constants.PROMPT_VERSION, model=SCORING_SPEC.model,
+                    kind="scorer_input", version=instrument.PROMPT_VERSION, model=SCORING_SPEC.model,
                     mode="masked", country_iso2=iso2,
                 )
             except Exception as e:
@@ -1192,16 +1191,16 @@ def run_etl(
             # The model answers the checklist; it is never asked for a score.
             # It reads the masked payload under the masked label. Three calls
             # merged by per-question median when unanimous; a split vote gets
-            # more calls, merged by plurality (`scoring.run_scoring`, step 5e).
-            result = scoring_rule.run_scoring(
-                lambda i: langchain_llm.score_country(
+            # more calls, merged by plurality (`combine.run_scoring`, step 5e).
+            result = combine.run_scoring(
+                lambda i: scorer.score_country(
                     iso2=iso2,
                     payload=scoring_payload,
                     article_ids=article_ids,
                     spec=SCORING_SPEC,
                     meter=run_meter,
                     run_date=run_as_of,
-                    country_label=ai_constants.MASKED_COUNTRY_LABEL,
+                    country_label=instrument.MASKED_COUNTRY_LABEL,
                     masked=True,
                 )
             )
@@ -1238,7 +1237,7 @@ def run_etl(
             data = data_score.ledger_data_scores(econ["ledgers"])
             try:
                 history = store.read_recent_snapshots(
-                    iso2, before=run_as_of, limit=ai_constants.SCORING["carry_forward_runs"])
+                    iso2, before=run_as_of, limit=instrument.SCORING["carry_forward_runs"])
             except Exception as hist_err:
                 print(f"[score] {iso2}: no history for carry-forward: {hist_err}")
                 history = []
@@ -1386,7 +1385,7 @@ def run_etl(
                 store.write_diagnostic(
                     country_iso2=iso2, run_date=run_as_of, kind="scorer-calls",
                     model=SCORING_SPEC.model, variant=SCORING_SPEC.tag(),
-                    payload={"scorer_input_sha256": input_sha, "prompt_version": ai_constants.PROMPT_VERSION,
+                    payload={"scorer_input_sha256": input_sha, "prompt_version": instrument.PROMPT_VERSION,
                              "request": SCORING_SPEC.params(), "merge": merge,
                              "calls": [{"i": i, "failed": c["failed"], "answer": c["answer"], "raw": c["raw"],
                                         "violations": c["violations"], "counts": c["counts"], "meta": c["meta"]}
@@ -1475,7 +1474,7 @@ def run_etl(
     canary_row: Dict[str, Any] = {}
     try:
         if budget_stop is None:
-            run_meter.check(ai_constants.WEEKLY_CAP_USD)
+            run_meter.check(instrument.WEEKLY_CAP_USD)
             canary_row = canary.run_canary(SCORING_SPEC, run_meter, run_as_of)
     except usage.BudgetExhausted as e:
         budget_stop = f"{e}; the canary was not run"
@@ -1520,7 +1519,7 @@ def run_etl(
     try:
         if budget_stop is not None:
             raise usage.BudgetExhausted(f"alerts not ranked: {budget_stop}")
-        run_meter.check(ai_constants.WEEKLY_CAP_USD)
+        run_meter.check(instrument.WEEKLY_CAP_USD)
         ranked_alerts = alerts_ranker.rank_global_alerts(global_alert_pool, meter=run_meter)
         if ranked_alerts:
             feeds.upsert_news_alerts(ranked_alerts, run_date=run_as_of)

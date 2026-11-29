@@ -179,7 +179,7 @@ MUTATIONS = [
     ("readonly-role: an existing role keeps its password", "backend/data_upsert/readonly_role.py",
      "            elif rotate:\n", "            elif True:\n"),
     ("the weekly spend cap", "backend/util/pipeline.py",
-     "            run_meter.check(ai_constants.WEEKLY_CAP_USD)\n        except usage.BudgetExhausted as e:\n            left",
+     "            run_meter.check(instrument.WEEKLY_CAP_USD)\n        except usage.BudgetExhausted as e:\n            left",
      "            pass\n        except usage.BudgetExhausted as e:\n            left"),
 
     # --- the forecast ledger and the watch list ---------------------------------
@@ -224,7 +224,7 @@ MUTATIONS = [
 
 
 def _tracked(repo: Path):
-    out = subprocess.run(["git", "ls-files", "backend", "docs", "pytest.ini"], cwd=repo, capture_output=True,
+    out = subprocess.run(["git", "ls-files", "backend", "docs", "pytest.ini", ".gitattributes"], cwd=repo, capture_output=True,
                          text=True, check=True).stdout.splitlines()
     return [p for p in out if p]
 

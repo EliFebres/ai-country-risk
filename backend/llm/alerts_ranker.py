@@ -9,7 +9,7 @@ top-N are returned for storage in the ``news_alert`` table.
 
 Mirrors the structured-output conventions of ``calendar_ranker.rank_calendar_events``:
 ``ChatOpenAI(...).with_structured_output(schema, strict=True)`` driven by the
-``ALERTS_RANK_PROMPT`` / ``ALERTS_RANK_SCHEMA`` defined in ``ai/constants.py``.
+``ALERTS_RANK_PROMPT`` / ``ALERTS_RANK_SCHEMA`` defined below.
 
 Graceful degradation by design: missing key, network, or schema errors log a
 warning and return ``[]`` so the surrounding run is never blocked.
@@ -26,17 +26,70 @@ env.load()
 from langchain_core.messages import SystemMessage
 
 import backend.util.constants as constants
-import backend.llm.constants as ai_constants
-from backend.llm import langchain_llm
+from backend.llm import client, prompt_files
 
 logger = logging.getLogger(__name__)
 
-#: The ranker's model with its request parameters, from `constants.MODELS`.
-DEFAULT_SPEC = langchain_llm.spec_for("alert_ranker")
-MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("alert_ranker")
+#: The ranker's model with its request parameters, from `models.MODELS`.
+DEFAULT_SPEC = client.spec_for("alert_ranker")
+MAX_OUTPUT_TOKENS = client.max_tokens_for("alert_ranker")
 
 # Cap how much summary text reaches the prompt (keeps the single call bounded).
 _SUMMARY_CHARS = 300
+
+
+# ---------------------------------------------------------------------------
+# Global news-alert ranking
+# Used by ai/alerts_ranker.py to rank each run's pooled Top-3 country articles
+# by importance to the GLOBAL economy, tagging a fixed topic + severity label.
+# NOTE: literal braces inside JSON examples are escaped as {{ }} for .format().
+# ---------------------------------------------------------------------------
+
+# Fixed topic taxonomy. The model MUST pick exactly one of these per alert
+# (enforced as an enum in ALERTS_RANK_SCHEMA). "Macro" covers monetary policy.
+ALERT_TOPICS = [
+    "Conflict",
+    "Sanctions",
+    "Macro",
+    "Politics",
+    "Trade",
+    "Energy",
+    "Security",
+    "Markets",
+]
+
+# Fixed severity labels (enum in ALERTS_RANK_SCHEMA), AI-judged per alert.
+ALERT_SEVERITIES = ["Critical", "Caution", "Watch"]
+
+
+ALERTS_RANK_PROMPT = prompt_files.load("alerts_ranker").strip()
+
+
+ALERTS_RANK_SCHEMA: Dict = {
+    "title": "GlobalNewsAlertRanking",
+    "description": "Per-article global-economy importance, fixed topic + severity, and a short rationale.",
+    "type": "object",
+    "properties": {
+        "alerts": {
+            "title": "Alerts",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id":         {"type": "string"},
+                    "importance": {"type": "number", "minimum": 0, "maximum": 1},
+                    "topic":      {"type": "string", "enum": ALERT_TOPICS},
+                    "severity":   {"type": "string", "enum": ALERT_SEVERITIES},
+                    "rationale":  {"type": "string", "maxLength": 200},
+                },
+                "required": ["id", "importance", "topic", "severity", "rationale"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["alerts"],
+    "additionalProperties": False,
+}
 
 
 def _published_iso(published_at: Any) -> str:
@@ -71,7 +124,7 @@ def rank_global_alerts(
     articles: List[Dict[str, Any]],
     *,
     top_n: Optional[int] = None,
-    spec: langchain_llm.ModelSpec = DEFAULT_SPEC,
+    spec: client.ModelSpec = DEFAULT_SPEC,
     meter: Optional[usage.Meter] = None,
     api_key: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
@@ -116,12 +169,12 @@ def rank_global_alerts(
     if not compact:
         return []
 
-    structured_llm = langchain_llm.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
-        schema=ai_constants.ALERTS_RANK_SCHEMA, strict=True, include_raw=True)
+    structured_llm = client.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
+        schema=ALERTS_RANK_SCHEMA, strict=True, include_raw=True)
 
     import json
     today = datetime.now(timezone.utc).date().isoformat()
-    prompt = ai_constants.ALERTS_RANK_PROMPT.format(
+    prompt = ALERTS_RANK_PROMPT.format(
         today=today,
         articles_json=json.dumps(compact, ensure_ascii=False),
     )
@@ -154,7 +207,7 @@ def rank_global_alerts(
         importance = max(0.0, min(1.0, importance))
         topic = (r.get("topic") or "").strip()
         severity = (r.get("severity") or "").strip()
-        if topic not in ai_constants.ALERT_TOPICS or severity not in ai_constants.ALERT_SEVERITIES:
+        if topic not in ALERT_TOPICS or severity not in ALERT_SEVERITIES:
             continue
         enriched.append({
             "country_iso2": src.get("country_iso2"),

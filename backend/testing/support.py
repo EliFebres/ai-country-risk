@@ -246,11 +246,11 @@ class FakeStructured:
 def blank_answer(**questions) -> Dict[str, Any]:
     """A validated-answer dict: every question null unless given as ``Q=level``
     or ``Q=(level, [evidence])``."""
-    from backend.llm import constants as ai
+    from backend.llm import instrument
 
-    out = {"questions": {}, "scheduled_events": [], "condition_flags": {f: False for f in ai.CONDITION_FLAGS},
+    out = {"questions": {}, "scheduled_events": [], "condition_flags": {f: False for f in instrument.CONDITION_FLAGS},
            "bullet_summary": ""}
-    for qid in ai.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         spec = questions.get(qid)
         if spec is None:
             out["questions"][qid] = {"level": None, "evidence": [], "quote": "", "note": ""}
@@ -262,18 +262,18 @@ def blank_answer(**questions) -> Dict[str, Any]:
 
 def raw_answer(run_date: dt.date, **over) -> Dict[str, Any]:
     """An unvalidated model answer (questions at the top level)."""
-    from backend.llm import constants as ai
+    from backend.llm import instrument
 
-    base = {qid: {"evidence": [], "quote": "", "note": "", "level": None} for qid in ai.QUESTION_IDS}
+    base = {qid: {"evidence": [], "quote": "", "note": "", "level": None} for qid in instrument.QUESTION_IDS}
     base["scheduled_events"] = []
-    base["condition_flags"] = {f: False for f in ai.CONDITION_FLAGS}
+    base["condition_flags"] = {f: False for f in instrument.CONDITION_FLAGS}
     base["bullet_summary"] = ""
     base.update(over)
     return base
 
 
 def calls_from(answers: List[Dict[str, Any]]) -> Callable[[int], Dict[str, Any]]:
-    """A ``call_fn`` for ``scoring.run_scoring`` that serves answers in order and
+    """A ``call_fn`` for ``combine.run_scoring`` that serves answers in order and
     records how many were asked for."""
     asked: List[int] = []
 

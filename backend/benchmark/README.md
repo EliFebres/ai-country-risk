@@ -7,13 +7,13 @@ python -m backend.main benchmark --model <id> [--effort <level>] [--gate-effort 
 python -m backend.main benchmark --model <id> --effort low --project-only     # the projection, no call
 ```
 
-`--effort` is the scorer's reasoning effort, and the gate's too unless `--gate-effort` says otherwise (production runs the scorer at `low` and the gate at `none`). Every other request parameter is production's (`constants.MODELS`). Only `OPENAI_API_KEY` is needed: the benchmark never opens a database connection (it is refused, not just avoided) and never reads or writes a model-output cache.
+`--effort` is the scorer's reasoning effort, and the gate's too unless `--gate-effort` says otherwise (production runs the scorer at `low` and the gate at `none`). Every other request parameter is production's (`models.MODELS`). Only `OPENAI_API_KEY` is needed: the benchmark never opens a database connection (it is refused, not just avoided) and never reads or writes a model-output cache.
 
 ## What it measures
 
 Both halves are read against the production instrument's own numbers on the same inputs, `fixtures/baseline.json`.
 
-**Scorer.** Five production-mode merges (the vote in `scoring.run_scoring`: 3 calls, 5 if any question splits, up to 7 on a tie) on each of the six frozen masked payloads (US, PT, KW, HK, TW, RU), compared with the gpt-6-luna@low references:
+**Scorer.** Five production-mode merges (the vote in `combine.run_scoring`: 3 calls, 5 if any question splits, up to 7 on a tie) on each of the six frozen masked payloads (US, PT, KW, HK, TW, RU), compared with the gpt-6-luna@low references:
 - `worst_sd`: the largest standard deviation of `score_12m` over a country's five merges.
 - `face_validity`: the countries ordered by median `score_12m`.
 - `quote_rule`: the share of non-null levels the validator nulled because the quote was not in a cited article.

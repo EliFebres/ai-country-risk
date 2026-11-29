@@ -77,7 +77,13 @@ python backend/test.py
 * `backend/data_fetching/panel_writer.py` — World Bank panel ingestion.
 * `backend/data_fetching/imf_macro_fetch.py` — IMF SDMX 2.1 fetch of the freshest monthly/quarterly indicators (e.g. inflation) → `recent_indicator`.
 * `backend/data_fetching/fmp_calendar_fetch.py` — FMP ~14-day economic-calendar pull.
-* `backend/llm/langchain_llm.py` — LLM call for risk scoring.
+* `backend/llm/client.py` — the model client: each role's model and parameters, and one structured call.
+* `backend/llm/scorer.py` — the scorer call: the checklist asked about one country.
+* `backend/llm/instrument.py` — the scorer's sixteen questions, schema, `SCORING` and the versions that stamp them.
+* `backend/llm/models.py` — which model does which job (`MODELS`), with which parameters.
+* `backend/llm/combine.py` — the arithmetic from levels to a score, and the vote rule (`run_scoring`).
+* `backend/llm/prompts/` — every prompt's text, one `.txt` per prompt, read byte for byte by `llm/prompt_files.py`.
+* `backend/llm/legal.py` — the sanctions badge, from `legal_restrictions.yaml` beside it.
 * `backend/llm/alerts_ranker.py` — LLM global ranking of pooled Top-3 articles into the `news_alert` feed.
 * `backend/llm/calendar_ranker.py` — LLM ranking of calendar events by investor importance.
 * `backend/data_upsert/feeds.py` — transactional upserts for every table below.

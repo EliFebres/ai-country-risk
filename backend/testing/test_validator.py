@@ -10,7 +10,7 @@ import datetime as dt
 import pytest
 
 import support
-from backend.llm import constants as ai
+from backend.llm import instrument
 from backend.llm import outlook_validate
 from backend.llm import validate as v
 
@@ -82,13 +82,13 @@ def test_a_quote_from_an_article_the_level_does_not_cite_does_not_count():
 
 def test_the_quote_check_runs_in_production_scoring():
     """`score_country` passes the payload's texts, so the check is live."""
-    from backend.llm import langchain_llm
+    from backend.llm import scorer
 
     payload = {"as_of": RUN.isoformat(), "articles": [
         {"id": "a1", "title": "Rates", "body_status": "full", "digest": {"what_happened": ARTICLE}}]}
     raw = _one(quote="the central bank will cut rates sharply")
     client = support.FakeStructured([raw])
-    got = langchain_llm.score_country(iso2="PT", payload=payload, article_ids=["a1"],
+    got = scorer.score_country(iso2="PT", payload=payload, article_ids=["a1"],
                                       run_date=RUN, structured=client)
     assert got["answer"]["questions"]["F1"]["level"] is None
     assert got["counts"]["levels_nulled_quote_not_found"] == 1
@@ -133,7 +133,7 @@ def _event(date, *, event="budget vote", aid="a1", text=None):
     ("2026-W51-2", False, "unparseable date"),         # an ISO week date, ten characters long
 ])
 def test_an_event_date_is_strict_iso_and_inside_90_days(date, kept, problem):
-    assert ai.SCORING["event_horizon_days"] == 90
+    assert instrument.SCORING["event_horizon_days"] == 90
     answer = support.raw_answer(RUN, scheduled_events=[_event(date)])
     got = _check(answer)
     assert bool(got["answer"]["scheduled_events"]) is kept
@@ -143,7 +143,7 @@ def test_an_event_date_is_strict_iso_and_inside_90_days(date, kept, problem):
 
 def test_the_schema_pattern_for_event_dates_is_iso():
     import re
-    pattern = ai.EVENT_DATE_CONSTRAINT["pattern"]
+    pattern = instrument.EVENT_DATE_CONSTRAINT["pattern"]
     assert re.fullmatch(pattern, "2026-12-15")
     assert not re.fullmatch(pattern, "15 December 2026")
 
@@ -187,7 +187,7 @@ def _outlook(**over):
     h = {"direction": "flat", "score_low": 40, "score_high": 50,
          "p_band": {"low": 0.1, "elevated": 0.8, "high": 0.1}}
     base = {"horizon_4w": dict(h), "horizon_12w": dict(h),
-            "ledger_direction": {k: "flat" for k in ai.LEDGER_FIELDS},
+            "ledger_direction": {k: "flat" for k in instrument.LEDGER_FIELDS},
             "drivers": [], "key_uncertainties": [], "confidence": 0.6,
             "base_case": "", "upside_risk": "", "downside_risk": "", "changes_since_last": "",
             "headed_text": "Flat, 40-50.", "watch_resolutions": [], "new_watch": []}

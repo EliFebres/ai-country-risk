@@ -36,7 +36,7 @@ payloads and the step 6 Kuwait reference are read from their one copy under
 `backend/benchmark/fixtures/`, which the benchmark and the canary read too.
 
 Everything is offline and deterministic: models are faked at
-`langchain_llm.make_client`, the database at the `store` functions, and the
+`client.make_client`, the database at the `store` functions, and the
 two rankers' clocks are fixed. Values that change per machine or per commit
 (git sha, library versions, hostnames, wall-clock times, tiktoken counts) are
 left out.
@@ -106,23 +106,24 @@ def _bind() -> SimpleNamespace:
     from backend.data_fetching import structural_facts
     from backend.data_upsert import schema, store
     from backend.llm import alerts_ranker, calendar_ranker, canary, combine, data_score, digest
-    from backend.llm import constants as ai
-    from backend.llm import forecast_eval, langchain_llm, masking, outlook, outlook_validate
-    from backend.llm import scorer_payload, census, reconstruct, relevance, scoring, validate, watch
+    from backend.llm import instrument, models, outlook_instrument
+    from backend.llm import client, forecast_eval, legal, masking, outlook, outlook_validate, scorer
+    from backend.llm import scorer_payload, census, reconstruct, relevance, validate, watch
     from backend.news_fetching import retrieval, source_filter
     from backend.util import constants as uc
     from backend.util import gazetteer, hashing, paths, pipeline, provenance, supervisor, usage, vintage
 
     return SimpleNamespace(
         # --- modules some lookups and patches need whole ---------------------
-        ai=ai, uc=uc, relevance=relevance, digest=digest, masking=masking,
+        instrument=instrument, models=models, outlook_instrument=outlook_instrument,
+        uc=uc, relevance=relevance, digest=digest, masking=masking,
         gazetteer=gazetteer, pipeline=pipeline, outlook=outlook, forecast_eval=forecast_eval,
         validate_mod=validate, outlook_validate_mod=outlook_validate, census=census,
         schema=schema, store_mod=store, retrieval=retrieval, vintage=vintage, usage=usage, supervisor=supervisor,
-        langchain_llm=langchain_llm, alerts_ranker=alerts_ranker, calendar_ranker=calendar_ranker,
+        client=client, alerts_ranker=alerts_ranker, calendar_ranker=calendar_ranker,
         canary=canary, cli=cli, payload_mod=scorer_payload, combine_mod=combine, paths=paths,
         # --- patch points: (object, attribute) -------------------------------
-        patch_make_client=(langchain_llm, "make_client"),
+        patch_make_client=(client, "make_client"),
         patch_alerts_clock=(alerts_ranker, "datetime"),
         patch_calendar_clock=(calendar_ranker, "datetime"),
         patch_canary_references=(canary, "REFERENCES"),
@@ -137,12 +138,13 @@ def _bind() -> SimpleNamespace:
             "upsert_watch_items", "upsert_snapshot", "upsert_indicator_series")},
         # --- functions ---------------------------------------------------------
         content_hash=hashing.content_hash, normalize=hashing.normalize,
-        spec_for=langchain_llm.spec_for, max_tokens_for=langchain_llm.max_tokens_for,
-        ModelSpec=langchain_llm.ModelSpec, sent_bytes=langchain_llm.sent_bytes,
-        sent_sha256=langchain_llm.sent_sha256, score_country=langchain_llm.score_country,
-        legal_badge=langchain_llm.legal_badge,
-        prompt_for=ai.prompt_for, outlook_prompt_for=ai.outlook_prompt_for,
-        build_checklist_schema=ai.build_checklist_schema, build_outlook_schema=ai.build_outlook_schema,
+        spec_for=client.spec_for, max_tokens_for=client.max_tokens_for,
+        ModelSpec=client.ModelSpec, sent_bytes=scorer.sent_bytes,
+        sent_sha256=scorer.sent_sha256, score_country=scorer.score_country,
+        legal_badge=legal.legal_badge,
+        prompt_for=instrument.prompt_for, outlook_prompt_for=outlook_instrument.outlook_prompt_for,
+        build_checklist_schema=instrument.build_checklist_schema,
+        build_outlook_schema=outlook_instrument.build_outlook_schema,
         gate_cache_version=relevance.cache_version, relevance_key=relevance.relevance_key,
         article_input_text=relevance.article_input_text, effective_input_mode=relevance.effective_input_mode,
         gate_prompt=relevance.gate_prompt, classify=relevance.classify, label_of=relevance.label_of,
@@ -160,7 +162,7 @@ def _bind() -> SimpleNamespace:
         rebuild_payload=reconstruct.rebuild_payload,
         build_scoring_payload=scorer_payload.build_scoring_payload, seen_key=scorer_payload.seen_key,
         ledger_data_scores=data_score.ledger_data_scores, scale_value=data_score.scale_value,
-        combine=combine.combine, run_scoring=scoring.run_scoring, vote_merge=combine.vote_merge,
+        combine=combine.combine, run_scoring=combine.run_scoring, vote_merge=combine.vote_merge,
         merge_answers=combine.merge_answers, event_adjustment=combine.event_adjustment,
         validate=validate.validate, article_texts=validate.article_texts,
         title_only_ids=validate.title_only_ids, quote_found=validate.quote_found,
@@ -194,14 +196,15 @@ def _bind() -> SimpleNamespace:
 #: sha256 of its JSON in insertion order (order is meaningful: schemas are
 #: generation order); "canon" the sha256 of its sorted-key JSON.
 def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
-    ai, rel, de, me, uc = P.ai, P.relevance, P.digest, P.masking, P.uc
+    ins, oi, mo = P.instrument, P.outlook_instrument, P.models
+    rel, de, me, uc = P.relevance, P.digest, P.masking, P.uc
     t: Dict[str, Tuple[str, Callable[[], Any]]] = {
         # versions and stamps
-        "version.PROMPT_VERSION": ("lit", lambda: ai.PROMPT_VERSION),
-        "version.QUESTIONS_VERSION": ("lit", lambda: ai.QUESTIONS_VERSION),
-        "version.SCHEMA_VERSION": ("lit", lambda: ai.SCHEMA_VERSION),
-        "version.OUTLOOK_PROMPT_VERSION": ("lit", lambda: ai.OUTLOOK_PROMPT_VERSION),
-        "version.OUTLOOK_SCHEMA_VERSION": ("lit", lambda: ai.OUTLOOK_SCHEMA_VERSION),
+        "version.PROMPT_VERSION": ("lit", lambda: ins.PROMPT_VERSION),
+        "version.QUESTIONS_VERSION": ("lit", lambda: ins.QUESTIONS_VERSION),
+        "version.SCHEMA_VERSION": ("lit", lambda: ins.SCHEMA_VERSION),
+        "version.OUTLOOK_PROMPT_VERSION": ("lit", lambda: oi.OUTLOOK_PROMPT_VERSION),
+        "version.OUTLOOK_SCHEMA_VERSION": ("lit", lambda: oi.OUTLOOK_SCHEMA_VERSION),
         "version.RELEVANCE_PROMPT_VERSION": ("lit", lambda: rel.RELEVANCE_PROMPT_VERSION),
         "version.STORY_PROMPT_VERSION": ("lit", lambda: rel.STORY_PROMPT_VERSION),
         "version.EXPOSURE_CARDS_VERSION": ("lit", lambda: rel.EXPOSURE_CARDS_VERSION),
@@ -211,7 +214,7 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
         "version.GAZETTEER_VERSION": ("lit", lambda: P.gazetteer.GAZETTEER_VERSION),
         "version.instruments": ("lit", lambda: {n: {"name": i.name, "prompt_version": i.prompt_version,
                                                     "schema_version": i.schema_version}
-                                                for n, i in ai.INSTRUMENTS.items()}),
+                                                for n, i in ins.INSTRUMENTS.items()}),
         "version.cache.gate_default": ("lit", lambda: P.gate_cache_version(rel.DEFAULT_SPEC.tag(), rel.DEFAULT_INPUT_MODE)),
         "version.cache.gate_by_mode": ("lit", lambda: {m: P.gate_cache_version(rel.DEFAULT_SPEC.tag(), m)
                                                        for m in rel.INPUT_MODES}),
@@ -222,7 +225,7 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
         "version.stamp.gate_params": ("lit", lambda: rel.DEFAULT_SPEC.stamp()),
         "version.stamp.digest_params": ("lit", lambda: de.DEFAULT_SPEC.stamp()),
         "version.stamp.outlook_params": ("lit", lambda: P.outlook.OUTLOOK_SPEC.stamp()),
-        "version.stamp.role_params": ("lit", lambda: {r: P.spec_for(r).stamp() for r in ai.ROLES}),
+        "version.stamp.role_params": ("lit", lambda: {r: P.spec_for(r).stamp() for r in mo.ROLES}),
         "version.census.scoring_model": ("lit", lambda: P.pipeline.SCORING_MODEL),
         "version.census.digest_model": ("lit", lambda: de.DEFAULT_MODEL),
         "version.census.gate_model": ("lit", lambda: rel.DEFAULT_MODEL),
@@ -248,11 +251,11 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
             "MERGES_DIR": _rel_to_root(P, P.forecast_eval.MERGES_DIR),
             "LUNA_MERGES_DIR": _rel_to_root(P, P.forecast_eval.LUNA_MERGES_DIR)}),
         # models
-        "model.MODELS": ("lit", lambda: ai.MODELS),
-        "model.ROLES": ("lit", lambda: ai.ROLES),
-        "model.UNSUPPORTED_PARAMS": ("lit", lambda: ai.UNSUPPORTED_PARAMS),
-        "model.REASONING_EFFORTS": ("lit", lambda: P.langchain_llm.REASONING_EFFORTS),
-        "model.PROBE_MODEL": ("lit", lambda: ai.PROBE_MODEL),
+        "model.MODELS": ("lit", lambda: mo.MODELS),
+        "model.ROLES": ("lit", lambda: mo.ROLES),
+        "model.UNSUPPORTED_PARAMS": ("lit", lambda: mo.UNSUPPORTED_PARAMS),
+        "model.REASONING_EFFORTS": ("lit", lambda: mo.REASONING_EFFORTS),
+        "model.PROBE_MODEL": ("lit", lambda: mo.PROBE_MODEL),
         "model.prices": ("lit", lambda: {"per_1m": P.usage.PRICES_USD_PER_1M,
                                          "cached_per_1m": P.usage.CACHED_INPUT_USD_PER_1M}),
         "model.output_ceilings": ("lit", lambda: {
@@ -261,18 +264,18 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
             "alerts": P.alerts_ranker.MAX_OUTPUT_TOKENS, "calendar": P.calendar_ranker.MAX_OUTPUT_TOKENS,
             "outlook_tokens_per_call": P.outlook.OUTPUT_TOKENS_PER_CALL}),
         # prompt templates: exact bytes
-        "prompt.scorer.checklist": ("text", lambda: ai.CHECKLIST_PROMPT),
-        "prompt.scorer.checklist_previous": ("text", lambda: ai.CHECKLIST_PROMPT_PREVIOUS),
-        "prompt.scorer.masked_country_label": ("lit", lambda: ai.MASKED_COUNTRY_LABEL),
-        "prompt.scorer.event_date_sentence": ("lit", lambda: ai.EVENT_DATE_SENTENCE),
-        "prompt.scorer.system_masked": ("text", lambda: P.prompt_for(ai.MASKED_COUNTRY_LABEL, RUN)),
+        "prompt.scorer.checklist": ("text", lambda: ins.CHECKLIST_PROMPT),
+        "prompt.scorer.checklist_previous": ("text", lambda: ins.CHECKLIST_PROMPT_PREVIOUS),
+        "prompt.scorer.masked_country_label": ("lit", lambda: ins.MASKED_COUNTRY_LABEL),
+        "prompt.scorer.event_date_sentence": ("lit", lambda: ins.EVENT_DATE_SENTENCE),
+        "prompt.scorer.system_masked": ("text", lambda: P.prompt_for(ins.MASKED_COUNTRY_LABEL, RUN)),
         "prompt.scorer.system_named": ("text", lambda: P.prompt_for("Portugal", "2026-11-29")),
-        "prompt.scorer.questions": ("obj", lambda: ai.QUESTIONS),
-        "prompt.scorer.question_ids": ("lit", lambda: ai.QUESTION_IDS),
-        "prompt.scorer.ledger_of_question": ("lit", lambda: ai.LEDGER_OF_QUESTION),
-        "prompt.scorer.condition_flags": ("lit", lambda: ai.CONDITION_FLAGS),
-        "prompt.scorer.ledger_fields": ("lit", lambda: ai.LEDGER_FIELDS),
-        "prompt.scorer.event_directions": ("lit", lambda: ai.EVENT_DIRECTIONS),
+        "prompt.scorer.questions": ("obj", lambda: ins.QUESTIONS),
+        "prompt.scorer.question_ids": ("lit", lambda: ins.QUESTION_IDS),
+        "prompt.scorer.ledger_of_question": ("lit", lambda: ins.LEDGER_OF_QUESTION),
+        "prompt.scorer.condition_flags": ("lit", lambda: ins.CONDITION_FLAGS),
+        "prompt.scorer.ledger_fields": ("lit", lambda: ins.LEDGER_FIELDS),
+        "prompt.scorer.event_directions": ("lit", lambda: ins.EVENT_DIRECTIONS),
         "prompt.gate.template": ("text", lambda: rel.RELEVANCE_PROMPT),
         "prompt.gate.example_ids": ("lit", lambda: rel.EXAMPLE_IDS),
         "prompt.story.template": ("text", lambda: rel.STORY_PROMPT),
@@ -280,24 +283,24 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
         "prompt.masked_digest.mask_block": ("text", lambda: me.MASK_BLOCK),
         "prompt.masked_digest.template": ("text", lambda: me.MASKED_DIGEST_PROMPT),
         "prompt.rewrite.template": ("text", lambda: me.REWRITE_PROMPT),
-        "prompt.outlook.template": ("text", lambda: ai.OUTLOOK_PROMPT),
+        "prompt.outlook.template": ("text", lambda: oi.OUTLOOK_PROMPT),
         "prompt.outlook.system_filled": ("text", lambda: P.outlook_prompt_for("2026-11-29", "2 points on score_12m")),
         "prompt.outlook.variants": ("obj", lambda: P.outlook.OUTLOOK_VARIANTS),
-        "prompt.outlook.no_open_items": ("lit", lambda: ai.NO_OPEN_ITEMS),
-        "prompt.alerts_ranker.template": ("text", lambda: ai.ALERTS_RANK_PROMPT),
-        "prompt.alerts_ranker.topics": ("lit", lambda: ai.ALERT_TOPICS),
-        "prompt.alerts_ranker.severities": ("lit", lambda: ai.ALERT_SEVERITIES),
-        "prompt.calendar_ranker.template": ("text", lambda: ai.CAL_RANK_PROMPT),
-        "prompt.probe.template": ("text", lambda: ai.PROBE_PROMPT),
+        "prompt.outlook.no_open_items": ("lit", lambda: oi.NO_OPEN_ITEMS),
+        "prompt.alerts_ranker.template": ("text", lambda: P.alerts_ranker.ALERTS_RANK_PROMPT),
+        "prompt.alerts_ranker.topics": ("lit", lambda: P.alerts_ranker.ALERT_TOPICS),
+        "prompt.alerts_ranker.severities": ("lit", lambda: P.alerts_ranker.ALERT_SEVERITIES),
+        "prompt.calendar_ranker.template": ("text", lambda: P.calendar_ranker.CAL_RANK_PROMPT),
+        "prompt.probe.template": ("text", lambda: oi.PROBE_PROMPT),
         "prompt.payload.ledger_questions": ("obj", lambda: P.payload_mod.LEDGER_QUESTIONS),
         # output schemas, in property order
-        "schema.scorer.template": ("obj", lambda: ai.SCHEMA_TEMPLATE),
+        "schema.scorer.template": ("obj", lambda: ins.SCHEMA_TEMPLATE),
         "schema.scorer.for_ids": ("obj", lambda: P.build_checklist_schema(["a1", "a2", "a3"])),
-        "schema.scorer.previous": ("obj", lambda: ai.PREVIOUS.schema(["a1"])),
-        "schema.scorer.question_answer": ("obj", lambda: ai.QUESTION_ANSWER_SCHEMA),
-        "schema.scorer.scheduled_event": ("obj", lambda: ai.SCHEDULED_EVENT_SCHEMA),
-        "schema.scorer.event_date_constraint": ("lit", lambda: ai.EVENT_DATE_CONSTRAINT),
-        "schema.outlook.template": ("obj", lambda: ai.OUTLOOK_SCHEMA_TEMPLATE),
+        "schema.scorer.previous": ("obj", lambda: ins.PREVIOUS.schema(["a1"])),
+        "schema.scorer.question_answer": ("obj", lambda: ins.QUESTION_ANSWER_SCHEMA),
+        "schema.scorer.scheduled_event": ("obj", lambda: ins.SCHEDULED_EVENT_SCHEMA),
+        "schema.scorer.event_date_constraint": ("lit", lambda: ins.EVENT_DATE_CONSTRAINT),
+        "schema.outlook.template": ("obj", lambda: oi.OUTLOOK_SCHEMA_TEMPLATE),
         "schema.outlook.no_items": ("obj", lambda: P.build_outlook_schema([])),
         "schema.outlook.items": ("obj", lambda: P.build_outlook_schema(["w1", "w2", "w1", ""])),
         "schema.gate": ("obj", lambda: rel.RELEVANCE_SCHEMA),
@@ -305,16 +308,16 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
         "schema.digest": ("obj", lambda: de.DIGEST_SCHEMA),
         "schema.masked_digest": ("obj", lambda: me.MASKED_DIGEST_SCHEMA),
         "schema.rewrite": ("obj", lambda: me.REWRITE_SCHEMA),
-        "schema.calendar_ranker": ("obj", lambda: ai.CAL_RANK_SCHEMA),
-        "schema.alerts_ranker": ("obj", lambda: ai.ALERTS_RANK_SCHEMA),
-        "schema.probe": ("obj", lambda: ai.PROBE_SCHEMA),
+        "schema.calendar_ranker": ("obj", lambda: P.calendar_ranker.CAL_RANK_SCHEMA),
+        "schema.alerts_ranker": ("obj", lambda: P.alerts_ranker.ALERTS_RANK_SCHEMA),
+        "schema.probe": ("obj", lambda: oi.PROBE_SCHEMA),
         # the arithmetic constants and the rules around them
-        "scoring.SCORING": ("canon", lambda: ai.SCORING),
-        "scoring.OUTLOOK_SCORING": ("canon", lambda: ai.OUTLOOK_SCORING),
-        "scoring.vote": ("lit", lambda: {"CALLS_PER_COUNTRY": ai.CALLS_PER_COUNTRY, "VOTE_CALLS": ai.VOTE_CALLS,
-                                         "VOTE_MAX_CALLS": ai.VOTE_MAX_CALLS,
-                                         "VOTE_MIN_ANSWERED": ai.VOTE_MIN_ANSWERED,
-                                         "WEEKLY_CAP_USD": ai.WEEKLY_CAP_USD}),
+        "scoring.SCORING": ("canon", lambda: ins.SCORING),
+        "scoring.OUTLOOK_SCORING": ("canon", lambda: oi.OUTLOOK_SCORING),
+        "scoring.vote": ("lit", lambda: {"CALLS_PER_COUNTRY": ins.CALLS_PER_COUNTRY, "VOTE_CALLS": ins.VOTE_CALLS,
+                                         "VOTE_MAX_CALLS": ins.VOTE_MAX_CALLS,
+                                         "VOTE_MIN_ANSWERED": ins.VOTE_MIN_ANSWERED,
+                                         "WEEKLY_CAP_USD": ins.WEEKLY_CAP_USD}),
         "scoring.validator": ("lit", lambda: {
             "COUNT_KEYS": P.validate_mod.COUNT_KEYS, "QUOTE_MATCH": P.validate_mod.QUOTE_MATCH,
             "QUOTE_MIN_WORDS": P.validate_mod.QUOTE_MIN_WORDS,
@@ -377,19 +380,19 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
                                               "_JSON_COLUMNS", "_SERIES_COLUMNS", "_STAMP_COLUMNS",
                                               "_OUTLOOK_COLUMNS", "_OUTLOOK_JSON", "_WATCH_COLUMNS",
                                               "_WATCH_INSERTED", "_CALENDAR_COLUMNS"))}),
-        "watch.constants": ("lit", lambda: {"WATCH_KINDS": ai.WATCH_KINDS, "WATCH_PROPOSED_KINDS": ai.WATCH_PROPOSED_KINDS,
-                                            "WATCH_OUTCOMES": ai.WATCH_OUTCOMES, "WATCH_DIRECTIONS": ai.WATCH_DIRECTIONS,
-                                            "OUTLOOK_DIRECTIONS": ai.OUTLOOK_DIRECTIONS}),
+        "watch.constants": ("lit", lambda: {"WATCH_KINDS": oi.WATCH_KINDS, "WATCH_PROPOSED_KINDS": oi.WATCH_PROPOSED_KINDS,
+                                            "WATCH_OUTCOMES": oi.WATCH_OUTCOMES, "WATCH_DIRECTIONS": oi.WATCH_DIRECTIONS,
+                                            "OUTLOOK_DIRECTIONS": oi.OUTLOOK_DIRECTIONS}),
     }
-    for k in ai.SCORING:
-        t[f"scoring.SCORING.{k}"] = ("lit", lambda k=k: ai.SCORING[k])
-    for k in ai.OUTLOOK_SCORING:
-        t[f"scoring.OUTLOOK_SCORING.{k}"] = ("lit", lambda k=k: ai.OUTLOOK_SCORING[k])
-    for qid in ai.QUESTION_IDS:
-        t[f"prompt.scorer.question.{qid}"] = ("text", lambda qid=qid: ai.QUESTION_TEXT[qid])
+    for k in ins.SCORING:
+        t[f"scoring.SCORING.{k}"] = ("lit", lambda k=k: ins.SCORING[k])
+    for k in oi.OUTLOOK_SCORING:
+        t[f"scoring.OUTLOOK_SCORING.{k}"] = ("lit", lambda k=k: oi.OUTLOOK_SCORING[k])
+    for qid in ins.QUESTION_IDS:
+        t[f"prompt.scorer.question.{qid}"] = ("text", lambda qid=qid: ins.QUESTION_TEXT[qid])
     for code in uc.INDICATOR_REGISTRY:
         t[f"registry.indicator.{code}"] = ("lit", lambda code=code: uc.INDICATOR_REGISTRY[code])
-    for role in ai.ROLES:
+    for role in mo.ROLES:
         t[f"model.params.{role}"] = ("lit", lambda role=role: _strip(P.spec_for(role).params()))
         t[f"model.client_kwargs.{role}"] = ("lit", lambda role=role: P.spec_for(role).client_kwargs(
             None, P.max_tokens_for(role)))
@@ -727,7 +730,7 @@ def _score_call(P, rec: ModelRecorder, frozen: Dict[str, Any], raw: Dict[str, An
     rec.script.append(raw)
     return P.score_country(iso2=frozen["iso2"], payload=payload, article_ids=ids, spec=P.spec_for("scorer"),
                            api_key="freeze-fake-key", run_date=dt.date.fromisoformat(frozen["run_date"]),
-                           country_label=P.ai.MASKED_COUNTRY_LABEL, masked=True)
+                           country_label=P.instrument.MASKED_COUNTRY_LABEL, masked=True)
 
 
 def _validated(scored: Dict[str, Any]) -> Dict[str, Any]:
@@ -917,7 +920,7 @@ def g_payload_step6(P, mp) -> Dict[str, Any]:
                                     "passed_gate": gate["counts"]["eligible"], "selected": gate["counts"]["selected"],
                                     "budget": gate["counts"]["budget"]}},
         }
-        snapshot = {"manifest": manifest, "prompt_version": P.ai.PROMPT_VERSION,
+        snapshot = {"manifest": manifest, "prompt_version": P.instrument.PROMPT_VERSION,
                     "payload_fingerprint": P.fingerprint_from_manifest(manifest),
                     "coverage_components": coverage, "scorer_input_sha256": P.sent_sha256(sent)}
         by_url = {r["url"]: r for r in rows.values()}

@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from backend.data_fetching import structural_facts
 from backend.data_upsert import feeds, store
-from backend.llm import constants as ai_constants, digest, langchain_llm, masking, relevance
+from backend.llm import instrument, digest, scorer, masking, relevance
 from backend.llm import scorer_payload as payload_builder
 from backend.llm.scorer_payload import count_tokens
 from backend.news_fetching import retrieval
@@ -112,9 +112,9 @@ def reconstruct(iso2: str, run_date: dt.date) -> Dict[str, Any]:
     ))
     checks.append(_check(
         "prompt hash still matches the prompt in the tree",
-        snapshot.get("prompt_version") == ai_constants.PROMPT_VERSION,
+        snapshot.get("prompt_version") == instrument.PROMPT_VERSION,
         "unchanged since the run" if snapshot.get("prompt_version") ==
-        ai_constants.PROMPT_VERSION else
+        instrument.PROMPT_VERSION else
         "THE PROMPT HAS CHANGED — this week is a step in the series",
     ))
     for field in ("scoring_model", "digest_model", "gate_model", "git_sha",
@@ -209,7 +209,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
     versions = census.get("versions") or {}
     mode = versions.get("scorer_input") or "named"
     name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
-    label = ai_constants.MASKED_COUNTRY_LABEL if mode == "masked" else name
+    label = instrument.MASKED_COUNTRY_LABEL if mode == "masked" else name
     checks: List[Dict[str, Any]] = []
 
     sha = snapshot.get("scorer_input_sha256")
@@ -218,7 +218,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
                                       mode=mode, country_iso2=iso2)
         if sha in stored:
             sent = stored[sha]["sent"]
-            assert langchain_llm.sent_sha256(sent) == sha, "the stored scorer input does not match its hash"
+            assert scorer.sent_sha256(sent) == sha, "the stored scorer input does not match its hash"
             payload = json.loads(sent)
             checks.append(_check("scorer input stored byte for byte", True, sha[:16]))
             return {"ok": True, "source": "stored", "payload": payload, "mode": mode, "country_label": label,
@@ -302,7 +302,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
         checks.append(_check("payload rebuilt", False, str(exc)[:160]))
         return {"ok": False, "source": "rebuilt", "payload": None, "mode": mode, "checks": checks, "versions": versions}
 
-    sent = langchain_llm.sent_bytes(payload)
+    sent = scorer.sent_bytes(payload)
     ids = [a["id"] for a in payload["articles"]]
     tokens = count_tokens(sent)["tokens"]
     stamped_tokens = snapshot.get("payload_tokens") or 0
@@ -331,7 +331,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
         now = content_hash(json.dumps(structural_facts.for_country(iso2), sort_keys=True, default=str))
         checks.append(_check("structural facts unchanged since the run", now == facts_version))
     return {"ok": all(c["ok"] for c in checks), "source": "rebuilt", "payload": payload, "mode": mode,
-            "country_label": label, "article_ids": ids, "sent_sha256": langchain_llm.sent_sha256(sent),
+            "country_label": label, "article_ids": ids, "sent_sha256": scorer.sent_sha256(sent),
             "checks": checks, "versions": versions}
 
 

@@ -200,7 +200,7 @@ class TestClassifyCaching:
         def boom(*a, **kw):
             raise AssertionError("constructed a model client for a fully cached country")
 
-        monkeypatch.setattr(relevance.langchain_llm, "ChatOpenAI", boom)
+        monkeypatch.setattr(relevance.client, "ChatOpenAI", boom)
 
         out = relevance.classify(arts, "Portugal", "PT")
         assert len(out) == 3
@@ -386,7 +386,7 @@ class TestDigestArticles:
         def boom(*a, **kw):
             raise AssertionError("constructed a client for a cached digest")
 
-        monkeypatch.setattr(digest.langchain_llm, "ChatOpenAI", boom)
+        monkeypatch.setattr(digest.client, "ChatOpenAI", boom)
 
         out = digest.digest_articles([art])
         assert out["counts"]["cached"] == 1
@@ -775,20 +775,20 @@ class TestQualityReportFlags:
 # ---------------------------------------------------------------------------
 
 from backend.llm import validate as validator  # noqa: E402
-from backend.llm import constants as ai_consts  # noqa: E402
+from backend.llm import instrument  # noqa: E402
 
 
 def _answer(**over):
     import datetime as dt
     base = {
-        **{qid: {"evidence": [], "quote": "", "note": "", "level": None} for qid in ai_consts.QUESTION_IDS},
+        **{qid: {"evidence": [], "quote": "", "note": "", "level": None} for qid in instrument.QUESTION_IDS},
         "F6": {"evidence": ["a1"], "quote": "the agency cut the sovereign rating", "note": "downgrade", "level": 2},
         "O3": {"evidence": ["a1"], "quote": "the court's ruling was contested by ministers", "note": "courts contested", "level": 1},
         "scheduled_events": [{
             "article_id": "a1", "date": (dt.date(2026, 9, 27) + dt.timedelta(days=30)).isoformat(),
             "event": "budget vote", "question": "F1", "direction": "up",
         }],
-        "condition_flags": {f: False for f in ai_consts.CONDITION_FLAGS},
+        "condition_flags": {f: False for f in instrument.CONDITION_FLAGS},
         "bullet_summary": "Fiscal position deteriorating; courts contested.",
     }
     base.update(over)
@@ -851,13 +851,13 @@ class TestValidator:
         assert got.counts["evidence_dropped"] == 0
 
     def test_an_unknown_condition_flag_is_reported(self):
-        flags = {f: False for f in ai_consts.CONDITION_FLAGS}
+        flags = {f: False for f in instrument.CONDITION_FLAGS}
         flags["invented_flag"] = True
         got = validator.validate(_answer(condition_flags=flags), article_ids=["a1"], run_date=_RUN)
         assert any(v["problem"] == "unknown flag" for v in got.violations)
 
     def test_a_missing_flag_is_reported_and_defaulted_visibly(self):
-        flags = {f: False for f in ai_consts.CONDITION_FLAGS}
+        flags = {f: False for f in instrument.CONDITION_FLAGS}
         flags.pop("capital_controls")
         got = validator.validate(_answer(condition_flags=flags), article_ids=["a1"], run_date=_RUN)
         assert any(v["field"] == "condition_flags.capital_controls" for v in got.violations)
@@ -895,31 +895,31 @@ class TestValidator:
 class TestScoringContract:
     def test_the_schema_uses_type_unions_for_nullable_levels(self):
         """The grammar is part of the instrument, not packaging around it."""
-        props = ai_consts.SCHEMA_TEMPLATE["schema"]["properties"]
-        for qid in ai_consts.QUESTION_IDS:
+        props = instrument.SCHEMA_TEMPLATE["schema"]["properties"]
+        for qid in instrument.QUESTION_IDS:
             assert props[qid]["properties"]["level"]["type"] == ["integer", "null"], qid
-            assert props[qid]["properties"]["level"]["maximum"] == ai_consts.SCORING["level_max"]
+            assert props[qid]["properties"]["level"]["maximum"] == instrument.SCORING["level_max"]
 
     def test_the_model_is_never_asked_for_a_score(self):
         """Step 5: asked for a 0-100 number, the model picked from a menu."""
-        props = ai_consts.SCHEMA_TEMPLATE["schema"]["properties"]
-        for field in ("score_12m", "score_3m", *ai_consts.LEDGER_FIELDS, "bearing"):
+        props = instrument.SCHEMA_TEMPLATE["schema"]["properties"]
+        for field in ("score_12m", "score_3m", *instrument.LEDGER_FIELDS, "bearing"):
             assert field not in props, field
 
     def test_evidence_coverage_is_not_something_the_model_returns(self):
         """It was measured self-reporting 80 with twenty articles and 80 with six."""
-        assert "evidence_coverage" not in ai_consts.SCHEMA_TEMPLATE["schema"]["properties"]
+        assert "evidence_coverage" not in instrument.SCHEMA_TEMPLATE["schema"]["properties"]
 
     def test_the_prompt_carries_every_question(self):
-        p = ai_consts.CHECKLIST_PROMPT
-        for qid, _ledger, text in ai_consts.QUESTIONS:
+        p = instrument.CHECKLIST_PROMPT
+        for qid, _ledger, text in instrument.QUESTIONS:
             assert f"{qid} {text}" in p, qid
         for phrase in ("Null is correct and expected", "SCHEDULED EVENTS", "Never invent a date"):
             assert phrase in p, phrase
 
     def test_the_arithmetic_is_in_the_version_and_the_composite_ignores_edge(self):
         from backend.llm import combine
-        assert ai_consts.SCORING["composite_weights"]["edge"] == 0
+        assert instrument.SCORING["composite_weights"]["edge"] == 0
         scoring = combine.combine(
             answer=validator.validate(_answer(), article_ids=["a1"], run_date=_RUN)["answer"],
             data={"data_scores": {"friction": 50.0, "order": 10.0, "information": None, "edge": 90.0},
@@ -942,17 +942,96 @@ class TestScoringContract:
         # The stamp covers the prompt, the schema and these constants: change any one and it moves.
         import json
         from backend.util.hashing import content_hash
-        assert ai_consts.PROMPT_VERSION == content_hash(
-            "\n".join([ai_consts.CHECKLIST_PROMPT, ai_consts.SCHEMA_VERSION,
-                       json.dumps(ai_consts.SCORING, sort_keys=True)]))
+        assert instrument.PROMPT_VERSION == content_hash(
+            "\n".join([instrument.CHECKLIST_PROMPT, instrument.SCHEMA_VERSION,
+                       json.dumps(instrument.SCORING, sort_keys=True)]))
 
     def test_the_legal_gate_is_a_badge_and_not_an_override(self):
         """Russia's rating was a constant, the same number whether the week held
         a mobilisation or nothing at all."""
-        from backend.llm import langchain_llm
+        from backend.llm import legal, scorer
 
-        assert not hasattr(langchain_llm, "_legal_gate_decision")
-        badge = langchain_llm.legal_badge("RU")
+        assert not hasattr(legal, "_legal_gate_decision")
+        assert not hasattr(scorer, "_legal_gate_decision")
+        badge = legal.legal_badge("RU")
         assert badge and badge["rule"]
-        src = (__import__("pathlib").Path(langchain_llm.__file__)).read_text(encoding="utf-8")
-        assert "1.0 if gate else" not in src
+        for module in (legal, scorer):
+            src = (__import__("pathlib").Path(module.__file__)).read_text(encoding="utf-8")
+            assert "1.0 if gate else" not in src
+
+    def test_the_legal_rules_file_loads_and_is_not_empty(self):
+        """The loader swallows every error and returns {}, which silently turns
+        the badge off: a moved or empty YAML must fail here instead."""
+        from backend.llm import legal
+
+        assert legal.LEGAL_RULES_PATH.is_file()
+        legal._load_legal_rules_index.cache_clear()
+        assert legal._load_legal_rules_index(), "legal_restrictions.yaml loaded no entries"
+
+
+# --- Prompt files -----------------------------------------------------------------
+# Every prompt's text is a file under backend/llm/prompts/, hashed into the
+# versions rows are stamped with. The freeze test pins the bytes; these pin the
+# loader and the folder.
+
+def _loaded_prompt_names():
+    """Every name passed to `prompt_files.load("...")` anywhere in backend/."""
+    import ast
+    from pathlib import Path
+
+    backend = Path(__file__).resolve().parents[1]
+    names = {}
+    for path in backend.rglob("*.py"):
+        if "testing" in path.relative_to(backend).parts:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"))):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "load"
+                    and isinstance(node.func.value, ast.Name) and node.func.value.id == "prompt_files"):
+                assert len(node.args) == 1 and isinstance(node.args[0], ast.Constant), (
+                    f"{path}: prompt_files.load takes one literal name, so this test can see it")
+                names.setdefault(node.args[0].value, []).append(path.name)
+    return names
+
+
+def test_every_prompt_file_is_loaded_and_every_loaded_name_has_a_file():
+    from backend.llm import prompt_files
+
+    loaded = _loaded_prompt_names()
+    on_disk = {p.stem for p in prompt_files.PROMPTS_DIR.glob("*")}
+    assert all(p.suffix == ".txt" for p in prompt_files.PROMPTS_DIR.glob("*")), "only .txt files belong in prompts/"
+    assert sorted(set(loaded) - on_disk) == [], "loaded but missing"
+    assert sorted(on_disk - set(loaded)) == [], "a prompt file nothing loads"
+    assert all(len(where) == 1 for where in loaded.values()), {n: w for n, w in loaded.items() if len(w) > 1}
+
+
+def test_every_prompt_file_is_lf_utf8_and_loads_unchanged():
+    from backend.llm import prompt_files
+
+    for path in prompt_files.PROMPTS_DIR.glob("*.txt"):
+        raw = path.read_bytes()
+        assert b"\r" not in raw, f"{path.name} has a carriage return"
+        assert not raw.startswith(b"\xef\xbb\xbf"), f"{path.name} has a byte-order mark"
+        assert prompt_files.load(path.stem) == raw.decode("utf-8")
+
+
+def test_the_prompt_loader_refuses_a_missing_an_empty_and_a_crlf_file(tmp_path, monkeypatch):
+    from backend.llm import prompt_files
+
+    monkeypatch.setattr(prompt_files, "PROMPTS_DIR", tmp_path)
+    with pytest.raises(FileNotFoundError):
+        prompt_files.load("nothing")
+    (tmp_path / "empty.txt").write_bytes(b"")
+    with pytest.raises(ValueError, match="empty"):
+        prompt_files.load("empty")
+    (tmp_path / "crlf.txt").write_bytes(b"line one\r\nline two\n")
+    with pytest.raises(ValueError, match="carriage return"):
+        prompt_files.load("crlf")
+    (tmp_path / "kept.txt").write_bytes(b"\n  {country} {{x}}\n\n")
+    assert prompt_files.load("kept") == "\n  {country} {{x}}\n\n"
+
+
+def test_gitattributes_pins_the_prompt_files_to_lf():
+    from pathlib import Path
+
+    attributes = (Path(__file__).resolve().parents[2] / ".gitattributes").read_text(encoding="utf-8")
+    assert "backend/llm/prompts/*.txt text eol=lf" in attributes.splitlines()

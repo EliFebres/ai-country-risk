@@ -27,7 +27,7 @@ env.load()
 
 from backend.data_upsert import store  # noqa: E402
 from backend.llm import combine  # noqa: E402
-from backend.llm import constants as ai_constants  # noqa: E402
+from backend.llm import outlook_instrument  # noqa: E402
 from backend.util import constants, db, paths  # noqa: E402
 
 LEDGERS = ("friction", "order", "information", "edge")
@@ -61,7 +61,7 @@ def _calendar(iso2: str, run_date: dt.date) -> Dict[str, Any]:
     """The outlook block's calendar rows by importance, as `outlook._calendar_rows` picks them."""
     if iso2 not in constants.FMP_CALENDAR_COUNTRIES:
         return {"H": 0, "M": 0, "L": 0, "status": "not in the FMP allowlist"}
-    S = ai_constants.OUTLOOK_SCORING
+    S = outlook_instrument.OUTLOOK_SCORING
     window = dict(start=run_date, end=run_date + dt.timedelta(days=S["calendar_horizon_days"]),
                   created_before=run_date)
     h = len(store.read_calendar_events(iso2, importance=("h",), **window))

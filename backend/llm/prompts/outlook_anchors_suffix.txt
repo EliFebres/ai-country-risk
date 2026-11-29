@@ -1,0 +1,3 @@
+
+
+Anchors. Start every range from the base rates block: take the median absolute 4-week (or 12-week) change in score_12m across the roster as your default half-width around the current score, widen it when your confidence is below 0.6, and move the centre only as far as a named driver justifies. In base_case say which anchor you started from and why you moved off it.

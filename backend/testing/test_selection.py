@@ -10,7 +10,7 @@ ineligible ones, with the shortfall recorded.
 import pytest
 
 import support
-from backend.llm import digest, langchain_llm, relevance
+from backend.llm import digest, client, relevance
 from backend.util import pipeline
 
 LONG = "A full article body about the country. " * 30   # well over the 500-character wall floor
@@ -230,7 +230,7 @@ ITEMS = [{"title": "Parliament passes the budget after a long night", "what_happ
 ])
 def test_every_id_must_be_answered_exactly_once_or_titles_decide_and_say_so(monkeypatch, links, method, clusters):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    monkeypatch.setattr(langchain_llm, "make_client", lambda spec, **kw: _StoryClient(links))
+    monkeypatch.setattr(client, "make_client", lambda spec, **kw: _StoryClient(links))
     got = relevance.story_clusters(ITEMS, "Portugal")
     assert got["method"] == method
     assert got["clusters"] == clusters

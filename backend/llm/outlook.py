@@ -33,9 +33,9 @@ import statistics
 import time
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-import backend.llm.constants as ai_constants
+from backend.llm import instrument, outlook_instrument
 from backend.data_upsert import store
-from backend.llm import forecast_eval, langchain_llm, outlook_validate, watch
+from backend.llm import client, forecast_eval, outlook_validate, prompt_files, watch
 from backend.util import constants, db, gazetteer, provenance, usage
 from backend.util.hashing import content_hash
 
@@ -48,12 +48,12 @@ __all__ = [
 #: and one behaviour; it lives here rather than beside SCORING_MODEL because
 #: pipeline imports this module and an invariant test counts that literal in
 #: pipeline.py alone.
-OUTLOOK_SPEC = langchain_llm.spec_for("outlook")
+OUTLOOK_SPEC = client.spec_for("outlook")
 OUTLOOK_MODEL = OUTLOOK_SPEC.model
 OUTPUT_TOKENS_PER_CALL = 1500
 
 #: The identifiability probe's model: cheap, and not the scorer's.
-PROBE_SPEC = langchain_llm.spec_for("probe")
+PROBE_SPEC = client.spec_for("probe")
 
 #: Named prompt variants. One is production; the others run on the test set
 #: as diagnostics (`snapshot_diagnostic kind='outlook-arm'`) and are graded by
@@ -66,18 +66,12 @@ OUTLOOK_VARIANTS: Dict[str, Dict[str, str]] = {
         "description": "the prompt as written, with the calibration memo in block 7",
     },
     "memo+anchors": {
-        "suffix": (
-            "\n\nAnchors. Start every range from the base rates block: take the median "
-            "absolute 4-week (or 12-week) change in score_12m across the roster as your "
-            "default half-width around the current score, widen it when your confidence "
-            "is below 0.6, and move the centre only as far as a named driver justifies. "
-            "In base_case say which anchor you started from and why you moved off it."
-        ),
+        "suffix": prompt_files.load("outlook_anchors_suffix"),
         "description": "the production prompt plus the roster base rates as explicit anchors for the range",
     },
 }
 
-S = ai_constants.OUTLOOK_SCORING
+S = outlook_instrument.OUTLOOK_SCORING
 ARM_KIND = "outlook-arm"
 
 
@@ -103,7 +97,7 @@ def _iso(value: Any) -> Optional[str]:
 
 
 def _short_question(qid: str) -> str:
-    text = ai_constants.QUESTION_TEXT.get(qid, "")
+    text = instrument.QUESTION_TEXT.get(qid, "")
     head = text.split(". ", 1)[0]
     return head if head.endswith(".") else head + "."
 
@@ -158,10 +152,10 @@ def _articles(iso2: str, manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
 def _block_reading(snapshot: Dict[str, Any], scoring: Dict[str, Any], articles: List[Dict[str, Any]]) -> Dict[str, Any]:
     questions = scoring.get("questions") or {}
     checklist = {}
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         q = questions.get(qid) or {}
         checklist[qid] = {
-            "ledger": ai_constants.LEDGER_OF_QUESTION[qid],
+            "ledger": instrument.LEDGER_OF_QUESTION[qid],
             "asks": _short_question(qid),
             "level": q.get("level"),
             "evidence": q.get("evidence") or [],
@@ -258,10 +252,10 @@ def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], ru
                               else cur[f"{led}_score"] - ref[f"{led}_score"]) for led in ledgers},
         }
 
-    levels: Dict[str, List[Dict[str, Any]]] = {qid: [] for qid in ai_constants.QUESTION_IDS}
+    levels: Dict[str, List[Dict[str, Any]]] = {qid: [] for qid in instrument.QUESTION_IDS}
     for h in sorted(history, key=lambda r: r["run_date"]):
         qs = ((h.get("manifest") or {}).get("scoring") or {}).get("questions") or {}
-        for qid in ai_constants.QUESTION_IDS:
+        for qid in instrument.QUESTION_IDS:
             q = qs.get(qid) or {}
             levels[qid].append({"run_date": _iso(h["run_date"]), "level": q.get("level"),
                                 "carried": bool(q.get("carried"))})
@@ -548,7 +542,7 @@ def assemble_outlook_payload(iso2: str, run_date: dt.date) -> Dict[str, Any]:
 
 def _system_prompt(run_date: dt.date, noise: Dict[str, Any], variant: str) -> str:
     phrase = noise.get("phrase") or "not yet measured"
-    return ai_constants.outlook_prompt_for(run_date, phrase) + OUTLOOK_VARIANTS[variant]["suffix"]
+    return outlook_instrument.outlook_prompt_for(run_date, phrase) + OUTLOOK_VARIANTS[variant]["suffix"]
 
 
 def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: Dict[str, Any], *,
@@ -569,7 +563,7 @@ def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: 
         "confidence": answer["confidence"],
         "key_uncertainties": answer["key_uncertainties"],
         "changes_since_last": answer["changes_since_last"],
-        "outlook_prompt_version": ai_constants.OUTLOOK_PROMPT_VERSION,
+        "outlook_prompt_version": outlook_instrument.OUTLOOK_PROMPT_VERSION,
         "outlook_model": OUTLOOK_MODEL,
         "git_sha": provenance.git_sha(),
         "payload_fingerprint": assembled["payload_fingerprint"],
@@ -580,7 +574,7 @@ def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: 
             **assembled["manifest"],
             "variant": variant,
             "variant_suffix_hash": content_hash(suffix) if suffix else None,
-            "schema_version": ai_constants.OUTLOOK_SCHEMA_VERSION,
+            "schema_version": outlook_instrument.OUTLOOK_SCHEMA_VERSION,
             "model": OUTLOOK_MODEL,
             # Added 2026-11-28: the parameters as sent, and what the API said
             # it answered as (gpt-6-luna has no dated snapshot).
@@ -661,12 +655,12 @@ def run(
 
     assembled = assemble_outlook_payload(iso2, run_date)
     spend_before = meter.spend_usd
-    result = langchain_llm.structured_call(
+    result = client.structured_call(
         system=_system_prompt(run_date, assembled["noise"], variant),
         user=assembled["serialized"],
-        schema=ai_constants.build_outlook_schema(assembled["open_item_ids"]),
+        schema=outlook_instrument.build_outlook_schema(assembled["open_item_ids"]),
         spec=OUTLOOK_SPEC, meter=meter, structured=structured,
-        max_tokens=langchain_llm.max_tokens_for("outlook"),
+        max_tokens=client.max_tokens_for("outlook"),
     )
     cost = meter.spend_usd - spend_before
     if result["failed"]:
@@ -850,9 +844,9 @@ def probe(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
     run_date = run_date or max(r["run_date"] for r in store.read_snapshot_series(iso2))
     assembled = assemble_outlook_payload(iso2, run_date)
     meter = usage.Meter()
-    result = langchain_llm.structured_call(
-        system=ai_constants.PROBE_PROMPT, user=assembled["serialized"], schema=ai_constants.PROBE_SCHEMA,
-        spec=PROBE_SPEC, meter=meter, max_tokens=langchain_llm.max_tokens_for("probe"),
+    result = client.structured_call(
+        system=outlook_instrument.PROBE_PROMPT, user=assembled["serialized"], schema=outlook_instrument.PROBE_SCHEMA,
+        spec=PROBE_SPEC, meter=meter, max_tokens=client.max_tokens_for("probe"),
     )
     if result["failed"]:
         print(f"[probe] {iso2} {run_date}: FAILED {result['failed']}")

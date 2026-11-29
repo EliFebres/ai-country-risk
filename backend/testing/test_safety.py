@@ -229,7 +229,7 @@ def test_a_country_already_scored_today_is_skipped_before_anything_is_paid_for(m
 
     monkeypatch.setattr(pipeline.provenance, "git_sha", lambda: "abc123")
     monkeypatch.setattr(pipeline.db, "announce", lambda: ("h", "neondb"))
-    monkeypatch.setattr(pipeline.langchain_llm, "announce_params", lambda: None)
+    monkeypatch.setattr(pipeline.client, "announce_params", lambda: None)
     monkeypatch.setattr(pipeline.store, "read_snapshot", lambda iso2, d: {"country_iso2": iso2, "run_date": d})
     for name in ("seed_roster", "gather_candidates", "assemble_country"):
         monkeypatch.setattr(pipeline, name, forbidden)
@@ -244,7 +244,7 @@ def test_a_country_not_yet_scored_today_goes_on_to_the_run(monkeypatch):
 
     monkeypatch.setattr(pipeline.provenance, "git_sha", lambda: "abc123")
     monkeypatch.setattr(pipeline.db, "announce", lambda: ("h", "neondb"))
-    monkeypatch.setattr(pipeline.langchain_llm, "announce_params", lambda: None)
+    monkeypatch.setattr(pipeline.client, "announce_params", lambda: None)
     monkeypatch.setattr(pipeline.store, "read_snapshot", lambda iso2, d: {"x": 1} if iso2 == "KW" else None)
     started = {}
     monkeypatch.setattr(pipeline.store, "write_ledger",
@@ -405,13 +405,13 @@ def test_the_benchmark_cannot_open_a_database_connection(monkeypatch):
 def _quiet_run(monkeypatch, spent_before_loop):
     """Everything around the country loop faked; `spent_before_loop` dollars
     already on the meter when the loop starts. Returns what was called."""
-    from backend.llm import constants as ai
+    from backend.llm import instrument
     from backend.util import usage
 
     calls = {"assembled": [], "canary": 0, "alerts": 0, "ledger": []}
     monkeypatch.setattr(pipeline.provenance, "git_sha", lambda: "abc123")
     monkeypatch.setattr(pipeline.db, "announce", lambda: ("h", "neondb"))
-    monkeypatch.setattr(pipeline.langchain_llm, "announce_params", lambda: None)
+    monkeypatch.setattr(pipeline.client, "announce_params", lambda: None)
     monkeypatch.setattr(pipeline.store, "read_snapshot", lambda iso2, d: None)
     monkeypatch.setattr(pipeline.store, "write_ledger", lambda **kw: calls["ledger"].append(kw))
     monkeypatch.setattr(pipeline, "seed_roster", lambda: 0)
@@ -442,12 +442,12 @@ def _quiet_run(monkeypatch, spent_before_loop):
 
     monkeypatch.setattr(pipeline, "assemble_country", assemble)
     pipeline.run_etl(only=["PT", "KW", "US"])
-    return calls, ai.WEEKLY_CAP_USD
+    return calls, instrument.WEEKLY_CAP_USD
 
 
 def test_a_run_over_its_weekly_cap_scores_no_further_country(monkeypatch):
-    from backend.llm import constants as ai
-    calls, cap = _quiet_run(monkeypatch, spent_before_loop=ai.WEEKLY_CAP_USD + 0.01)
+    from backend.llm import instrument
+    calls, cap = _quiet_run(monkeypatch, spent_before_loop=instrument.WEEKLY_CAP_USD + 0.01)
     assert calls["assembled"] == []                 # no country's paid work began
     assert calls["canary"] == 0 and calls["alerts"] == 0
     closing = calls["ledger"][-1]
@@ -547,6 +547,59 @@ def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch)
     audit.run_audit(label="before", only="stamps, caches")
     assert got == [(dt.datetime.now(dt.timezone.utc).date().isoformat(), None), ("before", ["stamps", "caches"])]
 
+
+
+def test_code_at_reads_the_new_layout_first_and_falls_back_to_constants():
+    """Rows stamped before the 2026-11-29 split name a sha where the versions are
+    in llm/constants.py; rows after it, a sha where they are in three files."""
+    from backend.data_upsert import audit
+
+    new = ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook_instrument.py")
+    old = ("backend/llm/constants.py",)
+    assert audit.layout_at(lambda p: p in new + old) == new
+    assert audit.layout_at(lambda p: p in new) == new
+    assert audit.layout_at(lambda p: p in old) == old
+    # half a new layout is not the new layout
+    assert audit.layout_at(lambda p: p in old + new[:2]) == old
+    with pytest.raises(FileNotFoundError):
+        audit.layout_at(lambda p: False)
+
+
+def test_code_at_executes_the_new_layout_as_it_was_at_the_sha(monkeypatch):
+    """The files and the prompts come from the sha, never from the working tree:
+    a sha whose checklist prompt differed computes its own PROMPT_VERSION."""
+    import sys
+
+    from backend.data_upsert import audit
+    from backend.llm import instrument, models, outlook_instrument, prompt_files
+    from backend.util import paths
+
+    def show(sha, path):
+        text = (paths.PROJECT_ROOT / path).read_bytes().decode("utf-8")
+        if sha == "edited" and path.endswith("prompts/scorer_checklist.txt"):
+            text += " One more sentence."
+        return text
+
+    monkeypatch.setattr(audit, "_git_show", show)
+    monkeypatch.setattr(audit, "_exists_at", lambda sha, path: (paths.PROJECT_ROOT / path).exists())
+    monkeypatch.setattr(audit, "_CODE_AT", {})
+    loaded = {n: sys.modules[f"backend.llm.{n}"] for n in ("instrument", "models", "outlook_instrument",
+                                                            "prompt_files")}
+
+    same = audit.code_at("same")
+    assert "error" not in same, same
+    assert (same["PROMPT_VERSION"], same["QUESTIONS_VERSION"], same["OUTLOOK_PROMPT_VERSION"]) == (
+        instrument.PROMPT_VERSION, instrument.QUESTIONS_VERSION, outlook_instrument.OUTLOOK_PROMPT_VERSION)
+    assert same["scorer_model"] == models.MODELS["scorer"]["model"]
+    edited = audit.code_at("edited")
+    assert "error" not in edited, edited
+    assert edited["PROMPT_VERSION"] != instrument.PROMPT_VERSION
+    assert edited["QUESTIONS_VERSION"] == instrument.QUESTIONS_VERSION
+    # the real modules are back, in sys.modules and on the package
+    import backend.llm as package
+    for name, module in loaded.items():
+        assert sys.modules[f"backend.llm.{name}"] is module and getattr(package, name) is module
+    assert prompt_files.load("scorer_checklist") == instrument.CHECKLIST_PROMPT
 
 # --- The frontend's read-only role -------------------------------------------
 # The backend never stores the role's login: `create` prints a new one once,

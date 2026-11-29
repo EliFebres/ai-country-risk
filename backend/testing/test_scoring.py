@@ -12,7 +12,7 @@ import pytest
 
 import support
 from backend.llm import combine, data_score
-from backend.llm import constants as ai
+from backend.llm import instrument
 
 RUN = dt.date(2026, 9, 27)
 
@@ -118,7 +118,7 @@ def test_null_question_takes_ledger_data_score(levels, data, expected, from_data
     (None, None, None, "none"),
 ])
 def test_a_ledger_is_half_data_half_news_or_the_half_that_exists(data, news, expected, mode):
-    assert ai.SCORING["ledger_weights"] == {"data": 0.5, "news": 0.5}
+    assert instrument.SCORING["ledger_weights"] == {"data": 0.5, "news": 0.5}
     got = combine.ledger_scores({"order": data}, {"order": {"score": news}})["order"]
     assert (got["score"], got["mode"]) == (expected, mode)
 
@@ -144,7 +144,7 @@ def test_the_composite_is_weighted_40_40_20_and_renormalises_over_present_ledger
 
 def test_edge_never_enters_the_composite():
     """Edge is scored and stored for the exposure cards; it moves no score."""
-    assert ai.SCORING["composite_weights"]["edge"] == 0
+    assert instrument.SCORING["composite_weights"]["edge"] == 0
     base = {"friction": 30.0, "order": 30.0, "information": 30.0}
     seen = {_combine(support.blank_answer(E1=(level, ["a1"])), {**base, "edge": edge})["score_12m"]
             for edge in (0.0, 55.0, 100.0) for level in (None, 0, 4)}

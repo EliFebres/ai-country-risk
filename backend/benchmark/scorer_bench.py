@@ -1,6 +1,6 @@
 """The scorer half of the benchmark.
 
-Five production-mode merges per country (the vote rule in `scoring.run_scoring`,
+Five production-mode merges per country (the vote rule in `combine.run_scoring`,
 the production instrument, the masked country label) on the six frozen step 5e
 payloads, compared with the production instrument's stored references
 (gpt-6-luna@low, step 6). This is what `step5e score` and `step5e compare` did
@@ -16,9 +16,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from backend.llm import combine, langchain_llm
-from backend.llm import constants as ai_constants
-from backend.llm import scoring as scoring_rule
+from backend.llm import combine, client, scorer
+from backend.llm import instrument
 from backend.util import usage
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -37,8 +36,8 @@ QUOTE_RATE_MAX = 0.15
 def load_payload(iso2: str) -> Dict[str, Any]:
     """A frozen payload, refused if its bytes no longer match its fingerprint."""
     frozen = json.loads((PAYLOADS / f"payload_{iso2}.json").read_text(encoding="utf-8"))
-    sent = langchain_llm.sent_bytes(frozen["payload"])
-    if langchain_llm.sent_sha256(sent) != frozen["payload_sha256"]:
+    sent = scorer.sent_bytes(frozen["payload"])
+    if scorer.sent_sha256(sent) != frozen["payload_sha256"]:
         raise RuntimeError(f"payload_{iso2}.json no longer matches its payload_sha256")
     return frozen
 
@@ -48,10 +47,10 @@ def load_reference(iso2: str) -> Dict[str, Any]:
 
 
 def _levels(answer: Dict[str, Any]) -> Dict[str, Optional[int]]:
-    return {q: answer["questions"][q]["level"] for q in ai_constants.QUESTION_IDS}
+    return {q: answer["questions"][q]["level"] for q in instrument.QUESTION_IDS}
 
 
-def score_country(iso2: str, spec: langchain_llm.ModelSpec, meter: usage.Meter, cap_usd: float) -> Dict[str, Any]:
+def score_country(iso2: str, spec: client.ModelSpec, meter: usage.Meter, cap_usd: float) -> Dict[str, Any]:
     """`MERGES` merges of one country. A merge whose call fails is recorded as
     failed (production would leave the country unscored) and the next begins."""
     frozen = load_payload(iso2)
@@ -63,16 +62,16 @@ def score_country(iso2: str, spec: langchain_llm.ModelSpec, meter: usage.Meter, 
     merges: List[Dict[str, Any]] = []
     for m in range(MERGES):
         def call(i: int) -> Dict[str, Any]:
-            got = langchain_llm.score_country(
+            got = scorer.score_country(
                 iso2=iso2, payload=payload, article_ids=ids, spec=spec, meter=meter, run_date=run_date,
-                country_label=ai_constants.MASKED_COUNTRY_LABEL, masked=True)
+                country_label=instrument.MASKED_COUNTRY_LABEL, masked=True)
             calls.append({"merge": m, "i": i, "failed": got["failed"], "raw": got["raw"],
                           "counts": got["counts"], "meta": got["meta"]})
             meter.check(cap_usd)
             return got
 
         try:
-            result = scoring_rule.run_scoring(call)
+            result = combine.run_scoring(call)
         except usage.BudgetExhausted:
             raise
         except RuntimeError as exc:
@@ -89,20 +88,20 @@ def score_country(iso2: str, spec: langchain_llm.ModelSpec, meter: usage.Meter, 
             "cost_usd": round(meter.spend_usd - spend_before, 4)}
 
 
-def compare_country(iso2: str, run: Dict[str, Any], spec: langchain_llm.ModelSpec) -> Dict[str, Any]:
+def compare_country(iso2: str, run: Dict[str, Any], spec: client.ModelSpec) -> Dict[str, Any]:
     """One country against its reference: score spread, per-question agreement, quote rule."""
     ref = load_reference(iso2)
     ref_levels = _levels(ref["answer"])
     ok = [m for m in run["merges"] if not m["failed"]]
     s12 = [m["score_12m"] for m in ok]
     questions = {}
-    for q in ai_constants.QUESTION_IDS:
+    for q in instrument.QUESTION_IDS:
         levels = [m["levels"][q] for m in ok]
         modal = Counter(levels).most_common(1)[0][0] if levels else None
         questions[q] = {"reference": ref_levels[q], "modal": modal, "levels": levels,
                         "agrees": bool(levels) and modal == ref_levels[q],
                         "merges_agreeing": sum(1 for v in levels if v == ref_levels[q])}
-    nonnull = sum(1 for c in run["calls"] for q in ai_constants.QUESTION_IDS
+    nonnull = sum(1 for c in run["calls"] for q in instrument.QUESTION_IDS
                   if ((c["raw"] or {}).get(q) or {}).get("level") is not None)
     quote_nulled = sum((c["counts"] or {}).get("levels_nulled_quote_not_found", 0) for c in run["calls"])
     ref_median = st.median(ref["all_merges_score_12m"])
@@ -126,17 +125,17 @@ def compare_country(iso2: str, run: Dict[str, Any], spec: langchain_llm.ModelSpe
     return out
 
 
-def _reference(iso2: str, run: Dict[str, Any], ok: List[Dict[str, Any]], spec: langchain_llm.ModelSpec) -> Dict[str, Any]:
+def _reference(iso2: str, run: Dict[str, Any], ok: List[Dict[str, Any]], spec: client.ModelSpec) -> Dict[str, Any]:
     """The first merge in the shape of a `reference_<iso2>.json`, so the
     canary can be re-frozen for this model from the report (see README)."""
     frozen, first = run["frozen"], ok[0]
     return {
         "iso2": iso2, "country": frozen["country"], "run_date": frozen["run_date"],
         "payload_file": f"backend/benchmark/fixtures/step5e/payload_{iso2}.json",
-        "payload_sha256": frozen["payload_sha256"], "prompt_version": ai_constants.PRODUCTION.prompt_version,
-        "instrument": ai_constants.PRODUCTION.name, "questions_version": ai_constants.QUESTIONS_VERSION,
+        "payload_sha256": frozen["payload_sha256"], "prompt_version": instrument.PRODUCTION.prompt_version,
+        "instrument": instrument.PRODUCTION.name, "questions_version": instrument.QUESTIONS_VERSION,
         "scoring_model": spec.model, "params": spec.params(), "seed": spec.seed, "mode": "masked",
-        "merge_rule": "3 unanimous, else plurality over 5, ties to 7 (scoring.run_scoring)",
+        "merge_rule": "3 unanimous, else plurality over 5, ties to 7 (combine.run_scoring)",
         "k": first["k"], "extended": first["extended"], "votes": first["votes"],
         "answer": first["answer"], "scoring": first["scoring"],
         "all_merges_score_12m": [m["score_12m"] for m in ok],
@@ -171,12 +170,12 @@ def summarise(per_country: Dict[str, Dict[str, Any]], baseline: Dict[str, Any]) 
     return out
 
 
-def run(spec: langchain_llm.ModelSpec, meter: usage.Meter, cap_usd: float, baseline: Dict[str, Any]) -> Dict[str, Any]:
+def run(spec: client.ModelSpec, meter: usage.Meter, cap_usd: float, baseline: Dict[str, Any]) -> Dict[str, Any]:
     per_country = {}
     for iso2 in COUNTRIES:
         per_country[iso2] = compare_country(iso2, score_country(iso2, spec, meter, cap_usd), spec)
         v = per_country[iso2]
         print(f"[benchmark] scorer {iso2}: 12m {v['score_12m']} (reference median {v['reference_median_12m']:g}), "
-              f"{v['questions_agreeing']}/{len(ai_constants.QUESTION_IDS)} questions agree, "
+              f"{v['questions_agreeing']}/{len(instrument.QUESTION_IDS)} questions agree, "
               f"{v['failed_calls']} failed call(s), ${v['cost_usd']:.4f}")
     return {"per_country": per_country, **summarise(per_country, baseline)}

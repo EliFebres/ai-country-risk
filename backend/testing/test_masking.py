@@ -13,7 +13,7 @@ import datetime as dt
 import pytest
 
 import support
-from backend.llm import digest, langchain_llm, masking, outlook
+from backend.llm import digest, scorer, masking, outlook
 from backend.llm import scorer_payload as payload_builder
 from backend.util import constants, gazetteer
 
@@ -90,7 +90,7 @@ def test_the_scorer_refuses_to_send_a_masked_payload_that_leaks():
     client = support.FakeStructured([support.raw_answer(RUN)])
     payload = {"as_of": RUN.isoformat(), "articles": [{"id": "a1", "title": "Lisbon protests"}]}
     with pytest.raises(gazetteer.MaskLeak):
-        langchain_llm.score_country(iso2="PT", payload=payload, article_ids=["a1"], run_date=RUN,
+        scorer.score_country(iso2="PT", payload=payload, article_ids=["a1"], run_date=RUN,
                                     structured=client, masked=True)
     assert client.prompts == []          # nothing was sent
 

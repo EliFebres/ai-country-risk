@@ -6,9 +6,9 @@ importance to investors as a single blended value (0-1) that weighs US-market
 relevance slightly above the rest of the world — the dashboard's audience is
 primarily US-based — plus a one-line rationale.
 
-Mirrors the structured-output conventions of ``langchain_llm.country_llm_score``:
+Mirrors the structured-output conventions of ``scorer.score_country``:
 ``ChatOpenAI(...).with_structured_output(schema, strict=True)`` driven by the
-``CAL_RANK_PROMPT`` / ``CAL_RANK_SCHEMA`` defined in ``ai/constants.py``.
+``CAL_RANK_PROMPT`` / ``CAL_RANK_SCHEMA`` defined below.
 
 Graceful degradation by design: missing key, network, or schema errors log a
 warning and return ``{}`` so the surrounding calendar upsert is never blocked.
@@ -26,17 +26,50 @@ env.load()
 from langchain_core.messages import SystemMessage
 
 import backend.util.constants as constants
-import backend.llm.constants as ai_constants
-from backend.llm import langchain_llm
+from backend.llm import client, prompt_files
 
 logger = logging.getLogger(__name__)
 
-#: The ranker's model with its request parameters, from `constants.MODELS`.
-DEFAULT_SPEC = langchain_llm.spec_for("calendar_ranker")
-MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("calendar_ranker")
+#: The ranker's model with its request parameters, from `models.MODELS`.
+DEFAULT_SPEC = client.spec_for("calendar_ranker")
+MAX_OUTPUT_TOKENS = client.max_tokens_for("calendar_ranker")
 
 # Events per LLM call — bounds prompt/output size on busy weeks.
 _BATCH_SIZE = 80
+
+
+# ---------------------------------------------------------------------------
+# Economic-calendar importance ranking (US-tilted)
+# Used by ai/calendar_ranker.py to rank upcoming events for the Econ Calendar.
+# NOTE: literal braces inside JSON examples are escaped as {{ }} for .format().
+# ---------------------------------------------------------------------------
+
+CAL_RANK_PROMPT = prompt_files.load("calendar_ranker").strip()
+
+
+CAL_RANK_SCHEMA: Dict = {
+    "title": "CalendarImportanceRanking",
+    "description": "Per-event investor-importance score (US-tilted) with a short rationale.",
+    "type": "object",
+    "properties": {
+        "rankings": {
+            "title": "Rankings",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id":         {"type": "string"},
+                    "importance": {"type": "number", "minimum": 0, "maximum": 1},
+                    "rationale":  {"type": "string", "maxLength": 160},
+                },
+                "required": ["id", "importance", "rationale"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["rankings"],
+    "additionalProperties": False,
+}
 
 
 def _event_time_iso(event_time: Any) -> str:
@@ -78,11 +111,11 @@ def _compact(events: List[Dict[str, Any]]) -> List[Dict[str, str]]:
 
 
 def _rank_batch(structured_llm, today: str, period: str, batch: List[Dict[str, str]], *,
-                spec: langchain_llm.ModelSpec, meter: Optional[usage.Meter]) -> Dict[str, Dict[str, Any]]:
+                spec: client.ModelSpec, meter: Optional[usage.Meter]) -> Dict[str, Dict[str, Any]]:
     """Rank a single batch; returns {} on any error (logged)."""
     import json
 
-    prompt = ai_constants.CAL_RANK_PROMPT.format(
+    prompt = CAL_RANK_PROMPT.format(
         today=today,
         period=period,
         events_json=json.dumps(batch, ensure_ascii=False),
@@ -124,7 +157,7 @@ def rank_calendar_events(
     events: List[Dict[str, Any]],
     *,
     week_days: Optional[int] = None,
-    spec: langchain_llm.ModelSpec = DEFAULT_SPEC,
+    spec: client.ModelSpec = DEFAULT_SPEC,
     meter: Optional[usage.Meter] = None,
     api_key: Optional[str] = None,
 ) -> Dict[str, Dict[str, Any]]:
@@ -155,8 +188,8 @@ def rank_calendar_events(
 
     week_days = week_days or constants.CAL_RANK_WEEK_DAYS
 
-    structured_llm = langchain_llm.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
-        schema=ai_constants.CAL_RANK_SCHEMA, strict=True, include_raw=True)
+    structured_llm = client.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
+        schema=CAL_RANK_SCHEMA, strict=True, include_raw=True)
 
     today = datetime.now(timezone.utc).date()
 

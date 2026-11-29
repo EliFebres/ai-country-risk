@@ -20,22 +20,23 @@ import json
 import re
 import subprocess
 from collections import Counter, defaultdict
+from contextlib import contextmanager
 from pathlib import Path
 from statistics import median
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 
 from backend.util import env
 
 env.load()
 
 from backend.data_upsert import schema, store  # noqa: E402
-from backend.llm import constants as ai_constants  # noqa: E402
+from backend.llm import instrument, outlook_instrument  # noqa: E402
 from backend.util import constants, db, paths, vintage  # noqa: E402
 
 OUT_DIR = paths.DATA_DIR / "reports"
 SINCE_STAMPS = dt.date(2026, 11, 9)
 SINCE_LEDGER = dt.date(2026, 9, 25)
-CARRY_DAYS = ai_constants.SCORING["carry_forward_max_days"]
+CARRY_DAYS = instrument.SCORING["carry_forward_max_days"]
 
 
 def _q(cur, sql: str, args: tuple = ()) -> List[tuple]:
@@ -94,10 +95,10 @@ def check_cadence(cur) -> Dict[str, Any]:
     today = dt.date.today()
     last = max((d for ds in out["risk_snapshot"].values() for d in ds["dates"]), default=None)
     out["days_since_last_snapshot"] = (today - dt.date.fromisoformat(last)).days if last else None
-    out["note"] = (f"carry-forward reaches back {CARRY_DAYS} days and {ai_constants.SCORING['carry_forward_runs']} "
+    out["note"] = (f"carry-forward reaches back {CARRY_DAYS} days and {instrument.SCORING['carry_forward_runs']} "
                    f"runs; a forecast realizes on the first snapshot within "
-                   f"{ai_constants.OUTLOOK_SCORING['maturity_tolerance_days']} days of its target, -late up to "
-                   f"{ai_constants.OUTLOOK_SCORING['late_tolerance_days']}")
+                   f"{outlook_instrument.OUTLOOK_SCORING['maturity_tolerance_days']} days of its target, -late up to "
+                   f"{outlook_instrument.OUTLOOK_SCORING['late_tolerance_days']}")
     return out
 
 
@@ -106,20 +107,111 @@ def check_cadence(cur) -> Dict[str, Any]:
 _CODE_AT: Dict[str, Dict[str, Any]] = {}
 
 
+#: Where the stamped versions (`PROMPT_VERSION`, `QUESTIONS_VERSION`,
+#: `OUTLOOK_PROMPT_VERSION`, `MODELS`) are defined, newest layout first. A layout
+#: is used for a sha when every one of its files exists there. Until 2026-11-29
+#: they were all in llm/constants.py; since then models, the scorer's
+#: instrument and the outlook's instrument are separate files, executed in this
+#: order, and the prompt texts are files under llm/prompts/.
+CODE_AT_LAYOUTS = (
+    ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook_instrument.py"),
+    ("backend/llm/constants.py",),
+)
+
+
+def layout_at(exists: Callable[[str], bool]) -> Tuple[str, ...]:
+    """The first of `CODE_AT_LAYOUTS` whose files all exist, by `exists(path)`."""
+    for layout in CODE_AT_LAYOUTS:
+        if all(exists(p) for p in layout):
+            return layout
+    raise FileNotFoundError("none of the known layouts of the instrument exists at this sha: "
+                            + "; ".join(", ".join(layout) for layout in CODE_AT_LAYOUTS))
+
+
+def _git_show(sha: str, path: str) -> str:
+    """A file as it was at `sha`, decoded as UTF-8 with no newline translation."""
+    out = subprocess.run(["git", "show", f"{sha}:{path}"], capture_output=True, cwd=paths.PROJECT_ROOT,
+                         check=True).stdout
+    return out.decode("utf-8")
+
+
+def _exists_at(sha: str, path: str) -> bool:
+    return subprocess.run(["git", "cat-file", "-e", f"{sha}:{path}"], capture_output=True,
+                          cwd=paths.PROJECT_ROOT).returncode == 0
+
+
+@contextmanager
+def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
+    """Execute the layout's files as they were at `sha`, each importing the others
+    (and its prompt files) from that sha rather than from the working tree.
+
+    While they run, `backend.llm.<name>` resolves to the sha's copy, both in
+    `sys.modules` and on the package; afterwards both are put back. Yields one
+    namespace with every name the files define, later files winning.
+    """
+    import importlib
+    import sys
+    import types
+
+    from backend.llm import prompt_files
+
+    package = importlib.import_module("backend.llm")
+    missing = object()
+    saved: Dict[str, Any] = {}
+
+    def install(name: str, mod: Any) -> None:
+        full = f"backend.llm.{name}"
+        saved.setdefault(name, (sys.modules.get(full, missing), getattr(package, name, missing)))
+        sys.modules[full] = mod
+        setattr(package, name, mod)
+
+    files_at = types.ModuleType("backend.llm.prompt_files")
+    files_at.load = lambda name: prompt_files.checked(
+        _git_show(sha, f"backend/llm/prompts/{name}.txt"), f"{sha[:8]}:backend/llm/prompts/{name}.txt")
+    ns: Dict[str, Any] = {}
+    try:
+        install("prompt_files", files_at)
+        for path in layout:
+            name = Path(path).stem
+            mod = types.ModuleType(f"backend.llm.{name}")
+            install(name, mod)   # @dataclass looks its module up by name
+            exec(compile(_git_show(sha, path), f"{name}@{sha[:8]}", "exec"), mod.__dict__)
+            ns.update(mod.__dict__)
+        yield ns
+    finally:
+        for name, (mod, attr) in saved.items():
+            full = f"backend.llm.{name}"
+            if mod is missing:
+                sys.modules.pop(full, None)
+            else:
+                sys.modules[full] = mod
+            if attr is missing:
+                if hasattr(package, name):
+                    delattr(package, name)
+            else:
+                setattr(package, name, attr)
+
+
 def code_at(sha: str) -> Dict[str, Any]:
-    """The versions the code at `sha` computes: llm/constants.py executed alone."""
+    """The versions the code at `sha` computes: the files that define them
+    (`layout_at`) executed alone."""
     if sha in _CODE_AT:
         return _CODE_AT[sha]
     got: Dict[str, Any] = {"sha": sha}
     try:
-        src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
-                             text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
-        import sys, types
-        name = f"constants_at_{sha[:8]}"
-        mod = types.ModuleType(name)
-        sys.modules[name] = mod   # @dataclass looks its module up by name
-        exec(compile(src, f"constants@{sha[:8]}", "exec"), mod.__dict__)
-        ns = mod.__dict__
+        layout = layout_at(lambda path: _exists_at(sha, path))
+        if layout == ("backend/llm/constants.py",):
+            src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
+                                 text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
+            import sys, types
+            name = f"constants_at_{sha[:8]}"
+            mod = types.ModuleType(name)
+            sys.modules[name] = mod   # @dataclass looks its module up by name
+            exec(compile(src, f"constants@{sha[:8]}", "exec"), mod.__dict__)
+            ns = mod.__dict__
+        else:
+            with _modules_at(sha, layout) as ns:
+                pass
         got.update({k: ns.get(k) for k in ("PROMPT_VERSION", "QUESTIONS_VERSION", "OUTLOOK_PROMPT_VERSION")})
         if "MODELS" in ns:
             got["scorer_model"] = ns["MODELS"]["scorer"]["model"]
@@ -216,7 +308,7 @@ def check_carry(cur) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- rebuild
 
 def check_rebuild(cur, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
-    from backend.llm import langchain_llm, reconstruct
+    from backend.llm import scorer, reconstruct
     run_date = run_date or _q(cur, "SELECT max(run_date) FROM risk_snapshot")[0][0]
     out: Dict[str, Any] = {"run_date": run_date.isoformat(), "countries": {}}
     for (iso2,) in _q(cur, "SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s ORDER BY 1", (run_date,)):
@@ -227,7 +319,7 @@ def check_rebuild(cur, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
         parts = dict(snap)
         parts["scorer_input_sha256"] = None
         rebuilt = reconstruct.rebuild_payload(iso2, run_date, snapshot=parts)
-        sent = langchain_llm.sent_sha256(langchain_llm.sent_bytes(rebuilt["payload"])) if rebuilt.get("payload") else None
+        sent = scorer.sent_sha256(scorer.sent_bytes(rebuilt["payload"])) if rebuilt.get("payload") else None
         out["countries"][iso2] = {
             "stored_input": stored_input.get("source"), "stored_input_ok": stored_input.get("ok"),
             "stored_input_matches_stamp": stored_input.get("sent_sha256") == snap.get("scorer_input_sha256"),
@@ -247,8 +339,8 @@ def _current_versions() -> Dict[str, set]:
         "relevance": {relevance.cache_version(relevance.DEFAULT_SPEC.tag(), m) for m in relevance.INPUT_MODES},
         "digest": {digest.cache_version(), masking.masked_cache_version()},
         "rewrite": {masking.rewrite_cache_version()},
-        "lessons": {ai_constants.OUTLOOK_PROMPT_VERSION},
-        "prompt": {ai_constants.PROMPT_VERSION},
+        "lessons": {outlook_instrument.OUTLOOK_PROMPT_VERSION},
+        "prompt": {instrument.PROMPT_VERSION},
     }
 
 

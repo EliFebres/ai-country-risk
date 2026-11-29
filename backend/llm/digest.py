@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from langchain_core.messages import SystemMessage
 
 from backend.data_upsert import store
-from backend.llm import langchain_llm
+from backend.llm import client, prompt_files
 from backend.util import usage
 from backend.util.hashing import content_hash
 
@@ -56,15 +56,15 @@ __all__ = [
 
 
 # Extractive work. The model and its request parameters come from
-# `constants.MODELS["digest"]`; every call that is not given a spec uses this
+# `models.MODELS["digest"]`; every call that is not given a spec uses this
 # one, so the request, the census stamp and the cache version agree.
-DEFAULT_SPEC = langchain_llm.spec_for("digest")
+DEFAULT_SPEC = client.spec_for("digest")
 DEFAULT_MODEL = DEFAULT_SPEC.model
 
 # The schema is four small fields — a couple of hundred tokens of real output.
 # A few times that is room to work; the model's own default ceiling is not a
 # bound at all. A cap on visible output: a reasoning role adds its budget.
-MAX_OUTPUT_TOKENS = langchain_llm.max_tokens_for("digest")
+MAX_OUTPUT_TOKENS = client.max_tokens_for("digest")
 
 # How much of a body is digested. Documented rather than incidental: the hash
 # covers what was actually read, so this number is part of the cache key's
@@ -81,47 +81,7 @@ RETRY_CHARS = 6_000
 BODY_QUALITIES = ("full", "partial", "not_article")
 
 
-DIGEST_PROMPT = """You are an extraction engine, not an analyst.
-
-Read the article below and record what it says. Use ONLY the text in front of
-you. Where the article does not say something, write "not stated" rather than
-supplying it from your own knowledge. You will not be asked to judge risk, you
-will not see any other article, and nothing you write here is a score.
-
-Record:
-
-- `what_happened`: two or three sentences, in plain language, stating what the
-  article reports. Name the change or the condition, not the framing.
-- `institutions`: the named institutions, bodies, ministries, courts, central
-  banks, regulators or agencies the article says are involved. Names as the
-  article gives them. Empty list if none are named.
-- `direction`: whether what the article describes leaves the country better or
-  worse off than before — `improving`, `deteriorating`, `mixed` or `unclear`.
-  Judge the direction of the country's POSITION, not the direction of the
-  number: inflation rising is `deteriorating`, unemployment falling is
-  `improving`, a corruption score falling is `deteriorating`. Choose `unclear`
-  when the article reports a fact without indicating which way it cuts — that is
-  a common and correct answer, not a failure.
-- `numbers`: the figures the article states, each as a short phrase carrying the
-  quantity and what it measures, for example "inflation 4.2% in August" or
-  "EUR 918 million pension bonus". Copy them; do not compute, convert, annualise
-  or round. Empty list if the article states none.
-- `body_quality`: what the text in front of you actually is, in any language.
-  - `full`: the article, whole or near enough to read as one.
-  - `partial`: the article starts and is then cut off by a paywall, a
-    registration or login wall, or a subscribe prompt. Some reporting is there,
-    but not the whole piece.
-  - `not_article`: there is no article at all — a registration or login form,
-    a paywall or subscribe page, a cookie or consent notice, a CAPTCHA or bot
-    check, a "enable JavaScript" page, or an error page. A headline followed
-    only by a wall is `not_article`.
-  A body that ends in a login, subscribe or registration prompt is at best
-  `partial`, never `full`, whatever comes before it.
-
-If the text is too short or too damaged to extract anything, say so in
-`what_happened` and leave the other fields empty. A thin digest that says it is
-thin is useful; an invented one is not. For `not_article`, say in
-`what_happened` what the page is instead, and extract nothing from it."""
+DIGEST_PROMPT = prompt_files.load("digest")
 
 
 DIGEST_SCHEMA: Dict[str, Any] = {
@@ -152,7 +112,7 @@ DIGEST_SCHEMA: Dict[str, Any] = {
 DIGEST_PROMPT_VERSION = content_hash(DIGEST_PROMPT)
 
 
-def cache_version(spec: langchain_llm.ModelSpec = DEFAULT_SPEC) -> str:
+def cache_version(spec: client.ModelSpec = DEFAULT_SPEC) -> str:
     """The cache's version column: the prompt and the model with its parameters.
 
     The model is in the key so that a digest another model wrote is never
@@ -201,10 +161,6 @@ def is_wall(text: Optional[str]) -> bool:
     return bool(body) and len(body) < WALL_MIN_CHARS
 
 
-def _client(spec: langchain_llm.ModelSpec, api_key: Optional[str], max_tokens: int) -> Any:
-    return langchain_llm.make_client(spec, api_key=api_key, max_tokens=max_tokens)
-
-
 def _finished_on_length(response: Any) -> bool:
     """Whether the call stopped because it hit the output ceiling."""
     raw = response.get("raw") if isinstance(response, dict) else response
@@ -221,7 +177,7 @@ def digest_text(
     model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
-    spec: Optional[langchain_llm.ModelSpec] = None,
+    spec: Optional[client.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     structured: Any = None,
 ) -> Optional[Dict[str, Any]]:
@@ -231,13 +187,13 @@ def digest_text(
         The digest, carrying ``truncated_retry`` when the second attempt was
         needed, or None if both attempts failed.
     """
-    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
+    spec = spec or (client.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
     if structured is None:
         api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not api_key:
             logger.error("OPENAI_API_KEY not set; cannot digest.")
             return None
-        structured = _client(spec, api_key, MAX_OUTPUT_TOKENS).with_structured_output(
+        structured = client.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
             schema=DIGEST_SCHEMA, strict=True, include_raw=True
         )
 
@@ -277,7 +233,7 @@ def cached_body_quality(
     articles: Sequence[Dict[str, Any]],
     *,
     mode: str = "named",
-    spec: langchain_llm.ModelSpec = DEFAULT_SPEC,
+    spec: client.ModelSpec = DEFAULT_SPEC,
 ) -> Dict[str, str]:
     """`body_quality` for the articles already digested, from the cache alone.
 
@@ -315,7 +271,7 @@ def digest_articles(
     model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
-    spec: Optional[langchain_llm.ModelSpec] = None,
+    spec: Optional[client.ModelSpec] = None,
     meter: Optional[usage.Meter] = None,
     use_cache: bool = True,
     mode: str = "named",
@@ -332,7 +288,7 @@ def digest_articles(
         because "the cache is working" and "nothing was cached" look identical
         from the outside.
     """
-    spec = spec or (langchain_llm.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
+    spec = spec or (client.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
     version = cache_version(spec)
     with_body = [a for a in articles if (a.get("text") or "").strip()]
     if not with_body:
@@ -375,8 +331,8 @@ def digest_articles(
             if not api_key:
                 logger.error("OPENAI_API_KEY not set; cannot digest.")
                 break
-            structured = _client(
-                spec, api_key, MAX_OUTPUT_TOKENS
+            structured = client.make_client(
+                spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS
             ).with_structured_output(schema=DIGEST_SCHEMA, strict=True, include_raw=True)
 
         got = digest_text(body, spec=spec, meter=meter, structured=structured)

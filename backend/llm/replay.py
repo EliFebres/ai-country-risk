@@ -34,8 +34,7 @@ from backend.util import env
 env.load()
 
 from backend.data_upsert import store
-from backend.llm import combine, constants as ai_constants, langchain_llm, reconstruct, relevance
-from backend.llm import scoring as scoring_rule
+from backend.llm import combine, instrument, client, scorer, reconstruct, relevance
 from backend.llm.scorer_payload import count_tokens
 from backend.util import constants, db, usage
 
@@ -51,11 +50,11 @@ CALLS_PER_MERGE = 4.2      # step 5e's mean
 OUTPUT_TOKENS_PER_CALL = 1500
 
 
-def spec_for(model: str, params: str) -> langchain_llm.ModelSpec:
+def spec_for(model: str, params: str) -> client.ModelSpec:
     """The request shape a `--params` value names."""
     if params == LEGACY_PARAMS:
-        return langchain_llm.ModelSpec(model)
-    return langchain_llm.ModelSpec(model, reasoning_effort=params)
+        return client.ModelSpec(model)
+    return client.ModelSpec(model, reasoning_effort=params)
 
 
 def _run_dates(iso2: str, from_date: dt.date, to_date: dt.date) -> List[dt.date]:
@@ -69,7 +68,7 @@ def _run_dates(iso2: str, from_date: dt.date, to_date: dt.date) -> List[dt.date]
         conn.close()
 
 
-def _own_history(iso2: str, spec: langchain_llm.ModelSpec, variant: str, before: dt.date,
+def _own_history(iso2: str, spec: client.ModelSpec, variant: str, before: dt.date,
                  kind: str = KIND) -> List[Dict[str, Any]]:
     """The replay's earlier weeks, newest first, in the shape carry-forward reads."""
     rows = store.read_diagnostics(kind=kind, variant=variant, country_iso2=iso2)
@@ -82,7 +81,7 @@ def _diff(stored: Dict[str, Any], now: Dict[str, Any]) -> Dict[str, Any]:
     """Stored scoring against the replay's: questions, ledgers, composites, flags."""
     sq, nq = stored.get("questions") or {}, now.get("questions") or {}
     questions = []
-    for q in ai_constants.QUESTION_IDS:
+    for q in instrument.QUESTION_IDS:
         a, b = (sq.get(q) or {}), (nq.get(q) or {})
         if a.get("level") != b.get("level") or bool(a.get("carried")) != bool(b.get("carried")):
             questions.append({"question": q, "stored": a.get("level"), "stored_carried": bool(a.get("carried")),
@@ -129,7 +128,7 @@ def _print_series(iso2: str, rows: List[Dict[str, Any]]) -> None:
         prev_s, prev_n = s, n
 
 
-def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.ModelSpec, variant: str,
+def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: client.ModelSpec, variant: str,
                    meter: usage.Meter, cap_usd: float, project_only: bool,
                    kind: str = KIND) -> List[Dict[str, Any]]:
     series = []
@@ -150,8 +149,8 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
             print(f"[replay] {iso2} {d}: rebuilt input fails {failed}; replaying it anyway, recorded as unverified")
         prepared.append((d, snapshot, stored, built))
 
-    tokens = sum(count_tokens(langchain_llm.sent_bytes(b["payload"]))["tokens"] for _, _, _, b in prepared)
-    prompt_tokens = count_tokens(ai_constants.prompt_for(ai_constants.MASKED_COUNTRY_LABEL, "2026-01-01"))["tokens"]
+    tokens = sum(count_tokens(scorer.sent_bytes(b["payload"]))["tokens"] for _, _, _, b in prepared)
+    prompt_tokens = count_tokens(instrument.prompt_for(instrument.MASKED_COUNTRY_LABEL, "2026-01-01"))["tokens"]
     usage.project(f"replay {iso2} scorer {spec.tag()}", model=spec.model,
                   calls=int(len(prepared) * CALLS_PER_MERGE) or 1,
                   input_tokens_per_call=(tokens // max(len(prepared), 1)) + prompt_tokens,
@@ -162,12 +161,12 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
     for d, snapshot, stored, built in prepared:
         payload, ids = built["payload"], built["article_ids"]
         masked = built["mode"] == "masked"
-        prompt_mismatch = snapshot.get("prompt_version") != ai_constants.PROMPT_VERSION
+        prompt_mismatch = snapshot.get("prompt_version") != instrument.PROMPT_VERSION
         calls: List[Dict[str, Any]] = []
         started = dt.datetime.now(dt.timezone.utc)
 
         def call(i: int) -> Dict[str, Any]:
-            got = langchain_llm.score_country(
+            got = scorer.score_country(
                 iso2=iso2, payload=payload, article_ids=ids, spec=spec, meter=meter, run_date=d,
                 country_label=built["country_label"], masked=masked,
             )
@@ -177,7 +176,7 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
             return got
 
         try:
-            result = scoring_rule.run_scoring(call)
+            result = combine.run_scoring(call)
         except usage.BudgetExhausted:
             raise
         except Exception as exc:
@@ -199,7 +198,7 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
                                   validation={"violations": violations, "counts": counts})
         diff = _diff(stored, scoring)
         row = {
-            "status": "ok", "request": spec.params(), "prompt_version": ai_constants.PROMPT_VERSION,
+            "status": "ok", "request": spec.params(), "prompt_version": instrument.PROMPT_VERSION,
             "stored_prompt_version": snapshot.get("prompt_version"), "prompt_mismatch": prompt_mismatch,
             "source": built["source"], "input_sha256": built["sent_sha256"], "input_checks": built["checks"],
             "stored_model": snapshot.get("scoring_model"), "merge": result["merge"], "calls": calls,
@@ -216,7 +215,7 @@ def _replay_scorer(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.Mode
     return series
 
 
-def _replay_gate(iso2: str, dates: Sequence[dt.date], spec: langchain_llm.ModelSpec, variant: str,
+def _replay_gate(iso2: str, dates: Sequence[dt.date], spec: client.ModelSpec, variant: str,
                  meter: usage.Meter, cap_usd: float, project_only: bool) -> List[Dict[str, Any]]:
     name = constants.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
     out = []
@@ -289,7 +288,7 @@ def _replay(*, model: str, params: str, countries: Sequence[str], from_date: str
     if spec.reasons:
         # The production scorer's headroom for reasoning tokens, when the
         # replay asks for the production model at its effort.
-        prod = langchain_llm.spec_for("scorer")
+        prod = client.spec_for("scorer")
         if prod.model == spec.model:
             spec = spec.with_effort(spec.reasoning_effort, budget=prod.reasoning_budget)
     usage.price_of(spec.model)

@@ -20,12 +20,12 @@ import datetime as dt
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
-import backend.llm.constants as ai_constants
+from backend.llm import instrument, outlook_instrument
 from backend.util import gazetteer
 
 __all__ = ["validate_outlook", "COUNT_KEYS", "band_of", "range_in_text"]
 
-S = ai_constants.OUTLOOK_SCORING
+S = outlook_instrument.OUTLOOK_SCORING
 
 COUNT_KEYS = (
     "range_out_of_range", "range_swapped", "p_band_renormalised",
@@ -120,7 +120,7 @@ def validate_outlook(
         if lo > hi:
             flag(f"{key}.range", "low above high, swapped", (lo, hi), "range_swapped")
             lo, hi = hi, lo
-        direction = h.get("direction") if h.get("direction") in ai_constants.OUTLOOK_DIRECTIONS else "flat"
+        direction = h.get("direction") if h.get("direction") in outlook_instrument.OUTLOOK_DIRECTIONS else "flat"
         if direction != h.get("direction"):
             flag(f"{key}.direction", "not up|flat|down, set flat", h.get("direction"), "ledger_direction_invalid")
 
@@ -141,9 +141,9 @@ def validate_outlook(
     # --- ledger directions --------------------------------------------------
     ld = dict(parsed.get("ledger_direction") or {})
     cleaned_ld = {}
-    for led in ai_constants.LEDGER_FIELDS:
+    for led in instrument.LEDGER_FIELDS:
         v = ld.get(led)
-        if v not in ai_constants.OUTLOOK_DIRECTIONS:
+        if v not in outlook_instrument.OUTLOOK_DIRECTIONS:
             flag(f"ledger_direction.{led}", "not up|flat|down, set flat", v, "ledger_direction_invalid")
             v = "flat"
         cleaned_ld[led] = v
@@ -156,10 +156,10 @@ def validate_outlook(
         drivers_in = drivers_in[: S["max_drivers"]]
     drivers: List[Dict[str, Any]] = []
     for i, d in enumerate(drivers_in):
-        if not isinstance(d, dict) or d.get("question") not in ai_constants.QUESTION_IDS:
+        if not isinstance(d, dict) or d.get("question") not in instrument.QUESTION_IDS:
             flag(f"drivers[{i}]", "unknown question, dropped", d, "drivers_dropped")
             continue
-        ledger = ai_constants.LEDGER_OF_QUESTION[d["question"]]
+        ledger = instrument.LEDGER_OF_QUESTION[d["question"]]
         if d.get("ledger") != ledger:
             flag(f"drivers[{i}].ledger", f"{d.get('ledger')} is not {d['question']}'s ledger, corrected",
                  d.get("ledger"), "driver_ledger_corrected")
@@ -169,7 +169,7 @@ def validate_outlook(
                 evidence.append(aid)
             else:
                 flag(f"drivers[{i}].evidence", "unknown article id, dropped", aid, "driver_evidence_dropped")
-        direction = d.get("direction") if d.get("direction") in ai_constants.OUTLOOK_DIRECTIONS else "flat"
+        direction = d.get("direction") if d.get("direction") in outlook_instrument.OUTLOOK_DIRECTIONS else "flat"
         drivers.append({"question": d["question"], "ledger": ledger, "direction": direction,
                         "why": str(d.get("why") or "").strip(), "evidence": evidence})
     out["drivers"] = drivers
@@ -227,7 +227,7 @@ def validate_outlook(
         if not isinstance(r, dict):
             continue
         item = r.get("item_id")
-        if item == ai_constants.NO_OPEN_ITEMS:
+        if item == outlook_instrument.NO_OPEN_ITEMS:
             continue
         if item not in open_ids:
             flag(f"watch_resolutions[{i}]", "item was not open, dropped", item, "watch_resolution_unknown_item")
@@ -235,7 +235,7 @@ def validate_outlook(
         if item in resolutions:
             flag(f"watch_resolutions[{i}]", "second verdict on one item, dropped", item, "watch_resolution_duplicate")
             continue
-        outcome = r.get("outcome") if r.get("outcome") in ai_constants.WATCH_OUTCOMES else "still_open"
+        outcome = r.get("outcome") if r.get("outcome") in outlook_instrument.WATCH_OUTCOMES else "still_open"
         evidence = []
         for aid in r.get("evidence") or []:
             if aid in known_ids and aid not in evidence:
@@ -262,7 +262,7 @@ def validate_outlook(
         if not isinstance(w, dict) or not str(w.get("title") or "").strip():
             flag(f"new_watch[{i}]", "no title, dropped", w, "new_watch_dropped")
             continue
-        if w.get("question") not in ai_constants.QUESTION_IDS:
+        if w.get("question") not in instrument.QUESTION_IDS:
             flag(f"new_watch[{i}]", "unknown question, dropped", w.get("question"), "new_watch_dropped")
             continue
         due = _parse_date(w.get("due_date"))
@@ -282,7 +282,7 @@ def validate_outlook(
                 evidence.append(aid)
             else:
                 flag(f"new_watch[{i}].evidence", "unknown article id, dropped", aid, "new_watch_evidence_dropped")
-        direction = w.get("direction") if w.get("direction") in ai_constants.WATCH_DIRECTIONS else "unclear"
+        direction = w.get("direction") if w.get("direction") in outlook_instrument.WATCH_DIRECTIONS else "unclear"
         new_watch.append({"kind": kind, "title": str(w["title"]).strip(),
                           "due_date": due.isoformat() if due else None,
                           "question": w["question"], "direction": direction, "evidence": evidence})

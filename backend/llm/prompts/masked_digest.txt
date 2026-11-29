@@ -1,0 +1,3 @@
+
+
+Also record `masked_title`: the HEADLINE given above the article, rewritten under the same rules. Keep its meaning and length; change only what identifies the country.

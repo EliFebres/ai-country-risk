@@ -19,7 +19,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Sequence
 
-from backend.llm import langchain_llm, relevance
+from backend.llm import client, relevance
 from backend.util import constants, usage
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -57,7 +57,7 @@ def load_rows() -> List[Dict[str, Any]]:
     return rows
 
 
-def classify_all(rows: Sequence[Dict[str, Any]], spec: langchain_llm.ModelSpec, meter: usage.Meter,
+def classify_all(rows: Sequence[Dict[str, Any]], spec: client.ModelSpec, meter: usage.Meter,
                  cap_usd: float, run_date: dt.date) -> Dict[str, Dict[str, Any]]:
     """One fresh call per article: `use_cache=False` neither reads nor writes the cache."""
     mode = relevance.DEFAULT_INPUT_MODE
@@ -108,7 +108,7 @@ def summarise(rows: Sequence[Dict[str, Any]], verdicts: Dict[str, Dict[str, Any]
     }
 
 
-def run(spec: langchain_llm.ModelSpec, meter: usage.Meter, cap_usd: float, run_date: dt.date,
+def run(spec: client.ModelSpec, meter: usage.Meter, cap_usd: float, run_date: dt.date,
         baseline: Dict[str, Any]) -> Dict[str, Any]:
     rows = load_rows()
     spend_before = meter.spend_usd

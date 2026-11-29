@@ -8,8 +8,8 @@ share, so the fake is a list of answers served in order.
 import pytest
 
 import support
-from backend.llm import combine, scoring
-from backend.llm import constants as ai
+from backend.llm import combine
+from backend.llm import instrument
 
 
 def _run(levels_per_call, **extra_per_call):
@@ -21,13 +21,13 @@ def _run(levels_per_call, **extra_per_call):
             a[key] = per_call[i]
         answers.append(a)
     call = support.calls_from(answers)
-    out = scoring.run_scoring(call)
+    out = combine.run_scoring(call)
     return out, call.asked
 
 
 def test_the_constants_are_three_five_seven_and_three_answered():
-    assert (ai.CALLS_PER_COUNTRY, ai.VOTE_CALLS, ai.VOTE_MAX_CALLS) == (3, 5, 7)
-    assert ai.VOTE_MIN_ANSWERED == 3
+    assert (instrument.CALLS_PER_COUNTRY, instrument.VOTE_CALLS, instrument.VOTE_MAX_CALLS) == (3, 5, 7)
+    assert instrument.VOTE_MIN_ANSWERED == 3
 
 
 @pytest.mark.parametrize("levels, calls, level", [
@@ -80,7 +80,7 @@ def test_a_failed_call_stops_the_country_rather_than_voting_on_fewer():
     def call(i):
         return {"answer": None, "failed": "boom"} if i == 1 else {"answer": support.blank_answer(), "failed": None}
     with pytest.raises(RuntimeError):
-        scoring.run_scoring(call)
+        combine.run_scoring(call)
 
 
 def _event(aid, date, direction="up"):

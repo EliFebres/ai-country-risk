@@ -42,7 +42,7 @@ import pathlib
 import statistics
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-import backend.llm.constants as ai_constants
+from backend.llm import outlook_instrument
 from backend.data_upsert import store
 from backend.llm.outlook_validate import band_of
 from backend.util import constants, db, paths, provenance
@@ -55,7 +55,7 @@ __all__ = [
     "run_report", "run_export",
 ]
 
-S = ai_constants.OUTLOOK_SCORING
+S = outlook_instrument.OUTLOOK_SCORING
 EVAL_KIND = "outlook-eval"
 ARM_KIND = "outlook-arm"
 WATCH_EVAL_KIND = "watch-eval"
@@ -165,8 +165,8 @@ def noise_floor(model: Optional[str] = None) -> Dict[str, Any]:
     scorer's); a scorer with no repeat rows yet falls back to every row, and
     the source says so.
     """
-    from backend.llm import langchain_llm
-    model = model or langchain_llm.spec_for("scorer").model
+    from backend.llm import client
+    model = model or client.spec_for("scorer").model
     every = store.read_diagnostics(kind=REPEAT_KIND)
     rows = [r for r in every if r["model"] == model] or every
     lo = S["noise_floor_min"]
@@ -423,7 +423,7 @@ def watch_eval(iso2: str, run_date: dt.date) -> Dict[str, Any]:
         "happened_shown_share": _rate([i.get("ever_shown") for i in happened]) if happened else None,
         "open": sum(1 for i in items if i["status"] == "open"),
         "by_kind_open": {k: sum(1 for i in items if i["status"] == "open" and i["kind"] == k)
-                         for k in ai_constants.WATCH_KINDS},
+                         for k in outlook_instrument.WATCH_KINDS},
         "total": len(items),
     }
     store.write_diagnostic(country_iso2=iso2, run_date=run_date, kind=WATCH_EVAL_KIND, model="code", payload=payload)
@@ -762,7 +762,7 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
 
     out = {"run_date": today.isoformat(), "coverage": coverage, "tables": tables, "arms": arm_table,
            "late": late, "instrument": instrument, "watch": watch_rows, "systematic_errors": errors,
-           "outlook_prompt_version": ai_constants.OUTLOOK_PROMPT_VERSION}
+           "outlook_prompt_version": outlook_instrument.OUTLOOK_PROMPT_VERSION}
     if record:
         try:
             store.write_ledger(job_type="forecast-report", run_date=today, status="ok",
@@ -830,8 +830,8 @@ def write_lessons(run_date: Optional[dt.date] = None) -> Optional[Dict[str, Any]
     store.write_artifacts(
         [(digest, {"text": text, "n_evaluations": len(production),
                    "run_date": (run_date or dt.date.today()).isoformat(),
-                   "outlook_prompt_version": ai_constants.OUTLOOK_PROMPT_VERSION})],
-        kind="lessons", version=ai_constants.OUTLOOK_PROMPT_VERSION, model="code",
+                   "outlook_prompt_version": outlook_instrument.OUTLOOK_PROMPT_VERSION})],
+        kind="lessons", version=outlook_instrument.OUTLOOK_PROMPT_VERSION, model="code",
     )
     print(f"[lessons] memo written ({digest[:12]}, {len(text)} chars, {len(production)} evaluations)")
     return {"hash": digest, "text": text, "changed": True}

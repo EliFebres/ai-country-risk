@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 from backend.benchmark import gate_bench, scorer_bench
-from backend.llm import langchain_llm
+from backend.llm import client, models
 from backend.util import db, usage
 
 HERE = Path(__file__).resolve().parent
@@ -68,14 +68,14 @@ def no_database() -> Iterator[List[str]]:
         db.connect, psycopg2.connect = saved
 
 
-def specs(model: str, effort: Optional[str], gate_effort: Optional[str]) -> Dict[str, langchain_llm.ModelSpec]:
+def specs(model: str, effort: Optional[str], gate_effort: Optional[str]) -> Dict[str, client.ModelSpec]:
     """The production scorer and gate specs with the candidate's model and effort."""
     for e in (effort, gate_effort):
-        if e is not None and e not in langchain_llm.REASONING_EFFORTS:
-            raise SystemExit(f"benchmark: unknown effort {e!r}; one of {', '.join(langchain_llm.REASONING_EFFORTS)}")
+        if e is not None and e not in models.REASONING_EFFORTS:
+            raise SystemExit(f"benchmark: unknown effort {e!r}; one of {', '.join(models.REASONING_EFFORTS)}")
     usage.price_of(model)                       # an unpriced model fails before anything else
-    return {"scorer": replace(langchain_llm.spec_for("scorer"), model=model, reasoning_effort=effort),
-            "gate": replace(langchain_llm.spec_for("gate"), model=model,
+    return {"scorer": replace(client.spec_for("scorer"), model=model, reasoning_effort=effort),
+            "gate": replace(client.spec_for("gate"), model=model,
                             reasoning_effort=effort if gate_effort is None else gate_effort)}
 
 

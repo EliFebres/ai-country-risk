@@ -12,7 +12,6 @@ import pytest
 
 import support
 from backend.data_upsert import store
-from backend.llm import constants as ai
 from backend.llm import watch
 from backend.util import constants
 

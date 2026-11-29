@@ -19,8 +19,8 @@ import pytest
 import support
 from backend.benchmark import gate_bench, scorer_bench
 from backend.benchmark import run as benchmark
-from backend.llm import constants as ai_constants
-from backend.llm import langchain_llm, relevance
+from backend.llm import instrument
+from backend.llm import client, scorer, relevance
 from backend.util import db, gazetteer, usage
 
 REPLAY = support.load_json(support.FIXTURES / "benchmark_replay.json")["countries"]
@@ -30,15 +30,15 @@ SCHEMA_FIELDS = tuple(relevance.RELEVANCE_SCHEMA["schema"]["properties"])
 
 
 class FakeModel:
-    """Stands in for `langchain_llm.make_client`. The scorer's country is read
+    """Stands in for `client.make_client`. The scorer's country is read
     from the bytes it is sent, the gate's article from the text it reads."""
 
-    def __init__(self, scorer=None, on_gate=None):
-        self.scorer = scorer or REPLAY
+    def __init__(self, answers=None, on_gate=None):
+        self.scorer = answers or REPLAY
         self.on_gate = on_gate
         self.calls = []
         self.served = {iso2: 0 for iso2 in self.scorer}
-        self.by_sent = {langchain_llm.sent_bytes(scorer_bench.load_payload(c)["payload"]): c
+        self.by_sent = {scorer.sent_bytes(scorer_bench.load_payload(c)["payload"]): c
                         for c in scorer_bench.COUNTRIES}
         self.by_text = {relevance.article_input_text(r["item"]): r["id"] for r in gate_bench.load_rows()}
 
@@ -82,13 +82,13 @@ def fake(monkeypatch, tmp_path):
     """The fake model, a fake key, reports in a temporary folder, and the
     gazetteer check run once per payload (it is the slow part)."""
     model = FakeModel()
-    monkeypatch.setattr(langchain_llm, "make_client", model.make_client)
+    monkeypatch.setattr(client, "make_client", model.make_client)
     monkeypatch.setenv("OPENAI_API_KEY", "benchmark-fake-key")
     monkeypatch.setattr(benchmark, "REPORTS", tmp_path)
     real, seen = gazetteer.assert_clean, set()
 
     def assert_clean(iso2, payload):
-        key = (iso2, langchain_llm.sent_bytes(payload))
+        key = (iso2, scorer.sent_bytes(payload))
         if key not in seen:
             real(iso2, payload)
             seen.add(key)
@@ -112,7 +112,7 @@ def test_the_production_instrument_s_own_answers_read_as_the_production_instrume
         assert v["merges"] == 5 and v["failed_calls"] == 0 and v["calls"] == 5 * len(REPLAY[iso2])
         assert v["score_12m"] == [ref["scoring"]["score_12m"]] * 5          # no difference from the reference
         assert v["delta_12m"] == ref["scoring"]["score_12m"] - v["reference_median_12m"]
-        assert v["questions_agreeing"] == len(ai_constants.QUESTION_IDS) and v["questions_differing"] == []
+        assert v["questions_agreeing"] == len(instrument.QUESTION_IDS) and v["questions_differing"] == []
         assert v["sd_12m"] == 0.0 and v["k"] == [ref["k"]] * 5
         assert v["reference"]["answer"] == ref["answer"]                  # a re-freezable canary reference
     assert s["worst_sd"] == 0.0 and s["worst_sd_pass"]
@@ -134,7 +134,7 @@ def test_the_production_instrument_s_own_answers_read_as_the_production_instrume
 
 def test_a_changed_answer_shows_up_as_a_disagreement(fake, monkeypatch):
     ref = scorer_bench.load_reference("KW")
-    qid = next(q for q in ai_constants.QUESTION_IDS if ref["answer"]["questions"][q]["level"] is not None)
+    qid = next(q for q in instrument.QUESTION_IDS if ref["answer"]["questions"][q]["level"] is not None)
     level = ref["answer"]["questions"][qid]["level"]
     changed = copy.deepcopy(REPLAY)
     for row in changed["KW"]:
@@ -189,7 +189,7 @@ def test_the_gate_is_asked_fresh_and_never_touches_its_cache(fake, monkeypatch):
     monkeypatch.setattr(store, "write_artifacts", lambda *a, **kw: touched.append("write"))
     rows = gate_bench.load_rows()[:3]
     meter = usage.Meter()
-    got = gate_bench.classify_all(rows, langchain_llm.spec_for("gate"), meter, 1.0, TODAY)
+    got = gate_bench.classify_all(rows, client.spec_for("gate"), meter, 1.0, TODAY)
     assert touched == [] and len(got) == 3 and meter.calls == 3
 
 
@@ -202,14 +202,14 @@ def test_every_canary_reference_loads_and_its_payload_is_the_frozen_one():
     from backend.llm import canary
 
     assert set(canary.REFERENCES) == {"gpt-4o-2024-08-06", "gpt-6-luna@none", "gpt-6-luna@low"}
-    production = langchain_llm.spec_for("scorer").tag()
+    production = client.spec_for("scorer").tag()
     assert production in canary.REFERENCES
     for tag, entry in canary.REFERENCES.items():
         assert support.BENCHMARK_FIXTURES in entry["payload"].parents, tag
         frozen, ref = support.load_json(entry["payload"]), support.load_json(entry["reference"])
-        assert langchain_llm.sent_sha256(langchain_llm.sent_bytes(frozen["payload"])) == frozen["payload_sha256"]
+        assert scorer.sent_sha256(scorer.sent_bytes(frozen["payload"])) == frozen["payload_sha256"]
         assert ref["payload_sha256"] == frozen["payload_sha256"] and len(ref["all_merges_score_12m"]) == 5
-    assert support.load_json(canary.REFERENCES[production]["reference"])["prompt_version"] == ai_constants.PROMPT_VERSION
+    assert support.load_json(canary.REFERENCES[production]["reference"])["prompt_version"] == instrument.PROMPT_VERSION
 
 
 def test_the_noise_floor_loader_reads_the_stored_merges(monkeypatch):

@@ -13,7 +13,7 @@ and the manifest can hold every intermediate value.
     score_3m      = score_12m + clamp(Σ ±event_step, ±event_cap)
     article_weight = Σ levels of the questions that cite the article
 
-The constants are `constants.SCORING`, which is inside `PROMPT_VERSION`.
+The constants are `instrument.SCORING`, which is inside `PROMPT_VERSION`.
 """
 
 from __future__ import annotations
@@ -21,18 +21,18 @@ from __future__ import annotations
 import datetime as dt
 import math
 from collections import Counter
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from backend.llm import constants as ai_constants
+from backend.llm import instrument
 
 __all__ = [
     "combine", "news_scores", "ledger_scores", "composite_12m",
     "event_adjustment", "article_weights", "carry_forward", "merge_answers",
-    "round_half_up",
+    "round_half_up", "run_scoring",
 ]
 
-S = ai_constants.SCORING
-LEDGERS = ai_constants.LEDGER_FIELDS
+S = instrument.SCORING
+LEDGERS = instrument.LEDGER_FIELDS
 
 
 def round_half_up(x: float) -> int:
@@ -60,7 +60,7 @@ def news_scores(
     data_scores = data_scores or {}
     out: Dict[str, Dict[str, Any]] = {}
     for ledger in LEDGERS:
-        qids = ai_constants.QUESTIONS_BY_LEDGER[ledger]
+        qids = instrument.QUESTIONS_BY_LEDGER[ledger]
         levels = {qid: (questions.get(qid) or {}).get("level") for qid in qids}
         fill = data_scores.get(ledger)
         items = {}
@@ -159,7 +159,7 @@ def article_weights(
     """
     weight: Dict[str, int] = {aid: 0 for aid in article_ids}
     cited: Dict[str, List[str]] = {aid: [] for aid in article_ids}
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         q = questions.get(qid) or {}
         level = q.get("level")
         if level is None:
@@ -209,7 +209,7 @@ def usable_history(
     history: Sequence[Dict[str, Any]],
     *,
     run_date: dt.date,
-    questions_version: str = ai_constants.QUESTIONS_VERSION,
+    questions_version: str = instrument.QUESTIONS_VERSION,
 ) -> List[tuple]:
     """The snapshots a null may be carried from: ``[(run_date, questions, scorer)]``, newest first.
 
@@ -238,7 +238,7 @@ def carry_forward(
     history: Sequence[Dict[str, Any]],
     *,
     run_date: dt.date,
-    questions_version: str = ai_constants.QUESTIONS_VERSION,
+    questions_version: str = instrument.QUESTIONS_VERSION,
 ) -> tuple[Dict[str, Dict[str, Any]], List[Dict[str, Any]]]:
     """Fill a null question from the most recent original level in recent runs.
 
@@ -262,7 +262,7 @@ def carry_forward(
     log: List[Dict[str, Any]] = []
     usable = usable_history(history, run_date=run_date, questions_version=questions_version)
 
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         q = out.setdefault(qid, {"level": None, "evidence": [], "note": ""})
         q.setdefault("carried", False)
         q.setdefault("carried_from", None)
@@ -303,7 +303,7 @@ def merge_answers(answers: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     k = len(answers)
     questions: Dict[str, Dict[str, Any]] = {}
     votes: Dict[str, List[Optional[int]]] = {}
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         rows = [(a.get("questions") or {}).get(qid) or {} for a in answers]
         levels = [r.get("level") for r in rows]
         votes[qid] = levels
@@ -355,7 +355,7 @@ def _majority_events(answers: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def _majority_flags(answers: Sequence[Dict[str, Any]]) -> Dict[str, bool]:
     flags = {}
-    for name in ai_constants.CONDITION_FLAGS:
+    for name in instrument.CONDITION_FLAGS:
         c = Counter(bool((a.get("condition_flags") or {}).get(name)) for a in answers)
         flags[name] = c[True] > c[False]
     return flags
@@ -364,7 +364,7 @@ def _majority_flags(answers: Sequence[Dict[str, Any]]) -> Dict[str, bool]:
 def is_unanimous(answers: Sequence[Dict[str, Any]]) -> bool:
     """Whether every question has the same level (null included) in every call."""
     answers = [a for a in answers if a]
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         levels = {((a.get("questions") or {}).get(qid) or {}).get("level") for a in answers}
         if len(levels) > 1:
             return False
@@ -386,11 +386,11 @@ def vote_merge(answers: Sequence[Dict[str, Any]], *, final: bool = False) -> Dic
     if not answers:
         raise ValueError("no answers to merge")
     k = len(answers)
-    need = ai_constants.VOTE_MIN_ANSWERED
+    need = instrument.VOTE_MIN_ANSWERED
     questions: Dict[str, Dict[str, Any]] = {}
     votes: Dict[str, List[Optional[int]]] = {}
     tied: List[str] = []
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         rows = [(a.get("questions") or {}).get(qid) or {} for a in answers]
         levels = [r.get("level") for r in rows]
         votes[qid] = levels
@@ -419,6 +419,76 @@ def vote_merge(answers: Sequence[Dict[str, Any]], *, final: bool = False) -> Dic
         "bullet_summary": answers[0].get("bullet_summary") or "",
         "merge": {"k": k, "votes": votes, "extended": True, "tied": tied},
     }
+
+
+# --- The vote rule -------------------------------------------------------------
+#
+# How many times the scorer is asked, and how its answers become one.
+#
+# One function, used by production (`pipeline.run_etl`) and by every measurement
+# (`step5e`), so the two cannot drift: a measurement that merged differently from
+# the weekly run would be measuring an instrument nobody runs.
+#
+# The rule (step 5e, Fix 7). Three calls. If every question is unanimous across
+# them, the per-question median of three is the answer and that is the end of
+# it. Otherwise two more calls are made and all five are merged by plurality
+# (`combine.vote_merge`): a question is non-null once three calls answered it,
+# and its level is the most common one. A tie for most common gets one more call
+# and a recount, to six and then seven at most; a tie that survives seven calls
+# is settled as the median of the answered levels, upper middle on an even
+# count. The old rule, the lower middle of an even split, leaned toward less
+# stress: [0, 1, null] read as 0.
+#
+# `call_fn(i)` makes the i-th call and returns what `scorer.score_country`
+# returns. A failed call raises, as production has always done: a country with
+# no score is better than one scored on fewer readings than the rule says.
+
+def run_scoring(
+    call_fn: Callable[[int], Dict[str, Any]],
+    *,
+    on_call: Optional[Callable[[int, Dict[str, Any]], None]] = None,
+    min_calls: int = instrument.CALLS_PER_COUNTRY,
+    vote_calls: int = instrument.VOTE_CALLS,
+    max_calls: int = instrument.VOTE_MAX_CALLS,
+) -> Dict[str, Any]:
+    """Make calls until the rule stops, and merge them.
+
+    Returns:
+        ``{"answer", "calls", "merge"}``: the merged answer (whose own
+        ``"merge"`` block carries ``k``, the per-question ``votes``,
+        ``extended`` and the questions still ``tied`` before the final
+        recount), the raw call results in order, and a copy of the merge block.
+    """
+    calls: List[Dict[str, Any]] = []
+
+    def make(i: int) -> None:
+        scored = call_fn(i)
+        if not scored or scored.get("failed") or not scored.get("answer"):
+            raise RuntimeError(f"scoring failed: {(scored or {}).get('failed')}")
+        calls.append(scored)
+        if on_call is not None:
+            on_call(i, scored)
+
+    for i in range(min_calls):
+        make(i)
+    answers = [c["answer"] for c in calls]
+    if unanimous := is_unanimous(answers):
+        merged = merge_answers(answers)
+    else:
+        while len(calls) < vote_calls:
+            make(len(calls))
+        answers = [c["answer"] for c in calls]
+        merged = vote_merge(answers)
+        while merged["merge"]["tied"] and len(calls) < max_calls:
+            make(len(calls))
+            answers = [c["answer"] for c in calls]
+            merged = vote_merge(answers)
+        if merged["merge"]["tied"]:
+            still = merged["merge"]["tied"]
+            merged = vote_merge(answers, final=True)
+            merged["merge"]["tied"] = still
+    merged["merge"]["unanimous"] = unanimous
+    return {"answer": merged, "calls": calls, "merge": dict(merged["merge"])}
 
 
 # --- The whole thing -----------------------------------------------------------
@@ -451,7 +521,7 @@ def combine(
         ValueError: when no weighted ledger has a score.
     """
     questions = {qid: dict(q) for qid, q in (answer.get("questions") or {}).items()}
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         questions.setdefault(qid, {"level": None, "evidence": [], "note": ""})
         questions[qid].setdefault("carried", False)
         questions[qid].setdefault("carried_from", None)
@@ -475,8 +545,8 @@ def combine(
     weights = article_weights(questions, article_ids)
 
     return {
-        "prompt_version": ai_constants.PROMPT_VERSION,
-        "questions_version": ai_constants.QUESTIONS_VERSION,
+        "prompt_version": instrument.PROMPT_VERSION,
+        "questions_version": instrument.QUESTIONS_VERSION,
         "constants": S,
         "indicators": data.get("indicators") or {},
         "unscored_indicators": data.get("unscored") or [],

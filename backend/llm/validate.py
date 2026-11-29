@@ -38,7 +38,7 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Sequence
 
-from backend.llm import constants as ai_constants
+from backend.llm import instrument
 from backend.util import constants as util_constants
 
 __all__ = ["validate", "ValidationResult", "COUNT_KEYS", "ROUTINE_DEADLINE_PATTERNS",
@@ -244,7 +244,7 @@ def _looks_like_indicator(item: str) -> bool:
     return any(name in text for name in _INDICATOR_NAMES if len(name) > 5)
 
 
-_EVENT_DATE_RE = re.compile(ai_constants.EVENT_DATE_CONSTRAINT["pattern"])
+_EVENT_DATE_RE = re.compile(instrument.EVENT_DATE_CONSTRAINT["pattern"])
 
 
 def _parse_date(raw: Any) -> Optional[dt.date]:
@@ -302,10 +302,10 @@ def validate(
 
     known = set(article_ids)
     headline_only = set(title_only)
-    level_max = ai_constants.SCORING["level_max"]
+    level_max = instrument.SCORING["level_max"]
     cleaned: Dict[str, Any] = {"questions": {}}
 
-    for qid in ai_constants.QUESTION_IDS:
+    for qid in instrument.QUESTION_IDS:
         row = answer.get(qid)
         if not isinstance(row, dict):
             violations.append({"field": qid, "problem": "missing", "raw": row})
@@ -389,7 +389,7 @@ def validate(
     # Scheduled events: each one must be datable, inside the horizon, about an
     # article that was sent and a question that exists. Anything else is dropped
     # and named, because a dropped event is three points of score_3m.
-    horizon = dt.timedelta(days=ai_constants.SCORING["event_horizon_days"])
+    horizon = dt.timedelta(days=instrument.SCORING["event_horizon_days"])
     raw_events = answer.get("scheduled_events")
     if not isinstance(raw_events, list):
         violations.append({"field": "scheduled_events", "problem": "not a list",
@@ -416,9 +416,9 @@ def validate(
             problem = "beyond horizon"
         elif known and aid not in known:
             problem = "unknown article"
-        elif qid not in ai_constants.QUESTION_IDS:
+        elif qid not in instrument.QUESTION_IDS:
             problem = "unknown question"
-        elif direction not in ai_constants.EVENT_DIRECTIONS:
+        elif direction not in instrument.EVENT_DIRECTIONS:
             problem = "unknown direction"
         elif (aid, qid, when) in seen_events:
             problem = "duplicate"
@@ -451,7 +451,7 @@ def validate(
         cleaned["condition_flags"] = {}
     else:
         clean_flags = {}
-        for name in ai_constants.CONDITION_FLAGS:
+        for name in instrument.CONDITION_FLAGS:
             value = flags.get(name)
             if not isinstance(value, bool):
                 violations.append({
@@ -461,7 +461,7 @@ def validate(
                 value = bool(value)
             clean_flags[name] = value
         for name in flags:
-            if name not in ai_constants.CONDITION_FLAGS:
+            if name not in instrument.CONDITION_FLAGS:
                 violations.append({"field": f"condition_flags.{name}",
                                    "problem": "unknown flag", "raw": flags[name]})
         cleaned["condition_flags"] = clean_flags

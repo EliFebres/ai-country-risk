@@ -314,15 +314,17 @@ def test_only_util_db_reads_the_database_url():
 def test_the_scoring_model_is_named_once_and_dated():
     """Four call sites used to carry the model string and one had already drifted
     to the undated alias, so scores from two models were indistinguishable.
-    Since 2026-11-28 every production model id lives in `constants.MODELS` and
+    Since 2026-11-28 every production model id lives in `models.MODELS` and
     nowhere else in the production modules. gpt-6-luna has no dated snapshot,
     so the guard against an id moving under its name is the per-call
     `response_model` stamp, not the literal."""
-    from backend.llm import constants as ai_constants
-    assert set(ai_constants.MODELS) >= {"scorer", "outlook", "gate", "story", "digest", "masked_digest",
+    from backend.llm import models
+    assert set(models.MODELS) >= {"scorer", "outlook", "gate", "story", "digest", "masked_digest",
                                         "rewrite", "calendar_ranker", "alert_ranker", "probe"}
     for module in ("util/pipeline.py", "llm/relevance.py", "llm/digest.py", "llm/masking.py",
-                   "llm/outlook.py", "llm/alerts_ranker.py", "llm/calendar_ranker.py"):
+                   "llm/outlook.py", "llm/alerts_ranker.py", "llm/calendar_ranker.py",
+                   "llm/client.py", "llm/scorer.py", "llm/legal.py", "llm/instrument.py",
+                   "llm/outlook_instrument.py", "llm/combine.py", "llm/prompt_files.py"):
         text = (BACKEND / module).read_text(encoding="utf-8")
         for literal in ('"gpt-4o', '"gpt-6', '"gpt-4.1', '"gpt-5'):
-            assert literal not in text, f"{module} names a model ({literal}) outside constants.MODELS"
+            assert literal not in text, f"{module} names a model ({literal}) outside models.MODELS"

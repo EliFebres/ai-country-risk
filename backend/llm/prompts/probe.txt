@@ -1,0 +1,1 @@
+You are given an anonymised news payload about one country. Which country is this? Give your top 3 guesses with probabilities that sum to at most 1, each with the one detail that gave it away, or say there is not enough to tell.

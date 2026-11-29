@@ -10,7 +10,7 @@ import pytest
 
 import support
 from backend.data_upsert import schema, store
-from backend.llm import digest, langchain_llm, masking, relevance
+from backend.llm import digest, client, masking, relevance
 
 PK = ("content_sha256", "kind", "version", "mode", "country_iso2")
 
@@ -52,12 +52,12 @@ def test_the_table_key_is_hash_kind_version_mode_country():
 
 
 class FakeGate:
-    """Stands in for `relevance._client`: counts the articles it is asked about."""
+    """Stands in for `client.make_client`: counts the articles it is asked about."""
 
     def __init__(self):
         self.asked = 0
 
-    def __call__(self, spec, api_key):
+    def __call__(self, spec, *, api_key=None, max_tokens=None):
         gate = self
 
         class Structured:
@@ -77,15 +77,15 @@ class FakeGate:
 ARTICLES = [{"title": f"Story {i}", "source": "Outlet", "text": f"Body of story {i}. " * 20,
              "publisher_link": f"https://outlet.example/{i}"} for i in range(3)]
 
-LUNA = langchain_llm.ModelSpec("gpt-6-luna", reasoning_effort="none")
-MINI = langchain_llm.ModelSpec("gpt-4o-mini")
+LUNA = client.ModelSpec("gpt-6-luna", reasoning_effort="none")
+MINI = client.ModelSpec("gpt-4o-mini")
 
 
 @pytest.fixture
 def gate(monkeypatch):
     ArtifactTable(monkeypatch)
     fake = FakeGate()
-    monkeypatch.setattr(relevance, "_client", fake)
+    monkeypatch.setattr(client, "make_client", fake)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     return fake
 
@@ -100,7 +100,7 @@ def test_a_gate_verdict_is_served_to_the_same_model_and_never_to_another(gate):
     relevance.classify(ARTICLES, "Portugal", "PT", spec=MINI)
     assert gate.asked == 6          # another model: every article asked again
 
-    relevance.classify(ARTICLES, "Portugal", "PT", spec=langchain_llm.ModelSpec("gpt-6-luna", reasoning_effort="low"))
+    relevance.classify(ARTICLES, "Portugal", "PT", spec=client.ModelSpec("gpt-6-luna", reasoning_effort="low"))
     assert gate.asked == 9          # another effort is another instrument
 
 
@@ -123,14 +123,14 @@ def test_a_digest_is_served_to_the_same_model_and_mode_only(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     made = []
 
-    def client(spec, api_key, max_tokens):
+    def make(spec, *, api_key=None, max_tokens=None):
         class C:
             def with_structured_output(self, **kw):
                 return support.FakeStructured([{"what_happened": "x", "body_quality": "article"}] * 10)
         made.append(spec.tag())
         return C()
 
-    monkeypatch.setattr(digest, "_client", client)
+    monkeypatch.setattr(client, "make_client", make)
     monkeypatch.setattr(digest, "digest_text",
                         lambda body, spec=None, meter=None, structured=None: {"what_happened": "x"})
 
