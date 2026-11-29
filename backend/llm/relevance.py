@@ -44,7 +44,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from langchain_core.messages import SystemMessage
 
 from backend.data_upsert import store
-from backend.llm import digest_engine, langchain_llm
+from backend.llm import digest, langchain_llm
 from backend.util import usage
 from backend.util.hashing import content_hash
 
@@ -381,7 +381,7 @@ def classify(
     """Classify every candidate, one call per uncached (article, country).
 
     Args:
-        articles: The candidate pool from `news_fetching.core.fetch_candidates`.
+        articles: The candidate pool from `news_fetching.retrieval.fetch_candidates`.
         country_name: Display name, put to the model.
         iso2: Roster code, part of the cache key, and whose exposure card is sent.
         model: Dated model id. Part of the cache version. `spec` overrides it
@@ -726,7 +726,7 @@ def select(
     gate_labels = []
     for article in articles:
         verdict = labels.get(relevance_key(article, iso2, input_mode)) or {}
-        body = (article.get("text") or "")[:digest_engine.BODY_CAP_CHARS]
+        body = (article.get("text") or "")[:digest.BODY_CAP_CHARS]
         gate_labels.append({
             "url": article.get("publisher_link") or article.get("link"),
             # The body the gate read, by hash, so a replay of the gate finds

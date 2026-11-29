@@ -16,7 +16,7 @@ pre-computed year-over-year percent change, so no manual y/y math is required.
 
 Every network/parse failure degrades gracefully to "no value" (``None`` / omitted
 key) so a single country's gap or an IMF outage never aborts the surrounding run
-(mirrors ``political_corruption_fetch`` and ``fetch_metrics`` returning empty).
+(mirrors ``political_corruption_fetch`` and ``world_bank`` returning empty).
 """
 
 import logging

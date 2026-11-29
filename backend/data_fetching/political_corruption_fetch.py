@@ -5,8 +5,8 @@ The World Bank API does **not** serve the V-Dem "Political Corruption Index", so
 this module fetches it from Our World in Data's stable grapher CSV endpoint and
 exposes it per-country in the same shape the World Bank panel uses (a year-indexed
 ``pandas.Series``). The series is merged into each country's wide panel by
-``country_data_fetch.merge_extra_indicators`` so the rest of the pipeline
-(parquet -> data_retrieval -> data_push -> Postgres) treats it like any other
+``panel_writer.merge_extra_indicators`` so the rest of the pipeline
+(parquet -> panel_reader -> feeds -> Postgres) treats it like any other
 indicator.
 
 Scale: 0-1, **higher = more corrupt** (opposite polarity to the WB z-score
@@ -40,7 +40,7 @@ def _download_owid_df() -> pd.DataFrame:
     """Download the OWID Political Corruption Index CSV once and cache it.
 
     Returns an empty DataFrame on any network/parse failure so the surrounding
-    pipeline degrades gracefully (mirrors ``fetch_metrics.wb_series`` returning
+    pipeline degrades gracefully (mirrors ``world_bank.wb_series`` returning
     empty on missing data) rather than aborting the whole run.
     """
     try:

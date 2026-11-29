@@ -25,11 +25,11 @@ import json
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.data_fetching import structural_facts
-from backend.data_upsert import data_push, store
-from backend.llm import constants as ai_constants, digest_engine, langchain_llm, mask_engine, relevance
-from backend.llm import payload as payload_builder
-from backend.llm.payload import count_tokens
-from backend.news_fetching import core
+from backend.data_upsert import feeds, store
+from backend.llm import constants as ai_constants, digest, langchain_llm, masking, relevance
+from backend.llm import scorer_payload as payload_builder
+from backend.llm.scorer_payload import count_tokens
+from backend.news_fetching import retrieval
 from backend.util import constants, db, gazetteer
 from backend.util.hashing import content_hash
 
@@ -176,7 +176,7 @@ def reconstruct(iso2: str, run_date: dt.date) -> Dict[str, Any]:
 
 
 def _fingerprint_from_manifest(manifest: Dict[str, Any]) -> str:
-    """`payload_health.payload_fingerprint` recomputed from the manifest alone."""
+    """`census.payload_fingerprint` recomputed from the manifest alone."""
     parts = [f"{i['code']}@{i['period']}~{str(i['as_of'])[:10]}" for i in manifest.get("indicators") or []]
     parts.append("|")
     parts += [s.get("url") or "" for s in manifest.get("selected") or []]
@@ -238,7 +238,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
     masked_digests: Dict[str, Any] = {}
     rewrites: Dict[str, Any] = {}
     if mode == "masked":
-        cap = digest_engine.BODY_CAP_CHARS
+        cap = digest.BODY_CAP_CHARS
         keys = {}
         for s in selected:
             row = by_hash.get(s.get("content_sha256") or "") or {}
@@ -246,7 +246,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
                 # The title as the run read it, where the manifest kept it
                 # (from 2026-11-28); the article row's may have been rewritten.
                 title = s.get("title") if s.get("title") is not None else row.get("title")
-                keys[s["url"]] = mask_engine._masked_key((title or "").strip(), row["body"][:cap])
+                keys[s["url"]] = masking._masked_key((title or "").strip(), row["body"][:cap])
         masked_digests = {u: d for u, k in keys.items() for h, d in store.read_artifacts(
             [k], kind="digest", version=versions.get("masked_digest_cache_version")
             or versions.get("masked_digest_prompt_version") or "",
@@ -258,7 +258,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
     articles, fallback_digests, fallback_texts, missing_digests = [], 0, 0, 0
     for s in selected:
         row = by_hash.get(s.get("content_sha256") or "") or by_url.get(s.get("url")) or {}
-        body = (row.get("body") or "")[:digest_engine.BODY_CAP_CHARS]
+        body = (row.get("body") or "")[:digest.BODY_CAP_CHARS]
         g = labels.get(s.get("url")) or {}
         a: Dict[str, Any] = {
             "publisher_link": s.get("url"), "source": row.get("publisher"),
@@ -274,7 +274,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
         if mode == "masked":
             md = masked_digests.get(s.get("url"))
             if md is None and a["digest"]:
-                md = mask_engine._redact_digest(iso2, {**a["digest"], "masked_title": a["title"] or ""})
+                md = masking._redact_digest(iso2, {**a["digest"], "masked_title": a["title"] or ""})
                 fallback_digests += 1
             a["masked_digest"] = md
             a["masked_title"] = (md or {}).get("masked_title") or gazetteer.redact(iso2, a["title"] or "")[0]
@@ -295,7 +295,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
         payload = payload_builder.build_scoring_payload(
             iso2, name, structural=structural_facts.for_country(iso2), economics={}, pool_report=pool_report,
             gate=gate, coverage=snapshot.get("coverage_components") or {}, full_text_k=relevance.FULL_TEXT_K,
-            body_cap_chars=digest_engine.BODY_CAP_CHARS, as_of=run_date, mode=mode, window_days=core.WINDOW_DAYS,
+            body_cap_chars=digest.BODY_CAP_CHARS, as_of=run_date, mode=mode, window_days=retrieval.WINDOW_DAYS,
             masked_publishers=versions.get("masked_publishers", True),
         )
     except ValueError as exc:
@@ -338,7 +338,7 @@ def rebuild_payload(iso2: str, run_date: dt.date, *, snapshot: Optional[Dict[str
 def report(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
     """Run the reconstruction and print it."""
     db.announce()
-    run_date = run_date or data_push.read_latest_snapshot_date()
+    run_date = run_date or feeds.read_latest_snapshot_date()
     if run_date is None:
         print("no scored runs to reconstruct")
         return {}

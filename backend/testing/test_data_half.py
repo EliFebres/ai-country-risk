@@ -11,7 +11,7 @@ import datetime as dt
 
 import pytest
 
-from backend.llm import data_score, payload
+from backend.llm import data_score, scorer_payload
 from backend.util import constants, vintage
 
 SCORED = [c for c, s in constants.INDICATOR_REGISTRY.items() if s.get("scored")]
@@ -106,7 +106,7 @@ def _panel(col, latest, year, series=None):
 
 
 def _block(panel, curated=None, today=TODAY, first_seen=None):
-    return payload.build_economics_block(panel, curated or {}, today=today, first_seen=first_seen)
+    return scorer_payload.build_economics_block(panel, curated or {}, today=today, first_seen=first_seen)
 
 
 def _find(block, code):
@@ -150,7 +150,7 @@ def test_a_series_with_an_age_limit_is_dropped_once_its_latest_period_is_too_old
     (2025, None, TODAY, vintage.FIRST_SEEN),
 ])
 def test_as_of_is_the_earlier_of_period_end_plus_lag_and_first_seen(period, first_seen, expected, scheme):
-    seen = {payload.seen_key("GOV_WGI_RL.EST", period, 0.5): first_seen} if first_seen else None
+    seen = {scorer_payload.seen_key("GOV_WGI_RL.EST", period, 0.5): first_seen} if first_seen else None
     e = _find(_block(_panel("RULE_OF_LAW", 0.5, period), first_seen=seen), "GOV_WGI_RL.EST")
     assert dt.date.fromisoformat(e["as_of"]) == expected
     assert e["as_of_scheme"] == scheme

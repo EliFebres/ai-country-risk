@@ -14,7 +14,7 @@ import json
 import pytest
 
 import support
-from backend.data_fetching import curated_build, fetch_metrics, fmp_calendar_fetch, imf_macro_fetch
+from backend.data_fetching import curated_build, world_bank, fmp_calendar_fetch, imf_macro_fetch
 from backend.news_fetching import fetch_links
 
 FIX = support.FIXTURES
@@ -44,30 +44,30 @@ def _serve(monkeypatch, module, path, status=200):
 # --- World Bank (WDI and SPI) -------------------------------------------------
 
 def test_a_world_bank_series_is_read_year_by_year_with_gaps_kept(monkeypatch):
-    _serve(monkeypatch, fetch_metrics, FIX / "wb_PRT_NY.GDP.MKTP.KD.ZG.json")
-    got = dict(fetch_metrics.wb_series("PRT", "NY.GDP.MKTP.KD.ZG"))
+    _serve(monkeypatch, world_bank, FIX / "wb_PRT_NY.GDP.MKTP.KD.ZG.json")
+    got = dict(world_bank.wb_series("PRT", "NY.GDP.MKTP.KD.ZG"))
     assert got[2020] == pytest.approx(-8.20463159324387)
     assert got[2025] == pytest.approx(1.86448007464475)
     assert sorted(got) == list(range(2017, 2026))
 
-    _serve(monkeypatch, fetch_metrics, FIX / "wb_PRT_IQ.SPI.OVRL.json")
-    spi = dict(fetch_metrics.wb_series("PRT", "IQ.SPI.OVRL"))
+    _serve(monkeypatch, world_bank, FIX / "wb_PRT_IQ.SPI.OVRL.json")
+    spi = dict(world_bank.wb_series("PRT", "IQ.SPI.OVRL"))
     assert spi[2025] is None                       # not yet published: missing, not 0
     assert spi[2024] == pytest.approx(90.7079166666667)
 
 
 def test_a_world_bank_no_data_answer_is_an_empty_series_not_an_error(monkeypatch):
-    _serve(monkeypatch, fetch_metrics, FIX / "wb_KWT_NY.GDP.MKTP.KD.ZG.json", status=404)
-    assert fetch_metrics.wb_series("KWT", "NY.GDP.MKTP.KD.ZG") == []
+    _serve(monkeypatch, world_bank, FIX / "wb_KWT_NY.GDP.MKTP.KD.ZG.json", status=404)
+    assert world_bank.wb_series("KWT", "NY.GDP.MKTP.KD.ZG") == []
 
 
 def test_a_spurious_world_bank_400_is_retried_five_times_then_read_as_empty(monkeypatch):
     import tenacity
-    monkeypatch.setattr(fetch_metrics._wb_request.retry, "wait", tenacity.wait_none())
+    monkeypatch.setattr(world_bank._wb_request.retry, "wait", tenacity.wait_none())
     calls = []
     body = (FIX / "wb_KWT_NY.GDP.MKTP.KD.ZG.json").read_bytes()
-    monkeypatch.setattr(fetch_metrics.requests, "get", lambda url, **kw: calls.append(1) or Response(body, 400))
-    assert fetch_metrics.wb_series("KWT", "NY.GDP.MKTP.KD.ZG") == []
+    monkeypatch.setattr(world_bank.requests, "get", lambda url, **kw: calls.append(1) or Response(body, 400))
+    assert world_bank.wb_series("KWT", "NY.GDP.MKTP.KD.ZG") == []
     assert len(calls) == 5
 
 

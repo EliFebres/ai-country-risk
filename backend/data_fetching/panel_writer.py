@@ -8,7 +8,7 @@ from typing import Mapping, Optional
 from datetime import datetime, date, timedelta
 
 from backend.util import constants
-import backend.data_fetching.fetch_metrics as fetch_metrics
+import backend.data_fetching.world_bank as world_bank
 import backend.data_fetching.political_corruption_fetch as political_corruption_fetch
 
 
@@ -175,7 +175,7 @@ def ingest_panels_for_all_countries(
         iso_code = country["iso2"]
 
         # Build the World Bank panel (robust to missing/empty series)
-        panel = fetch_metrics.build_country_panel(
+        panel = world_bank.build_country_panel(
             iso_code,
             indicators,
             start=start,

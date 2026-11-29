@@ -10,7 +10,7 @@ import pytest
 
 import support
 from backend.data_upsert import schema, store
-from backend.llm import digest_engine, langchain_llm, mask_engine, relevance
+from backend.llm import digest, langchain_llm, masking, relevance
 
 PK = ("content_sha256", "kind", "version", "mode", "country_iso2")
 
@@ -130,12 +130,12 @@ def test_a_digest_is_served_to_the_same_model_and_mode_only(monkeypatch):
         made.append(spec.tag())
         return C()
 
-    monkeypatch.setattr(digest_engine, "_client", client)
-    monkeypatch.setattr(digest_engine, "digest_text",
+    monkeypatch.setattr(digest, "_client", client)
+    monkeypatch.setattr(digest, "digest_text",
                         lambda body, spec=None, meter=None, structured=None: {"what_happened": "x"})
 
     def generated(**kw):
-        return digest_engine.digest_articles(ARTICLES, **kw)["counts"]["generated"]
+        return digest.digest_articles(ARTICLES, **kw)["counts"]["generated"]
 
     assert generated(spec=LUNA) == 3
     assert generated(spec=LUNA) == 0
@@ -149,8 +149,8 @@ def test_every_artifact_version_changes_with_the_model():
     a, b = LUNA, MINI
     assert relevance.cache_version(a.tag(), "body") != relevance.cache_version(b.tag(), "body")
     assert relevance.cache_version(a.tag(), "body") != relevance.cache_version(a.tag(), "snippet")
-    assert digest_engine.cache_version(a) != digest_engine.cache_version(b)
-    assert mask_engine.masked_cache_version(a) != mask_engine.masked_cache_version(b)
-    assert mask_engine.rewrite_cache_version(a) != mask_engine.rewrite_cache_version(b)
+    assert digest.cache_version(a) != digest.cache_version(b)
+    assert masking.masked_cache_version(a) != masking.masked_cache_version(b)
+    assert masking.rewrite_cache_version(a) != masking.rewrite_cache_version(b)
     # The masked digest is a different prompt from the named one.
-    assert mask_engine.masked_cache_version(a) != digest_engine.cache_version(a)
+    assert masking.masked_cache_version(a) != digest.cache_version(a)

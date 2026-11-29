@@ -6,9 +6,9 @@ not agree:
 * ``main.py`` walked up from the **current working directory** looking for a
   directory containing ``backend/``, and raised if it reached the filesystem
   root. Run from inside ``backend/`` it failed outright.
-* ``prices_daemon.py`` did the same walk but fell back to ``__file__`` instead
+* ``prices_loop.py`` did the same walk but fell back to ``__file__`` instead
   of raising.
-* ``data_retrieval.py`` walked up from ``__file__`` looking for a directory
+* ``panel_reader.py`` walked up from ``__file__`` looking for a directory
   *named* ``backend``.
 
 So the parquet panel's writer resolved its path from the CWD and its reader

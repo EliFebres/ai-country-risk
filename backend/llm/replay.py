@@ -36,7 +36,7 @@ env.load()
 from backend.data_upsert import store
 from backend.llm import combine, constants as ai_constants, langchain_llm, reconstruct, relevance
 from backend.llm import scoring as scoring_rule
-from backend.llm.payload import count_tokens
+from backend.llm.scorer_payload import count_tokens
 from backend.util import constants, db, usage
 
 __all__ = ["run_replay", "KIND", "GATE_KIND", "LEGACY_PARAMS"]

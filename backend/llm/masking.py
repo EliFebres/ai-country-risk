@@ -39,7 +39,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from langchain_core.messages import SystemMessage
 
 from backend.data_upsert import store
-from backend.llm import digest_engine, langchain_llm
+from backend.llm import digest as digest_mod, langchain_llm
 from backend.util import gazetteer, usage
 from backend.util.hashing import content_hash
 
@@ -76,7 +76,7 @@ MASK_BLOCK = (
 _SUBJECT_LINE = "The country this article is read for is {country}; it is \"the country\" below."
 
 MASKED_DIGEST_PROMPT = (
-    digest_engine.DIGEST_PROMPT
+    digest_mod.DIGEST_PROMPT
     + "\n\nMASKING\n"
     + _SUBJECT_LINE + "\n"
     + MASK_BLOCK
@@ -90,10 +90,10 @@ MASKED_DIGEST_SCHEMA: Dict[str, Any] = {
         "type": "object",
         "additionalProperties": False,
         "properties": {
-            **digest_engine.DIGEST_SCHEMA["schema"]["properties"],
+            **digest_mod.DIGEST_SCHEMA["schema"]["properties"],
             "masked_title": {"type": "string"},
         },
-        "required": [*digest_engine.DIGEST_SCHEMA["schema"]["required"], "masked_title"],
+        "required": [*digest_mod.DIGEST_SCHEMA["schema"]["required"], "masked_title"],
     },
     "strict": True,
 }
@@ -187,7 +187,7 @@ def _masked_key(title: str, body: str) -> str:
 
 def _digest_once(structured: Any, model: str, prompt: str, title: str, body: str,
                  meter: Optional[usage.Meter]) -> Optional[Dict[str, Any]]:
-    for attempt, slice_chars in enumerate((digest_engine.BODY_CAP_CHARS, digest_engine.RETRY_CHARS)):
+    for attempt, slice_chars in enumerate((digest_mod.BODY_CAP_CHARS, digest_mod.RETRY_CHARS)):
         text = f"{prompt}\n\nHEADLINE:\n{title}\n\nARTICLE:\n{body[:slice_chars]}"
         try:
             response = structured.invoke([SystemMessage(content=text)])
@@ -199,7 +199,7 @@ def _digest_once(structured: Any, model: str, prompt: str, title: str, body: str
         if meter is not None:
             meter.add_response(model, response)
         parsed = response.get("parsed") if isinstance(response, dict) else response
-        if isinstance(parsed, dict) and parsed.get("what_happened") and not digest_engine._finished_on_length(response):
+        if isinstance(parsed, dict) and parsed.get("what_happened") and not digest_mod._finished_on_length(response):
             if attempt == 1:
                 parsed["truncated_retry"] = True
             return parsed
@@ -239,7 +239,7 @@ def masked_digest_articles(
     keyed: Dict[str, Tuple[str, str, str]] = {}
     for a in articles:
         url = a.get("publisher_link") or a.get("link")
-        body = (a.get("text") or "")[:digest_engine.BODY_CAP_CHARS]
+        body = (a.get("text") or "")[:digest_mod.BODY_CAP_CHARS]
         if not body.strip():
             counts["no_body"] += 1
             continue
@@ -268,7 +268,7 @@ def masked_digest_articles(
             if not api_key:
                 logger.error("OPENAI_API_KEY not set; cannot digest.")
                 break
-            structured = digest_engine._client(
+            structured = digest_mod._client(
                 spec, api_key, MASKED_MAX_OUTPUT_TOKENS
             ).with_structured_output(schema=MASKED_DIGEST_SCHEMA, strict=True, include_raw=True)
 
@@ -326,7 +326,7 @@ def rewrite_full_texts(
     *,
     iso2: str,
     country_name: str,
-    body_cap_chars: int = digest_engine.BODY_CAP_CHARS,
+    body_cap_chars: int = digest_mod.BODY_CAP_CHARS,
     model: Optional[str] = None,
     api_key: Optional[str] = None,
     seed: int = 42,
@@ -377,7 +377,7 @@ def rewrite_full_texts(
             if not api_key:
                 logger.error("OPENAI_API_KEY not set; cannot rewrite.")
                 break
-            structured = digest_engine._client(
+            structured = digest_mod._client(
                 spec, api_key, REWRITE_MAX_OUTPUT_TOKENS
             ).with_structured_output(schema=REWRITE_SCHEMA, strict=True, include_raw=True)
         try:
@@ -390,7 +390,7 @@ def rewrite_full_texts(
             meter.add_response(spec.model, response)
         parsed = response.get("parsed") if isinstance(response, dict) else response
         text = (parsed or {}).get("text") if isinstance(parsed, dict) else None
-        if not text or digest_engine._finished_on_length(response):
+        if not text or digest_mod._finished_on_length(response):
             counts["failed"] += 1
             continue
         text = _strip_echo(text)

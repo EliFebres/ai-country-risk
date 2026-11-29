@@ -242,11 +242,11 @@ def check_rebuild(cur, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- caches
 
 def _current_versions() -> Dict[str, set]:
-    from backend.llm import digest_engine, mask_engine, relevance
+    from backend.llm import digest, masking, relevance
     return {
         "relevance": {relevance.cache_version(relevance.DEFAULT_SPEC.tag(), m) for m in relevance.INPUT_MODES},
-        "digest": {digest_engine.cache_version(), mask_engine.masked_cache_version()},
-        "rewrite": {mask_engine.rewrite_cache_version()},
+        "digest": {digest.cache_version(), masking.masked_cache_version()},
+        "rewrite": {masking.rewrite_cache_version()},
         "lessons": {ai_constants.OUTLOOK_PROMPT_VERSION},
         "prompt": {ai_constants.PROMPT_VERSION},
     }

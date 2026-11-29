@@ -10,7 +10,7 @@ ineligible ones, with the shortfall recorded.
 import pytest
 
 import support
-from backend.llm import digest_engine, langchain_llm, relevance
+from backend.llm import digest, langchain_llm, relevance
 from backend.util import pipeline
 
 LONG = "A full article body about the country. " * 30   # well over the 500-character wall floor
@@ -79,7 +79,7 @@ def test_within_a_ledger_the_newest_comes_first_and_an_unused_outlet_wins_a_tie(
     (LONG, False),
 ])
 def test_a_body_under_500_characters_is_read_as_a_headline(text, title_only):
-    assert digest_engine.WALL_MIN_CHARS == 500
+    assert digest.WALL_MIN_CHARS == 500
     assert pipeline._is_title_only({"text": text}) is title_only
 
 
@@ -97,7 +97,7 @@ def _settle(monkeypatch, arts, *, budget, story_rounds_dupes=()):
     """Run `settle_selection` with every service faked. `story_rounds_dupes[i]`
     is the set of article numbers the i-th story check calls a second telling."""
     gate = _select(arts, budget=budget)
-    monkeypatch.setattr(digest_engine, "digest_articles",
+    monkeypatch.setattr(digest, "digest_articles",
                         lambda todo, meter=None: {"digests": {a["publisher_link"]: {"body_quality": "full"}
                                                               for a in todo}, "counts": {"generated": len(todo)}})
     monkeypatch.setattr(pipeline, "get_article_assets", lambda *a, **kw: (None, None, None))
@@ -178,7 +178,7 @@ def test_the_second_page_skips_the_first_ten_and_gates_only_what_is_new(monkeypa
     seen = {}
     monkeypatch.setattr(pipeline, "_fetch_candidate_pool",
                         lambda name, iso2, skip=0: seen.setdefault("skip", skip) and (page2, {"per_theme": {}, "fetched": 3}))
-    monkeypatch.setattr(digest_engine, "cached_body_quality", lambda new: {})
+    monkeypatch.setattr(digest, "cached_body_quality", lambda new: {})
     gated = []
     monkeypatch.setattr(relevance, "classify",
                         lambda new, name, iso2, meter=None: gated.extend(_urls(new)) or {})
@@ -191,10 +191,10 @@ def test_the_second_page_skips_the_first_ten_and_gates_only_what_is_new(monkeypa
 
 
 def test_google_news_paging_passes_over_the_first_page(monkeypatch):
-    from backend.news_fetching import core, fetch_links
+    from backend.news_fetching import retrieval, fetch_links
     asked = []
     monkeypatch.setattr(fetch_links, "gnews_rss", lambda q, **kw: asked.append(kw.get("skip")) or [])
-    core.fetch_candidates("Portugal", "PT", skip=core.DEPTH)
+    retrieval.fetch_candidates("Portugal", "PT", skip=retrieval.DEPTH)
     assert asked and set(asked) == {10}
 
 

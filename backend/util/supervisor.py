@@ -33,8 +33,8 @@ import threading
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from backend.data_fetching import prices_daemon
-from backend.data_upsert import data_push, store
+from backend.data_fetching import prices_loop
+from backend.data_upsert import feeds, store
 from backend.util import constants, pipeline
 
 logger = logging.getLogger("supervisor")
@@ -56,7 +56,7 @@ class Supervisor:
     """Cross-tick state: only the attempt cap, which is a rate limit, not a schedule."""
 
     def __init__(self) -> None:
-        self.prices = prices_daemon.PricesDaemon()
+        self.prices = prices_loop.PricesDaemon()
         self._stop = threading.Event()
         self._attempts_day: Optional[date] = None
         self._attempts_today = 0
@@ -102,7 +102,7 @@ class Supervisor:
             return False
 
         try:
-            last = data_push.read_latest_snapshot_date()
+            last = feeds.read_latest_snapshot_date()
         except Exception as e:  # noqa: BLE001 - a DB blip must not kill the loop
             logger.warning("ETL: could not read the last snapshot date (%s); skipping this tick.", e)
             return False
@@ -155,13 +155,13 @@ class Supervisor:
         try:
             if ran_on is not None:
                 roster = [c["iso2"] for c in constants.COUNTRY_ROSTER]
-                scored = data_push.read_scored_on(ran_on)
+                scored = feeds.read_scored_on(ran_on)
                 unscored = [c for c in roster if c not in scored]
                 if unscored:
                     found.append({"kind": "unscored", "run_date": ran_on.isoformat(),
                                   "unscored": unscored, "scored": len(roster) - len(unscored),
                                   "roster": len(roster)})
-            last = data_push.read_latest_snapshot_date()
+            last = feeds.read_latest_snapshot_date()
             age = None if last is None else (today - last).days
             if age is None or age > ALERT_STALE_DAYS:
                 found.append({"kind": "stale", "last_snapshot": last.isoformat() if last else None,

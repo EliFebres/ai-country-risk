@@ -1,4 +1,4 @@
-# backend/data_fetching/fetch_metrics.py
+# backend/data_fetching/world_bank.py
 import logging
 import requests
 import pandas as pd

@@ -13,8 +13,8 @@ import datetime as dt
 import pytest
 
 import support
-from backend.llm import digest_engine, langchain_llm, mask_engine, outlook
-from backend.llm import payload as payload_builder
+from backend.llm import digest, langchain_llm, masking, outlook
+from backend.llm import scorer_payload as payload_builder
 from backend.util import constants, gazetteer
 
 ROSTER = [c["iso2"] for c in constants.COUNTRY_ROSTER]
@@ -113,7 +113,7 @@ def _digest(what):
 def test_a_leaking_digest_is_regenerated_once_then_redacted_by_code(second, regenerated_clean):
     first = _digest("Thousands marched in Lisbon against the Portuguese budget.")
     client = support.FakeStructured([first, second])
-    got = mask_engine.masked_digest_articles(ARTICLE, iso2="PT", country_name="Portugal",
+    got = masking.masked_digest_articles(ARTICLE, iso2="PT", country_name="Portugal",
                                              structured=client, use_cache=False)
     d = got["digests"]["https://x.example/1"]
     assert len(client.prompts) == 2
@@ -162,7 +162,7 @@ def _strings(value):
 def test_the_masked_scorer_payload_has_no_publisher_and_no_country_field():
     facts = {"name": "Portugal", "income_group": "High income", "regime": "euro area"}
     kw = dict(structural=facts, economics={}, pool_report={"per_theme": {"friction": 1}, "fetched": 1},
-              coverage={"components": {}}, full_text_k=3, body_cap_chars=digest_engine.BODY_CAP_CHARS,
+              coverage={"components": {}}, full_text_k=3, body_cap_chars=digest.BODY_CAP_CHARS,
               as_of=RUN)
     masked = payload_builder.build_scoring_payload("PT", "Portugal", mode="masked", gate=_gate(), **kw)
     keys = _keys(masked)

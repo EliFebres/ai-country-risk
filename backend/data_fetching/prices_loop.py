@@ -27,7 +27,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from backend.util import constants
 from backend.data_fetching import market_hours
-from backend.data_upsert import data_push
+from backend.data_upsert import feeds
 from backend.data_fetching import fmp_prices_fetch
 
 logging.basicConfig(
@@ -98,7 +98,7 @@ class PricesDaemon:
         lose the answer and a partially-written table cannot hide it.
         """
         try:
-            self.refs = data_push.read_price_references()
+            self.refs = feeds.read_price_references()
         except Exception as e:  # noqa: BLE001
             logger.warning("Could not load stored price references: %s", e)
             self.refs = {}
@@ -109,7 +109,7 @@ class PricesDaemon:
         """Once/day: read quarter-/year-start closes for the FMP assets."""
         today = _today_et(now)
         try:
-            stored = data_push.read_reference_refreshed_on()
+            stored = feeds.read_reference_refreshed_on()
         except Exception as e:  # noqa: BLE001
             logger.warning("Could not read the stored reference date (%s); skipping refresh.", e)
             return
@@ -135,7 +135,7 @@ class PricesDaemon:
         if by_internal:
             self.refs.update(by_internal)
             try:
-                data_push.upsert_price_references(by_internal, today)
+                feeds.upsert_price_references(by_internal, today)
             except Exception as e:  # noqa: BLE001
                 logger.warning("Could not persist price references: %s", e)
         # No day to stamp: the stored rows are the record. A failed fetch leaves
@@ -147,7 +147,7 @@ class PricesDaemon:
         """Once/day: fetch US Treasury yields from FMP and upsert them."""
         today = _today_et(now)
         try:
-            stored_at = data_push.read_yields_updated_at()
+            stored_at = feeds.read_yields_updated_at()
         except Exception as e:  # noqa: BLE001
             logger.warning("Could not read the stored yield timestamp (%s); skipping refresh.", e)
             return
@@ -171,7 +171,7 @@ class PricesDaemon:
             rows.append(self._row(a, px=m.get("px"), chg=m.get("chg"), q=m.get("q"), ytd=m.get("ytd")))
         if rows:
             try:
-                data_push.upsert_market_prices(rows)
+                feeds.upsert_market_prices(rows)
             except Exception as e:  # noqa: BLE001
                 logger.warning("Could not upsert yield rows: %s", e)
                 return
@@ -231,7 +231,7 @@ class PricesDaemon:
             )
 
         if rows:
-            data_push.upsert_market_prices(rows)
+            feeds.upsert_market_prices(rows)
         logger.info(
             "Tick done: %d open assets, %d rows upserted.", len(open_assets), len(rows)
         )

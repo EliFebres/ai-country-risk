@@ -494,7 +494,7 @@ def assemble_outlook_payload(iso2: str, run_date: dt.date) -> Dict[str, Any]:
     payload, redactions = _redact_payload(iso2, payload)
     gazetteer.assert_clean(iso2, payload)
 
-    from backend.llm.payload import count_tokens
+    from backend.llm.scorer_payload import count_tokens
     serialized = _serialize(payload)
     inputs_fingerprint = content_hash(json.dumps({
         "snapshot_fingerprint": snapshot.get("payload_fingerprint"),
@@ -777,7 +777,7 @@ def backfill(
             print(f"[measure] {c} {d}: MASK LEAK {exc}")
     if not measured:
         raise RuntimeError("no country-week could be assembled")
-    from backend.llm.payload import count_tokens
+    from backend.llm.scorer_payload import count_tokens
     prompt_tokens = int(count_tokens(_system_prompt(dates[-1], forecast_eval.noise_floor(), PRODUCTION_VARIANT))["tokens"]) + 50
     per_call = max(t for _, _, t in measured) + prompt_tokens
     calls = len(pairs) * (len(OUTLOOK_VARIANTS) if arms else 1)

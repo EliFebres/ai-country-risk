@@ -305,11 +305,11 @@ def completeness_line(today: dt.date) -> str:
     First because it is the one number that says whether the rest of the report
     describes the product or a partial run of it.
     """
-    from backend.data_upsert import data_push
+    from backend.data_upsert import feeds
 
     roster = [c["iso2"] for c in constants.COUNTRY_ROSTER]
     try:
-        last = data_push.read_last_complete_week(roster)
+        last = feeds.read_last_complete_week(roster)
     except Exception as exc:  # noqa: BLE001
         return f"[report] last complete week: unreadable ({exc})"
     if last is None:
@@ -321,9 +321,9 @@ def completeness_line(today: dt.date) -> str:
 
 def store_latest_run_date() -> Optional[dt.date]:
     """The most recent run that produced scores."""
-    from backend.data_upsert import data_push
+    from backend.data_upsert import feeds
 
-    return data_push.read_latest_snapshot_date()
+    return feeds.read_latest_snapshot_date()
 
 
 def main() -> None:

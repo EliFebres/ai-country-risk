@@ -24,9 +24,9 @@ import pytest
 import support
 from backend.data_fetching import structural_facts
 from backend.data_upsert import store
-from backend.llm import digest_engine, langchain_llm, mask_engine, reconstruct, relevance
-from backend.llm import payload as payload_builder
-from backend.news_fetching import core
+from backend.llm import digest as digest_mod, langchain_llm, masking, reconstruct, relevance
+from backend.llm import scorer_payload as payload_builder
+from backend.news_fetching import retrieval
 from backend.util import constants, pipeline
 
 STEP6 = support.FIXTURES / "freeze" / "step6" / "digest_none"
@@ -70,16 +70,16 @@ def _week(iso2):
     sent_payload = payload_builder.build_scoring_payload(
         iso2, constants.COUNTRY_NAME_BY_ISO2[iso2], mode="masked",
         structural=structural_facts.for_country(iso2), economics={}, pool_report=pool_report, gate=gate,
-        coverage=coverage, full_text_k=relevance.FULL_TEXT_K, body_cap_chars=digest_engine.BODY_CAP_CHARS,
-        as_of=run_date, window_days=core.WINDOW_DAYS)
+        coverage=coverage, full_text_k=relevance.FULL_TEXT_K, body_cap_chars=digest_mod.BODY_CAP_CHARS,
+        as_of=run_date, window_days=retrieval.WINDOW_DAYS)
     sent = langchain_llm.sent_bytes(sent_payload)
 
     # What the run stores.
     rows = {r["content_sha256"]: r for r in pipeline._article_rows(items)}
-    cap = digest_engine.BODY_CAP_CHARS
+    cap = digest_mod.BODY_CAP_CHARS
     caches = {
         ("digest", "named"): {pipeline._body_hash(a): a["digest"] for a in items},
-        ("digest", "masked"): {mask_engine._masked_key(a["title"].strip(), a["text"][:cap]): a["masked_digest"]
+        ("digest", "masked"): {masking._masked_key(a["title"].strip(), a["text"][:cap]): a["masked_digest"]
                                for a in items},
         ("rewrite", "masked"): {pipeline._body_hash(a): {"text": a["masked_text"]} for a in items if "masked_text" in a},
     }

@@ -5,13 +5,13 @@ Consumer-side tests: each one asserts that what was written is read back and
 acted on. None of them assert that a write happened — a write nobody reads is
 the failure these tests exist to catch.
 
-The suite touches no database. `data_push`'s module-level functions are replaced
+The suite touches no database. `feeds`'s module-level functions are replaced
 at the attribute boundary, which is where the rest of this suite draws the line.
 """
 
 import pytest
 
-from backend.data_upsert import data_push
+from backend.data_upsert import feeds
 from backend.util import constants, pipeline
 
 
@@ -27,17 +27,17 @@ class TestSeedRoster:
             seen.update({c["iso2"]: c for c in rows})
             return len(rows)
 
-        monkeypatch.setattr(data_push, "upsert_countries", fake_upsert)
-        monkeypatch.setattr(data_push, "read_countries", lambda: dict(seen))
+        monkeypatch.setattr(feeds, "upsert_countries", fake_upsert)
+        monkeypatch.setattr(feeds, "read_countries", lambda: dict(seen))
 
         assert pipeline.seed_roster() == len(constants.COUNTRY_ROSTER)
 
     def test_a_country_that_did_not_arrive_stops_the_run(self, monkeypatch):
         """A silent partial write is the bug; it has to be loud at the seed, not
         a hundred lines later as a foreign-key error on one country."""
-        monkeypatch.setattr(data_push, "upsert_countries", lambda roster=None: 48)
+        monkeypatch.setattr(feeds, "upsert_countries", lambda roster=None: 48)
         monkeypatch.setattr(
-            data_push,
+            feeds,
             "read_countries",
             lambda: {
                 c["iso2"]: {"name": c["name"]}
@@ -51,8 +51,8 @@ class TestSeedRoster:
 
     def test_a_write_that_did_nothing_at_all_stops_the_run(self, monkeypatch):
         """`upsert_countries` returning cleanly is not evidence of anything."""
-        monkeypatch.setattr(data_push, "upsert_countries", lambda roster=None: 0)
-        monkeypatch.setattr(data_push, "read_countries", dict)
+        monkeypatch.setattr(feeds, "upsert_countries", lambda roster=None: 0)
+        monkeypatch.setattr(feeds, "read_countries", dict)
 
         with pytest.raises(RuntimeError, match="country seed did not reach"):
             pipeline.seed_roster()

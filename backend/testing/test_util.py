@@ -28,7 +28,7 @@ from datetime import date, timedelta  # noqa: E402
 
 def _supervisor(monkeypatch, stored):
     """A Supervisor whose database returns `stored` (a date, None, or an Exception)."""
-    from backend.data_upsert import data_push
+    from backend.data_upsert import feeds
     from backend.util import supervisor as sup
 
     def fake_read():
@@ -36,7 +36,7 @@ def _supervisor(monkeypatch, stored):
             raise stored
         return stored
 
-    monkeypatch.setattr(data_push, "read_latest_snapshot_date", fake_read)
+    monkeypatch.setattr(feeds, "read_latest_snapshot_date", fake_read)
     return sup.Supervisor(), sup
 
 
@@ -87,13 +87,13 @@ def test_attempts_are_capped_per_day(monkeypatch):
 
 def _alerting(monkeypatch, *, last, scored, etl=None):
     """A Supervisor over a fake database; returns it with the ledger rows it writes."""
-    from backend.data_upsert import data_push, store
+    from backend.data_upsert import feeds, store
     from backend.util import pipeline
     from backend.util import supervisor as sup
 
     rows = []
-    monkeypatch.setattr(data_push, "read_latest_snapshot_date", lambda: last)
-    monkeypatch.setattr(data_push, "read_scored_on", lambda d: set(scored))
+    monkeypatch.setattr(feeds, "read_latest_snapshot_date", lambda: last)
+    monkeypatch.setattr(feeds, "read_scored_on", lambda d: set(scored))
     monkeypatch.setattr(store, "write_ledger", lambda **kw: rows.append(kw))
     monkeypatch.setattr(pipeline, "run_etl", etl or (lambda: None))
     s = sup.Supervisor()
@@ -341,7 +341,7 @@ class TestAnnualHistory:
     (None, "last complete week: none yet"),
 ])
 def test_the_quality_report_opens_with_days_since_the_last_complete_week(monkeypatch, last, expected):
-    from backend.data_upsert import data_push
+    from backend.data_upsert import feeds
     from backend.llm import quality_report
 
     seen = {}
@@ -350,7 +350,7 @@ def test_the_quality_report_opens_with_days_since_the_last_complete_week(monkeyp
         seen["roster"] = roster
         return last
 
-    monkeypatch.setattr(data_push, "read_last_complete_week", fake)
+    monkeypatch.setattr(feeds, "read_last_complete_week", fake)
     line = quality_report.completeness_line(date(2026, 11, 29))
     assert expected in line
     assert len(seen["roster"]) == 48
@@ -360,23 +360,23 @@ def test_the_quality_report_opens_with_days_since_the_last_complete_week(monkeyp
 
 
 def test_week_report_reads_the_story_count_from_the_gate_line(tmp_path):
-    from backend.llm import step7c_week
+    from backend.data_upsert import week_report
     log = tmp_path / "etl.log"
     log.write_text("[gate] AU: 41 relevant in 33 stories, 8 set aside as the same story\n"
                    "[gate] AU: 41 candidates -> 30 relevant -> 20 selected\n", encoding="utf-8")
-    assert step7c_week._log(str(log)) == {"AU": {"stories": 33}}
+    assert week_report._log(str(log)) == {"AU": {"stories": 33}}
 
 
 def test_the_week_report_writes_week_date_json_and_md(tmp_path, monkeypatch):
     import json as _json
-    from backend.llm import step7c_week
+    from backend.data_upsert import week_report
     from backend.util import db
-    monkeypatch.setattr(step7c_week, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(week_report, "OUT_DIR", tmp_path)
     monkeypatch.setattr(db, "announce", lambda: ("h", "neondb"))
     seen = []
-    monkeypatch.setattr(step7c_week, "week", lambda d, log: seen.append((d, log)) or
+    monkeypatch.setattr(week_report, "week", lambda d, log: seen.append((d, log)) or
                         {"run_date": d.isoformat(), "countries": {}, "unscored": []})
-    step7c_week.run_week_report("2026-11-29", log="run.log")
+    week_report.run_week_report("2026-11-29", log="run.log")
     assert seen == [(__import__("datetime").date(2026, 11, 29), "run.log")]
     assert sorted(p.name for p in tmp_path.iterdir()) == ["week_2026-11-29.json", "week_2026-11-29.md"]
     assert _json.loads((tmp_path / "week_2026-11-29.json").read_text(encoding="utf-8"))["run_date"] == "2026-11-29"

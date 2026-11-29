@@ -51,7 +51,7 @@ COMMANDS: Dict[str, Command] = {
         "run the weekly ETL once: panels, calendar, IMF, per-country scoring, alerts",
     ),
     "prices": Command(
-        "backend.data_fetching.prices_daemon", "run_daemon",
+        "backend.data_fetching.prices_loop", "run_daemon",
         "poll live market prices continuously (--once for a single tick)",
     ),
     "run": Command(
@@ -74,13 +74,13 @@ COMMANDS: Dict[str, Command] = {
                       "re-score stored weeks through another model from the database alone, into snapshot_diagnostic"),
     "backup": Command("backend.data_upsert.backup", "run_backup",
                       "every table of the database to CSV under backend/data/backups/, read-only"),
-    "audit": Command("backend.llm.db_audit", "run_audit",
+    "audit": Command("backend.data_upsert.audit", "run_audit",
                      "does the record say what the code means: read-only checks, a JSON report under "
                      "backend/data/reports/"),
-    "week-report": Command("backend.llm.step7c_week", "run_week_report",
+    "week-report": Command("backend.data_upsert.week_report", "run_week_report",
                            "one week, every country, from the database, read-only: JSON and Markdown under "
                            "backend/data/reports/"),
-    "readonly-role": Command("backend.util.readonly_role", "run_readonly_role",
+    "readonly-role": Command("backend.data_upsert.readonly_role", "run_readonly_role",
                              "the frontend's read-only role: create it (or rotate its password), or prove what "
                              "it cannot do"),
     "benchmark": Command("backend.benchmark.run", "run_benchmark",

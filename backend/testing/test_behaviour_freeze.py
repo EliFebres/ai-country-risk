@@ -105,22 +105,22 @@ def _bind() -> SimpleNamespace:
     from backend import main as cli
     from backend.data_fetching import structural_facts
     from backend.data_upsert import schema, store
-    from backend.llm import alerts_ranker, calendar_ranker, canary, combine, data_score, digest_engine
+    from backend.llm import alerts_ranker, calendar_ranker, canary, combine, data_score, digest
     from backend.llm import constants as ai
-    from backend.llm import forecast_eval, langchain_llm, mask_engine, outlook, outlook_validate
-    from backend.llm import payload, payload_health, reconstruct, relevance, scoring, validate, watch
-    from backend.news_fetching import core, source_filter
+    from backend.llm import forecast_eval, langchain_llm, masking, outlook, outlook_validate
+    from backend.llm import scorer_payload, census, reconstruct, relevance, scoring, validate, watch
+    from backend.news_fetching import retrieval, source_filter
     from backend.util import constants as uc
     from backend.util import gazetteer, hashing, paths, pipeline, provenance, supervisor, usage, vintage
 
     return SimpleNamespace(
         # --- modules some lookups and patches need whole ---------------------
-        ai=ai, uc=uc, relevance=relevance, digest_engine=digest_engine, mask_engine=mask_engine,
+        ai=ai, uc=uc, relevance=relevance, digest=digest, masking=masking,
         gazetteer=gazetteer, pipeline=pipeline, outlook=outlook, forecast_eval=forecast_eval,
-        validate_mod=validate, outlook_validate_mod=outlook_validate, payload_health=payload_health,
-        schema=schema, store_mod=store, core=core, vintage=vintage, usage=usage, supervisor=supervisor,
+        validate_mod=validate, outlook_validate_mod=outlook_validate, census=census,
+        schema=schema, store_mod=store, retrieval=retrieval, vintage=vintage, usage=usage, supervisor=supervisor,
         langchain_llm=langchain_llm, alerts_ranker=alerts_ranker, calendar_ranker=calendar_ranker,
-        canary=canary, cli=cli, payload_mod=payload, combine_mod=combine, paths=paths,
+        canary=canary, cli=cli, payload_mod=scorer_payload, combine_mod=combine, paths=paths,
         # --- patch points: (object, attribute) -------------------------------
         patch_make_client=(langchain_llm, "make_client"),
         patch_alerts_clock=(alerts_ranker, "datetime"),
@@ -147,18 +147,18 @@ def _bind() -> SimpleNamespace:
         article_input_text=relevance.article_input_text, effective_input_mode=relevance.effective_input_mode,
         gate_prompt=relevance.gate_prompt, classify=relevance.classify, label_of=relevance.label_of,
         story_clusters=relevance.story_clusters, story_schema=relevance._story_schema,
-        digest_cache_version=digest_engine.cache_version, digest_text=digest_engine.digest_text,
-        digest_articles=digest_engine.digest_articles, is_wall=digest_engine.is_wall,
-        masked_cache_version=mask_engine.masked_cache_version,
-        rewrite_cache_version=mask_engine.rewrite_cache_version, masked_key=mask_engine._masked_key,
-        masked_digest_articles=mask_engine.masked_digest_articles,
-        rewrite_full_texts=mask_engine.rewrite_full_texts,
+        digest_cache_version=digest.cache_version, digest_text=digest.digest_text,
+        digest_articles=digest.digest_articles, is_wall=digest.is_wall,
+        masked_cache_version=masking.masked_cache_version,
+        rewrite_cache_version=masking.rewrite_cache_version, masked_key=masking._masked_key,
+        masked_digest_articles=masking.masked_digest_articles,
+        rewrite_full_texts=masking.rewrite_full_texts,
         body_hash=pipeline._body_hash, article_rows=pipeline._article_rows,
-        payload_fingerprint=payload_health.payload_fingerprint, build_census=payload_health.build_census,
-        evidence_coverage=payload_health.evidence_coverage,
+        payload_fingerprint=census.payload_fingerprint, build_census=census.build_census,
+        evidence_coverage=census.evidence_coverage,
         fingerprint_from_manifest=reconstruct._fingerprint_from_manifest,
         rebuild_payload=reconstruct.rebuild_payload,
-        build_scoring_payload=payload.build_scoring_payload, seen_key=payload.seen_key,
+        build_scoring_payload=scorer_payload.build_scoring_payload, seen_key=scorer_payload.seen_key,
         ledger_data_scores=data_score.ledger_data_scores, scale_value=data_score.scale_value,
         combine=combine.combine, run_scoring=scoring.run_scoring, vote_merge=combine.vote_merge,
         merge_answers=combine.merge_answers, event_adjustment=combine.event_adjustment,
@@ -179,7 +179,7 @@ def _bind() -> SimpleNamespace:
         scan=gazetteer.scan, redact=gazetteer.redact, terms_for=gazetteer.terms_for,
         payload_leaks=gazetteer.payload_leaks,
         structural_for_country=structural_facts.for_country,
-        build_queries=core.build_queries, query_name=core.query_name, headline_key=core.headline_key,
+        build_queries=retrieval.build_queries, query_name=retrieval.query_name, headline_key=retrieval.headline_key,
         blocked_domains=source_filter.load_blocked_domains,
         run_versions=provenance.run_versions,
         create_all=schema.create_all, expected_columns=schema.expected_columns,
@@ -194,7 +194,7 @@ def _bind() -> SimpleNamespace:
 #: sha256 of its JSON in insertion order (order is meaningful: schemas are
 #: generation order); "canon" the sha256 of its sorted-key JSON.
 def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
-    ai, rel, de, me, uc = P.ai, P.relevance, P.digest_engine, P.mask_engine, P.uc
+    ai, rel, de, me, uc = P.ai, P.relevance, P.digest, P.masking, P.uc
     t: Dict[str, Tuple[str, Callable[[], Any]]] = {
         # versions and stamps
         "version.PROMPT_VERSION": ("lit", lambda: ai.PROMPT_VERSION),
@@ -321,9 +321,9 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
             "QUOTE_ORDERED_SHARE": P.validate_mod.QUOTE_ORDERED_SHARE,
             "ROUTINE_DEADLINE_PATTERNS": P.validate_mod.ROUTINE_DEADLINE_PATTERNS}),
         "scoring.outlook_validator": ("lit", lambda: {"COUNT_KEYS": P.outlook_validate_mod.COUNT_KEYS}),
-        "scoring.coverage": ("lit", lambda: {"BODY_DEPTH": P.payload_health.BODY_DEPTH,
-                                             "COVERAGE_WEIGHTS": P.payload_health.COVERAGE_WEIGHTS,
-                                             "ALARM_DROP": P.payload_health.ALARM_DROP}),
+        "scoring.coverage": ("lit", lambda: {"BODY_DEPTH": P.census.BODY_DEPTH,
+                                             "COVERAGE_WEIGHTS": P.census.COVERAGE_WEIGHTS,
+                                             "ALARM_DROP": P.census.ALARM_DROP}),
         # selection and retrieval
         "registry.selection": ("lit", lambda: {
             "ARTICLE_BUDGET": rel.ARTICLE_BUDGET, "FULL_TEXT_K": rel.FULL_TEXT_K,
@@ -334,9 +334,9 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
             "BODY_CAP_CHARS": de.BODY_CAP_CHARS, "RETRY_CHARS": de.RETRY_CHARS,
             "WALL_MIN_CHARS": de.WALL_MIN_CHARS, "BODY_QUALITIES": de.BODY_QUALITIES}),
         "registry.retrieval": ("lit", lambda: {
-            "THEMES": P.core.THEMES, "THEME_QUERIES": P.core.THEME_QUERIES, "DEPTH": P.core.DEPTH,
-            "WINDOW_DAYS": P.core.WINDOW_DAYS, "COLLOQUIAL_CANDIDATES": P.core.COLLOQUIAL_CANDIDATES,
-            "QUERY_NAME_OVERRIDES": P.core.QUERY_NAME_OVERRIDES}),
+            "THEMES": P.retrieval.THEMES, "THEME_QUERIES": P.retrieval.THEME_QUERIES, "DEPTH": P.retrieval.DEPTH,
+            "WINDOW_DAYS": P.retrieval.WINDOW_DAYS, "COLLOQUIAL_CANDIDATES": P.retrieval.COLLOQUIAL_CANDIDATES,
+            "QUERY_NAME_OVERRIDES": P.retrieval.QUERY_NAME_OVERRIDES}),
         "registry.supervisor": ("lit", lambda: {k: getattr(P.supervisor, k) for k in (
             "ETL_MAX_AGE_DAYS", "MAX_ETL_ATTEMPTS_PER_DAY", "ALERT_STALE_DAYS")}),
         # the roster and the indicators
@@ -654,7 +654,7 @@ def g_hash(P, mp) -> Dict[str, Any]:
                 "input_text": _text(P.article_input_text(a, mode))})
         out[f"hash.body_hash.{name}"] = _lit(P.body_hash(a))
         out[f"hash.masked_key.{name}"] = _lit(P.masked_key((a.get("title") or "").strip(),
-                                                         (a.get("text") or "")[:P.digest_engine.BODY_CAP_CHARS]))
+                                                         (a.get("text") or "")[:P.digest.BODY_CAP_CHARS]))
     out["hash.gate_key.country_in_key"] = _lit([P.relevance_key(arts["body"], c) for c in ("PT", "ES")])
     out["hash.gate_prompt"] = _lit({mode: _text(P.gate_prompt("Portugal", "PT", arts["body"], mode, RUN))
                                     for mode in P.relevance.INPUT_MODES})
@@ -890,13 +890,13 @@ def g_payload_step6(P, mp) -> Dict[str, Any]:
         stored, run_date, items, gate, pool_report, coverage = _step6_week(P, iso2)
         kw = dict(structural=P.structural_for_country(iso2), economics={}, pool_report=pool_report, gate=gate,
                   coverage=coverage, full_text_k=P.relevance.FULL_TEXT_K,
-                  body_cap_chars=P.digest_engine.BODY_CAP_CHARS, as_of=run_date, window_days=P.core.WINDOW_DAYS)
+                  body_cap_chars=P.digest.BODY_CAP_CHARS, as_of=run_date, window_days=P.retrieval.WINDOW_DAYS)
         name = P.uc.COUNTRY_NAME_BY_ISO2[iso2]
         masked = P.build_scoring_payload(iso2, name, mode="masked", **kw)
         named = P.build_scoring_payload(iso2, name, mode="named", **kw)
         sent = P.sent_bytes(masked)
         rows = {r["content_sha256"]: r for r in P.article_rows(items)}
-        cap = P.digest_engine.BODY_CAP_CHARS
+        cap = P.digest.BODY_CAP_CHARS
         caches = {
             ("digest", "named"): {P.body_hash(a): a["digest"] for a in items},
             ("digest", "masked"): {P.masked_key(a["title"].strip(), a["text"][:cap]): a["masked_digest"] for a in items},

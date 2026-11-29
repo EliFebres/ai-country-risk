@@ -4,11 +4,11 @@ Economic calendar (Financial Modeling Prep).
 The front-end "Econ Calendar" pane shows the next few days of major global
 economic decisions/releases (rate decisions, CPI, GDP, …). This module pulls
 that feed from FMP's economic-calendar endpoint and normalizes it into the
-shape ``data_push.upsert_economic_events`` writes to Postgres.
+shape ``feeds.upsert_economic_events`` writes to Postgres.
 
 It mirrors the resilience conventions of the rest of the pipeline:
   • ``tenacity`` retry with exponential backoff on transient HTTP/network errors
-    (same retryable statuses as ``fetch_metrics``);
+    (same retryable statuses as ``world_bank``);
   • graceful degradation — any failure (missing key, network, bad JSON) logs a
     warning and returns ``[]`` so the surrounding run never aborts (mirrors
     ``political_corruption_fetch._download_owid_df``).
@@ -44,7 +44,7 @@ env.load()
 
 logger = logging.getLogger(__name__)
 
-# Transient statuses worth retrying (mirrors fetch_metrics._RETRYABLE_STATUS).
+# Transient statuses worth retrying (mirrors world_bank._RETRYABLE_STATUS).
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 _DEFAULT_HEADERS = {
     "User-Agent": "AI-Country-Risk/1.0 (+https://github.com/EliFebres/AI-Country-Risk-Dashboard)"
@@ -157,7 +157,7 @@ def fetch_economic_calendar(
     Pulls a rolling window from today through today + ``days_ahead`` (UTC),
     keeps only High/Medium-impact events in the curated country allowlist, and
     returns normalized, de-duplicated event dicts ready for
-    ``data_push.upsert_economic_events``.
+    ``feeds.upsert_economic_events``.
 
     Returns an empty list on any failure (missing key, network, parse) so the
     caller's run is never interrupted.

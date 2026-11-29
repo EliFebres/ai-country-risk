@@ -13,13 +13,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from backend.data_fetching import fmp_prices_fetch, prices_daemon
-from backend.data_upsert import data_push
+from backend.data_fetching import fmp_prices_fetch, prices_loop
+from backend.data_upsert import feeds
 
 # 12:00 UTC is 08:00 ET, so the UTC and ET calendar days agree here and the
 # fixtures stay readable.
 NOW = datetime(2026, 9, 22, 12, 0, tzinfo=timezone.utc)
-TODAY_ET = prices_daemon._today_et(NOW)
+TODAY_ET = prices_loop._today_et(NOW)
 
 
 @pytest.fixture
@@ -36,25 +36,25 @@ def daemon(monkeypatch):
         lambda assets, now_utc=None: calls.__setitem__("yield_fetch", calls["yield_fetch"] + 1) or {},
     )
     monkeypatch.setattr(
-        data_push, "upsert_price_references",
+        feeds, "upsert_price_references",
         lambda refs, day: calls.__setitem__("upserts", calls["upserts"] + 1),
     )
     monkeypatch.setattr(
-        data_push, "upsert_market_prices",
+        feeds, "upsert_market_prices",
         lambda rows: calls.__setitem__("upserts", calls["upserts"] + 1),
     )
 
-    d = prices_daemon.PricesDaemon()
+    d = prices_loop.PricesDaemon()
     d.calls = calls
     return d
 
 
 def _stored_reference_date(monkeypatch, value):
-    monkeypatch.setattr(data_push, "read_reference_refreshed_on", lambda: value)
+    monkeypatch.setattr(feeds, "read_reference_refreshed_on", lambda: value)
 
 
 def _stored_yield_timestamp(monkeypatch, value):
-    monkeypatch.setattr(data_push, "read_yields_updated_at", lambda: value)
+    monkeypatch.setattr(feeds, "read_yields_updated_at", lambda: value)
 
 
 # --- references ---------------------------------------------------------------
@@ -82,7 +82,7 @@ def test_a_partially_written_reference_table_does_not_hide_the_day(monkeypatch):
     row's, so one row from an earlier day cannot send the loop back for a
     full refetch. Runs `read_reference_refreshed_on`'s own SQL."""
     import support
-    from backend.data_upsert import data_push
+    from backend.data_upsert import feeds
     con = support.duck_db(monkeypatch, "market_price")
     today = datetime(2026, 11, 29, 15, 0)
     rows = [("SPY", today - timedelta(days=3), "reference-quarter", 1.0, today - timedelta(days=3)),
@@ -90,7 +90,7 @@ def test_a_partially_written_reference_table_does_not_hide_the_day(monkeypatch):
             ("SPY", today, "quote", 2.0, today + timedelta(days=1))]       # a quote is not a reference
     for r in rows:
         con.execute("INSERT INTO market_price (symbol, ts, role, px, created_at) VALUES (?, ?, ?, ?, ?)", list(r))
-    assert data_push.read_reference_refreshed_on() == today.date()
+    assert feeds.read_reference_refreshed_on() == today.date()
 
 
 def test_reference_refresh_retries_but_is_capped(daemon, monkeypatch):
@@ -100,15 +100,15 @@ def test_reference_refresh_retries_but_is_capped(daemon, monkeypatch):
     would be hit on every poll interval, forever.
     """
     _stored_reference_date(monkeypatch, TODAY_ET - timedelta(days=1))
-    for _ in range(prices_daemon.MAX_REFRESH_ATTEMPTS_PER_DAY):
+    for _ in range(prices_loop.MAX_REFRESH_ATTEMPTS_PER_DAY):
         daemon.maybe_refresh_references(NOW)
-    assert daemon.calls["reference_fetch"] == prices_daemon.MAX_REFRESH_ATTEMPTS_PER_DAY
+    assert daemon.calls["reference_fetch"] == prices_loop.MAX_REFRESH_ATTEMPTS_PER_DAY
 
     daemon.maybe_refresh_references(NOW)
-    assert daemon.calls["reference_fetch"] == prices_daemon.MAX_REFRESH_ATTEMPTS_PER_DAY, "cap did not engage"
+    assert daemon.calls["reference_fetch"] == prices_loop.MAX_REFRESH_ATTEMPTS_PER_DAY, "cap did not engage"
 
     daemon.maybe_refresh_references(NOW + timedelta(days=1))
-    assert daemon.calls["reference_fetch"] == prices_daemon.MAX_REFRESH_ATTEMPTS_PER_DAY + 1, "cap did not reset"
+    assert daemon.calls["reference_fetch"] == prices_loop.MAX_REFRESH_ATTEMPTS_PER_DAY + 1, "cap did not reset"
 
 
 def test_an_unreadable_database_does_not_trigger_a_refresh(daemon, monkeypatch):
@@ -116,7 +116,7 @@ def test_an_unreadable_database_does_not_trigger_a_refresh(daemon, monkeypatch):
     def boom():
         raise RuntimeError("connection refused")
 
-    monkeypatch.setattr(data_push, "read_reference_refreshed_on", boom)
+    monkeypatch.setattr(feeds, "read_reference_refreshed_on", boom)
     daemon.maybe_refresh_references(NOW)
     assert daemon.calls["reference_fetch"] == 0
 

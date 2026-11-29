@@ -33,29 +33,29 @@ from backend.util import usage
 from backend.util import paths
 from backend.data_fetching import curated_loader
 from backend.data_fetching import structural_facts
-from backend.data_fetching import data_retrieval
+from backend.data_fetching import panel_reader
 from backend.llm import constants as ai_constants
 from backend.llm import combine, data_score
 from backend.llm import scoring as scoring_rule
 from backend.llm import langchain_llm
-from backend.llm import digest_engine
-from backend.llm import payload as payload_builder
-from backend.llm import payload_health
+from backend.llm import digest as digest_mod
+from backend.llm import scorer_payload as payload_builder
+from backend.llm import census as census_mod
 from backend.llm import quality_report
 from backend.llm import relevance
 from backend.llm import calendar_ranker
 from backend.llm import alerts_ranker
 from backend.llm import canary, forecast_eval, outlook, watch
-from backend.data_upsert import data_push, store
-from backend.news_fetching import core
-from backend.data_fetching import fetch_metrics
-from backend.data_fetching import country_data_fetch
+from backend.data_upsert import feeds, store
+from backend.news_fetching import retrieval
+from backend.data_fetching import world_bank
+from backend.data_fetching import panel_writer
 from backend.data_fetching import fmp_calendar_fetch
 from backend.data_fetching import imf_macro_fetch
 from backend.news_fetching.url_resolver import resolve_google_news_url
-from backend.news_fetching.simple_scraper import get_article_assets
+from backend.news_fetching.html_scraper import get_article_assets
 from backend.news_fetching.source_filter import is_blocked_url
-from backend.news_fetching.advanced_scraper import scrape_one as crawlbase_scrape_one
+from backend.news_fetching.crawlbase import scrape_one as crawlbase_scrape_one
 
 # --- Paths ------------------------------------------------------------------
 BACKEND_DIR    = paths.BACKEND_DIR
@@ -127,7 +127,7 @@ def _parse_date_for_sort(date_str: str | None):
 def _fetch_candidate_pool(country_name: str, iso2: str, *, skip: int = 0) -> Tuple[List[Dict], Dict]:
     """Fetch one country's candidate pool. No ranking, no budget, no filtering.
 
-    Retrieval lives in ``news_fetching.core``: six theme queries that match the
+    Retrieval lives in ``news_fetching.retrieval``: six theme queries that match the
     ledgers the score is built from, ten deep, deduplicated on the resolved
     publisher link. What gets scored is decided afterwards, by the relevance
     gate — keeping the two apart is the point, because a keyword heuristic
@@ -136,8 +136,8 @@ def _fetch_candidate_pool(country_name: str, iso2: str, *, skip: int = 0) -> Tup
     Returns:
         ``(candidates, pool_report)``.
     """
-    pool = core.fetch_candidates(country_name, iso2, skip=skip)
-    print(core.format_pool_report(pool["report"]))
+    pool = retrieval.fetch_candidates(country_name, iso2, skip=skip)
+    print(retrieval.format_pool_report(pool["report"]))
     return pool["items"], pool["report"]
 
 
@@ -147,7 +147,7 @@ def _body_hash(a: Dict) -> str:
     The article's key alongside its URL, and what the manifest records so a
     week can find the exact text it read.
     """
-    body = (a.get("text") or "")[:digest_engine.BODY_CAP_CHARS]
+    body = (a.get("text") or "")[:digest_mod.BODY_CAP_CHARS]
     return hashing.content_hash(body) if body else ""
 
 
@@ -173,9 +173,9 @@ def _article_rows(articles: List[Dict]) -> List[Dict]:
             "page_published_at": a.get("page_published_at"),
             "title": a.get("title"),
             "abstract": a.get("snippet"),
-            "body": (body[:digest_engine.BODY_CAP_CHARS] or None),
+            "body": (body[:digest_mod.BODY_CAP_CHARS] or None),
             "body_chars_original": a.get("body_chars_original", len(body)) or None,
-            "body_clipped": bool(a.get("body_clipped", len(body) > digest_engine.BODY_CAP_CHARS)),
+            "body_clipped": bool(a.get("body_clipped", len(body) > digest_mod.BODY_CAP_CHARS)),
         })
     return rows
 
@@ -209,7 +209,7 @@ def ensure_missing_country_panels(root: pathlib.Path,
     print(f"Backfilling {len(missing)} missing panels → {missing}")
     for iso2 in missing:
         try:
-            panel = fetch_metrics.build_country_panel(
+            panel = world_bank.build_country_panel(
                 iso2,
                 indicators,
                 start=start,
@@ -218,13 +218,13 @@ def ensure_missing_country_panels(root: pathlib.Path,
             )
 
             # Merge non-WB indicators (e.g. Political Corruption Index from OWID)
-            panel = country_data_fetch.merge_extra_indicators(panel, iso2, iso3_by_iso2)
+            panel = panel_writer.merge_extra_indicators(panel, iso2, iso3_by_iso2)
 
             if panel is None or panel.empty:
                 print(f"[{iso2}] No rows for selected indicators — skipping write.")
                 continue
 
-            country_data_fetch.ingest_panel_wide(panel, iso2, root)
+            panel_writer.ingest_panel_wide(panel, iso2, root)
             print(f"[{iso2}] Wrote panel with {panel.shape[0]} years × {panel.shape[1]} indicators.")
         except Exception as e:
             print(f"[{iso2}] ERROR while backfilling panel: {e}")
@@ -313,15 +313,15 @@ def seed_roster() -> int:
             "iso2": c["iso2"], "iso3": c["iso3"], "name": c["name"],
             # What retrieval actually asks for, stored rather than left as a
             # constant only the fetcher knows about.
-            "query_name": core.query_name(c["iso2"], c["name"]),
+            "query_name": retrieval.query_name(c["iso2"], c["name"]),
             "tier": c["tier"], "lat": c["lat"], "lng": c["lng"],
             "region": f.get("region"), "income_group": f.get("income_group"),
             "monetary_regime": f.get("regime"),
             "monetary_sovereignty": f.get("sovereignty"),
         })
 
-    written = data_push.upsert_countries(enriched)
-    seeded = data_push.read_countries()
+    written = feeds.upsert_countries(enriched)
+    seeded = feeds.read_countries()
     missing = [c["iso2"] for c in constants.COUNTRY_ROSTER if c["iso2"] not in seeded]
     if missing:
         raise RuntimeError(
@@ -345,7 +345,7 @@ def gather_candidates(
     # 1) Macro payload (pretty, JSON-serializable). ALL_INDICATORS adds
     #    the merged non-WB indicators (Political Corruption Index) so they
     #    reach both the LLM payload and the DB upsert.
-    data_retrieval.prepare_llm_payload_pretty(
+    panel_reader.prepare_llm_payload_pretty(
         country_iso=iso2,
         indicators=constants.ALL_INDICATORS,
         since=2015,
@@ -359,7 +359,7 @@ def gather_candidates(
     #     fetched it. A ledger that resolved nothing says so here and is
     #     counted below.
     econ = payload_builder.build_economics_block(
-        data_retrieval.panel_values(iso2, lookback=10),
+        panel_reader.panel_values(iso2, lookback=10),
         curated_loader.load_for_country(iso2),
         today=run_as_of,
         first_seen=store.read_first_seen(iso2),
@@ -386,7 +386,7 @@ def gather_candidates(
     #     body a previous digest called `not_article` is read as a
     #     snippet; the cache is the only digest available this early.
     if relevance.DEFAULT_INPUT_MODE == "body":
-        known = digest_engine.cached_body_quality(candidates)
+        known = digest_mod.cached_body_quality(candidates)
         for c in candidates:
             q = known.get(c.get("publisher_link") or c.get("link"))
             if q:
@@ -435,12 +435,12 @@ def thin_pool_extra(country_name: str, iso2: str, candidates: List[Dict], labels
     keep what page one did not already hold, and gate those only (the gate
     cache answers for the rest). Returns the merged candidates and labels and
     what it cost in fetches and gate calls."""
-    extra, extra_report = _fetch_candidate_pool(country_name or iso2, iso2, skip=core.DEPTH)
+    extra, extra_report = _fetch_candidate_pool(country_name or iso2, iso2, skip=retrieval.DEPTH)
     known = {_link(c) for c in candidates}
-    merged = core.dedupe(candidates + extra)
+    merged = retrieval.dedupe(candidates + extra)
     new = [c for c in merged if _link(c) not in known]
     if relevance.DEFAULT_INPUT_MODE == "body":
-        q = digest_engine.cached_body_quality(new)
+        q = digest_mod.cached_body_quality(new)
         for c in new:
             if q.get(_link(c)):
                 c["body_quality"] = q[_link(c)]
@@ -459,7 +459,7 @@ def thin_pool_extra(country_name: str, iso2: str, candidates: List[Dict], labels
 
 def _is_title_only(it: Dict) -> bool:
     return (not (it.get("text") or "").strip() or it.get("body_quality") == "not_article"
-            or digest_engine.is_wall(it.get("text")))
+            or digest_mod.is_wall(it.get("text")))
 
 
 def settle_selection(
@@ -522,7 +522,7 @@ def settle_selection(
         quality = (digest or {}).get("body_quality") if (it.get("text") or "").strip() else None
         # A wall the digest passed is overridden by length (deferred.md §17);
         # the digest's own word is kept beside it for the census.
-        if quality and quality != "not_article" and digest_engine.is_wall(it.get("text")):
+        if quality and quality != "not_article" and digest_mod.is_wall(it.get("text")):
             if not it.get("wall_override"):
                 wall_overrides.append({"url": url_of(it), "title": it.get("title"),
                                        "digest_said": quality, "chars": len((it.get("text") or "").strip())})
@@ -550,7 +550,7 @@ def settle_selection(
                         if url_of(it) not in named and url_of(it) not in bad
                         and (it.get("text") or "").strip()]
                 if todo:
-                    d = digest_engine.digest_articles(todo, meter=run_meter)
+                    d = digest_mod.digest_articles(todo, meter=run_meter)
                     named.update(d["digests"])
                     for k in digest_counts:
                         digest_counts[k] += d["counts"].get(k, 0)
@@ -606,7 +606,7 @@ def settle_selection(
         for it in items:
             attach_digest(it)
             reads_full = it["body_quality"] == "full" and full_reads < relevance.FULL_TEXT_K
-            status, clipped, original = digest_engine.body_status_for(
+            status, clipped, original = digest_mod.body_status_for(
                 it, full_text=reads_full, quality=it["body_quality"]
             )
             it["body_status"] = status
@@ -624,9 +624,9 @@ def settle_selection(
                 "digests_generated": 0, "digests_cached": 0, "rewrites_generated": 0,
                 "rewrites_cached": 0}
         if digest_mode == "both":
-            from backend.llm import mask_engine
+            from backend.llm import masking
             from backend.util import gazetteer
-            md = mask_engine.masked_digest_articles(
+            md = masking.masked_digest_articles(
                 items, iso2=iso2, country_name=country_name or iso2, meter=run_meter)
             mask["digests_generated"] = md["counts"]["generated"]
             mask["digests_cached"] = md["counts"]["cached"]
@@ -636,14 +636,14 @@ def settle_selection(
             for it in items:
                 m = md["digests"].get(url_of(it))
                 if it.get("digest") and not m:
-                    m = mask_engine._redact_digest(iso2, {**it["digest"], "masked_title": it.get("title") or ""})
+                    m = masking._redact_digest(iso2, {**it["digest"], "masked_title": it.get("title") or ""})
                     mask["fallback_digests"] += 1
                 it["masked_digest"] = m
                 it["masked_title"] = (m or {}).get("masked_title") or gazetteer.redact(iso2, it.get("title") or "")[0]
             full_items = [it for it in items if it.get("body_status") in ("full", "clipped")][:relevance.FULL_TEXT_K]
-            rw = mask_engine.rewrite_full_texts(
+            rw = masking.rewrite_full_texts(
                 full_items, iso2=iso2, country_name=country_name or iso2,
-                body_cap_chars=digest_engine.BODY_CAP_CHARS, meter=run_meter)
+                body_cap_chars=digest_mod.BODY_CAP_CHARS, meter=run_meter)
             mask["rewrites_generated"] = rw["counts"]["generated"]
             mask["rewrites_cached"] = rw["counts"]["cached"]
             for k in ("hits", "replaced_by_code"):
@@ -652,7 +652,7 @@ def settle_selection(
             for it in full_items:
                 text = rw["texts"].get(url_of(it))
                 if not text:
-                    text, _ = gazetteer.redact(iso2, (it.get("text") or "")[:digest_engine.BODY_CAP_CHARS])
+                    text, _ = gazetteer.redact(iso2, (it.get("text") or "")[:digest_mod.BODY_CAP_CHARS])
                     mask["fallback_texts"] += 1
                 it["masked_text"] = text
             print(f"[mask] {iso2}: {mask['digests_generated']} masked digests generated, "
@@ -686,7 +686,7 @@ def settle_selection(
         "title_only_dropped": len(title_only_dropped),
         "title_only_dropped_articles": title_only_dropped,
         # Added 2026-11-28: bodies the digest passed that were under
-        # digest_engine.WALL_MIN_CHARS, read as title-only and refilled.
+        # digest.WALL_MIN_CHARS, read as title-only and refilled.
         "wall_override": len(wall_overrides),
         "wall_override_articles": wall_overrides,
         "post_selection_same_story": len(post_same_story),
@@ -807,7 +807,7 @@ def assemble_country(
     #      the model. Stored, and read back — a census nobody stores
     #      cannot be compared against last week, and comparison is the
     #      only way to tell a source that broke from a quiet country.
-    census = payload_health.build_census(
+    census = census_mod.build_census(
         iso2,
         run_as_of,
         economics=econ,
@@ -816,10 +816,10 @@ def assemble_country(
         digests=dc,
         versions=provenance.run_versions(
             scoring_model=SCORING_MODEL,
-            digest_model=digest_engine.DEFAULT_MODEL,
+            digest_model=digest_mod.DEFAULT_MODEL,
             gate_model=relevance.DEFAULT_MODEL,
             prompt_version=ai_constants.PROMPT_VERSION,
-            digest_prompt_version=digest_engine.DIGEST_PROMPT_VERSION,
+            digest_prompt_version=digest_mod.DIGEST_PROMPT_VERSION,
             relevance_prompt_version=relevance.RELEVANCE_PROMPT_VERSION,
             seed=42,
             extra={
@@ -847,11 +847,11 @@ def assemble_country(
                 # client libraries. What a replay needs beyond the model ids.
                 "scoring_params": SCORING_SPEC.stamp(),
                 "gate_params": relevance.DEFAULT_SPEC.stamp(),
-                "digest_params": digest_engine.DEFAULT_SPEC.stamp(),
+                "digest_params": digest_mod.DEFAULT_SPEC.stamp(),
                 # Added 2026-11-28: every other role's parameters as sent.
                 "role_params": {role: langchain_llm.spec_for(role).stamp()
                                 for role in ai_constants.ROLES},
-                "digest_cache_version": digest_engine.cache_version(),
+                "digest_cache_version": digest_mod.cache_version(),
                 "masked_digest_cache_version": _mask_versions()["masked_digest_cache_version"],
                 "rewrite_cache_version": _mask_versions()["rewrite_cache_version"],
                 "structural_facts_version": hashing.content_hash(
@@ -861,7 +861,7 @@ def assemble_country(
         ),
         budget=relevance.ARTICLE_BUDGET,
     )
-    print(payload_health.format_census(census))
+    print(census_mod.format_census(census))
 
     # The macro half of the evidence, kept as a series. `as_of` is in
     # the key, so a revision arrives as a new row and this week's score
@@ -881,9 +881,9 @@ def assemble_country(
         gate=gate,
         coverage=census["coverage_components"],
         full_text_k=relevance.FULL_TEXT_K,
-        body_cap_chars=digest_engine.BODY_CAP_CHARS,
+        body_cap_chars=digest_mod.BODY_CAP_CHARS,
         as_of=run_as_of,
-        window_days=core.WINDOW_DAYS,
+        window_days=retrieval.WINDOW_DAYS,
     )
     scoring_payload = payload_builder.build_scoring_payload(
         iso2, country_name, mode="masked", **payload_kwargs)
@@ -949,13 +949,13 @@ def assemble_country(
 
 
 def _mask_versions() -> Dict[str, str]:
-    from backend.llm import mask_engine
+    from backend.llm import masking
     from backend.util import gazetteer
     return {
-        "masked_digest_prompt_version": mask_engine.MASKED_DIGEST_PROMPT_VERSION,
-        "rewrite_prompt_version": mask_engine.REWRITE_PROMPT_VERSION,
-        "masked_digest_cache_version": mask_engine.masked_cache_version(),
-        "rewrite_cache_version": mask_engine.rewrite_cache_version(),
+        "masked_digest_prompt_version": masking.MASKED_DIGEST_PROMPT_VERSION,
+        "rewrite_prompt_version": masking.REWRITE_PROMPT_VERSION,
+        "masked_digest_cache_version": masking.masked_cache_version(),
+        "rewrite_cache_version": masking.rewrite_cache_version(),
         "gazetteer_version": gazetteer.GAZETTEER_VERSION,
     }
 
@@ -1103,7 +1103,7 @@ def run_etl(
             except Exception as watch_err:
                 print(f"[watch] calendar confirmation ERROR: {watch_err}")
 
-            data_push.upsert_economic_events(events)
+            feeds.upsert_economic_events(events)
             print(f"[econ-calendar] upserted {len(events)} events")
         else:
             print("[econ-calendar] no events fetched (skipping upsert)")
@@ -1523,7 +1523,7 @@ def run_etl(
         run_meter.check(ai_constants.WEEKLY_CAP_USD)
         ranked_alerts = alerts_ranker.rank_global_alerts(global_alert_pool, meter=run_meter)
         if ranked_alerts:
-            data_push.upsert_news_alerts(ranked_alerts, run_date=run_as_of)
+            feeds.upsert_news_alerts(ranked_alerts, run_date=run_as_of)
             print(f"[alerts] ranked {len(ranked_alerts)}/{len(global_alert_pool)} pooled articles, stored {len(ranked_alerts)}")
         else:
             print(f"[alerts] no alerts ranked from {len(global_alert_pool)} pooled articles (skipping upsert)")

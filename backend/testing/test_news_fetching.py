@@ -9,7 +9,7 @@ No network. `gnews_rss` is replaced at the module boundary, which is where the
 rest of this suite draws the line.
 """
 
-from backend.news_fetching import core, fetch_links
+from backend.news_fetching import retrieval, fetch_links
 
 
 class TestThemeQueries:
@@ -17,37 +17,37 @@ class TestThemeQueries:
     these bring back."""
 
     def test_every_theme_has_a_query_and_every_query_a_theme(self):
-        assert set(core.THEME_QUERIES) == set(core.THEMES)
+        assert set(retrieval.THEME_QUERIES) == set(retrieval.THEMES)
 
     def test_each_query_quotes_the_country_exactly_once(self):
-        built = core.build_queries("Portugal")
+        built = retrieval.build_queries("Portugal")
         for theme, q in built.items():
             assert q.count('"Portugal"') == 1, theme
 
     def test_the_five_ledger_themes_are_all_present(self):
         """A theme that is not asked for is a ledger with no news behind it."""
         for ledger_theme in ("friction", "order", "information", "edge"):
-            assert ledger_theme in core.THEME_QUERIES
+            assert ledger_theme in retrieval.THEME_QUERIES
 
 
 class TestQueryNames:
     def test_a_country_with_no_override_keeps_its_roster_name(self):
-        assert core.query_name("PT", "Portugal") == "Portugal"
+        assert retrieval.query_name("PT", "Portugal") == "Portugal"
 
 
     def test_overrides_reach_the_query_text(self, monkeypatch):
-        monkeypatch.setitem(core.QUERY_NAME_OVERRIDES, "HK", "Hong Kong")
-        q = core.build_queries(core.query_name("HK", "Hong Kong SAR, China"))["broad"]
+        monkeypatch.setitem(retrieval.QUERY_NAME_OVERRIDES, "HK", "Hong Kong")
+        q = retrieval.build_queries(retrieval.query_name("HK", "Hong Kong SAR, China"))["broad"]
         assert '"Hong Kong"' in q and "SAR" not in q
 
 
 class TestHeadlineKey:
 
     def test_punctuation_and_case_do_not_make_a_second_story(self):
-        assert core.headline_key("Rates Rise, Again!") == core.headline_key("rates rise again")
+        assert retrieval.headline_key("Rates Rise, Again!") == retrieval.headline_key("rates rise again")
 
     def test_different_stories_stay_different(self):
-        assert core.headline_key("Rates rise") != core.headline_key("Rates fall")
+        assert retrieval.headline_key("Rates rise") != retrieval.headline_key("Rates fall")
 
 
 class TestDedupe:
@@ -56,7 +56,7 @@ class TestDedupe:
             {"publisher_link": "http://x/a", "title": "One", "themes": ["order"]},
             {"publisher_link": "http://x/a", "title": "One", "themes": ["broad"]},
         ]
-        assert len(core.dedupe(items)) == 1
+        assert len(retrieval.dedupe(items)) == 1
 
     def test_the_survivor_carries_every_theme_that_found_it(self):
         """A central bank under political pressure is genuinely friction *and*
@@ -67,7 +67,7 @@ class TestDedupe:
             {"publisher_link": "http://x/a", "title": "One", "themes": ["order"]},
             {"publisher_link": "http://x/a", "title": "One", "themes": ["friction"]},
         ]
-        out = core.dedupe(items)
+        out = retrieval.dedupe(items)
         assert len(out) == 1
         assert sorted(out[0]["themes"]) == ["friction", "order"]
 
@@ -80,7 +80,7 @@ class TestDedupe:
             {"publisher_link": "http://b/2", "title": "IMF warns on debt",
              "source": "", "themes": ["broad"]},
         ]
-        out = core.dedupe(items)
+        out = retrieval.dedupe(items)
         assert len(out) == 1
         assert sorted(out[0]["themes"]) == ["broad", "order"]
 
@@ -90,12 +90,12 @@ class TestDedupe:
             {"publisher_link": "http://x/2", "title": "Second", "themes": ["edge"]},
             {"publisher_link": "http://x/1", "title": "First", "themes": ["broad"]},
         ]
-        out = core.dedupe(items)
+        out = retrieval.dedupe(items)
         assert [i["title"] for i in out] == ["First", "Second"]
 
     def test_the_input_is_not_mutated(self):
         items = [{"publisher_link": "http://x/1", "title": "A", "themes": ["order"]}]
-        core.dedupe(items + [{"publisher_link": "http://x/1", "title": "A", "themes": ["edge"]}])
+        retrieval.dedupe(items + [{"publisher_link": "http://x/1", "title": "A", "themes": ["edge"]}])
         assert items[0]["themes"] == ["order"]
 
 
@@ -142,8 +142,8 @@ class TestFetchCandidates:
             return [{"publisher_link": f"http://x/{hash(query) % 97}", "title": "T",
                      "source": "Reuters"}]
 
-        monkeypatch.setattr(core.fetch_links, "gnews_rss", fake)
-        out = core.fetch_candidates("Portugal", "PT")
+        monkeypatch.setattr(retrieval.fetch_links, "gnews_rss", fake)
+        out = retrieval.fetch_candidates("Portugal", "PT")
         assert out["report"]["per_theme"]["security"] == 0
         assert "security" in out["report"]["errors"]
         assert out["report"]["after_dedupe"] >= 1
@@ -158,9 +158,9 @@ class TestFetchCandidates:
                  "stale_republication": True},
             ]
 
-        monkeypatch.setattr(core.fetch_links, "gnews_rss", fake)
-        out = core.fetch_candidates("Portugal", "PT")
-        assert out["report"]["stale_republications"] == len(core.THEMES)
+        monkeypatch.setattr(retrieval.fetch_links, "gnews_rss", fake)
+        out = retrieval.fetch_candidates("Portugal", "PT")
+        assert out["report"]["stale_republications"] == len(retrieval.THEMES)
         assert [i["title"] for i in out["items"]] == ["Fresh"]
 
     def test_the_report_names_the_top_publishers(self, monkeypatch):
@@ -174,14 +174,14 @@ class TestFetchCandidates:
                 {"publisher_link": f"http://c/{n}", "title": f"Story {n}c", "source": "Bloomberg"},
             ]
 
-        monkeypatch.setattr(core.fetch_links, "gnews_rss", fake)
-        report = core.fetch_candidates("Portugal", "PT")["report"]
-        assert report["top_publishers"][0] == ("Reuters", 2 * len(core.THEMES))
-        assert dict(report["top_publishers"])["Bloomberg"] == len(core.THEMES)
+        monkeypatch.setattr(retrieval.fetch_links, "gnews_rss", fake)
+        report = retrieval.fetch_candidates("Portugal", "PT")["report"]
+        assert report["top_publishers"][0] == ("Reuters", 2 * len(retrieval.THEMES))
+        assert dict(report["top_publishers"])["Bloomberg"] == len(retrieval.THEMES)
 
     def test_the_report_says_when_a_query_name_was_overridden(self, monkeypatch):
-        monkeypatch.setitem(core.QUERY_NAME_OVERRIDES, "HK", "Hong Kong")
-        monkeypatch.setattr(core.fetch_links, "gnews_rss", lambda q, **kw: [])
-        report = core.fetch_candidates("Hong Kong SAR, China", "HK")["report"]
+        monkeypatch.setitem(retrieval.QUERY_NAME_OVERRIDES, "HK", "Hong Kong")
+        monkeypatch.setattr(retrieval.fetch_links, "gnews_rss", lambda q, **kw: [])
+        report = retrieval.fetch_candidates("Hong Kong SAR, China", "HK")["report"]
         assert report["query_name"] == "Hong Kong"
         assert report["query_name_overridden"] is True

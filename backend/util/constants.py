@@ -273,12 +273,12 @@ INDICATORS: dict[str, str] = {
 # Non-World-Bank indicators that still arrive through the panel. The value is a
 # sentinel and is never sent to the WB API; these are merged into each country's
 # panel after the WB fetch (see data_fetching/political_corruption_fetch.py and
-# country_data_fetch.merge_extra_indicators).
+# panel_writer.merge_extra_indicators).
 EXTRA_INDICATORS: dict[str, str] = {
     "POL_CORRUPTION": "OWID:political-corruption-index",
 }
 
-# Full set used by the read/DB side (data_retrieval + data_push). The fetch side
+# Full set used by the read/DB side (panel_reader + feeds). The fetch side
 # uses INDICATORS (WB-only) so the WB loop never tries to fetch the sentinel.
 ALL_INDICATORS: dict[str, str] = {**INDICATORS, **EXTRA_INDICATORS}
 
@@ -441,7 +441,7 @@ FMP_CALENDAR_COUNTRIES: dict[str, str] = {
 # ---------------------------------------------------------------------------
 # Prices feed (bottom-bar "Prices" pane)
 # ---------------------------------------------------------------------------
-# The prices loop (backend/data_fetching/prices_daemon.py) polls these assets
+# The prices loop (backend/data_fetching/prices_loop.py) polls these assets
 # on PRICES_POLL_SECONDS and upserts them to the `market_price` table. Live
 # prices (stocks/crypto/commodities) come from FMP's batch-quote endpoint; US
 # Treasury yields come from FMP's treasury-rates endpoint. To minimize API hits,
@@ -509,7 +509,7 @@ PRICE_ASSETS: list[dict] = [
 # has an answer we do not have to defend.
 #
 # This list is the ONLY place countries are defined. It is seeded into the
-# `country` table on every run (data_push.upsert_countries), and the front-end
+# `country` table on every run (feeds.upsert_countries), and the front-end
 # reads countries, names and map positions from there — so adding or removing a
 # country here requires no front-end change whatsoever.
 #

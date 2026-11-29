@@ -5401,7 +5401,7 @@
      "type": null
     }
    ],
-   "target": "backend.llm.db_audit:run_audit"
+   "target": "backend.data_upsert.audit:run_audit"
   },
   "cli.command.backup": {
    "flags": [
@@ -5550,7 +5550,7 @@
      "type": null
     }
    ],
-   "target": "backend.data_fetching.prices_daemon:run_daemon"
+   "target": "backend.data_fetching.prices_loop:run_daemon"
   },
   "cli.command.readonly-role": {
    "flags": [
@@ -5569,7 +5569,7 @@
      "type": null
     }
    ],
-   "target": "backend.util.readonly_role:run_readonly_role"
+   "target": "backend.data_upsert.readonly_role:run_readonly_role"
   },
   "cli.command.replay": {
    "flags": [
@@ -5748,7 +5748,7 @@
      "type": null
     }
    ],
-   "target": "backend.llm.step7c_week:run_week_report"
+   "target": "backend.data_upsert.week_report:run_week_report"
   },
   "cli.commands": [
    "etl",
@@ -11849,6 +11849,17 @@
    ],
    "prefix": "payload.census",
    "reason": "3e: census.articles.rejected removed; it was the same gate['rejected'] list the manifest stores as manifest.rejected, and nothing read the census copy"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "cli.command.audit",
+    "cli.command.prices",
+    "cli.command.readonly-role",
+    "cli.command.week-report"
+   ],
+   "prefix": "cli",
+   "reason": "S1: module renames; dispatch targets follow (prices: backend.data_fetching.prices_daemon -> prices_loop; audit: backend.llm.db_audit -> backend.data_upsert.audit; week-report: backend.llm.step7c_week -> backend.data_upsert.week_report; readonly-role: backend.util.readonly_role -> backend.data_upsert.readonly_role)"
   }
  ]
 }

@@ -3,7 +3,7 @@ The durable record: evidence in, model output cached, the week written down.
 
 This module owns the tables a reader in three years needs — `article`,
 `llm_artifact`, `indicator_series`, `risk_snapshot`, `run_ledger`,
-`snapshot_diagnostic`, `country_outlook` and `watch_item`. `data_push` keeps
+`snapshot_diagnostic`, `country_outlook` and `watch_item`. `feeds` keeps
 the dashboard-facing feeds (prices, alerts, calendar) and the roster seed,
 because those have a different lifetime: they are overwritten every tick and
 nobody will ever reconstruct one. The calendar is read here all the same,
@@ -372,13 +372,13 @@ def read_indicator_series(country_iso2: str, code: Optional[str] = None) -> List
 
 
 def read_first_seen(country_iso2: str) -> Dict[tuple, dt.date]:
-    """The first day each stored value was held, keyed as `payload.seen_key`.
+    """The first day each stored value was held, keyed as `scorer_payload.seen_key`.
 
     Having fetched a value proves it was published by then, so this caps a
     publication-lag estimate that would land later. Keyed on the value, so a
     revision is first seen when it arrived.
     """
-    from backend.llm.payload import seen_key
+    from backend.llm.scorer_payload import seen_key
 
     conn = db.connect()
     try:

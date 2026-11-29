@@ -182,13 +182,12 @@ def test_a_database_command_without_database_url_stops_at_launch_naming_it(monke
 
 
 def _handlers():
-    from backend.data_upsert import backup
-    from backend.llm import db_audit, forecast_eval, quality_report, step7c_week
-    from backend.util import readonly_role
+    from backend.data_upsert import audit, backup, readonly_role, week_report
+    from backend.llm import forecast_eval, quality_report
     return {
         "backup": lambda: backup.run_backup(),
-        "audit": lambda: db_audit.run_audit(only="schema"),
-        "week-report": lambda: step7c_week.run_week_report("2026-11-29"),
+        "audit": lambda: audit.run_audit(only="schema"),
+        "week-report": lambda: week_report.run_week_report("2026-11-29"),
         "readonly-role prove": lambda: readonly_role.run_readonly_role("prove"),
         "readonly-role create": lambda: readonly_role.run_readonly_role("create"),
         "forecast-report": forecast_eval.run_report,
@@ -274,7 +273,7 @@ def test_a_later_outlook_write_that_leaves_a_stamp_empty_does_not_erase_it(monke
 
 # --- Only the weekly run writes what the dashboard and the ledger read --------
 
-from backend.data_upsert import data_push  # noqa: E402
+from backend.data_upsert import feeds  # noqa: E402
 
 PRODUCTION_WRITES = [
     ("risk_snapshot", lambda: store.upsert_snapshot(_snapshot())),
@@ -284,10 +283,10 @@ PRODUCTION_WRITES = [
     ("watch_item", lambda: store.update_watch_importance("PT", {"x": 0.5})),
     ("watch_item", lambda: store.mark_watch_shown("PT", ["x"])),
     ("run_ledger", lambda: store.write_ledger(job_type="etl", run_date=RUN, status="ok")),
-    ("economic_calendar_event", lambda: data_push.upsert_economic_events([])),
-    ("market_price", lambda: data_push.upsert_market_prices([])),
-    ("market_price", lambda: data_push.upsert_price_references({}, RUN)),
-    ("news_alert", lambda: data_push.upsert_news_alerts([], RUN)),
+    ("economic_calendar_event", lambda: feeds.upsert_economic_events([])),
+    ("market_price", lambda: feeds.upsert_market_prices([])),
+    ("market_price", lambda: feeds.upsert_price_references({}, RUN)),
+    ("news_alert", lambda: feeds.upsert_news_alerts([], RUN)),
 ]
 
 
@@ -492,19 +491,19 @@ def test_connections_opened_under_read_only_are_read_only(monkeypatch):
 def test_the_audit_the_backup_and_the_week_report_read_through_read_only_connections(monkeypatch, tmp_path):
     """All three read the production database; none may be able to change it."""
     from backend.data_upsert import backup
-    from backend.llm import db_audit, step7c_week
+    from backend.data_upsert import audit, week_report
 
     seen = []
-    monkeypatch.setattr(db_audit, "_run", lambda label, only: seen.append(db._READ_ONLY.get()) or {})
-    db_audit.run("t")
+    monkeypatch.setattr(audit, "_run", lambda label, only: seen.append(db._READ_ONLY.get()) or {})
+    audit.run("t")
     monkeypatch.setattr(db, "announce", lambda: ("h", "neondb"))
     monkeypatch.setattr(backup, "backup_paths", lambda *a, **kw: {"country": _Missing()})
     monkeypatch.setattr(backup, "BACKUP_DIR", tmp_path)
     monkeypatch.setattr(backup.store, "dump_table_csv", lambda t, p: seen.append(db._READ_ONLY.get()) or 0)
     backup.run_backup()
-    monkeypatch.setattr(step7c_week, "_ledger_rows", lambda d: seen.append(db._READ_ONLY.get()) or {})
-    monkeypatch.setattr(step7c_week, "country", lambda *a: None)
-    step7c_week.week(RUN, None)
+    monkeypatch.setattr(week_report, "_ledger_rows", lambda d: seen.append(db._READ_ONLY.get()) or {})
+    monkeypatch.setattr(week_report, "country", lambda *a: None)
+    week_report.week(RUN, None)
     assert seen == [True, True, True]
 
 
@@ -540,13 +539,13 @@ def test_a_backup_never_overwrites(monkeypatch, tmp_path):
 
 
 def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch):
-    from backend.llm import db_audit
+    from backend.data_upsert import audit
 
     got = []
     monkeypatch.setattr(db, "announce", lambda: ("h", "neondb"))
-    monkeypatch.setattr(db_audit, "run", lambda label, only=None: got.append((label, only)))
-    db_audit.run_audit()
-    db_audit.run_audit(label="before", only="stamps, caches")
+    monkeypatch.setattr(audit, "run", lambda label, only=None: got.append((label, only)))
+    audit.run_audit()
+    audit.run_audit(label="before", only="stamps, caches")
     assert got == [(dt.datetime.now(dt.timezone.utc).date().isoformat(), None), ("before", ["stamps", "caches"])]
 
 
@@ -556,7 +555,7 @@ def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch)
     ("A='1'\n", "A='1'\nNEW='u'\n"),                                 # neither: appended
 ])
 def test_creating_the_readonly_role_leaves_one_line_under_the_new_name(monkeypatch, tmp_path, before, after):
-    from backend.util import readonly_role
+    from backend.data_upsert import readonly_role
 
     path = tmp_path / ".env"
     path.write_text(before.replace("OLD", readonly_role.OLD_VAR).replace("NEW", readonly_role.VAR), encoding="utf-8")

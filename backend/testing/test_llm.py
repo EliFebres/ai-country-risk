@@ -272,7 +272,7 @@ class TestDuplicateStoryReport:
 # Stage one: the digest engine.
 # ---------------------------------------------------------------------------
 
-from backend.llm import digest_engine  # noqa: E402
+from backend.llm import digest  # noqa: E402
 
 
 class _Raw:
@@ -305,42 +305,42 @@ class TestDigestPrompt:
     def test_the_version_is_the_prompt_s_own_hash(self):
         from backend.util.hashing import content_hash
 
-        assert digest_engine.DIGEST_PROMPT_VERSION == content_hash(digest_engine.DIGEST_PROMPT)
+        assert digest.DIGEST_PROMPT_VERSION == content_hash(digest.DIGEST_PROMPT)
 
 
 class TestBodyStatus:
     def test_an_article_with_no_body_is_title_only(self):
-        assert digest_engine.body_status_for({"text": ""}, full_text=False)[0] == "title-only"
+        assert digest.body_status_for({"text": ""}, full_text=False)[0] == "title-only"
 
     def test_an_article_that_was_only_digested_says_so(self):
-        body = "b" * digest_engine.WALL_MIN_CHARS
-        got = digest_engine.body_status_for({"text": body}, full_text=False)
+        body = "b" * digest.WALL_MIN_CHARS
+        got = digest.body_status_for({"text": body}, full_text=False)
         assert got[0] == "digest-only"
 
     def test_a_short_body_read_in_full_is_full(self):
         """Short, but over the wall floor (deferred.md §17): under it the body
         reads as title-only whatever the digest said."""
-        body = "s" * digest_engine.WALL_MIN_CHARS
-        status, clipped, original = digest_engine.body_status_for(
+        body = "s" * digest.WALL_MIN_CHARS
+        status, clipped, original = digest.body_status_for(
             {"text": body}, full_text=True
         )
         assert (status, clipped) == ("full", False)
         assert original == len(body)
-        assert digest_engine.body_status_for({"text": "short body"}, full_text=True)[0] == "title-only"
+        assert digest.body_status_for({"text": "short body"}, full_text=True)[0] == "title-only"
 
     def test_a_long_body_read_in_full_is_clipped_and_says_how_long_it_was(self):
-        body = "x" * (digest_engine.BODY_CAP_CHARS + 500)
-        status, clipped, original = digest_engine.body_status_for(
+        body = "x" * (digest.BODY_CAP_CHARS + 500)
+        status, clipped, original = digest.body_status_for(
             {"text": body}, full_text=True
         )
         assert (status, clipped) == ("clipped", True)
-        assert original == digest_engine.BODY_CAP_CHARS + 500
+        assert original == digest.BODY_CAP_CHARS + 500
 
 
 class TestDigestRetry:
     def test_a_clean_digest_takes_one_call(self):
         fake = _FakeStructured([("stop", _digest())])
-        got = digest_engine.digest_text("body", structured=fake)
+        got = digest.digest_text("body", structured=fake)
         assert got["what_happened"] == "Rates rose."
         assert "truncated_retry" not in got
         assert len(fake.prompts) == 1
@@ -350,7 +350,7 @@ class TestDigestRetry:
         ceiling and producing nothing."""
         fake = _FakeStructured([("length", None), ("stop", _digest())])
         body = "y" * 20_000
-        got = digest_engine.digest_text(body, structured=fake)
+        got = digest.digest_text(body, structured=fake)
         assert got["truncated_retry"] is True
         assert len(fake.prompts) == 2
         assert len(fake.prompts[1]) < len(fake.prompts[0])
@@ -358,16 +358,16 @@ class TestDigestRetry:
 
     def test_two_failures_give_up_rather_than_inventing_a_digest(self):
         fake = _FakeStructured([("length", None), ("length", None)])
-        assert digest_engine.digest_text("body", structured=fake) is None
+        assert digest.digest_text("body", structured=fake) is None
 
     def test_a_raising_call_is_retried_then_given_up_on(self):
         fake = _FakeStructured([("stop", RuntimeError("boom")), ("stop", _digest())])
-        assert digest_engine.digest_text("body", structured=fake)["what_happened"]
+        assert digest.digest_text("body", structured=fake)["what_happened"]
 
     def test_usage_is_metered_on_every_attempt(self):
         m = usage.Meter()
         fake = _FakeStructured([("length", None), ("stop", _digest())])
-        digest_engine.digest_text("body", structured=fake, meter=m)
+        digest.digest_text("body", structured=fake, meter=m)
         assert m.calls == 2
 
 
@@ -378,7 +378,7 @@ class TestDigestArticles:
         from backend.util.hashing import content_hash
 
         monkeypatch.setattr(
-            digest_engine.store,
+            digest.store,
             "read_artifacts",
             lambda hashes, **kw: {content_hash("the body"): _digest()},
         )
@@ -386,9 +386,9 @@ class TestDigestArticles:
         def boom(*a, **kw):
             raise AssertionError("constructed a client for a cached digest")
 
-        monkeypatch.setattr(digest_engine.langchain_llm, "ChatOpenAI", boom)
+        monkeypatch.setattr(digest.langchain_llm, "ChatOpenAI", boom)
 
-        out = digest_engine.digest_articles([art])
+        out = digest.digest_articles([art])
         assert out["counts"]["cached"] == 1
         assert out["counts"]["generated"] == 0
         assert out["digests"]["http://x/1"]["cached"] is True
@@ -397,8 +397,8 @@ class TestDigestArticles:
         def boom(*a, **kw):
             raise AssertionError("looked up a digest for an article with no body")
 
-        monkeypatch.setattr(digest_engine.store, "read_artifacts", boom)
-        out = digest_engine.digest_articles([_article("http://x/1", "T")])
+        monkeypatch.setattr(digest.store, "read_artifacts", boom)
+        out = digest.digest_articles([_article("http://x/1", "T")])
         assert out["counts"]["no_body"] == 1
         assert out["digests"] == {}
 
@@ -407,7 +407,7 @@ class TestDigestArticles:
 # The economics block — indicators by ledger, with trajectory and vintage.
 # ---------------------------------------------------------------------------
 
-from backend.llm import payload as payload_mod  # noqa: E402
+from backend.llm import scorer_payload as payload_mod  # noqa: E402
 from backend.util import constants as consts  # noqa: E402
 
 
@@ -524,7 +524,7 @@ class TestEconomicsBlock:
 
 import datetime as _date  # noqa: E402
 
-from backend.llm import payload_health  # noqa: E402
+from backend.llm import census  # noqa: E402
 
 
 def _econ(resolved_per_ledger=(4, 4, 2, 3), stale=0):
@@ -572,13 +572,13 @@ class TestEvidenceCoverage:
     """It was measured self-reporting 80 with twenty articles and 80 with six."""
 
     def test_more_articles_read_in_full_scores_higher_than_fewer(self):
-        rich = payload_health.evidence_coverage(_econ(), _selected(20), budget=20)
-        thin = payload_health.evidence_coverage(_econ(), _selected(6), budget=20)
+        rich = census.evidence_coverage(_econ(), _selected(20), budget=20)
+        thin = census.evidence_coverage(_econ(), _selected(6), budget=20)
         assert rich["evidence_coverage"] > thin["evidence_coverage"]
 
     def test_reading_headlines_scores_lower_than_reading_articles(self):
-        full = payload_health.evidence_coverage(_econ(), _selected(20, "full"), budget=20)
-        thin = payload_health.evidence_coverage(
+        full = census.evidence_coverage(_econ(), _selected(20, "full"), budget=20)
+        thin = census.evidence_coverage(
             _econ(), _selected(20, "title-only"), budget=20
         )
         assert full["evidence_coverage"] > thin["evidence_coverage"]
@@ -586,32 +586,32 @@ class TestEvidenceCoverage:
     def test_one_empty_ledger_costs_a_quarter_of_the_indicator_component(self):
         """A payload can be rich overall and blind in one quarter of the
         framework; averaging over all indicators would hide that."""
-        whole = payload_health.evidence_coverage(_econ((4, 4, 2, 3)), _selected(20), budget=20)
-        blind = payload_health.evidence_coverage(_econ((4, 4, 2, 0)), _selected(20), budget=20)
+        whole = census.evidence_coverage(_econ((4, 4, 2, 3)), _selected(20), budget=20)
+        blind = census.evidence_coverage(_econ((4, 4, 2, 0)), _selected(20), budget=20)
         assert whole["evidence_coverage"] > blind["evidence_coverage"]
         assert blind["components"]["indicator_resolution"] == pytest.approx(0.75)
 
     def test_the_components_are_stored_beside_the_value(self):
         """So the number can be argued with rather than just believed."""
-        got = payload_health.evidence_coverage(_econ(), _selected(10), budget=20)
-        assert set(got["components"]) == set(payload_health.COVERAGE_WEIGHTS)
-        assert got["weights"] == payload_health.COVERAGE_WEIGHTS
+        got = census.evidence_coverage(_econ(), _selected(10), budget=20)
+        assert set(got["components"]) == set(census.COVERAGE_WEIGHTS)
+        assert got["weights"] == census.COVERAGE_WEIGHTS
 
     def test_nothing_at_all_is_zero_not_a_default(self):
-        got = payload_health.evidence_coverage(_econ((0, 0, 0, 0)), [], budget=20)
+        got = census.evidence_coverage(_econ((0, 0, 0, 0)), [], budget=20)
         assert got["evidence_coverage"] == 0
 
 
 class TestPayloadFingerprint:
     def test_the_same_evidence_fingerprints_the_same(self):
         e, s = _econ(), _selected(5)
-        assert payload_health.payload_fingerprint(e, s) == \
-            payload_health.payload_fingerprint(e, s)
+        assert census.payload_fingerprint(e, s) == \
+            census.payload_fingerprint(e, s)
 
     def test_a_different_article_set_is_a_different_fingerprint(self):
         e = _econ()
-        assert payload_health.payload_fingerprint(e, _selected(5)) != \
-            payload_health.payload_fingerprint(e, _selected(6))
+        assert census.payload_fingerprint(e, _selected(5)) != \
+            census.payload_fingerprint(e, _selected(6))
 
     def test_a_changed_indicator_vintage_is_a_different_fingerprint(self):
         """A score that moved because the data was revised is not a score that
@@ -619,12 +619,12 @@ class TestPayloadFingerprint:
         a, b = _econ(), _econ()
         b["ledgers"]["friction"]["indicators"][0]["as_of"] = "2026-08-01"
         s = _selected(3)
-        assert payload_health.payload_fingerprint(a, s) != \
-            payload_health.payload_fingerprint(b, s)
+        assert census.payload_fingerprint(a, s) != \
+            census.payload_fingerprint(b, s)
 
 
 def _census(iso2="PT", resolved=(4, 4, 2, 3), selected=None):
-    return payload_health.build_census(
+    return census.build_census(
         iso2,
         _date.date(2026, 9, 22),
         economics=_econ(resolved),
@@ -657,7 +657,7 @@ class TestCensus:
         from backend.util import paths
         src = (paths.BACKEND_DIR / "util" / "pipeline.py").read_text(encoding="utf-8")
         assert '"rejected": gate["rejected"],' in src, "the manifest no longer keeps the rejections"
-        c = payload_health.build_census(
+        c = census.build_census(
             "PT", _date.date(2026, 9, 22),
             economics=_econ(),
             pool_report={"fetched": 3, "after_dedupe": 3, "per_theme": {}},
@@ -695,7 +695,7 @@ class TestCensus:
     def test_an_empty_ledger_is_named_in_the_census(self):
         c = _census(resolved=(4, 4, 0, 3))
         assert c["indicators"]["empty_ledgers"] == ["information"]
-        assert "LEDGER WITH NO INDICATORS" in payload_health.format_census(c)
+        assert "LEDGER WITH NO INDICATORS" in census.format_census(c)
 
 
 class TestQualityReportFlags:

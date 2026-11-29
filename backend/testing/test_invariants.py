@@ -149,7 +149,7 @@ def test_every_module_lives_in_a_known_folder():
 
 EXPECTED_COMMANDS = {
     "etl": ("backend.util.pipeline", "run_etl"),
-    "prices": ("backend.data_fetching.prices_daemon", "run_daemon"),
+    "prices": ("backend.data_fetching.prices_loop", "run_daemon"),
     "run": ("backend.util.supervisor", "run_supervisor"),
     "bootstrap": ("backend.data_upsert.store", "ensure_schema"),
     "report": ("backend.llm.quality_report", "run_report"),
@@ -157,9 +157,9 @@ EXPECTED_COMMANDS = {
     "forecast-export": ("backend.llm.forecast_eval", "run_export"),
     "replay": ("backend.llm.replay", "run_replay"),
     "backup": ("backend.data_upsert.backup", "run_backup"),
-    "audit": ("backend.llm.db_audit", "run_audit"),
-    "week-report": ("backend.llm.step7c_week", "run_week_report"),
-    "readonly-role": ("backend.util.readonly_role", "run_readonly_role"),
+    "audit": ("backend.data_upsert.audit", "run_audit"),
+    "week-report": ("backend.data_upsert.week_report", "run_week_report"),
+    "readonly-role": ("backend.data_upsert.readonly_role", "run_readonly_role"),
     "benchmark": ("backend.benchmark.run", "run_benchmark"),
 }
 
@@ -220,7 +220,7 @@ def test_entry_point_and_paths_agree_on_the_root():
 def test_a_scoring_run_writes_a_census():
     """The countermeasure only works if the run actually records one."""
     src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
-    assert "payload_health.build_census(" in src, "the run builds no census"
+    assert "census_mod.build_census(" in src, "the run builds no census"
     assert "store.upsert_snapshot(" in src, "the run does not write a snapshot"
 
 
@@ -318,7 +318,7 @@ def test_the_scoring_model_is_named_once_and_dated():
     from backend.llm import constants as ai_constants
     assert set(ai_constants.MODELS) >= {"scorer", "outlook", "gate", "story", "digest", "masked_digest",
                                         "rewrite", "calendar_ranker", "alert_ranker", "probe"}
-    for module in ("util/pipeline.py", "llm/relevance.py", "llm/digest_engine.py", "llm/mask_engine.py",
+    for module in ("util/pipeline.py", "llm/relevance.py", "llm/digest.py", "llm/masking.py",
                    "llm/outlook.py", "llm/alerts_ranker.py", "llm/calendar_ranker.py"):
         text = (BACKEND / module).read_text(encoding="utf-8")
         for literal in ('"gpt-4o', '"gpt-6', '"gpt-4.1', '"gpt-5'):

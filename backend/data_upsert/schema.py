@@ -21,7 +21,7 @@ about the country, so they go in `snapshot_diagnostic` under their own kinds.
 
 Before this module the schema lived in four places — prose in
 `backend/README.md` for four tables, `CREATE TABLE` constants scattered through
-`data_push.py` for five more, and two here. A fresh database reached the first
+`feeds.py` for five more, and two here. A fresh database reached the first
 upsert and died on `relation "indicator" does not exist`, because prose does not
 run. Now `bootstrap()` takes an empty database to the full schema and
 `main.py bootstrap` calls it.
