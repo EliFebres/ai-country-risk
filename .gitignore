@@ -65,6 +65,9 @@ backend/data/backups/
 # the database on demand, and large.
 backend/data/exports/
 
+# Run logs: the scheduled `run --once` and hand-run ETLs (docs/production.md).
+backend/data/logs/
+
 # Allow the example env files
 !backend/.env.example
 !frontend/.env.example

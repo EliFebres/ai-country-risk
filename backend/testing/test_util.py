@@ -354,3 +354,37 @@ def test_the_quality_report_opens_with_days_since_the_last_complete_week(monkeyp
     line = quality_report.completeness_line(date(2026, 11, 29))
     assert expected in line
     assert len(seen["roster"]) == 48
+
+
+# --- the step 7c week report reads the log and compares without a database ----
+
+
+def test_week_report_reads_the_story_count_from_the_gate_line(tmp_path):
+    from backend.llm import step7c_week
+    log = tmp_path / "etl.log"
+    log.write_text("[gate] AU: 41 relevant in 33 stories, 8 set aside as the same story\n"
+                   "[gate] AU: 41 candidates -> 30 relevant -> 20 selected\n", encoding="utf-8")
+    assert step7c_week._log(str(log)) == {"AU": {"stories": 33}}
+
+
+def test_prod_minus_dev_names_the_reason(tmp_path, monkeypatch):
+    import json as _json
+    from backend.llm import step7c_week
+    monkeypatch.setattr(step7c_week, "OUT_DIR", tmp_path)
+    led = {k: {"news": 10, "data": 10, "score": 10, "mode": "both"} for k in step7c_week.LEDGERS}
+
+    def row(score, urls, q):
+        return {"score_12m": score, "selected_urls": urls, "questions": q, "ledgers": led,
+                "data_only": 20.0, "git_sha": "abc"}
+
+    same = [f"u{i}" for i in range(10)]
+    prod = {"AA": row(30, same, {"E1": 2}), "BB": row(40, [f"p{i}" for i in range(10)], {"E1": 1}), "CC": row(5, same, {})}
+    dev = {"AA": row(25, same, {"E1": 1}), "BB": row(35, same, {"E1": 1}), "CC": row(6, same, {})}
+    for t, rows in (("prod", prod), ("dev", dev)):
+        (tmp_path / f"week_{t}_2026-11-29.json").write_text(_json.dumps({"countries": rows}), encoding="utf-8")
+    out = step7c_week.compare(__import__("datetime").date(2026, 11, 29))
+    by = {r["iso2"]: r for r in out["rows"]}
+    assert by["AA"]["reason"] == "a different vote on largely the same articles"
+    assert by["BB"]["reason"] == "different articles"
+    assert by["CC"]["reason"] is None
+    assert [r["iso2"] for r in out["over_threshold"]] == ["AA", "BB"]
