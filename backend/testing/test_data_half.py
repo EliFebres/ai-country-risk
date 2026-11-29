@@ -145,3 +145,35 @@ def test_as_of_is_the_earlier_of_period_end_plus_lag_and_first_seen(period, firs
     e = _find(_block(_panel("RULE_OF_LAW", 0.5, period), first_seen=seen), "GOV_WGI_RL.EST")
     assert dt.date.fromisoformat(e["as_of"]) == expected
     assert e["as_of_scheme"] == scheme
+
+
+def test_as_of_is_never_after_the_run_date():
+    """For every source and every recent period: a fetched value, and a
+    curated one whose source states its own publication date."""
+    for code, spec in constants.INDICATOR_REGISTRY.items():
+        for period in (2019, 2024, 2025, 2026):
+            if spec.get("panel_col"):
+                block = _block(_panel(spec["panel_col"], 1.0, period))
+            else:
+                published = vintage.period_end(period) + dt.timedelta(days=vintage.LAG_DAYS[spec["source"]])
+                block = _block({}, {code: {"value": 50.0, "period": period, "as_of": published.isoformat(),
+                                           "series": {period: 50.0}}})
+            e = _find(block, code)
+            if e is not None:
+                assert dt.date.fromisoformat(e["as_of"]) <= TODAY, (code, period, e["as_of"])
+
+
+@pytest.mark.parametrize("run_date, kept", [
+    (dt.date(2026, 4, 1), False),     # a week rebuilt before RSF published its 2026 index
+    (dt.date(2026, 5, 3), True),      # the day it was published
+    (dt.date(2026, 9, 27), True),
+])
+def test_a_value_published_after_the_run_date_is_not_yet_knowable(run_date, kept):
+    curated = {"RSF.PRESS.SCORE": {"value": 83.71, "period": 2025, "as_of": "2026-05-03",
+                                   "series": {2025: 83.71}}}
+    block = _block({}, curated, today=run_date)
+    assert (_find(block, "RSF.PRESS.SCORE") is not None) is kept
+    if not kept:
+        assert _dropped(block, "RSF.PRESS.SCORE")["reason"].startswith("not yet published")
+        assert data_score.ledger_data_scores(block["ledgers"])["data_scores"]["information"] is None
+
