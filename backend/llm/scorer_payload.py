@@ -291,8 +291,6 @@ def _monthly_inflation(
     value = float(row["value"])
     seen = (first_seen or {}).get(seen_key(code, month_end.year, value), today)
     as_of, scheme = vintage.as_of_for(rule["lag_source"], month_end, freq="M", seen=seen)
-    if as_of > today:
-        return None
     stale = vintage.staleness_days(as_of, today)
     created = row.get("created_at")
     base: dict[str, Any] = dict(annual) if annual is not None else {
