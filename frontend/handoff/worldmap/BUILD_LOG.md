@@ -393,3 +393,33 @@ Open `http://localhost:3000/` (no flags) at a desktop width.
    screen edge to the other instead of stopping at the page's 18 px side margins: `left` / `right` are
    `calc(50% - var(--stage-width) / 2)`, with the new `--stage-width` token also used by `Stage.module.css`.
    Measured: 0 to 1440 px at 1440 x 810, 0 to 1920 px at 1920 x 1080.
+6. **UI scale clamped** (Eli: everything growing and shrinking with the screen looked wrong). The stage was scaled by
+   `width / 1440`; the UI scale is now `min(width / 1440, height / 810)` kept between 0.85 and 1.2
+   (`lib/worldmap/scale.ts`, also the source of the `<head>` script). The stage is the viewport in design pixels, so a
+   bigger screen gets more room, not bigger pixels. Taking the smaller ratio also fixed ultrawide screens, where the
+   bottom bar used to collapse. Tried and reverted at Eli's request: the original dashboard's method (real pixels, the
+   bottom bar fitted under the sidebars' content); the attempt is not in the history.
+7. **The whole world is always in view** (Eli: on an ultrawide only half the world showed). The default view now fits
+   the design's map box (every longitude, latitude -56..72) inside the screen instead of covering it
+   (`defaultView` in `projection.ts`). MapLibre's own limits could not allow space beside the world: with world copies
+   off it zooms until the world covers the screen width, and `maxBounds` past 180 degrees fails. So world copies are on,
+   `map/WorldEdges.tsx` paints everything outside the world in the page color, and `constrainCenter` (applied through
+   MapLibre's `transformCameraUpdate` hook) keeps the camera on the world. The first-paint picture is now the whole
+   square Web Mercator world, placed with the same math.
+8. **Map labels one size** (Eli): every country name is 8 px; they were 13.5 / 11.5 / 10 by country size.
+9. **Sidebars and bottom bar meet** (Eli). Both sidebars stretch to the taller one's content, and the bottom bar takes
+   all the height left (100 px at least): grid rows `auto minmax(var(--bottom-bar-min), 1fr)`. No gap on any screen.
+10. **Video sized like the original dashboard** (Eli): the live news box is 16:9 and as tall as the bottom bar allows,
+    its width following (`100cqh` of the bar, a size container), capped at 40 % of the bar.
+11. **Sidebar polish** (Eli): news pictures 85 px and text 101 px (cards 186 px, from 148); 11 px more space above each
+    section heading; all sidebar text 5 % bigger (`--sidebar-text-scale`, applied through `--text-scale` in every
+    font size the sidebars use); article titles 11 px before that boost (from 12); the Countries lists show the top 7
+    each (sample data extended by rank, `LIST_SIZE` in `perturb.ts`; the API will need to return 7).
+12. **Selected country on the world panel** (Eli): a light blue line with the country's code at its score on the
+    Distribution strip, a caret under the band bar at its place in the ranking, its band's count lit; and on Global
+    Category Trends a mark on each bar at the country's own level. All glide on selection and week changes.
+13. **Scores start later after the map** (Eli): `T.markers` 100 to 400 (0.12 s to 0.48 s after the live map has drawn);
+    header, sidebars and bottom bar moved by the same 0.36 s so the order holds.
+
+Trade-off to know: at 1440 x 810 the taller sidebars leave the bottom bar about 105 px (one alert, small video). From
+1440 x 900 up everything fits.
