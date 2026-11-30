@@ -1,0 +1,14 @@
+/* The stage is laid out at 1440 design px and scaled by --s (viewport width / 1440).
+   Its height is the viewport height in design px, so only the bottom bar grows on taller screens. */
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: calc(100vh / var(--s));
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+  overflow: hidden;
+  color: var(--mid);
+  font-family: var(--ui);
+}

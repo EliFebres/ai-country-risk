@@ -1,0 +1,405 @@
+{
+ "map_w": 2000,
+ "map_h": 964,
+ "markers": {
+  "AR": {
+   "lon": -64.8816,
+   "lat": -35.0,
+   "x_pct": 31.977,
+   "y_pct": 82.422,
+   "name": "Argentina"
+  },
+  "AU": {
+   "lon": 134.53,
+   "lat": -24.6809,
+   "x_pct": 87.369,
+   "y_pct": 75.549,
+   "name": "Australia"
+  },
+  "AT": {
+   "lon": 14.3738,
+   "lat": 47.6082,
+   "x_pct": 53.993,
+   "y_pct": 29.574,
+   "name": "Austria"
+  },
+  "BD": {
+   "lon": 90.0125,
+   "lat": 24.5103,
+   "x_pct": 75.003,
+   "y_pct": 46.28,
+   "name": "Bangladesh"
+  },
+  "BE": {
+   "lon": 4.7,
+   "lat": 50.6003,
+   "x_pct": 51.306,
+   "y_pct": 26.939,
+   "name": "Belgium"
+  },
+  "BR": {
+   "lon": -53.3,
+   "lat": -10.3,
+   "x_pct": 35.194,
+   "y_pct": 66.83,
+   "name": "Brazil"
+  },
+  "CA": {
+   "lon": -108.007,
+   "lat": 60.9215,
+   "x_pct": 19.998,
+   "y_pct": 16.287,
+   "name": "Canada"
+  },
+  "CL": {
+   "lon": -71.1,
+   "lat": -31.8,
+   "x_pct": 30.25,
+   "y_pct": 80.212,
+   "name": "Chile"
+  },
+  "CN": {
+   "lon": 105.0,
+   "lat": 35.0,
+   "x_pct": 79.167,
+   "y_pct": 39.299,
+   "name": "China"
+  },
+  "CO": {
+   "lon": -73.0,
+   "lat": 4.0,
+   "x_pct": 29.722,
+   "y_pct": 58.553,
+   "name": "Colombia"
+  },
+  "DK": {
+   "lon": 10.5683,
+   "lat": 55.6761,
+   "x_pct": 52.936,
+   "y_pct": 22.054,
+   "name": "Denmark"
+  },
+  "FI": {
+   "lon": 25.62,
+   "lat": 63.3,
+   "x_pct": 57.117,
+   "y_pct": 13.355,
+   "name": "Finland"
+  },
+  "FR": {
+   "lon": 2.0,
+   "lat": 46.6,
+   "x_pct": 50.556,
+   "y_pct": 30.428,
+   "name": "France"
+  },
+  "DE": {
+   "lon": 10.5,
+   "lat": 51.2,
+   "x_pct": 52.917,
+   "y_pct": 26.391,
+   "name": "Germany"
+  },
+  "GR": {
+   "lon": 22.3,
+   "lat": 39.0,
+   "x_pct": 56.194,
+   "y_pct": 36.411,
+   "name": "Greece"
+  },
+  "HK": {
+   "lon": 114.1694,
+   "lat": 22.3193,
+   "x_pct": 81.714,
+   "y_pct": 47.657,
+   "name": "Hong Kong SAR, China"
+  },
+  "HU": {
+   "lon": 19.5,
+   "lat": 47.15,
+   "x_pct": 55.417,
+   "y_pct": 29.964,
+   "name": "Hungary"
+  },
+  "IN": {
+   "lon": 78.5,
+   "lat": 22.35,
+   "x_pct": 71.806,
+   "y_pct": 47.638,
+   "name": "India"
+  },
+  "ID": {
+   "lon": 118.0,
+   "lat": -2.5,
+   "x_pct": 82.778,
+   "y_pct": 62.302,
+   "name": "Indonesia"
+  },
+  "IE": {
+   "lon": -8.0,
+   "lat": 52.8,
+   "x_pct": 47.778,
+   "y_pct": 24.892,
+   "name": "Ireland"
+  },
+  "IL": {
+   "lon": 35.0,
+   "lat": 31.0,
+   "x_pct": 59.722,
+   "y_pct": 42.05,
+   "name": "Israel"
+  },
+  "IT": {
+   "lon": 12.8,
+   "lat": 42.6,
+   "x_pct": 53.556,
+   "y_pct": 33.668,
+   "name": "Italy"
+  },
+  "JP": {
+   "lon": 139.2,
+   "lat": 36.5,
+   "x_pct": 88.667,
+   "y_pct": 38.234,
+   "name": "Japan"
+  },
+  "KE": {
+   "lon": 38.52,
+   "lat": 1.36,
+   "x_pct": 60.7,
+   "y_pct": 60.077,
+   "name": "Kenya"
+  },
+  "LU": {
+   "lon": 5.7,
+   "lat": 49.85,
+   "x_pct": 51.583,
+   "y_pct": 27.615,
+   "name": "Luxembourg"
+  },
+  "MY": {
+   "lon": 102.2,
+   "lat": 4.5,
+   "x_pct": 78.389,
+   "y_pct": 58.264,
+   "name": "Malaysia"
+  },
+  "MX": {
+   "lon": -102.0,
+   "lat": 23.6,
+   "x_pct": 21.667,
+   "y_pct": 46.855,
+   "name": "Mexico"
+  },
+  "MA": {
+   "lon": -7.2,
+   "lat": 31.2,
+   "x_pct": 48.0,
+   "y_pct": 41.915,
+   "name": "Morocco"
+  },
+  "NL": {
+   "lon": 5.7,
+   "lat": 52.25,
+   "x_pct": 51.583,
+   "y_pct": 25.413,
+   "name": "Netherlands"
+  },
+  "NZ": {
+   "lon": 173.0,
+   "lat": -41.5,
+   "x_pct": 98.056,
+   "y_pct": 87.199,
+   "name": "New Zealand"
+  },
+  "NG": {
+   "lon": 8.0,
+   "lat": 9.5,
+   "x_pct": 52.222,
+   "y_pct": 55.359,
+   "name": "Nigeria"
+  },
+  "NO": {
+   "lon": 8.7,
+   "lat": 61.2,
+   "x_pct": 52.417,
+   "y_pct": 15.956,
+   "name": "Norway"
+  },
+  "PK": {
+   "lon": 71.4,
+   "lat": 30.35,
+   "x_pct": 69.833,
+   "y_pct": 42.485,
+   "name": "Pakistan"
+  },
+  "PE": {
+   "lon": -75.0,
+   "lat": -7.0,
+   "x_pct": 29.167,
+   "y_pct": 64.906,
+   "name": "Peru"
+  },
+  "PH": {
+   "lon": 122.5,
+   "lat": 13.0,
+   "x_pct": 84.028,
+   "y_pct": 53.302,
+   "name": "Philippines"
+  },
+  "PL": {
+   "lon": 19.0,
+   "lat": 52.2297,
+   "x_pct": 55.278,
+   "y_pct": 25.432,
+   "name": "Poland"
+  },
+  "PT": {
+   "lon": -8.0,
+   "lat": 39.7,
+   "x_pct": 47.778,
+   "y_pct": 35.889,
+   "name": "Portugal"
+  },
+  "QA": {
+   "lon": 51.031,
+   "lat": 25.2854,
+   "x_pct": 64.175,
+   "y_pct": 45.788,
+   "name": "Qatar"
+  },
+  "RO": {
+   "lon": 24.9,
+   "lat": 46.0,
+   "x_pct": 56.917,
+   "y_pct": 30.929,
+   "name": "Romania"
+  },
+  "SA": {
+   "lon": 42.35,
+   "lat": 25.56,
+   "x_pct": 61.764,
+   "y_pct": 45.612,
+   "name": "Saudi Arabia"
+  },
+  "SG": {
+   "lon": 103.8198,
+   "lat": 1.3521,
+   "x_pct": 78.839,
+   "y_pct": 60.081,
+   "name": "Singapore"
+  },
+  "ZA": {
+   "lon": 25.0,
+   "lat": -28.9,
+   "x_pct": 56.944,
+   "y_pct": 78.275,
+   "name": "South Africa"
+  },
+  "ES": {
+   "lon": -4.8,
+   "lat": 39.4,
+   "x_pct": 48.667,
+   "y_pct": 36.113,
+   "name": "Spain"
+  },
+  "SE": {
+   "lon": 14.5,
+   "lat": 59.65,
+   "x_pct": 54.028,
+   "y_pct": 17.766,
+   "name": "Sweden"
+  },
+  "CH": {
+   "lon": 8.0,
+   "lat": 46.75,
+   "x_pct": 52.222,
+   "y_pct": 30.302,
+   "name": "Switzerland"
+  },
+  "TH": {
+   "lon": 101.0,
+   "lat": 15.0,
+   "x_pct": 78.056,
+   "y_pct": 52.114,
+   "name": "Thailand"
+  },
+  "UA": {
+   "lon": 31.0,
+   "lat": 49.5,
+   "x_pct": 58.611,
+   "y_pct": 27.926,
+   "name": "Ukraine"
+  },
+  "AE": {
+   "lon": 54.0,
+   "lat": 24.0,
+   "x_pct": 65.0,
+   "y_pct": 46.603,
+   "name": "United Arab Emirates"
+  },
+  "GB": {
+   "lon": -3.5,
+   "lat": 54.75,
+   "x_pct": 49.028,
+   "y_pct": 22.99,
+   "name": "United Kingdom"
+  },
+  "US": {
+   "lon": -100.5,
+   "lat": 39.75,
+   "x_pct": 22.083,
+   "y_pct": 35.852,
+   "name": "United States"
+  },
+  "VE": {
+   "lon": -66.0,
+   "lat": 8.0,
+   "x_pct": 31.667,
+   "y_pct": 56.234,
+   "name": "Venezuela"
+  },
+  "TR": {
+   "lon": 35.3,
+   "lat": 39.3,
+   "x_pct": 59.806,
+   "y_pct": 36.188,
+   "name": "Turkey"
+  },
+  "RU": {
+   "lon": 97.7,
+   "lat": 64.7,
+   "x_pct": 77.139,
+   "y_pct": 11.513,
+   "name": "Russia"
+  },
+  "KR": {
+   "lon": 127.83,
+   "lat": 36.6,
+   "x_pct": 85.508,
+   "y_pct": 38.162,
+   "name": "South Korea"
+  },
+  "KZ": {
+   "lon": 66.55,
+   "lat": 48.08,
+   "x_pct": 68.486,
+   "y_pct": 29.169,
+   "name": "Kazakhstan"
+  },
+  "MN": {
+   "lon": 103.8,
+   "lat": 46.78,
+   "x_pct": 78.833,
+   "y_pct": 30.277,
+   "name": "Mongolia"
+  },
+  "EG": {
+   "lon": 29.3,
+   "lat": 26.2,
+   "x_pct": 58.139,
+   "y_pct": 45.202,
+   "name": "Egypt"
+  }
+ }
+}

@@ -1,0 +1,140 @@
+// app/lib/worldmap/types.ts
+//
+// The data contract of the World Map page. It mirrors sample/world.json field by field.
+// At wire-up the API returns these same shapes, so nothing above data.ts changes.
+
+/** Marker and list color band of a score: low `< 0.50`, elev `0.50 to 0.70`, high `> 0.70`. */
+export type RiskBand = 'low' | 'elev' | 'high';
+
+/** Risk state of a score: calm `< 0.40`, active `0.40 to 0.70`, chaotic `> 0.70`. */
+export type RiskState = 'calm' | 'active' | 'chaotic';
+
+/** The four risk categories, in display order. */
+export type Category = 'FRICTION' | 'ORDER' | 'INFORMATION' | 'EDGE';
+
+/** One country as the map and the lists need it. */
+export type CountrySummary = {
+  name: string;
+  score: number;
+  prev_score: number;
+  delta: number;
+  /** 1 is the highest risk. */
+  rank: number;
+  band: RiskBand;
+};
+
+/** One ring gauge in the economic indicators row. */
+export type Gauge = {
+  title: string;
+  /** Preformatted display value, for example `7.8%`. */
+  value: string;
+  /** 0..1 share of the ring that is filled. */
+  progress: number;
+  as_of: string;
+};
+
+/** One news card in the left sidebar. */
+export type NewsItem = {
+  source: string;
+  title: string;
+  age: string;
+  url: string;
+  image: string | null;
+};
+
+/** Everything the left sidebar shows about the selected country. */
+export type CountryDetail = {
+  iso2: string;
+  name: string;
+  state: RiskState;
+  /** Preformatted, for example `UPDATED 2D AGO`. */
+  updated: string;
+  score: number;
+  delta: number;
+  world_mean: number;
+  /** 16 weekly scores, oldest first. */
+  history_16w: number[];
+  categories: Record<Category, number>;
+  gauges: Gauge[];
+  ai_summary: string;
+  news: NewsItem[];
+};
+
+/** A row of the highest / lowest lists. */
+export type RankedCountry = { iso2: string; name: string; score: number };
+
+/** Mean level (0..4) of one category across the world and its 4-week move. */
+export type CategoryTrend = { mean_level: number; move_4w: number };
+
+/** Everything the right sidebar shows about the world. */
+export type WorldOverview = {
+  mean: number;
+  delta: number;
+  delta_4w: number;
+  /** 16 weekly world means, oldest first. */
+  series_16w: number[];
+  bands: Record<RiskBand, number>;
+  category_trends: Record<Category, CategoryTrend>;
+  highest: RankedCountry[];
+  lowest: RankedCountry[];
+};
+
+/** Severity of an AI alert, most severe first. */
+export type AlertSeverity = 'Critical' | 'Caution' | 'Watch';
+
+/** One AI alert row. */
+export type Alert = {
+  rank: number;
+  severity: AlertSeverity;
+  topic: string;
+  iso2: string;
+  source: string;
+  age: string;
+  title: string;
+  url: string;
+};
+
+/** Importance of a calendar event. */
+export type Importance = 'high' | 'medium' | 'low';
+
+/** One upcoming event row. Times are preformatted on the 12-hour clock. */
+export type CalendarEvent = {
+  time: string;
+  day: string;
+  country: string;
+  event: string;
+  importance: Importance;
+};
+
+/** One market row (an ETF used as a country proxy). */
+export type Market = { ticker: string; name: string; last: string; change_pct: number };
+
+/** The four columns of the bottom bar. */
+export type BottomBarData = {
+  live_news: { label: string; live: boolean };
+  alerts: Alert[];
+  events: CalendarEvent[];
+  markets: Market[];
+};
+
+/** One week of the World Map page: everything the page shows, nothing it computes itself. */
+export type WorldSnapshot = {
+  /** ISO date of the Monday. */
+  run_date: string;
+  /** Every available week, oldest first (the week picker). */
+  weeks: string[];
+  header: {
+    title: string;
+    coverage: { rated: number; total: number };
+    model: string;
+    repo_url: string;
+  };
+  /** ISO2 of the selected country. */
+  selected: string;
+  countries: Record<string, CountrySummary>;
+  /** The left sidebar. */
+  selected_detail: CountryDetail;
+  /** The right sidebar. */
+  world: WorldOverview;
+  bottom: BottomBarData;
+};
