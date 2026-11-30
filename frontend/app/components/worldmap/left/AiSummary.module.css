@@ -1,0 +1,65 @@
+/* DESIGN_SPEC section 5, AI summary: the page's only body copy. Always exactly three lines tall
+   (Eli), so a long or short summary never moves the panels below it. */
+
+.box {
+  --line: calc(12px * var(--text-scale) * 1.45);
+  position: relative;
+}
+
+.summary {
+  margin: 0;
+  padding: 0 2px;
+  height: calc(3 * var(--line));
+  font-family: var(--ui);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--mid);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* "Read more", over the end of the third line, on a fade so the cut-off words disappear under
+   it. The fade ends in the glass panel's own color. */
+.more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: var(--line);
+  padding: 0 2px 0 36px;
+  border: 0;
+  background: linear-gradient(90deg, rgba(9, 17, 37, 0), rgba(9, 17, 37, 0.96) 32px);
+  font-family: var(--ui);
+  font-size: calc(9px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--blue);
+  cursor: pointer;
+  transition: color var(--hover-ms);
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform var(--hover-ms) var(--ease-enter);
+}
+
+.more:hover {
+  color: var(--bright);
+}
+
+.more:hover .arrow {
+  transform: translateX(3px);
+}
+
+/* The full summary in the modal. */
+.full {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: calc(13px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--mid);
+}

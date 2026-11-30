@@ -1,0 +1,42 @@
+/* DESIGN_SPEC section 5, section label. The tinted bar is a pseudo-element so it can wipe in. */
+
+.section {
+  position: relative;
+  /* Extra room above every section, on top of the panel's 10 px gap between blocks (Eli). */
+  margin-top: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 8px;
+}
+
+.section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(159, 196, 255, 0.2) 0 58%, transparent 58%);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.text,
+.meta {
+  position: relative;
+  opacity: 0;
+}
+
+.meta {
+  flex: none;
+}
+
+.section[data-started='true']::before {
+  transform: scaleX(1);
+  transition: transform var(--d-section-wipe) var(--ease-enter) var(--at);
+}
+
+.section[data-started='true'] .text,
+.section[data-started='true'] .meta {
+  opacity: 1;
+  transition: opacity var(--d-section-wipe) linear var(--at);
+}

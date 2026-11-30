@@ -1,0 +1,175 @@
+/* The markets table, laid out like the original dashboard's Prices pane. --at is the table's
+   moment in the load sequence, --i a row's place in the stagger. */
+
+.table {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Asset, Last, 1D, 1Q, YTD: the head and every row share these columns. */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 70px repeat(3, 52px);
+  column-gap: 6px;
+  align-items: baseline;
+}
+
+/* The column head stays put above the scroll area. */
+.head {
+  flex: none;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--ui);
+  font-size: calc(9px * var(--text-scale));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.assetHead {
+  text-align: left;
+}
+
+/* The groups scroll beneath the head with no visible scrollbar. Where there is more to see,
+   the edge fades out (14 px at the top, 18 px at the bottom) instead of cutting rows off. */
+.scroll {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll[data-more-above='true'] {
+  --fade-top: 14px;
+}
+
+.scroll[data-more-below='true'] {
+  --fade-bottom: 18px;
+}
+
+/* A group's label scrolls with its rows: STOCKS, BONDS, CRYPTO, COMMODITIES. */
+.groupLabel {
+  padding: 9px 0 3px;
+  font-family: var(--ui);
+  font-size: calc(9px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.group:first-child .groupLabel {
+  padding-top: 5px;
+}
+
+.row {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+  transition: background-color var(--hover-ms);
+}
+
+/* Zebra stripes on the asset rows: every second row in each group gets a faint grey-blue tint.
+   A group's children are its label then its rows, so odd children from the third on are the
+   group's 2nd, 4th... rows; the label row is never tinted and each group starts plain. */
+.group > .row:nth-child(odd) {
+  background-color: rgba(159, 196, 255, 0.045);
+}
+
+.row:hover,
+.group > .row:nth-child(odd):hover {
+  background-color: rgba(159, 196, 255, 0.1);
+}
+
+.asset {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--ui);
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 500;
+  color: var(--mid);
+}
+
+.last,
+.change {
+  font-family: var(--mono);
+  font-size: calc(10px * var(--text-scale));
+  text-align: right;
+}
+
+.last {
+  color: var(--bright);
+}
+
+.change {
+  position: relative;
+}
+
+.up {
+  color: var(--teal);
+}
+
+.down {
+  color: var(--risk-high);
+}
+
+.flat {
+  color: var(--dim);
+}
+
+/* Load: rows fade in top to bottom. */
+.row {
+  opacity: 0;
+}
+
+.table[data-started='true'] .row {
+  opacity: 1;
+  animation: market-fade var(--d-row-fade) linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+}
+
+@keyframes market-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A tick: the day change's cell flashes the direction color at 20 % and fades over 600 ms. */
+.flash {
+  position: absolute;
+  inset: -1px -3px;
+  background: var(--risk-high);
+  opacity: 0;
+  animation: tick-flash 600ms ease-out;
+}
+
+.flash[data-up='true'] {
+  background: var(--teal);
+}
+
+@keyframes tick-flash {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0;
+  }
+}

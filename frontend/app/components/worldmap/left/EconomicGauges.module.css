@@ -1,0 +1,5 @@
+/* DESIGN_SPEC section 5, economic indicators: four ring gauges in a row. */
+.row {
+  display: flex;
+  gap: 6px;
+}

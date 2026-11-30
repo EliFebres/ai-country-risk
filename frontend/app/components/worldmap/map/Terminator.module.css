@@ -1,0 +1,73 @@
+/* DESIGN_SPEC section 4, terminator. An overlay in screen pixels, so widths multiply by --s.
+   Both paths have pathLength 1: dash values are fractions of the whole line. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.line {
+  stroke: var(--terminator);
+  stroke-opacity: 0.6;
+  stroke-width: calc(1.4px * var(--s));
+  /* Load: hidden, then drawn west to east. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.root[data-revealed='true'] .line {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--d-terminator) linear var(--t-terminator);
+}
+
+/* Idle: the line breathes between .55 and .70. */
+@keyframes terminator-breath {
+  0%,
+  100% {
+    stroke-opacity: 0.6;
+  }
+  25% {
+    stroke-opacity: 0.7;
+  }
+  75% {
+    stroke-opacity: 0.55;
+  }
+}
+
+:global([data-idle='run']) .line {
+  animation: terminator-breath 4s ease-in-out infinite;
+}
+
+/* Idle: a short bright dash travels the whole line in 3 s, once every 12 s. */
+.dash {
+  stroke: var(--bright);
+  stroke-opacity: 0;
+  stroke-width: calc(1.4px * var(--s));
+  stroke-dasharray: 0.015 2;
+  stroke-dashoffset: 0.015;
+}
+
+@keyframes terminator-dash {
+  0% {
+    stroke-dashoffset: 0.015;
+    stroke-opacity: 0.9;
+  }
+  25% {
+    stroke-dashoffset: -1;
+    stroke-opacity: 0.9;
+  }
+  25.01%,
+  100% {
+    stroke-dashoffset: -1;
+    stroke-opacity: 0;
+  }
+}
+
+:global([data-idle='run']) .dash {
+  animation: terminator-dash 12s linear infinite;
+}

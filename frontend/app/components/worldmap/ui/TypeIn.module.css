@@ -1,0 +1,4 @@
+/* The part not typed yet: invisible but still taking its space. */
+.rest {
+  visibility: hidden;
+}

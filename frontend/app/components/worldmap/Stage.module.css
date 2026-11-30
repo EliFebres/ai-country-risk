@@ -1,0 +1,45 @@
+/* The stage covers the viewport: its size is the viewport in design px, drawn at the UI scale --s.
+   A bigger screen gives the stage more design px (more room for the map), not bigger ones. */
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--stage-width);
+  height: calc(100vh / var(--s));
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+  overflow: hidden;
+  color: var(--mid);
+  font-family: var(--ui);
+}
+
+/* The stage over the map: clicks fall through to the map except on its panels. */
+.overlay {
+  pointer-events: none;
+}
+
+/* The stage's content. It breathes once (scale .995 to 1) when fullscreen is entered or left. */
+.content {
+  position: absolute;
+  inset: 0;
+}
+
+.content[data-breath='odd'] {
+  animation: stage-breath-a 300ms var(--ease-enter);
+}
+
+.content[data-breath='even'] {
+  animation: stage-breath-b 300ms var(--ease-enter);
+}
+
+@keyframes stage-breath-a {
+  from {
+    transform: scale(0.995);
+  }
+}
+
+@keyframes stage-breath-b {
+  from {
+    transform: scale(0.995);
+  }
+}

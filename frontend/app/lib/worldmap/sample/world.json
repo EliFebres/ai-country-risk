@@ -1,0 +1,1136 @@
+{
+ "_about": "Static sample data for the World Map design phase. Numbers here win over the reference PNG where the two differ (the reference was drawn from three separate sample generators; this file reconciles them to one world mean).",
+ "run_date": "2026-10-19",
+ "weeks": [
+  "2026-07-06",
+  "2026-07-13",
+  "2026-07-20",
+  "2026-07-27",
+  "2026-08-03",
+  "2026-08-10",
+  "2026-08-17",
+  "2026-08-24",
+  "2026-08-31",
+  "2026-09-07",
+  "2026-09-14",
+  "2026-09-21",
+  "2026-09-28",
+  "2026-10-05",
+  "2026-10-12",
+  "2026-10-19"
+ ],
+ "header": {
+  "title": "AI Country Risk",
+  "coverage": {
+   "rated": 57,
+   "total": 57
+  },
+  "model": "GPT-4O // V4",
+  "repo_url": "https://github.com/EliFebres/ai-country-risk"
+ },
+ "selected": "PT",
+ "countries": {
+  "AE": {
+   "name": "United Arab Emirates",
+   "score": 0.69,
+   "prev_score": 0.69,
+   "delta": 0.0,
+   "rank": 19,
+   "band": "elev"
+  },
+  "AR": {
+   "name": "Argentina",
+   "score": 0.3,
+   "prev_score": 0.25,
+   "delta": 0.05,
+   "rank": 48,
+   "band": "low"
+  },
+  "AT": {
+   "name": "Austria",
+   "score": 0.62,
+   "prev_score": 0.61,
+   "delta": 0.01,
+   "rank": 22,
+   "band": "elev"
+  },
+  "AU": {
+   "name": "Australia",
+   "score": 0.66,
+   "prev_score": 0.67,
+   "delta": -0.01,
+   "rank": 20,
+   "band": "elev"
+  },
+  "BD": {
+   "name": "Bangladesh",
+   "score": 0.52,
+   "prev_score": 0.51,
+   "delta": 0.01,
+   "rank": 30,
+   "band": "elev"
+  },
+  "BE": {
+   "name": "Belgium",
+   "score": 0.33,
+   "prev_score": 0.31,
+   "delta": 0.02,
+   "rank": 45,
+   "band": "low"
+  },
+  "BR": {
+   "name": "Brazil",
+   "score": 0.73,
+   "prev_score": 0.71,
+   "delta": 0.02,
+   "rank": 14,
+   "band": "high"
+  },
+  "CA": {
+   "name": "Canada",
+   "score": 0.75,
+   "prev_score": 0.76,
+   "delta": -0.01,
+   "rank": 11,
+   "band": "high"
+  },
+  "CH": {
+   "name": "Switzerland",
+   "score": 0.71,
+   "prev_score": 0.7,
+   "delta": 0.01,
+   "rank": 16,
+   "band": "high"
+  },
+  "CL": {
+   "name": "Chile",
+   "score": 0.54,
+   "prev_score": 0.54,
+   "delta": 0.0,
+   "rank": 27,
+   "band": "elev"
+  },
+  "CN": {
+   "name": "China",
+   "score": 0.53,
+   "prev_score": 0.53,
+   "delta": 0.0,
+   "rank": 28,
+   "band": "elev"
+  },
+  "CO": {
+   "name": "Colombia",
+   "score": 0.35,
+   "prev_score": 0.33,
+   "delta": 0.02,
+   "rank": 41,
+   "band": "low"
+  },
+  "DE": {
+   "name": "Germany",
+   "score": 0.23,
+   "prev_score": 0.23,
+   "delta": 0.0,
+   "rank": 53,
+   "band": "low"
+  },
+  "DK": {
+   "name": "Denmark",
+   "score": 0.18,
+   "prev_score": 0.2,
+   "delta": -0.02,
+   "rank": 57,
+   "band": "low"
+  },
+  "EG": {
+   "name": "Egypt",
+   "score": 0.5,
+   "prev_score": 0.48,
+   "delta": 0.02,
+   "rank": 33,
+   "band": "elev"
+  },
+  "ES": {
+   "name": "Spain",
+   "score": 0.86,
+   "prev_score": 0.85,
+   "delta": 0.01,
+   "rank": 2,
+   "band": "high"
+  },
+  "FI": {
+   "name": "Finland",
+   "score": 0.44,
+   "prev_score": 0.45,
+   "delta": -0.01,
+   "rank": 36,
+   "band": "low"
+  },
+  "FR": {
+   "name": "France",
+   "score": 0.59,
+   "prev_score": 0.6,
+   "delta": -0.01,
+   "rank": 24,
+   "band": "elev"
+  },
+  "GB": {
+   "name": "United Kingdom",
+   "score": 0.27,
+   "prev_score": 0.27,
+   "delta": -0.0,
+   "rank": 50,
+   "band": "low"
+  },
+  "GR": {
+   "name": "Greece",
+   "score": 0.74,
+   "prev_score": 0.76,
+   "delta": -0.02,
+   "rank": 13,
+   "band": "high"
+  },
+  "HK": {
+   "name": "Hong Kong SAR, China",
+   "score": 0.34,
+   "prev_score": 0.34,
+   "delta": 0.0,
+   "rank": 42,
+   "band": "low"
+  },
+  "HU": {
+   "name": "Hungary",
+   "score": 0.34,
+   "prev_score": 0.33,
+   "delta": 0.01,
+   "rank": 43,
+   "band": "low"
+  },
+  "ID": {
+   "name": "Indonesia",
+   "score": 0.88,
+   "prev_score": 0.88,
+   "delta": -0.0,
+   "rank": 1,
+   "band": "high"
+  },
+  "IE": {
+   "name": "Ireland",
+   "score": 0.7,
+   "prev_score": 0.69,
+   "delta": 0.01,
+   "rank": 18,
+   "band": "elev"
+  },
+  "IL": {
+   "name": "Israel",
+   "score": 0.79,
+   "prev_score": 0.77,
+   "delta": 0.02,
+   "rank": 8,
+   "band": "high"
+  },
+  "IN": {
+   "name": "India",
+   "score": 0.21,
+   "prev_score": 0.21,
+   "delta": 0.0,
+   "rank": 54,
+   "band": "low"
+  },
+  "IT": {
+   "name": "Italy",
+   "score": 0.61,
+   "prev_score": 0.6,
+   "delta": 0.01,
+   "rank": 23,
+   "band": "elev"
+  },
+  "JP": {
+   "name": "Japan",
+   "score": 0.2,
+   "prev_score": 0.22,
+   "delta": -0.02,
+   "rank": 56,
+   "band": "low"
+  },
+  "KE": {
+   "name": "Kenya",
+   "score": 0.41,
+   "prev_score": 0.43,
+   "delta": -0.02,
+   "rank": 40,
+   "band": "low"
+  },
+  "KR": {
+   "name": "South Korea",
+   "score": 0.8,
+   "prev_score": 0.83,
+   "delta": -0.03,
+   "rank": 7,
+   "band": "high"
+  },
+  "KZ": {
+   "name": "Kazakhstan",
+   "score": 0.47,
+   "prev_score": 0.48,
+   "delta": -0.01,
+   "rank": 35,
+   "band": "low"
+  },
+  "LU": {
+   "name": "Luxembourg",
+   "score": 0.53,
+   "prev_score": 0.54,
+   "delta": -0.01,
+   "rank": 29,
+   "band": "elev"
+  },
+  "MA": {
+   "name": "Morocco",
+   "score": 0.44,
+   "prev_score": 0.42,
+   "delta": 0.02,
+   "rank": 37,
+   "band": "low"
+  },
+  "MN": {
+   "name": "Mongolia",
+   "score": 0.44,
+   "prev_score": 0.43,
+   "delta": 0.01,
+   "rank": 38,
+   "band": "low"
+  },
+  "MX": {
+   "name": "Mexico",
+   "score": 0.85,
+   "prev_score": 0.87,
+   "delta": -0.02,
+   "rank": 3,
+   "band": "high"
+  },
+  "MY": {
+   "name": "Malaysia",
+   "score": 0.26,
+   "prev_score": 0.27,
+   "delta": -0.01,
+   "rank": 52,
+   "band": "low"
+  },
+  "NG": {
+   "name": "Nigeria",
+   "score": 0.27,
+   "prev_score": 0.23,
+   "delta": 0.04,
+   "rank": 51,
+   "band": "low"
+  },
+  "NL": {
+   "name": "Netherlands",
+   "score": 0.29,
+   "prev_score": 0.3,
+   "delta": -0.01,
+   "rank": 49,
+   "band": "low"
+  },
+  "NO": {
+   "name": "Norway",
+   "score": 0.83,
+   "prev_score": 0.85,
+   "delta": -0.02,
+   "rank": 4,
+   "band": "high"
+  },
+  "NZ": {
+   "name": "New Zealand",
+   "score": 0.75,
+   "prev_score": 0.75,
+   "delta": 0.0,
+   "rank": 12,
+   "band": "high"
+  },
+  "PE": {
+   "name": "Peru",
+   "score": 0.57,
+   "prev_score": 0.58,
+   "delta": -0.01,
+   "rank": 26,
+   "band": "elev"
+  },
+  "PH": {
+   "name": "Philippines",
+   "score": 0.42,
+   "prev_score": 0.42,
+   "delta": -0.0,
+   "rank": 39,
+   "band": "low"
+  },
+  "PK": {
+   "name": "Pakistan",
+   "score": 0.5,
+   "prev_score": 0.51,
+   "delta": -0.01,
+   "rank": 34,
+   "band": "elev"
+  },
+  "PL": {
+   "name": "Poland",
+   "score": 0.52,
+   "prev_score": 0.54,
+   "delta": -0.02,
+   "rank": 31,
+   "band": "elev"
+  },
+  "PT": {
+   "name": "Portugal",
+   "score": 0.63,
+   "prev_score": 0.62,
+   "delta": 0.01,
+   "rank": 21,
+   "band": "elev"
+  },
+  "QA": {
+   "name": "Qatar",
+   "score": 0.21,
+   "prev_score": 0.2,
+   "delta": 0.01,
+   "rank": 55,
+   "band": "low"
+  },
+  "RO": {
+   "name": "Romania",
+   "score": 0.79,
+   "prev_score": 0.78,
+   "delta": 0.01,
+   "rank": 9,
+   "band": "high"
+  },
+  "RU": {
+   "name": "Russia",
+   "score": 0.83,
+   "prev_score": 0.83,
+   "delta": 0.0,
+   "rank": 5,
+   "band": "high"
+  },
+  "SA": {
+   "name": "Saudi Arabia",
+   "score": 0.34,
+   "prev_score": 0.36,
+   "delta": -0.02,
+   "rank": 44,
+   "band": "low"
+  },
+  "SE": {
+   "name": "Sweden",
+   "score": 0.81,
+   "prev_score": 0.82,
+   "delta": -0.01,
+   "rank": 6,
+   "band": "high"
+  },
+  "SG": {
+   "name": "Singapore",
+   "score": 0.73,
+   "prev_score": 0.75,
+   "delta": -0.02,
+   "rank": 15,
+   "band": "high"
+  },
+  "TH": {
+   "name": "Thailand",
+   "score": 0.71,
+   "prev_score": 0.72,
+   "delta": -0.01,
+   "rank": 17,
+   "band": "high"
+  },
+  "TR": {
+   "name": "Turkey",
+   "score": 0.32,
+   "prev_score": 0.26,
+   "delta": 0.06,
+   "rank": 47,
+   "band": "low"
+  },
+  "UA": {
+   "name": "Ukraine",
+   "score": 0.59,
+   "prev_score": 0.6,
+   "delta": -0.01,
+   "rank": 25,
+   "band": "elev"
+  },
+  "US": {
+   "name": "United States",
+   "score": 0.51,
+   "prev_score": 0.52,
+   "delta": -0.01,
+   "rank": 32,
+   "band": "elev"
+  },
+  "VE": {
+   "name": "Venezuela",
+   "score": 0.76,
+   "prev_score": 0.77,
+   "delta": -0.01,
+   "rank": 10,
+   "band": "high"
+  },
+  "ZA": {
+   "name": "South Africa",
+   "score": 0.33,
+   "prev_score": 0.32,
+   "delta": 0.01,
+   "rank": 46,
+   "band": "low"
+  }
+ },
+ "selected_detail": {
+  "iso2": "PT",
+  "name": "Portugal",
+  "state": "active",
+  "updated": "UPDATED 2D AGO",
+  "score": 0.63,
+  "delta": 0.01,
+  "world_mean": 0.54,
+  "history_16w": [
+   0.5,
+   0.49,
+   0.49,
+   0.48,
+   0.54,
+   0.54,
+   0.51,
+   0.56,
+   0.57,
+   0.55,
+   0.55,
+   0.58,
+   0.6,
+   0.6,
+   0.61,
+   0.63
+  ],
+  "categories": {
+   "FRICTION": 2.5,
+   "ORDER": 1.5,
+   "INFORMATION": 3.6,
+   "EDGE": 2.3
+  },
+  "gauges": [
+   {
+    "title": "Rule of law",
+    "value": "+0.42",
+    "progress": 0.42,
+    "as_of": "WGI 2025"
+   },
+   {
+    "title": "Inflation",
+    "value": "7.8%",
+    "progress": 0.39,
+    "as_of": "SEP 2026"
+   },
+   {
+    "title": "Interest burden",
+    "value": "11.4%",
+    "progress": 0.46,
+    "as_of": "FY2025"
+   },
+   {
+    "title": "GDP per capita",
+    "value": "+1.9%",
+    "progress": 0.46,
+    "as_of": "Q2 2026"
+   }
+  ],
+  "ai_summary": "Risk is elevated at 0.63 and has risen three weeks running, led by Friction. The port strike at Sines is in its third week and has begun to slow container traffic, and a border incident involving fishing vessels has drawn a formal protest from the government. Order is steady: the court's suspension of the election commission ruling reads as a procedural delay rather than a crisis. Information risk is high but stable, driven by a surge of coordinated posts around the strike. Edge is easing as the approval of the national data-center corridor lifts the investment outlook. The model expects 0.60 to 0.66 over the next four weeks, easing first if the strike settles and moving toward the top of that range if the dispute spreads to rail freight.",
+  "news": [
+   {
+    "source": "Wire.01",
+    "title": "Port workers extend strike into a third week",
+    "age": "2d ago",
+    "url": "https://example.org/articles/1",
+    "image": null
+   },
+   {
+    "source": "Gov.04",
+    "title": "Court suspends election commission ruling",
+    "age": "3d ago",
+    "url": "https://example.org/articles/2",
+    "image": null
+   },
+   {
+    "source": "Fin.02",
+    "title": "Regulator approves national data-center corridor",
+    "age": "4d ago",
+    "url": "https://example.org/articles/3",
+    "image": null
+   }
+  ]
+ },
+ "world": {
+  "mean": 0.54,
+  "delta": 0.0,
+  "delta_4w": -0.01,
+  "series_16w": [
+   0.606,
+   0.597,
+   0.601,
+   0.591,
+   0.592,
+   0.588,
+   0.578,
+   0.578,
+   0.567,
+   0.565,
+   0.555,
+   0.545,
+   0.543,
+   0.551,
+   0.542,
+   0.54
+  ],
+  "bands": {
+   "low": 23,
+   "elev": 17,
+   "high": 17
+  },
+  "category_trends": {
+   "FRICTION": {
+    "mean_level": 2.1,
+    "move_4w": 0.2
+   },
+   "ORDER": {
+    "mean_level": 1.8,
+    "move_4w": 0.1
+   },
+   "INFORMATION": {
+    "mean_level": 2.4,
+    "move_4w": 0.0
+   },
+   "EDGE": {
+    "mean_level": 1.6,
+    "move_4w": -0.1
+   }
+  },
+  "highest": [
+   {
+    "iso2": "ID",
+    "name": "Indonesia",
+    "score": 0.88
+   },
+   {
+    "iso2": "ES",
+    "name": "Spain",
+    "score": 0.86
+   },
+   {
+    "iso2": "MX",
+    "name": "Mexico",
+    "score": 0.85
+   },
+   {
+    "iso2": "NO",
+    "name": "Norway",
+    "score": 0.83
+   },
+   {
+    "iso2": "RU",
+    "name": "Russia",
+    "score": 0.83
+   },
+   {
+    "iso2": "SE",
+    "name": "Sweden",
+    "score": 0.81
+   },
+   {
+    "iso2": "KR",
+    "name": "South Korea",
+    "score": 0.8
+   }
+  ],
+  "lowest": [
+   {
+    "iso2": "DK",
+    "name": "Denmark",
+    "score": 0.18
+   },
+   {
+    "iso2": "JP",
+    "name": "Japan",
+    "score": 0.2
+   },
+   {
+    "iso2": "QA",
+    "name": "Qatar",
+    "score": 0.21
+   },
+   {
+    "iso2": "IN",
+    "name": "India",
+    "score": 0.21
+   },
+   {
+    "iso2": "DE",
+    "name": "Germany",
+    "score": 0.23
+   },
+   {
+    "iso2": "MY",
+    "name": "Malaysia",
+    "score": 0.26
+   },
+   {
+    "iso2": "NG",
+    "name": "Nigeria",
+    "score": 0.27
+   }
+  ]
+ },
+ "bottom": {
+  "live_news": {
+   "live": true,
+   "channels": [
+    {
+     "key": "bloomberg",
+     "label": "Bloomberg",
+     "id": "UCUMZ7gohGI9HcU9VNsr2FJQ"
+    }
+   ]
+  },
+  "alerts": [
+   {
+    "rank": 1,
+    "severity": "Critical",
+    "topic": "Monetary",
+    "iso2": "TR",
+    "source": "Wire",
+    "age": "6h",
+    "title": "Central bank governor replaced after rate dispute",
+    "url": "https://example.org/alerts/1",
+    "importance": 0.94,
+    "rationale": "Third governor in two years; markets read it as the end of tightening and the lira is the release valve."
+   },
+   {
+    "rank": 2,
+    "severity": "Critical",
+    "topic": "Conflict",
+    "iso2": "IL",
+    "source": "Wire",
+    "age": "8h",
+    "title": "Shipping insurers suspend cover for Red Sea transits",
+    "url": "https://example.org/alerts/2",
+    "importance": 0.91,
+    "rationale": "Suez traffic is the shortest route between Asia and Europe; rerouting adds two weeks and lifts freight costs."
+   },
+   {
+    "rank": 3,
+    "severity": "Critical",
+    "topic": "Energy",
+    "iso2": "NO",
+    "source": "Gov",
+    "age": "11h",
+    "title": "Gas field outage cuts pipeline flows to Europe by a fifth",
+    "url": "https://example.org/alerts/3",
+    "importance": 0.88,
+    "rationale": "Norway is Europe's largest gas supplier going into winter, with storage below its five-year average."
+   },
+   {
+    "rank": 4,
+    "severity": "Caution",
+    "topic": "FX / Reserves",
+    "iso2": "AR",
+    "source": "Fin",
+    "age": "9h",
+    "title": "Peso crawl widened; reserves fall for a sixth week",
+    "url": "https://example.org/alerts/4",
+    "importance": 0.79,
+    "rationale": "Net reserves near zero make another step devaluation likely before the IMF review."
+   },
+   {
+    "rank": 5,
+    "severity": "Caution",
+    "topic": "Unrest",
+    "iso2": "NG",
+    "source": "Local",
+    "age": "14h",
+    "title": "Fuel subsidy protests spread to three states",
+    "url": "https://example.org/alerts/5",
+    "importance": 0.74,
+    "rationale": "Oil output has been disrupted before during unrest of this scale in the producing states."
+   },
+   {
+    "rank": 6,
+    "severity": "Caution",
+    "topic": "Fiscal",
+    "iso2": "BR",
+    "source": "Fin",
+    "age": "16h",
+    "title": "Budget target missed as spending rule is loosened",
+    "url": "https://example.org/alerts/6",
+    "importance": 0.71,
+    "rationale": "A weaker fiscal anchor raises the risk premium on the largest Latin American bond market."
+   },
+   {
+    "rank": 7,
+    "severity": "Caution",
+    "topic": "Trade",
+    "iso2": "CN",
+    "source": "Wire",
+    "age": "1d",
+    "title": "New export licences required for rare-earth magnets",
+    "url": "https://example.org/alerts/7",
+    "importance": 0.68,
+    "rationale": "Licensing slows supply to auto and electronics makers that have no near-term substitute."
+   },
+   {
+    "rank": 8,
+    "severity": "Watch",
+    "topic": "Trade",
+    "iso2": "KR",
+    "source": "Wire",
+    "age": "1d",
+    "title": "Export controls eased on semiconductor inputs",
+    "url": "https://example.org/alerts/8",
+    "importance": 0.55,
+    "rationale": "Eases a bottleneck for chip fabs; small direct effect on global supply this quarter."
+   },
+   {
+    "rank": 9,
+    "severity": "Watch",
+    "topic": "Politics",
+    "iso2": "FR",
+    "source": "Wire",
+    "age": "1d",
+    "title": "Government survives confidence vote by four votes",
+    "url": "https://example.org/alerts/9",
+    "importance": 0.51,
+    "rationale": "Reduces the near-term risk of a snap election, but the budget still has to pass."
+   },
+   {
+    "rank": 10,
+    "severity": "Watch",
+    "topic": "Monetary",
+    "iso2": "JP",
+    "source": "Fin",
+    "age": "2d",
+    "title": "Bond purchases trimmed at the long end of the curve",
+    "url": "https://example.org/alerts/10",
+    "importance": 0.47,
+    "rationale": "A gradual step; matters mainly if global yields are already rising."
+   },
+   {
+    "rank": 11,
+    "severity": "Watch",
+    "topic": "Energy",
+    "iso2": "SA",
+    "source": "Gov",
+    "age": "2d",
+    "title": "Official selling prices to Asia cut for December",
+    "url": "https://example.org/alerts/11",
+    "importance": 0.44,
+    "rationale": "Signals soft demand; supports cheaper oil for importers in the short run."
+   },
+   {
+    "rank": 12,
+    "severity": "Watch",
+    "topic": "Health",
+    "iso2": "IN",
+    "source": "Local",
+    "age": "3d",
+    "title": "Dengue cases climb across three large cities",
+    "url": "https://example.org/alerts/12",
+    "importance": 0.39,
+    "rationale": "A local public-health strain with limited economic reach so far."
+   }
+  ],
+  "events": [
+   {
+    "event_time": "2026-10-19T12:30:00Z",
+    "country": "United States",
+    "event": "Empire State manufacturing",
+    "importance": "medium"
+   },
+   {
+    "event_time": "2026-10-19T14:00:00Z",
+    "country": "Euro Area",
+    "event": "ECB President speaks",
+    "importance": "medium"
+   },
+   {
+    "event_time": "2026-10-19T20:15:00Z",
+    "country": "Turkey",
+    "event": "Rate decision",
+    "importance": "high"
+   },
+   {
+    "event_time": "2026-10-19T23:50:00Z",
+    "country": "Japan",
+    "event": "Trade balance (Sep)",
+    "importance": "medium"
+   },
+   {
+    "event_time": "2026-10-20T02:00:00Z",
+    "country": "China",
+    "event": "GDP (Q3)",
+    "importance": "high"
+   },
+   {
+    "event_time": "2026-10-20T09:00:00Z",
+    "country": "Germany",
+    "event": "ZEW sentiment",
+    "importance": "medium"
+   },
+   {
+    "event_time": "2026-10-20T12:30:00Z",
+    "country": "United States",
+    "event": "CPI (Oct)",
+    "importance": "high"
+   },
+   {
+    "event_time": "2026-10-21T06:00:00Z",
+    "country": "United Kingdom",
+    "event": "GDP (Q3, prelim)",
+    "importance": "high"
+   },
+   {
+    "event_time": "2026-10-21T13:00:00Z",
+    "country": "Brazil",
+    "event": "Inflation mid-month",
+    "importance": "low"
+   },
+   {
+    "event_time": "2026-10-22T08:30:00Z",
+    "country": "Mexico",
+    "event": "Retail sales",
+    "importance": "low"
+   }
+  ],
+  "markets": [
+   {
+    "symbol": "SP500",
+    "label": "S&P 500",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 6812.4,
+    "chg": 0.42,
+    "q": 3.1,
+    "ytd": 15.8,
+    "sort_order": 0
+   },
+   {
+    "symbol": "RUS3000",
+    "label": "Russell 3000",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 3912.75,
+    "chg": 0.37,
+    "q": 2.8,
+    "ytd": 14.2,
+    "sort_order": 1
+   },
+   {
+    "symbol": "ACWI",
+    "label": "ACWI",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 138.62,
+    "chg": 0.28,
+    "q": 2.4,
+    "ytd": 16.9,
+    "sort_order": 2
+   },
+   {
+    "symbol": "ACWX",
+    "label": "ACWX",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 66.14,
+    "chg": 0.11,
+    "q": 1.9,
+    "ytd": 19.3,
+    "sort_order": 3
+   },
+   {
+    "symbol": "EEM",
+    "label": "EEM",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 52.87,
+    "chg": -0.64,
+    "q": 3.6,
+    "ytd": 22.4,
+    "sort_order": 4
+   },
+   {
+    "symbol": "US2Y",
+    "label": "US 2Y",
+    "asset_class": "bonds",
+    "is_yield": true,
+    "px": 3.58,
+    "chg": -0.03,
+    "q": -0.21,
+    "ytd": -0.66,
+    "sort_order": 5
+   },
+   {
+    "symbol": "US10Y",
+    "label": "US 10Y",
+    "asset_class": "bonds",
+    "is_yield": true,
+    "px": 4.12,
+    "chg": 0.02,
+    "q": -0.08,
+    "ytd": -0.45,
+    "sort_order": 6
+   },
+   {
+    "symbol": "US30Y",
+    "label": "US 30Y",
+    "asset_class": "bonds",
+    "is_yield": true,
+    "px": 4.71,
+    "chg": 0.04,
+    "q": 0.05,
+    "ytd": -0.07,
+    "sort_order": 7
+   },
+   {
+    "symbol": "BTC",
+    "label": "BTC",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 118420,
+    "chg": 1.85,
+    "q": 6.4,
+    "ytd": 26.3,
+    "sort_order": 8
+   },
+   {
+    "symbol": "ETH",
+    "label": "ETH",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 4312.6,
+    "chg": 2.41,
+    "q": 9.8,
+    "ytd": 28.9,
+    "sort_order": 9
+   },
+   {
+    "symbol": "SOL",
+    "label": "SOL",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 214.38,
+    "chg": -1.12,
+    "q": 12.6,
+    "ytd": 13.4,
+    "sort_order": 10
+   },
+   {
+    "symbol": "XRP",
+    "label": "XRP",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 2.7841,
+    "chg": -0.58,
+    "q": -4.2,
+    "ytd": 32.1,
+    "sort_order": 11
+   },
+   {
+    "symbol": "GOLD",
+    "label": "Gold",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 4128.5,
+    "chg": 0.36,
+    "q": 8.9,
+    "ytd": 57.2,
+    "sort_order": 12
+   },
+   {
+    "symbol": "SILVER",
+    "label": "Silver",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 49.82,
+    "chg": 0.94,
+    "q": 12.1,
+    "ytd": 72.4,
+    "sort_order": 13
+   },
+   {
+    "symbol": "WTI",
+    "label": "WTI Crude Oil",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 61.47,
+    "chg": -1.38,
+    "q": -4.6,
+    "ytd": -14.3,
+    "sort_order": 14
+   },
+   {
+    "symbol": "BRENT",
+    "label": "Brent Crude Oil",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 65.12,
+    "chg": -1.21,
+    "q": -4.1,
+    "ytd": -12.8,
+    "sort_order": 15
+   },
+   {
+    "symbol": "NATGAS",
+    "label": "Natural Gas",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 3.42,
+    "chg": 2.15,
+    "q": 8.7,
+    "ytd": -5.9,
+    "sort_order": 16
+   },
+   {
+    "symbol": "WHEAT",
+    "label": "Wheat",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 534.25,
+    "chg": -0.42,
+    "q": -2.1,
+    "ytd": -8.6,
+    "sort_order": 17
+   },
+   {
+    "symbol": "CORN",
+    "label": "Corn",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 418.5,
+    "chg": 0.18,
+    "q": 1.3,
+    "ytd": -3.4,
+    "sort_order": 18
+   }
+  ]
+ },
+ "category_colors": {
+  "FRICTION": "#ff8a3d",
+  "ORDER": "#3ed3c6",
+  "INFORMATION": "#b39dff",
+  "EDGE": "#4f8fe6"
+ },
+ "category_markers": {
+  "FRICTION": "circle",
+  "ORDER": "square",
+  "INFORMATION": "diamond",
+  "EDGE": "triangle"
+ }
+}

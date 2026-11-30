@@ -1,0 +1,80 @@
+/* The modal layer and the modal itself. The layer covers the UI stage but lets the page be used
+   until a modal opens. */
+
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(6, 11, 23, 0.62);
+  pointer-events: auto;
+}
+
+/* Same glass as the sidebars, and the sidebars' text size. */
+.panel {
+  --text-scale: var(--sidebar-text-scale);
+  position: relative;
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  max-height: 80%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 20px;
+  background: var(--glass-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--panel-rule);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.close {
+  flex: none;
+  min-height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 0;
+  background: var(--control-bg);
+  font-family: var(--ui);
+  font-size: calc(9px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--bright);
+  cursor: pointer;
+  transition: border-color var(--hover-ms), background-color var(--hover-ms);
+}
+
+.close:hover {
+  border-color: var(--control-border-hover);
+  background: var(--control-bg-hover);
+}
+
+/* Long content scrolls inside the modal. */
+.body {
+  overflow-y: auto;
+  min-height: 0;
+}

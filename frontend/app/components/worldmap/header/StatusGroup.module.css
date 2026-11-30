@@ -1,0 +1,7 @@
+/* One status item: a dim label and its value. */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}

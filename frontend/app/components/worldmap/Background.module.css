@@ -1,0 +1,65 @@
+/* DESIGN_SPEC section 2, layer 1. The reference paints all four layers as one background stack;
+   here the glows are their own elements so they can drift, and the glows and the grid sit over
+   the (opaque) map. All of it is there from the first paint: the load sequence starts with the map. */
+
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.color,
+.glow,
+.glowFill,
+.grid {
+  position: absolute;
+  inset: 0;
+}
+
+.color {
+  background-color: var(--bg);
+}
+
+.glowA .glowFill {
+  background-image: radial-gradient(ellipse 60% 45% at 28% 22%, rgba(40, 84, 180, 0.26), transparent 70%);
+}
+
+.glowB .glowFill {
+  background-image: radial-gradient(ellipse 50% 40% at 78% 70%, rgba(30, 60, 140, 0.22), transparent 70%);
+}
+
+.grid {
+  background-image: linear-gradient(rgba(120, 160, 230, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 160, 230, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px, 48px 48px;
+}
+
+/* Idle: each glow drifts by 2 % of its size, on different periods so they never move together. */
+@keyframes drift-a {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1.2%, 0.9%);
+  }
+}
+
+@keyframes drift-b {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-1%, -0.8%);
+  }
+}
+
+:global([data-idle='run']) .glowA .glowFill {
+  animation: drift-a 20s ease-in-out infinite;
+}
+
+:global([data-idle='run']) .glowB .glowFill {
+  animation: drift-b 26s ease-in-out infinite;
+}

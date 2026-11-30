@@ -1,0 +1,28 @@
+{
+ "projection": "Web Mercator, longitude -180..180 across the full width, latitude clipped to LAT_MIN..LAT_MAX",
+ "LAT_MIN": -56.0,
+ "LAT_MAX": 72.0,
+ "map_w": 2000,
+ "map_h": 964,
+ "aspect": 2.0747,
+ "x_of_lon": "(lon + 180) / 360 * map_w",
+ "y_of_lat": "(merc(LAT_MAX) - merc(clamp(lat, LAT_MIN, LAT_MAX))) / (merc(LAT_MAX) - merc(LAT_MIN)) * map_h",
+ "merc": "ln(tan(pi/4 + lat_rad/2))",
+ "terminator_reference_utc": "2026-10-19T18:00:00Z",
+ "subsolar_lat_deg": -9.892,
+ "subsolar_lon_deg": -93.82,
+ "terminator_lat_of_lon": "atan(-cos(lon - subsolar_lon) / tan(subsolar_lat)) in degrees",
+ "land_fill": "#151d31",
+ "border_stroke": "rgba(159,196,255,.30)",
+ "border_width": 1.1,
+ "label_fill": "#8ea4cc",
+ "label_opacity": 0.85,
+ "label_sizes": {
+  "area>900": 20,
+  "area>250": 16,
+  "else": 13
+ },
+ "terminator_stroke": "#9fc4ff",
+ "terminator_opacity": 0.6,
+ "terminator_width": 1.4
+}

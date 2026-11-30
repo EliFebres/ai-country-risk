@@ -1,0 +1,81 @@
+/* DESIGN_SPEC section 3, page tabs. */
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--rule-mid);
+  flex: none;
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  min-height: 32px;
+  white-space: nowrap;
+  text-decoration: none;
+  font-family: var(--ui);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--dim);
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+.active {
+  color: var(--bright);
+  cursor: default;
+}
+
+.bar,
+.hoverBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--blue);
+  transform-origin: 0 50%;
+}
+
+/* The active bar grows from the left once its tab has landed. */
+.bar {
+  box-shadow: 0 0 8px var(--blue);
+  transform: scaleX(0);
+}
+
+:global([data-started='true']) .bar {
+  transform: scaleX(1);
+  transition: transform var(--d-tab-bar) var(--ease-count) calc(var(--t-header) + var(--d-header));
+}
+
+/* Idle: the bar's glow breathes 8 px to 12 px (a second, larger glow fades in and out). */
+.barGlow {
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 0 12px var(--blue);
+  opacity: 0;
+}
+
+:global([data-idle='run']) .barGlow {
+  animation: glow-breath 3s ease-in-out infinite;
+}
+
+/* Hover on the inactive tab: the text brightens and a half-strength bar slides in. */
+.hoverBar {
+  opacity: 0.5;
+  transform: scaleX(0);
+  transition: transform 200ms var(--ease-enter);
+}
+
+.tab:hover {
+  color: var(--bright);
+}
+
+.tab:hover .hoverBar {
+  transform: scaleX(1);
+}

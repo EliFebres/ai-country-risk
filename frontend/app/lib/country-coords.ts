@@ -147,3 +147,12 @@ export function resolveCoords(
   }
   return null;
 }
+
+/**
+ * The ISO-2 code of a rated country from its display name ("United States" gives "US"), or null
+ * when the name is not one of the rated countries (for example "Euro Area").
+ */
+export function iso2ForName(name?: string | null): string | null {
+  if (!name) return null;
+  return NAME_TO_ISO2[name.trim().toLowerCase()] ?? null;
+}

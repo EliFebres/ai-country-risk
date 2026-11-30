@@ -1,0 +1,59 @@
+/* DESIGN_SPEC section 7. */
+
+.bar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  padding: 10px 14px;
+  --text-scale: var(--bottom-bar-text-scale);
+  /* The bar is a size container, so its columns can be sized from its height (cqh units). */
+  container-type: size;
+}
+
+/* Covers the bar's content box (inside its 10 px / 14 px padding), so the column fit can read
+   the room the columns share. Takes no space and no clicks. */
+.measure {
+  position: absolute;
+  inset: 10px 14px;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* The live news box is always 16:9 and as tall as the bar allows, like the original dashboard's
+   live TV pane: its height is the bar's inner height less the column's head row and gap
+   (--live-head), and its width follows at 16:9. Capped at 40 % of the bar, and at --live-max,
+   the room the tables leave (set by useFittingColumns): past that the box letterboxes. */
+.live {
+  /* The head row grows with the text. */
+  --live-head: calc(16px * var(--text-scale));
+  flex: 0 0 min(calc((100cqh - var(--live-head)) * 16 / 9), 40%, var(--live-max, 40%));
+}
+
+.alerts {
+  flex: 3 1 0;
+}
+
+.events {
+  flex: 2 1 0;
+}
+
+/* Five columns (Asset, Last, 1D, 1Q, YTD) need as much room as the alerts. */
+.markets {
+  flex: 3 1 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
