@@ -808,6 +808,10 @@ def _world(mp: pytest.MonkeyPatch, rec: Recorder, tmp: Path, secrets: dict[str, 
     db.announce.cache_clear()
     from backend.news_fetching import crawlbase
     mp.setattr(crawlbase, "_robots_cache", {})
+    # tldextract downloads the public suffix list on a machine with no cache of it; the
+    # list bundled with the library makes the run the same on every machine.
+    import tldextract
+    mp.setattr(tldextract, "extract", tldextract.TLDExtract(suffix_list_urls=(), cache_dir=None))
     news = _news()
     _patch_everywhere(mp, fetch_links.gnews_rss, _gnews(rec, news))
     models = Models(rec, _gate_verdicts(news))
