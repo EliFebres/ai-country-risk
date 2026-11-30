@@ -304,6 +304,11 @@ MUTATIONS = [
      "    db.connect = psycopg2.connect = refuse\n", "    pass\n"),
     ("benchmark: a projection over the cap is refused", "backend/benchmark/run.py",
      "    if projected > cap_usd:\n        raise usage.BudgetExhausted(", "    if False:\n        raise usage.BudgetExhausted("),
+    ("audit: the rebuild check ends its transaction before the slow rebuilds", "backend/data_upsert/audit.py",
+     "    cur.connection.rollback()\n    for iso2 in countries:", "    for iso2 in countries:"),
+    ("audit: each check ends its transaction", "backend/data_upsert/audit.py",
+     "                conn.rollback()\n                print(f\"[audit] {name}: done\")",
+     "                print(f\"[audit] {name}: done\")"),
 ]
 
 
