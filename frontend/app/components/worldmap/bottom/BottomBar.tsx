@@ -54,8 +54,13 @@ export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date })
       from={{ y: 20 }}
       scanSeconds={13}
     >
-      <Column title="Live news" meta={<LiveBadge live={data.live_news.live} />} className={styles.live} at={columnAt(0)}>
-        <LiveNews label={data.live_news.label} at={columnAt(0)} />
+      <Column
+        title="Live news"
+        meta={<LiveBadge live={data.live_news.live} channel={data.live_news.channels[0]} />}
+        className={styles.live}
+        at={columnAt(0)}
+      >
+        <LiveNews channels={data.live_news.channels} at={columnAt(0)} />
       </Column>
       <Column title="AI alerts" meta="Most critical // ranked by global importance" className={styles.alerts} at={columnAt(1)}>
         <AiAlerts alerts={data.alerts} at={columnAt(1)} />

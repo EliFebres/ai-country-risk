@@ -692,8 +692,14 @@
  },
  "bottom": {
   "live_news": {
-   "label": "STREAM // [SOURCE]",
-   "live": true
+   "live": true,
+   "channels": [
+    {
+     "key": "bloomberg",
+     "label": "Bloomberg",
+     "id": "UCUMZ7gohGI9HcU9VNsr2FJQ"
+    }
+   ]
   },
   "alerts": [
    {

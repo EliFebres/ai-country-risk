@@ -142,9 +142,21 @@ export type MarketPrice = {
 /** The markets table's asset classes. */
 export type AssetClass = 'stocks' | 'bonds' | 'crypto' | 'commodities';
 
+/**
+ * One live news channel for the stream player. Mirrors `Channel` in lib/terminal-seed.ts, read
+ * from the `live_tv_channel` table (so a dead stream can be re-pointed without a deploy).
+ */
+export type LiveChannel = {
+  key: string;
+  /** Display name, for example "Bloomberg". */
+  label: string;
+  /** The YouTube channel id; the player embeds that channel's current live stream. */
+  id: string;
+};
+
 /** The four columns of the bottom bar. */
 export type BottomBarData = {
-  live_news: { label: string; live: boolean };
+  live_news: { live: boolean; channels: LiveChannel[] };
   alerts: Alert[];
   events: CalendarEvent[];
   markets: MarketPrice[];
