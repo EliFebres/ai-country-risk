@@ -481,6 +481,169 @@ def test_a_run_under_its_cap_runs_every_country(monkeypatch: pytest.MonkeyPatch)
     assert calls["ledger"][-1]["status"] == "ok"
 
 
+# --- A partial re-run and the day's alerts ------------------------------------
+
+class _RunClock(dt.datetime):
+    """The run's clock, stopped at noon UTC on `RUN`."""
+
+    @classmethod
+    def now(cls, tz: dt.tzinfo | None = None) -> dt.datetime:
+        """Return noon UTC on `RUN`."""
+        return dt.datetime(RUN.year, RUN.month, RUN.day, 12, 0, tzinfo=dt.timezone.utc)
+
+
+def _stored_alert(iso2: str, rank: int) -> dict[str, Any]:
+    """Return a ranked alert, as an earlier run on `RUN` stored it, for `iso2` at `rank`."""
+    return {"country_iso2": iso2, "country_name": iso2, "url": f"https://earlier.example/{iso2}",
+            "title": f"{iso2} earlier story", "source": "Earlier", "published_at": "2026-11-28T00:00:00Z",
+            "summary": "s", "image": None, "topic": "Macro", "severity": "Caution",
+            "importance": 0.5, "rationale": "r", "global_rank": rank}
+
+
+def _alerts_on_run(con: Any) -> list[tuple]:
+    """Return every stored alert row for `RUN`, in a stable order."""
+    return con.execute("SELECT country_iso2, rank, url, title, importance FROM news_alert "
+                       "WHERE run_date = ? ORDER BY country_iso2, rank", [RUN]).fetchall()
+
+
+def _alerts_run(monkeypatch: pytest.MonkeyPatch, only: list[str] | None) -> list[str]:
+    """Run the ETL on `RUN` with each country's work faked as scored, one article each into the pool.
+
+    The alerts stage is the real code down to the model client, which is faked and answers for every article.
+
+    Args:
+        monkeypatch: The test's monkeypatch; `db.connect` must already lead to a DuckDB holding `news_alert`.
+        only: The countries to run, or None for the whole roster.
+
+    Returns:
+        The model of each alerts client built, one item per model call.
+    """
+    from backend.llm import alerts_ranker
+
+    monkeypatch.setattr(pipeline, "datetime", _RunClock)
+    monkeypatch.setattr(pipeline.provenance, "git_sha", lambda: "abc123")
+    monkeypatch.setattr(pipeline.db, "announce", lambda: ("h", "neondb"))
+    monkeypatch.setattr(pipeline.client, "announce_params", lambda: None)
+    monkeypatch.setattr(pipeline.store, "read_snapshot", lambda iso2, d: None)
+    monkeypatch.setattr(pipeline.store, "write_ledger", lambda **kw: None)
+    monkeypatch.setattr(pipeline, "seed_roster", lambda: 0)
+    monkeypatch.setattr(pipeline.store, "ensure_schema", lambda: {})
+    monkeypatch.setattr(pipeline.store, "write_artifacts", lambda *a, **kw: 0)
+    monkeypatch.setattr(panels, "ensure_missing_country_panels", lambda **kw: None)
+    monkeypatch.setattr(pipeline.fmp_calendar_fetch, "fetch_economic_calendar", lambda: [])
+    monkeypatch.setattr(pipeline.imf_macro_fetch, "fetch_recent_indicators", lambda iso3: {})
+    monkeypatch.setattr(pipeline.canary, "run_canary", lambda *a, **kw: {})
+    monkeypatch.setattr(pipeline.forecast_grade, "run", lambda d: {})
+    monkeypatch.setattr(pipeline.forecast_report, "write_lessons", lambda d: None)
+    monkeypatch.setattr(pipeline.quality_report, "run_report", lambda d: None)
+    monkeypatch.setattr(feeds.extras, "execute_values", _execute_values)
+
+    def country_loop(roster: list[dict[str, Any]], *a: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]], None]:
+        per_country = [{"iso2": c["iso2"], "seconds": 1.0, "usd": 0.0, "outcome": "ok", "calls": 3,
+                        "extended": False} for c in roster]
+        pool = [{"country_iso2": c["iso2"], "country_name": c["name"], "url": f"https://news.example/{c['iso2']}",
+                 "title": f"{c['iso2']} story", "source": "Example", "published_at": "2026-11-29T00:00:00Z",
+                 "summary": "s", "image": None} for c in roster]
+        return per_country, pool, None
+
+    monkeypatch.setattr(pipeline, "_country_loop", country_loop)
+
+    models: list[str] = []
+    answer = {"alerts": [{"id": f"g{i}", "importance": 1 - i / 100, "topic": "Conflict", "severity": "Critical",
+                          "rationale": "new"} for i in range(1, 49)]}
+
+    class _Client:
+        def with_structured_output(self, **kw: Any) -> support.FakeStructured:
+            """Return a structured client that answers once for every pooled article."""
+            return support.FakeStructured([answer])
+
+    def make_client(spec: Any, *, api_key: str | None = None, max_tokens: int | None = None) -> _Client:
+        models.append(spec.model)
+        return _Client()
+
+    monkeypatch.setattr(alerts_ranker.client, "make_client", make_client)
+    monkeypatch.setenv("OPENAI_API_KEY", "test-fake-key")
+    pipeline.run_etl(only=only)
+    return models
+
+
+def _execute_values(cur: Any, sql: str, rows: list[tuple[Any, ...]], **kw: Any) -> None:
+    """psycopg2's `execute_values`, for the DuckDB cursor: one statement holding every row."""
+    one = "(" + ",".join(["%s"] * len(rows[0])) + ")"
+    cur.execute(sql.replace("VALUES %s", "VALUES " + ",".join([one] * len(rows)), 1), [p for r in rows for p in r])
+
+
+def _seed_alerts(con: Any, monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
+    """Store an earlier run's two alerts for `RUN` and return them as read back."""
+    monkeypatch.setattr(feeds.extras, "execute_values", _execute_values)
+    feeds.upsert_news_alerts([_stored_alert("DE", 1), _stored_alert("US", 2)], RUN)
+    rows = _alerts_on_run(con)
+    assert len(rows) == 2
+    return rows
+
+
+def test_a_partial_run_keeps_the_alerts_already_stored_for_its_date(monkeypatch: pytest.MonkeyPatch,
+                                                                     caplog: pytest.LogCaptureFixture) -> None:
+    con = support.duck_db(monkeypatch, "news_alert")
+    before = _seed_alerts(con, monkeypatch)
+    with caplog.at_level("INFO", logger=pipeline.__name__):
+        models = _alerts_run(monkeypatch, only=["PT"])
+    assert models == []                             # nothing paid for
+    assert _alerts_on_run(con) == before            # the day's feed is untouched
+    assert "[alerts] kept the 2 alerts already stored for 2026-11-29: this run scored 1 of 48 countries" \
+        in caplog.messages
+
+
+def test_a_partial_run_on_a_date_with_no_alerts_ranks_and_stores_what_it_has(monkeypatch: pytest.MonkeyPatch) -> None:
+    con = support.duck_db(monkeypatch, "news_alert")
+    models = _alerts_run(monkeypatch, only=["PT", "KW"])
+    assert len(models) == 1
+    assert {(r[0], r[2]) for r in _alerts_on_run(con)} == {("PT", "https://news.example/PT"),
+                                                         ("KW", "https://news.example/KW")}
+
+
+def test_a_full_roster_run_replaces_the_days_alerts(monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.llm import alerts_ranker
+
+    con = support.duck_db(monkeypatch, "news_alert")
+    _seed_alerts(con, monkeypatch)
+    models = _alerts_run(monkeypatch, only=None)
+    assert len(models) == 1
+    rows = _alerts_on_run(con)
+    assert len(rows) == alerts_ranker.ALERTS_TOP_N
+    assert all(r[2].startswith("https://news.example/") for r in rows)   # no earlier alert survives
+
+
+class _AlertReadFails(support.DuckCursor):
+    """A DuckDB cursor on which every read of `news_alert` fails, as a dropped connection would."""
+
+    def execute(self, sql: str, params: Any = None) -> None:
+        """Raise for a SELECT on `news_alert`; run anything else."""
+        if sql.lstrip().upper().startswith("SELECT") and "news_alert" in sql:
+            raise RuntimeError("connection dropped")
+        return super().execute(sql, params)
+
+
+def test_a_partial_run_whose_alerts_read_fails_keeps_the_alerts_and_finishes(monkeypatch: pytest.MonkeyPatch,
+                                                                             caplog: pytest.LogCaptureFixture) -> None:
+    con = support.duck_db(monkeypatch, "news_alert")
+    before = _seed_alerts(con, monkeypatch)
+
+    class _Conn(support.DuckConn):
+        def cursor(self, *a: Any, **kw: Any) -> _AlertReadFails:
+            """Return a cursor whose `news_alert` reads fail."""
+            return _AlertReadFails(self.con)
+
+    monkeypatch.setattr(db, "connect", lambda *a, **kw: _Conn(con))
+    with caplog.at_level("INFO", logger=pipeline.__name__):
+        models = _alerts_run(monkeypatch, only=["PT"])
+    assert models == []
+    assert _alerts_on_run(con) == before
+    alerts_lines = [m for m in caplog.messages if m.startswith("[alerts]")]
+    assert len(alerts_lines) == 1 and "connection dropped" in alerts_lines[0] and "kept" in alerts_lines[0]
+    assert caplog.messages[-1].startswith("=== Run finished at")
+
+
 # --- What reads the database cannot write it ----------------------------------
 
 

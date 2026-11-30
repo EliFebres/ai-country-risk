@@ -126,7 +126,7 @@ When the alert or the report says a country is unscored:
 
     python -m backend.main etl --countries XX
 
-It runs the same ETL for that country alone; an unknown code is refused, not skipped. A country already scored today is skipped before anything is paid for, so re-running one that succeeded costs nothing, and one that failed has no snapshot and runs. The run date is the UTC date the command starts on: re-run on the same UTC day if the week's dates should agree. After the date turns, the re-run writes a new date.
+It runs the same ETL for that country alone; an unknown code is refused, not skipped. A country already scored today is skipped before anything is paid for, so re-running one that succeeded costs nothing, and one that failed has no snapshot and runs. The run date is the UTC date the command starts on: re-run on the same UTC day if the week's dates should agree. After the date turns, the re-run writes a new date. The global alerts already stored for the date are kept, so the re-run country's new top articles do not enter that day's feed (a run of part of the roster ranks alerts only on a date that has none yet).
 
 **A country scored wrongly because of a bug.** A snapshot's stamps can never be rewritten and the same-day guard skips a scored country, so the stored week has to be removed before it can be scored again. In this order:
 
@@ -137,8 +137,6 @@ It runs the same ETL for that country alone; an unknown code is refused, not ski
 
    These are the rows a run writes for one country and date: the snapshot, the outlook, the watch items it saw first, and its diagnostics (the raw scorer calls, any outlook arm, the watch list's grade). Leave `run_ledger` alone: it keeps every attempt by design and is the record of what happened. `replay` and `rescore` diagnostics of that date are measurements, not the run's, and stay. Watch items first seen in an earlier week keep the sighting the bad run gave them. If the bad snapshot was also the realization of an earlier outlook, that grade (kind `outlook-eval`, stored under the earlier outlook's date) was made against the wrong score; check for it before re-running.
 3. **Re-run** with `etl --countries XX`, on the same UTC date as the week being replaced. On a later day the re-run is written under the new date and the old week stays missing.
-
-A re-run of some countries also ranks the global alerts again from those countries alone, and that ranking replaces every `news_alert` row of the date ([deferred.md](deferred.md#17-re-running-one-country-replaces-the-weeks-global-alerts)). Until that is fixed, expect the week's alerts feed to show only the re-run countries.
 
 ## What never to run against the production database
 

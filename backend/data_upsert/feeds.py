@@ -400,6 +400,21 @@ def read_yields_updated_at() -> datetime.datetime | None:
 # --- Alerts -----------------------------------------------------------------
 
 
+def count_news_alerts(run_date: datetime.date) -> int:
+    """Return how many `news_alert` rows are stored for `run_date`.
+
+    Args:
+        run_date: The run date to look up.
+
+    Returns:
+        The number of alerts stored for that date.
+    """
+    with db.connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM news_alert WHERE run_date = %s", (run_date,))
+            return int(cur.fetchone()[0])
+
+
 def upsert_news_alerts(alerts: list[dict[str, Any]], run_date: datetime.date) -> None:
     """Replace the alerts for `run_date` with this run's ranked set; earlier dates are kept.
 

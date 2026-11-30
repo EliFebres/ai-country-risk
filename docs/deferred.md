@@ -92,13 +92,7 @@ Most of the frontend's risk queries (`frontend/app/lib/risk-server.ts`) read tab
 
 A week is replayed from the exact bytes stored for it. When those bytes are missing, the replay rebuilds the payload from the manifest's parts and marks it unverified, even when the rebuild is byte-identical. Comparing the rebuilt bytes with the stored hash would let a matching rebuild count as verified. That is a new capability, not a fix, and it matters only if stored inputs are ever pruned.
 
-## 17. Re-running one country replaces the week's global alerts
-
-`etl --countries XX` ends, like a full run, by ranking the global alerts from the top articles of the countries it scored and storing them with `feeds.upsert_news_alerts`, which deletes every `news_alert` row for the run date first. A same-day re-run of one country therefore replaces the week's alerts, ranked across all 48 countries, with that one country's.
-
-*Why it matters:* the dashboard's alerts feed shrinks to one country after a routine recovery ([operations.md](operations.md#running-one-country-again)). *Closes when:* a run limited by `--countries` skips the alert ranking, or the ranking reads the stored top articles of every country scored that date.
-
-## 18. Small oddities found during the cleanup
+## 17. Small oddities found during the cleanup
 
 None of these changes a score; each is small enough to fix in passing.
 

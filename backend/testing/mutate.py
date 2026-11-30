@@ -172,6 +172,8 @@ MUTATIONS = [
     ("the weekly spend cap", "backend/util/pipeline.py",
      "            run_meter.check(instrument.WEEKLY_CAP_USD)\n        except usage.BudgetExhausted as e:\n            left",
      "            pass\n        except usage.BudgetExhausted as e:\n            left"),
+    ("a partial run keeps the day's alerts", "backend/util/pipeline.py",
+     "    if countries_run >= roster_size:\n        return False", "    if True:\n        return False"),
     # The run's wiring, caught by test_run_wiring: what one country's failure
     # may not take with it, and what every scored country leaves behind.
     ("wiring: a failed outlook does not fail its country", "backend/util/pipeline.py",

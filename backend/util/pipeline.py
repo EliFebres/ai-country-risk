@@ -144,7 +144,7 @@ def run_etl(
 
     canary_row, budget_stop = _canary(budget_stop, run_meter, run_as_of)
     _print_run_table(per_country, canary_row)
-    _rank_alerts(budget_stop, run_meter, global_alert_pool, run_as_of)
+    _rank_alerts(budget_stop, run_meter, global_alert_pool, run_as_of, len(per_country))
     # What the run cost, from the usage the provider reported rather than an estimate.
     logger.info(run_meter.summary())
     _close_run_ledger(run_as_of, run_started_at, run_git_sha, run_meter, per_country, canary_row, budget_stop)
@@ -700,11 +700,16 @@ def _print_run_table(per_country: list[dict[str, Any]], canary_row: dict[str, An
 
 
 def _rank_alerts(budget_stop: str | None, run_meter: usage.Meter, global_alert_pool: list[dict[str, Any]],
-                 run_as_of: date) -> None:
-    """Rank the pooled top-three articles for the global economy and store the top N, guarded."""
+                 run_as_of: date, countries_run: int) -> None:
+    """Rank the pooled top-three articles for the global economy and store the top N, guarded.
+
+    A run of part of the roster leaves alerts already stored for its date alone: its pool is not the day's.
+    """
     try:
         if budget_stop is not None:
             raise usage.BudgetExhausted(f"alerts not ranked: {budget_stop}")
+        if _keeps_stored_alerts(run_as_of, countries_run):
+            return
         run_meter.check(instrument.WEEKLY_CAP_USD)
         ranked_alerts = alerts_ranker.rank_global_alerts(global_alert_pool, meter=run_meter)
         if ranked_alerts:
@@ -714,6 +719,25 @@ def _rank_alerts(budget_stop: str | None, run_meter: usage.Meter, global_alert_p
             logger.info(f"[alerts] no alerts ranked from {len(global_alert_pool)} pooled articles (skipping upsert)")
     except Exception as e:
         logger.warning(f"[alerts] ERROR: {e}")
+
+
+def _keeps_stored_alerts(run_as_of: date, countries_run: int) -> bool:
+    """Return True, logging why, when a run of part of the roster must not replace the alerts stored for its date."""
+    roster_size = len(roster_mod.COUNTRY_ROSTER)
+    if countries_run >= roster_size:
+        return False
+    try:
+        stored = feeds.count_news_alerts(run_as_of)
+    except Exception as e:
+        # Unknown is treated as stored: replacing a full day's feed is the harm this check exists to prevent.
+        logger.warning(f"[alerts] ERROR: could not read the alerts stored for {run_as_of} ({e}); "
+                       f"kept them: this run scored {countries_run} of {roster_size} countries")
+        return True
+    if stored:
+        logger.info(f"[alerts] kept the {stored} alerts already stored for {run_as_of}: "
+                    f"this run scored {countries_run} of {roster_size} countries")
+        return True
+    return False
 
 
 def _close_run_ledger(run_as_of: date, run_started_at: datetime, run_git_sha: str | None,
