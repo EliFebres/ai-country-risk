@@ -125,19 +125,28 @@ def record_rsf() -> None:
 
 # --- PISA -------------------------------------------------------------------
 
-def record_pisa() -> None:
+def record_pisa(saved: str | None = None) -> None:
     """Record PISA Table I.1: the first four columns, every row.
 
-    `fetch_pisa` refuses a table without exactly 81 country rows and the OECD average, so rows cannot be trimmed.
+    `fetch_pisa` refuses a table without exactly `PISA_EXPECTED_ROWS` country rows and the OECD average,
+    so rows cannot be trimmed. The OECD refuses scripted downloads, so `record_fixtures.py pisa=<path>`
+    reads the statlink spreadsheet saved from a browser instead.
+
+    Args:
+        saved: The spreadsheet's local path, or None to download `PISA_XLSX_URL`.
     """
     import pandas as pd
     from openpyxl import Workbook
 
     from backend.data_fetching import curated_build
 
-    r = requests.get(curated_build.PISA_XLSX_URL, headers=UA, timeout=60)
-    r.raise_for_status()
-    frame = pd.read_excel(io.BytesIO(r.content), sheet_name=curated_build.PISA_SHEET, header=None)
+    if saved:
+        raw, url = Path(saved).read_bytes(), curated_build.PISA_XLSX_URL
+    else:
+        r = requests.get(curated_build.PISA_XLSX_URL, headers=UA, timeout=60)
+        r.raise_for_status()
+        raw, url = r.content, r.url
+    frame = pd.read_excel(io.BytesIO(raw), sheet_name=curated_build.PISA_SHEET, header=None)
     wb = Workbook()
     ws = wb.active
     ws.title = curated_build.PISA_SHEET
@@ -147,10 +156,11 @@ def record_pisa() -> None:
             v = frame.iloc[i, j]
             row.append(None if (isinstance(v, float) and v != v) else (v.item() if hasattr(v, "item") else v))
         ws.append(row)
-    name = "pisa_2022_table_I1"
+    name = f"pisa_{curated_build.PISA_ROUND}_table_I1"
     wb.save(FIXTURES / f"{name}.xlsx")
-    _meta(name, url=r.url, trimmed=f"sheet {curated_build.PISA_SHEET!r} only, columns A-D only, all "
-          f"{len(frame)} rows (fetch_pisa requires all 81 country rows); other sheets and columns dropped")
+    _meta(name, url=url, trimmed=f"sheet {curated_build.PISA_SHEET!r} only, columns A-D only, all "
+          f"{len(frame)} rows (fetch_pisa requires all {curated_build.PISA_EXPECTED_ROWS} country rows); "
+          f"other sheets and columns dropped", **({"saved_from_browser": True} if saved else {}))
 
 
 # --- FMP economic calendar --------------------------------------------------
@@ -244,9 +254,10 @@ def main(argv: list[str]) -> int:
     """Record the named sources (all by default), then check no key was written."""
     FIXTURES.mkdir(exist_ok=True)
     names = argv or list(RECORDERS)
-    for name in names:
+    for arg in names:
+        name, _, value = arg.partition("=")
         print(f"recording {name} ...")
-        RECORDERS[name]()
+        RECORDERS[name](*([value] if value else []))
     _check_no_key()
     print(f"done; {FIXTURES}")
     return 0

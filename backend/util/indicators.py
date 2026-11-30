@@ -230,7 +230,7 @@ IMF_RECENT_INDICATORS: dict[str, dict[str, str]] = {
 #   next, next_due - the following edition and the day it is due (None: not yet announced)
 CURATED_EDITIONS: dict[str, dict[str, Any]] = {
     "RSF.PRESS.SCORE": {"expected": 2026, "period_offset": 1, "next": 2027, "next_due": "2027-05-03"},
-    # PISA 2025 was published on 2026-09-08; PISA 2029 results have no announced date.
+    # PISA 2029 results have no announced date.
     "OECD.PISA.MEAN": {"expected": 2025, "period_offset": 0, "next": 2029, "next_due": None},
 }
 

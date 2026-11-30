@@ -110,16 +110,27 @@ def test_rsf_refuses_a_file_whose_spot_checks_moved(monkeypatch: pytest.MonkeyPa
 
 
 def test_pisa_is_read_from_table_i1_and_validated(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(curated_build, "_get", lambda url: (FIX / "pisa_2022_table_I1.xlsx").read_bytes())
+    monkeypatch.setattr(curated_build, "_get", lambda url: (FIX / "pisa_2025_table_I1.xlsx").read_bytes())
     got = curated_build.fetch_pisa()
-    assert got["PT"]["mathematics"] == 471.91
+    assert (got["PT"]["mathematics"], got["PT"]["reading"], got["PT"]["science"]) == (459.94, 462.03, 481.72)
     assert got["PT"]["mean"] == round((got["PT"]["mathematics"] + got["PT"]["reading"] + got["PT"]["science"]) / 3, 2)
-    assert "CN" not in got and "KW" not in got     # did not sit PISA 2022
+    assert "CN" not in got and "KW" not in got     # B-S-J-Z is not China; Kuwait did not sit PISA 2025
+
+
+def test_pisa_reads_a_spreadsheet_saved_from_a_browser(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(curated_build, "_get", lambda url: pytest.fail("downloaded although a file was given"))
+    assert curated_build.fetch_pisa(FIX / "pisa_2025_table_I1.xlsx")["SG"]["mathematics"] == 562.9
+
+
+def test_pisa_refuses_a_table_whose_domain_columns_are_swapped(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(curated_build, "PISA_COLUMNS", {"mathematics": 1, "reading": 2, "science": 3})
+    with pytest.raises(ValueError, match="OECD average"):
+        curated_build.fetch_pisa(FIX / "pisa_2025_table_I1.xlsx")
 
 
 def test_pisa_refuses_a_table_with_a_row_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     from openpyxl import load_workbook
-    wb = load_workbook(FIX / "pisa_2022_table_I1.xlsx")
+    wb = load_workbook(FIX / "pisa_2025_table_I1.xlsx")
     ws = wb.active
     for row in ws.iter_rows():
         if row[0].value and str(row[0].value).strip().rstrip("*") == "Portugal":

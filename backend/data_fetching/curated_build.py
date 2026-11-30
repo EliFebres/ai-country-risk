@@ -1,16 +1,19 @@
 """Acquire RSF's press-freedom scores and the OECD's PISA means, with citations, into `curated.csv`.
 
-Run by hand when a new index lands (RSF each May, PISA every three years); the file is committed as
-data. Each source is checked against its own printed figures, and any failed check stops the write.
+Run by hand when a new index lands (RSF each May, PISA each round); the file is committed as data.
+Each source is checked against its own printed figures, and any failed check stops the write. The
+OECD refuses scripted downloads, so its statlink spreadsheet is saved from a browser and passed in:
 
-    python -m backend.data_fetching.curated_build
+    python -m backend.data_fetching.curated_build [--pisa-xlsx <path to the statlink .xlsx>]
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime as dt
 import io
+import pathlib
 import sys
 import urllib.request
 from typing import Any
@@ -129,39 +132,44 @@ def fetch_rsf(years: tuple[int, ...] = RSF_YEARS) -> dict[str, dict[int, float]]
 
 # --- PISA -------------------------------------------------------------------
 
-# The statlink attached to the Executive Summary of PISA 2022 Results Volume I.
+# The statlink attached to the Executive Summary of PISA 2025 Results Volume I (Version 1, 2026-09-08).
 # Table I.1 is the OECD's own snapshot of mean performance.
-PISA_XLSX_URL = "https://stat.link/d84fig"
+PISA_XLSX_URL = "https://stat.link/z1xqot"
 PISA_SHEET = "Table I.1"
 PISA_SOURCE_URL = (
-    "https://www.oecd.org/en/publications/pisa-2022-results-volume-i_53f23881-en.html"
+    "https://www.oecd.org/en/publications/2026/09/pisa-2025-results-volume-i_5265bfb1.html"
 )
 PISA_SOURCE_TABLE = (
-    "PISA 2022 Results (Volume I), Table I.1 — Snapshot of performance in "
-    "mathematics, reading and science (statlink https://stat.link/d84fig)"
+    "PISA 2025 Results (Volume I), Table I.1 — Snapshot of performance in "
+    "science, reading, mathematics and computational problem-solving (statlink https://stat.link/z1xqot)"
 )
 
-PISA_ROUND = 2022
-PISA_PUBLISHED = dt.date(2023, 12, 5)
+PISA_ROUND = 2025
+PISA_PUBLISHED = dt.date(2026, 9, 8)
+
+# Which column of Table I.1 holds each domain's mean score: the order changes between rounds. The
+# score is the mean of these three; computational problem-solving, new in 2025, is not in it.
+PISA_COLUMNS = {"mathematics": 3, "reading": 2, "science": 1}
 
 # The OECD averages printed in the same table: a reshaped sheet or a misread column stops matching them.
 PISA_OECD_AVERAGE = {
-    "mathematics": 472.35765,
-    "reading": 475.588199,
-    "science": 484.645525,
+    "mathematics": 463.02078,
+    "reading": 460.94416,
+    "science": 481.90834,
 }
 
+# (mathematics, reading, science), as Table I.1 prints them.
 PISA_SPOT_CHECKS = {
-    "Singapore": (574.66382, 542.553322, 561.433275),
-    "Portugal": (471.910522, None, None),
+    "Singapore": (562.89748, 534.90002, 559.85056),
+    "Portugal": (459.94304, 462.02744, 481.71602),
 }
 
-# The count of country/economy rows Table I.1 holds, excluding the OECD
-# average row and the title and footnote rows around it.
-PISA_EXPECTED_ROWS = 81
+# The count of country/economy rows Table I.1 holds with all three domains, excluding the OECD
+# average row and the title and footnote rows around it (Uzbekistan sat science only).
+PISA_EXPECTED_ROWS = 90
 
 # OECD/PISA names to roster ISO-2. Names not here are economies outside the
-# roster; roster countries not here did not sit PISA 2022 and stay absent.
+# roster; roster countries not here did not sit PISA 2025 and stay absent.
 PISA_NAME_TO_ISO2 = {
     "Australia": "AU", "Austria": "AT", "Belgium": "BE", "Brazil": "BR",
     "Canada": "CA", "Chile": "CL", "Chinese Taipei": "TW", "Colombia": "CO",
@@ -177,7 +185,7 @@ PISA_NAME_TO_ISO2 = {
     "United States": "US",
 }
 
-# China did not sit PISA 2022, and its four-province sample (B-S-J-Z, 2018) is not the country: excluded explicitly.
+# China sat PISA 2025 as a four-province sample (B-S-J-Z), which is not the country: excluded explicitly.
 PISA_EXCLUDED = {"CN"}
 
 
@@ -202,9 +210,9 @@ def _read_pisa_rows(frame: Any) -> tuple[list[PisaRow], tuple[float, float, floa
         if not name:
             continue
         try:
-            maths = float(frame.iloc[i, 1])
-            reading = float(frame.iloc[i, 2])
-            science = float(frame.iloc[i, 3])
+            maths = float(frame.iloc[i, PISA_COLUMNS["mathematics"]])
+            reading = float(frame.iloc[i, PISA_COLUMNS["reading"]])
+            science = float(frame.iloc[i, PISA_COLUMNS["science"]])
         except (TypeError, ValueError):
             continue
         # `float(nan)` succeeds: without this a title or footnote row reads as a phantom country.
@@ -256,12 +264,15 @@ def _check_pisa(rows: list[PisaRow], averages: tuple[float, float, float] | None
                 raise ValueError(f"PISA {name} {domain}: expected {e}, read {g}")
 
 
-def fetch_pisa() -> dict[str, dict[str, float]]:
-    """Read every roster country's PISA 2022 means from Table I.1, after checking the table.
+def fetch_pisa(xlsx: pathlib.Path | None = None) -> dict[str, dict[str, float]]:
+    """Read every roster country's PISA means from Table I.1 of `PISA_ROUND`, after checking the table.
+
+    Args:
+        xlsx: The statlink spreadsheet saved locally; None downloads `PISA_XLSX_URL`.
 
     Returns:
         ``{iso2: {"mean", "mathematics", "reading", "science"}}``, rounded to 2 places;
-        a roster country that did not sit PISA 2022 is absent.
+        a roster country that did not sit the round is absent.
 
     Raises:
         ValueError: If the OECD averages, the row count, the spot checks, the
@@ -269,7 +280,7 @@ def fetch_pisa() -> dict[str, dict[str, float]]:
     """
     import pandas as pd
 
-    raw = _get(PISA_XLSX_URL)
+    raw = xlsx.read_bytes() if xlsx is not None else _get(PISA_XLSX_URL)
     frame = pd.read_excel(io.BytesIO(raw), sheet_name=PISA_SHEET, header=None)
 
     rows, averages = _read_pisa_rows(frame)
@@ -300,11 +311,12 @@ def fetch_pisa() -> dict[str, dict[str, float]]:
 # --- writing ----------------------------------------------------------------
 
 
-def build(out_path: Any = None) -> int:
+def build(out_path: Any = None, pisa_xlsx: pathlib.Path | None = None) -> int:
     """Acquire both series and write `curated.csv`; its printed lines are the command's output.
 
     Args:
         out_path: The CSV to write, or None for ``OUT_PATH``.
+        pisa_xlsx: PISA's statlink spreadsheet saved locally; None downloads it.
 
     Returns:
         The number of rows written.
@@ -338,7 +350,7 @@ def build(out_path: Any = None) -> int:
             })
 
     print("\nOECD — PISA")
-    pisa = fetch_pisa()
+    pisa = fetch_pisa(pisa_xlsx)
     for iso2, scores in sorted(pisa.items()):
         rows.append({
             "country_iso2": iso2,
@@ -365,4 +377,7 @@ def build(out_path: Any = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(0 if build() else 1)
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--pisa-xlsx", type=pathlib.Path, default=None,
+                    help="PISA's statlink spreadsheet saved from a browser (the OECD refuses scripted downloads)")
+    sys.exit(0 if build(pisa_xlsx=ap.parse_args().pisa_xlsx) else 1)
