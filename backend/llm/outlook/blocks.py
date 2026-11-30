@@ -202,6 +202,25 @@ def _block_trend(series: list[dict[str, Any]], history: list[dict[str, Any]], ru
     }
 
 
+def _period_step(now: Any, before: Any) -> int | None:
+    """Return how many periods `now` is past `before`: years for two years, months for two ``YYYY-MM`` months.
+
+    Args:
+        now: This week's period.
+        before: The previous snapshot's period.
+
+    Returns:
+        The step, or None when the two are not of one kind (a switch between annual and monthly).
+    """
+    if isinstance(now, int) and isinstance(before, int):
+        return now - before
+    if isinstance(now, str) and isinstance(before, str) and len(now) == len(before) == 7:
+        y1, m1 = (int(x) for x in now.split("-"))
+        y0, m0 = (int(x) for x in before.split("-"))
+        return (y1 - y0) * 12 + (m1 - m0)
+    return None
+
+
 def _block_data(manifest: Manifest, scoring: ScoringResult, prev_manifest: Manifest | None) -> dict[str, Any]:
     """Block 3: the data half, each indicator with its change against the previous snapshot."""
     indicators = scoring.get("indicators") or {}
@@ -215,7 +234,7 @@ def _block_data(manifest: Manifest, scoring: ScoringResult, prev_manifest: Manif
         if p and p.get("value") is not None and e.get("value") is not None:
             delta = {
                 "value": round(e["value"] - p["value"], 4),
-                "period": (e.get("period") or 0) - (p.get("period") or 0),
+                "period": _period_step(e.get("period"), p.get("period")),
                 "risk_score": round((e.get("score") or 0) - (p.get("score") or 0), 2),
             }
         entries.append({

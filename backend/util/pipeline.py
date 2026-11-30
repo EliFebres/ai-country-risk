@@ -554,6 +554,7 @@ def _write_snapshot(iso2: str, run_as_of: date, *, scoring: ScoringResult, censu
         "coverage_components": census["coverage_components"],
         "payload_fingerprint": census["payload_fingerprint"],
         "prompt_version": versions.get("prompt_version"),
+        "data_version": versions.get("data_version"),
         "scoring_model": versions.get("scoring_model"),
         "digest_model": versions.get("digest_model"),
         "gate_model": versions.get("gate_model"),
@@ -585,7 +586,7 @@ def _write_snapshot(iso2: str, run_as_of: date, *, scoring: ScoringResult, censu
                            "articles": gate["same_story"]
                            + built["post_selection_same_story"]},
             "indicators": [
-                {"code": i["code"], "period": i["period"],
+                {"code": i["code"], "period": i["period"], "source": i["source"],
                  "as_of": i["as_of"], "as_of_scheme": i["as_of_scheme"]}
                 for led in econ["ledgers"].values()
                 for i in led["indicators"]

@@ -21,7 +21,7 @@ from backend.news_fetching import gather
 from backend.util import db, pipeline
 
 RUN = dt.date(2026, 11, 29)
-STAMPS = {"prompt_version": "pv1", "scoring_model": "gpt-6-luna", "digest_model": "gpt-6-luna",
+STAMPS = {"prompt_version": "pv1", "data_version": "dv1", "scoring_model": "gpt-6-luna", "digest_model": "gpt-6-luna",
           "gate_model": "gpt-6-luna", "git_sha": "abc123", "payload_fingerprint": "fp1",
           "scorer_input_sha256": "in1", "scoring_params": "gpt-6-luna@low;t=0"}
 

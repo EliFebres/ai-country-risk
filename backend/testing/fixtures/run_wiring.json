@@ -12,6 +12,10 @@
   {
    "date": "2026-11-29",
    "reason": "panels are rebuilt when missing, incomplete, undated or fetched over 90 days ago, and the census lists each series' period and fetch date (deferred 2 closed)"
+  },
+  {
+   "date": "2026-11-29",
+   "reason": "inflation is scored on the IMF's monthly value where fresher, so the outlook's data block steps periods in their own unit; the snapshot carries data_version, the manifest names each indicator's source"
   }
  ],
  "scenarios": [
@@ -4030,15 +4034,15 @@
      "args": [
       [
        [
-        "b26eb973b1e2e4c16fb6dd2d9a5464b90b23f45dfc8f9ba0a8940820c4eb6a12",
+        "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca",
         {
          "country_label": "the country",
          "mode": "masked",
-         "payload_fingerprint": "3a1e645bbe5e7314145d706624db2010f7d61492f33e89088618fb3693322b11",
+         "payload_fingerprint": "dd2ee8eebd3dd7bef62fa8a4e8e6190bfa9fac9809642b4a95b222c5867be6a0",
          "run_date": "2026-11-30",
          "sent": {
-          "sha256": "b26eb973b1e2e4c16fb6dd2d9a5464b90b23f45dfc8f9ba0a8940820c4eb6a12",
-          "chars": 15554
+          "sha256": "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca",
+          "chars": 15553
          },
          "tokens": 3888
         }
@@ -4065,7 +4069,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "cdbf440adb8707f76020e8c61ddbc631e904e0debfa6984101c29b6fda1ce067",
+     "messages": "dcb64bcd2c563cd943770e0b24c81b4175011e08b1d12b492fda9d421e4dfacc",
      "nth": 1
     },
     {
@@ -4074,7 +4078,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "cdbf440adb8707f76020e8c61ddbc631e904e0debfa6984101c29b6fda1ce067",
+     "messages": "dcb64bcd2c563cd943770e0b24c81b4175011e08b1d12b492fda9d421e4dfacc",
      "nth": 2
     },
     {
@@ -4083,7 +4087,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "cdbf440adb8707f76020e8c61ddbc631e904e0debfa6984101c29b6fda1ce067",
+     "messages": "dcb64bcd2c563cd943770e0b24c81b4175011e08b1d12b492fda9d421e4dfacc",
      "nth": 3
     },
     {
@@ -4265,8 +4269,8 @@
         "components": {
          "article_volume": 1.0,
          "body_depth": 0.575,
-         "freshness": 0.6667,
-         "indicator_resolution": 0.25
+         "freshness": 0.5,
+         "indicator_resolution": 0.2917
         },
         "weights": {
          "article_volume": 0.3,
@@ -4275,17 +4279,18 @@
          "indicator_resolution": 0.35
         }
        },
+       "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
        "digest_model": "gpt-6-luna",
        "edge_score": 31,
-       "evidence_coverage": 60,
-       "friction_score": 38,
+       "evidence_coverage": 59,
+       "friction_score": 13,
        "gate_model": "gpt-6-luna",
        "git_sha": "wiring-sha",
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "7ec44885fe4ccb1b406c36ca77c6232329a58eec6176622b7faffd91fb079775",
-         "chars": 2879,
+         "sha256": "913751a06e418c8ff7d6e330e0774ef49def91420439804641ba502905c2313f",
+         "chars": 2893,
          "keys": [
           "articles",
           "as_of",
@@ -4300,22 +4305,32 @@
         },
         "indicators": [
          {
+          "as_of": "2026-09-14",
+          "as_of_scheme": "publication-lag-estimate",
+          "code": "FP.CPI.TOTL.ZG",
+          "period": "2026-07",
+          "source": "IMF"
+         },
+         {
           "as_of": "2026-07-02",
           "as_of_scheme": "publication-lag-estimate",
           "code": "IQ.SPI.OVRL",
-          "period": 2024
+          "period": 2024,
+          "source": "World Bank SPI"
          },
          {
           "as_of": "2026-05-03",
           "as_of_scheme": "source-published",
           "code": "RSF.PRESS.SCORE",
-          "period": 2025
+          "period": 2025,
+          "source": "RSF World Press Freedom Index"
          },
          {
           "as_of": "2023-12-05",
           "as_of_scheme": "source-published",
           "code": "OECD.PISA.MEAN",
-          "period": 2022
+          "period": 2022,
+          "source": "OECD PISA"
          }
         ],
         "rejected": [
@@ -4348,8 +4363,8 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "ae19ae7af5fd524dc97fa0be48feb26cc9d2ed5f663e8c8f682d19224b3771fa",
-         "chars": 6859,
+         "sha256": "9a4feafe39833db5ce3ff2c2f13ea418c81aa4a6d6fa734c851c0e3ba6344743",
+         "chars": 7121,
          "keys": [
           "article_weights",
           "bullet_summary",
@@ -4359,6 +4374,7 @@
           "condition_flags",
           "constants",
           "data_scores",
+          "data_version",
           "events",
           "indicators",
           "ledger_ints",
@@ -4383,20 +4399,20 @@
         }
        },
        "order_score": 38,
-       "payload_fingerprint": "3a1e645bbe5e7314145d706624db2010f7d61492f33e89088618fb3693322b11",
+       "payload_fingerprint": "dd2ee8eebd3dd7bef62fa8a4e8e6190bfa9fac9809642b4a95b222c5867be6a0",
        "payload_tokens": 3888,
        "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
        "restricted_badge": null,
        "run_date": "2026-11-30",
-       "score_12m": 33,
-       "score_3m": 36,
-       "scorer_input_sha256": "b26eb973b1e2e4c16fb6dd2d9a5464b90b23f45dfc8f9ba0a8940820c4eb6a12",
+       "score_12m": 23,
+       "score_3m": 26,
+       "scorer_input_sha256": "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
        "subscore_evidence": {
         "edge": "edge 31 (both); data 38 from 1 indicator(s): OECD.PISA.MEAN 477.62 -> 38; news 25 from 1 answered of 1 (0 at the data level): E1=1.",
-        "friction": "friction 38 (news_only); no scored indicator resolved; news 38 from 4 answered of 6 (0 at the data level): F1=1, F2=2, F4=1, F5=2.",
+        "friction": "friction 13 (both); data 0 from 1 indicator(s): FP.CPI.TOTL.ZG 3.04 -> 0; news 25 from 4 answered of 6 (2 at the data level): F1=1, F2=2, F4=1, F5=2.",
         "information": {
          "sha256": "628303cc2b033a5a483839ab310505acc25d4a41870f468673e71e96d8a185ca",
          "chars": 168
@@ -4455,7 +4471,7 @@
      "kind": "sql",
      "op": "INSERT",
      "table": "risk_snapshot",
-     "params": 27
+     "params": 28
     },
     {
      "kind": "write",
@@ -4611,7 +4627,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "b26eb973b1e2e4c16fb6dd2d9a5464b90b23f45dfc8f9ba0a8940820c4eb6a12"
+       "scorer_input_sha256": "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca"
       },
       "run_date": "2026-11-30",
       "variant": "gpt-6-luna@low"
@@ -4629,7 +4645,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0117035c5c9eda86",
-     "messages": "a140344c6cf23844ffe525330390e2352ae439b197b0ec74297233ec2754c2cc",
+     "messages": "a2dbcba07565496bf70e00c70db1081e9d3c986d2c1a48c21263457cae584544",
      "nth": 1
     },
     {
@@ -4675,7 +4691,7 @@
         "score_high": 40,
         "score_low": 30
        },
-       "inputs_fingerprint": "e5855bee011a6ee2df270ddf667963be34cdd8abb60e9dd7c21a8f7bed5b7c3f",
+       "inputs_fingerprint": "ae451d79cb6a29b0c1605579051bc489c413e1b568527e1dd38d02ee85c35dfb",
        "key_uncertainties": [
         "Whether the coalition holds."
        ],
@@ -4687,7 +4703,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "caab5bd9abd3415854bd4677ede2d938ee7d5f892c42dbad424da79c45dcdf99",
+        "sha256": "087c715695554e33ea205e018c3757af4c98b6cc6cd8b4053ab10842f692c19a",
         "chars": 3655,
         "keys": [
          "as_of",
@@ -4714,8 +4730,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
-       "payload_fingerprint": "4cac6146ba652955571dd3b430d9f4b661d01915d8c8d64b96332a2589ea67e9",
-       "payload_tokens": 2940,
+       "payload_fingerprint": "805887dfce07bad91e2fd7c670ab3d18d9800d3e76a1dd697347895b259adc71",
+       "payload_tokens": 2998,
        "run_date": "2026-11-30",
        "upside_risk": "A deal."
       }
@@ -4867,7 +4883,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "b018641687e0eb76",
-     "messages": "0a675727fd28eebfb9eed31dfe939a5023efbaeb5c89120b41a406c722c8b20f",
+     "messages": "c1af208e85084a22ad91abf65d316e566557f33bf0de582295b87febb6a1354e",
      "nth": 1
     },
     {
@@ -4917,7 +4933,7 @@
         "score_high": 40,
         "score_low": 30
        },
-       "inputs_fingerprint": "00ccdfb8b4641bf2f43056cf3f7d8c9ec394c9ecbd2087acceb2a7e6e6cd82fe",
+       "inputs_fingerprint": "10aaaa0a12e52431074aff3739c631c5c200db2c71c5ed3cc5a242572dc660c4",
        "key_uncertainties": [
         "Whether the coalition holds."
        ],
@@ -4929,7 +4945,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "3ff1d37ff68c72b839ff5d9744dc4f995511d03ae45448dca2b00098475c494b",
+        "sha256": "5c56980d9b23eabb5de51ba7a95c5dbb00873f39ccd5e865d841775be08cec4a",
         "chars": 4339,
         "keys": [
          "as_of",
@@ -4956,8 +4972,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
-       "payload_fingerprint": "5b4e06b31cbeacc1bd3f098a80f000a59663c1b2cb06b44382c2953fbcdc2273",
-       "payload_tokens": 3104,
+       "payload_fingerprint": "b031a1ffc7f7970c0717c19ef902de3064f77995ba367c2d3e5e9e8c8b68d80d",
+       "payload_tokens": 3162,
        "run_date": "2026-11-30",
        "upside_risk": "A deal."
       },
@@ -4981,7 +4997,7 @@
        "arms": [
         "memo+anchors"
        ],
-       "payload_tokens": 2940,
+       "payload_tokens": 2998,
        "skipped": false,
        "violations": 0
       },
@@ -7267,6 +7283,7 @@
          "indicator_resolution": 0.35
         }
        },
+       "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
        "digest_model": "gpt-6-luna",
        "edge_score": 25,
        "evidence_coverage": 54,
@@ -7276,8 +7293,8 @@
        "information_score": 37,
        "manifest": {
         "census": {
-         "sha256": "71f13b69d92ea20145e56e656b553a844ec2100888d72ca8344fff24fe5b1473",
-         "chars": 2810,
+         "sha256": "31cd4cdfc3a263b44487a2a17b63ce1d43be18bf699b5c7f1b88cb6f4ce1d7f2",
+         "chars": 2825,
          "keys": [
           "articles",
           "as_of",
@@ -7295,13 +7312,15 @@
           "as_of": "2026-07-02",
           "as_of_scheme": "publication-lag-estimate",
           "code": "IQ.SPI.OVRL",
-          "period": 2024
+          "period": 2024,
+          "source": "World Bank SPI"
          },
          {
           "as_of": "2026-05-03",
           "as_of_scheme": "source-published",
           "code": "RSF.PRESS.SCORE",
-          "period": 2025
+          "period": 2025,
+          "source": "RSF World Press Freedom Index"
          }
         ],
         "rejected": [
@@ -7342,8 +7361,8 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "8e48d48d23c7259b15bdbae722cfda047a15042de0b9364c19d0963eb050e62d",
-         "chars": 6564,
+         "sha256": "3942ed915d7009dd5f55688deb80001b07bd4671dfbe1a81612815658f489828",
+         "chars": 6646,
          "keys": [
           "article_weights",
           "bullet_summary",
@@ -7353,6 +7372,7 @@
           "condition_flags",
           "constants",
           "data_scores",
+          "data_version",
           "events",
           "indicators",
           "ledger_ints",
@@ -7449,7 +7469,7 @@
      "kind": "sql",
      "op": "INSERT",
      "table": "risk_snapshot",
-     "params": 27
+     "params": 28
     },
     {
      "kind": "write",
@@ -8227,8 +8247,8 @@
     "IMF CPI/USA.CPI._T.YOY_PCH_PA_PT.M -> HTTP 500 (no data)",
     "IMF CPI/KWT.CPI._T.YOY_PCH_PA_PT.M -> HTTP 500 (no data)",
     "[imf-refresh] refreshed 1/3 countries",
-    "[econ] PT: resolved {'friction': 0, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 1, 'source-published': 2}",
-    "[econ] PT: LEDGER WITH NO INDICATORS: friction, order — dropped: ['FP.CPI.TOTL.ZG (unmapped)', 'SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
+    "[econ] PT: resolved {'friction': 1, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 2, 'source-published': 2}",
+    "[econ] PT: LEDGER WITH NO INDICATORS: order — dropped: ['SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
     "[pool] PT: friction=5 order=7 security=5 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
     "[gate] PT: 30 relevant in 29 stories, 1 set aside as the same story",
     "[gate] PT: 31 candidates -> 30 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 1}",
@@ -8239,20 +8259,20 @@
     "[gate] PT: per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0} | per-theme {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2} | final 20 after 2 pass(es)",
     "[gate] PT: 14 of 20 slots hold a story another selected article also tells (title overlap)",
     "[digest] PT: 22 generated, 0 cached, 0 truncated-retry, 0 failed, 0 without a body | bodies {'full': 3, 'digest-only': 17} | quality {'full': 19, 'partial': 1}",
-    "[census] PT 2026-11-30  coverage=60  fingerprint=3a1e645bbe5e",
-    "[census]   indicators resolved {'friction': 0, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'publication-lag-estimate': 1, 'source-published': 2}",
+    "[census] PT 2026-11-30  coverage=59  fingerprint=dd2ee8eebd3d",
+    "[census]   indicators resolved {'friction': 1, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'publication-lag-estimate': 2, 'source-published': 2}",
     "[census]   articles fetched=33 deduped=31 passed=30 selected=20/20 rejected={'irrelevant': 1}",
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 22 new / 0 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
-    "[census]   series period/fetched: IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
-    "[census]   dropped: FP.CPI.TOTL.ZG (unmapped), SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
-    "[census]   LEDGER WITH NO INDICATORS: friction, order",
+    "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-29, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
+    "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
+    "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",
     "[score] PT: carry-forward saw 0 snapshot(s), 0 usable, carried 0",
-    "[PT] score_12m=33 score_3m=36 ledgers friction=38 order=38 information=13 edge=31 coverage=60",
-    "[outlook] PT 2026-11-30 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 0 | 2940 tok, $0.0003",
+    "[PT] score_12m=23 score_3m=26 ledgers friction=13 order=38 information=13 edge=31 coverage=59",
+    "[outlook] PT 2026-11-30 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 0 | 2998 tok, $0.0003",
     "[watch] PT 2026-11-30: ingested 2 (new 2, re-seen 0), happened 0, did not 0, expired 0, superseded 0, open 2",
-    "[outlook] PT 2026-11-30 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3104 tok, $0.0003",
+    "[outlook] PT 2026-11-30 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3162 tok, $0.0003",
     "[time] PT: <n>s, $0.0227",
     "[US] ERROR: the connection to the database was reset",
     "[time] US: <n>s, $0.0000",
@@ -8317,7 +8337,7 @@
     "NL       —     — not scored",
     "NZ       —     — not scored",
     "NO       —     — not scored",
-    "PT      31  97%  20/20    3/17    60  digest-only:17, full:3       edge",
+    "PT      31  97%  20/20    4/17    59  digest-only:17, full:3       edge",
     "SG       —     — not scored",
     "ES       —     — not scored",
     "SE       —     — not scored",
@@ -8351,7 +8371,7 @@
     "RU       —     — not scored",
     "",
     "[report] 2/48 countries scored",
-    "[report] coverage: min 54, median 57, max 60",
+    "[report] coverage: min 54, median 56.5, max 59",
     "[report] schema violations 0 | digest failures 0 | truncated retries 0",
     "[report] walls caught by the digest: 1 — {'PT': {'partial': 1}}",
     "",
@@ -10186,15 +10206,15 @@
      "args": [
       [
        [
-        "7189ad6be890cad92471ae69af31999b870dc49d2802450329d3ef02380ceb56",
+        "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a",
         {
          "country_label": "the country",
          "mode": "masked",
-         "payload_fingerprint": "3a1e645bbe5e7314145d706624db2010f7d61492f33e89088618fb3693322b11",
+         "payload_fingerprint": "dd2ee8eebd3dd7bef62fa8a4e8e6190bfa9fac9809642b4a95b222c5867be6a0",
          "run_date": "2026-12-01",
          "sent": {
-          "sha256": "7189ad6be890cad92471ae69af31999b870dc49d2802450329d3ef02380ceb56",
-          "chars": 15554
+          "sha256": "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a",
+          "chars": 15553
          },
          "tokens": 3888
         }
@@ -10221,7 +10241,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8913ee1643947bcb11562f8c2e63fcf459839fd77e8665cc0ed33cdf6b7cf2b5",
+     "messages": "1f7e6c5c33499573723abe446d728ad7ffe1ec6e7f1d9a1e745882a0afc78972",
      "nth": 1
     },
     {
@@ -10230,7 +10250,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8913ee1643947bcb11562f8c2e63fcf459839fd77e8665cc0ed33cdf6b7cf2b5",
+     "messages": "1f7e6c5c33499573723abe446d728ad7ffe1ec6e7f1d9a1e745882a0afc78972",
      "nth": 2
     },
     {
@@ -10239,7 +10259,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8913ee1643947bcb11562f8c2e63fcf459839fd77e8665cc0ed33cdf6b7cf2b5",
+     "messages": "1f7e6c5c33499573723abe446d728ad7ffe1ec6e7f1d9a1e745882a0afc78972",
      "nth": 3
     },
     {
@@ -10403,8 +10423,8 @@
         "components": {
          "article_volume": 1.0,
          "body_depth": 0.575,
-         "freshness": 0.6667,
-         "indicator_resolution": 0.25
+         "freshness": 0.5,
+         "indicator_resolution": 0.2917
         },
         "weights": {
          "article_volume": 0.3,
@@ -10413,17 +10433,18 @@
          "indicator_resolution": 0.35
         }
        },
+       "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
        "digest_model": "gpt-6-luna",
        "edge_score": 31,
-       "evidence_coverage": 60,
-       "friction_score": 38,
+       "evidence_coverage": 59,
+       "friction_score": 13,
        "gate_model": "gpt-6-luna",
        "git_sha": "wiring-sha",
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "c4818d89236eba4d74bbfb4e73c0253e69763bb8243b8f932e7087a84967a7ec",
-         "chars": 2879,
+         "sha256": "a98d588a89da8a5121f503ff784a80aefed55941cd56177f87aa4ccc9fa564d2",
+         "chars": 2893,
          "keys": [
           "articles",
           "as_of",
@@ -10438,22 +10459,32 @@
         },
         "indicators": [
          {
+          "as_of": "2026-09-14",
+          "as_of_scheme": "publication-lag-estimate",
+          "code": "FP.CPI.TOTL.ZG",
+          "period": "2026-07",
+          "source": "IMF"
+         },
+         {
           "as_of": "2026-07-02",
           "as_of_scheme": "publication-lag-estimate",
           "code": "IQ.SPI.OVRL",
-          "period": 2024
+          "period": 2024,
+          "source": "World Bank SPI"
          },
          {
           "as_of": "2026-05-03",
           "as_of_scheme": "source-published",
           "code": "RSF.PRESS.SCORE",
-          "period": 2025
+          "period": 2025,
+          "source": "RSF World Press Freedom Index"
          },
          {
           "as_of": "2023-12-05",
           "as_of_scheme": "source-published",
           "code": "OECD.PISA.MEAN",
-          "period": 2022
+          "period": 2022,
+          "source": "OECD PISA"
          }
         ],
         "rejected": [
@@ -10486,8 +10517,8 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "e56645e52ef8275e0c674bca48d4c6f511c4c5b648ce876cfa595666efebe6da",
-         "chars": 6859,
+         "sha256": "ff2b96201e090cc40d6fe5a88f5367fa419d0f6e21040445661c9fbbedbbb0b2",
+         "chars": 7121,
          "keys": [
           "article_weights",
           "bullet_summary",
@@ -10497,6 +10528,7 @@
           "condition_flags",
           "constants",
           "data_scores",
+          "data_version",
           "events",
           "indicators",
           "ledger_ints",
@@ -10521,20 +10553,20 @@
         }
        },
        "order_score": 38,
-       "payload_fingerprint": "3a1e645bbe5e7314145d706624db2010f7d61492f33e89088618fb3693322b11",
+       "payload_fingerprint": "dd2ee8eebd3dd7bef62fa8a4e8e6190bfa9fac9809642b4a95b222c5867be6a0",
        "payload_tokens": 3888,
        "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
        "restricted_badge": null,
        "run_date": "2026-12-01",
-       "score_12m": 33,
-       "score_3m": 36,
-       "scorer_input_sha256": "7189ad6be890cad92471ae69af31999b870dc49d2802450329d3ef02380ceb56",
+       "score_12m": 23,
+       "score_3m": 26,
+       "scorer_input_sha256": "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
        "subscore_evidence": {
         "edge": "edge 31 (both); data 38 from 1 indicator(s): OECD.PISA.MEAN 477.62 -> 38; news 25 from 1 answered of 1 (0 at the data level): E1=1.",
-        "friction": "friction 38 (news_only); no scored indicator resolved; news 38 from 4 answered of 6 (0 at the data level): F1=1, F2=2, F4=1, F5=2.",
+        "friction": "friction 13 (both); data 0 from 1 indicator(s): FP.CPI.TOTL.ZG 3.04 -> 0; news 25 from 4 answered of 6 (2 at the data level): F1=1, F2=2, F4=1, F5=2.",
         "information": {
          "sha256": "628303cc2b033a5a483839ab310505acc25d4a41870f468673e71e96d8a185ca",
          "chars": 168
@@ -10593,7 +10625,7 @@
      "kind": "sql",
      "op": "INSERT",
      "table": "risk_snapshot",
-     "params": 27
+     "params": 28
     },
     {
      "kind": "write",
@@ -10749,7 +10781,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "7189ad6be890cad92471ae69af31999b870dc49d2802450329d3ef02380ceb56"
+       "scorer_input_sha256": "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a"
       },
       "run_date": "2026-12-01",
       "variant": "gpt-6-luna@low"
@@ -10767,7 +10799,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "b018641687e0eb76",
-     "messages": "561d8fad24cd3fc7b01c7030ffd3fa590a1ad84429a23ec47639707f8d713249",
+     "messages": "1d8cd758016f27011039b2f62c73f69195e8eb1e4511d61decaf916ccd15d285",
      "nth": 1
     },
     {
@@ -10813,7 +10845,7 @@
         "score_high": 40,
         "score_low": 30
        },
-       "inputs_fingerprint": "0bd076d5d423b3e751ce541d9e9aa7d36a673e5ca1717e8d52925ed3e0eb1259",
+       "inputs_fingerprint": "1da7ac04719178567753defc06fd1083d20bb85a08136b9f3b09b8bc24b92747",
        "key_uncertainties": [
         "Whether the coalition holds."
        ],
@@ -10825,7 +10857,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "5306c3fc027dd3470aa249ecc0be9fdbb54ea16841c65c92a925af72f7e72716",
+        "sha256": "30c34f0cd783be20b7ca247210569acec49ea27d6772cf4c78997f7683e2d2c4",
         "chars": 4276,
         "keys": [
          "as_of",
@@ -10852,8 +10884,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
-       "payload_fingerprint": "aeb41b5020c383596af18437227adb792761a903d756e8aeceb35ee24db565d6",
-       "payload_tokens": 3601,
+       "payload_fingerprint": "d2dcb3fe15c116106a5bd607a42b6544db6c696a95783ec3107c2109d7412662",
+       "payload_tokens": 3670,
        "run_date": "2026-12-01",
        "upside_risk": "A deal."
       }
@@ -11005,7 +11037,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "b018641687e0eb76",
-     "messages": "4af7a9edf4f0e44d4f5d1c47810211c2faf3299e2e8fd58ce760d6b798444f80",
+     "messages": "d7ae15a9045ac54c84dac350e3d93a2ab5c2e188946c9c4927a9527bc4afee57",
      "nth": 1
     },
     {
@@ -11055,7 +11087,7 @@
         "score_high": 40,
         "score_low": 30
        },
-       "inputs_fingerprint": "c1e6c8a1620c146bdca2190f698b7a578caa3657a7f4c59dbd9215f9593c989f",
+       "inputs_fingerprint": "3382d500878814aa7ca6efcb81fa2770777dd4fbfb7fb834f0e58b194c459810",
        "key_uncertainties": [
         "Whether the coalition holds."
        ],
@@ -11067,7 +11099,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "7fd336038f4b2c45f5a370d32df8091a5c0c70b0e7ad08ade1413c3928697a81",
+        "sha256": "ad01d83fbe67142bae6ba6cd9b4ebc7c15b3e94dba75a2833e6afb2623268b07",
         "chars": 4346,
         "keys": [
          "as_of",
@@ -11094,8 +11126,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
-       "payload_fingerprint": "7a8cbff177d44ded406af46c6291d9b421e7958a4620596ec4320748da8f4ceb",
-       "payload_tokens": 3601,
+       "payload_fingerprint": "b0d6a58dff9ecc393de156310d40740f579aa58e9507a2cb7e05239d35a9d6af",
+       "payload_tokens": 3670,
        "run_date": "2026-12-01",
        "upside_risk": "A deal."
       },
@@ -11119,7 +11151,7 @@
        "arms": [
         "memo+anchors"
        ],
-       "payload_tokens": 3601,
+       "payload_tokens": 3670,
        "skipped": false,
        "violations": 2
       },
@@ -11269,8 +11301,8 @@
     "[econ-calendar] upserted 4 events",
     "IMF CPI/KWT.CPI._T.YOY_PCH_PA_PT.M -> HTTP 500 (no data)",
     "[imf-refresh] refreshed 1/2 countries",
-    "[econ] PT: resolved {'friction': 0, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 1, 'source-published': 2}",
-    "[econ] PT: LEDGER WITH NO INDICATORS: friction, order — dropped: ['FP.CPI.TOTL.ZG (unmapped)', 'SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
+    "[econ] PT: resolved {'friction': 1, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 2, 'source-published': 2}",
+    "[econ] PT: LEDGER WITH NO INDICATORS: order — dropped: ['SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
     "[pool] PT: friction=5 order=7 security=5 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
     "[gate] PT: 30 relevant in 29 stories, 1 set aside as the same story",
     "[gate] PT: 31 candidates -> 30 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 1}",
@@ -11280,20 +11312,20 @@
     "[gate] PT: per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0} | per-theme {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2} | final 20 after 2 pass(es)",
     "[gate] PT: 14 of 20 slots hold a story another selected article also tells (title overlap)",
     "[digest] PT: 0 generated, 22 cached, 0 truncated-retry, 0 failed, 0 without a body | bodies {'full': 3, 'digest-only': 17} | quality {'full': 19, 'partial': 1}",
-    "[census] PT 2026-12-01  coverage=60  fingerprint=3a1e645bbe5e",
-    "[census]   indicators resolved {'friction': 0, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'publication-lag-estimate': 1, 'source-published': 2}",
+    "[census] PT 2026-12-01  coverage=59  fingerprint=dd2ee8eebd3d",
+    "[census]   indicators resolved {'friction': 1, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3}  dates={'publication-lag-estimate': 2, 'source-published': 2}",
     "[census]   articles fetched=33 deduped=31 passed=30 selected=20/20 rejected={'irrelevant': 1}",
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 0 new / 22 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
-    "[census]   series period/fetched: IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
-    "[census]   dropped: FP.CPI.TOTL.ZG (unmapped), SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
-    "[census]   LEDGER WITH NO INDICATORS: friction, order",
+    "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-29, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
+    "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
+    "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",
     "[score] PT: carry-forward saw 1 snapshot(s), 1 usable, carried 0",
-    "[PT] score_12m=33 score_3m=36 ledgers friction=38 order=38 information=13 edge=31 coverage=60",
-    "[outlook] PT 2026-12-01 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3601 tok, $0.0003",
+    "[PT] score_12m=23 score_3m=26 ledgers friction=13 order=38 information=13 edge=31 coverage=59",
+    "[outlook] PT 2026-12-01 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3670 tok, $0.0003",
     "[watch] PT 2026-12-01: ingested 2 (new 2, re-seen 0), happened 0, did not 0, expired 0, superseded 0, open 2",
-    "[outlook] PT 2026-12-01 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3601 tok, $0.0003",
+    "[outlook] PT 2026-12-01 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3670 tok, $0.0003",
     "[time] PT: <n>s, $600.0018",
     "[run] STOPPED at the weekly cap: spent $600.00, over the $10.00 cap; not scored: ['KW']",
     "",
@@ -11327,7 +11359,7 @@
     "NL       —     — not scored",
     "NZ       —     — not scored",
     "NO       —     — not scored",
-    "PT      31  97%  20/20    3/17    60  digest-only:17, full:3       edge",
+    "PT      31  97%  20/20    4/17    59  digest-only:17, full:3       edge",
     "SG       —     — not scored",
     "ES       —     — not scored",
     "SE       —     — not scored",
@@ -11361,7 +11393,7 @@
     "RU       —     — not scored",
     "",
     "[report] 1/48 countries scored",
-    "[report] coverage: min 60, median 60, max 60",
+    "[report] coverage: min 59, median 59, max 59",
     "[report] schema violations 0 | digest failures 0 | truncated retries 0",
     "[report] walls caught by the digest: 1 — {'PT': {'partial': 1}}",
     "",

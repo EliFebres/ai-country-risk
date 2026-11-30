@@ -252,6 +252,7 @@ def _build_census(iso2: str, run_as_of: dt.date, *, econ: Economics, pool_report
             relevance_prompt_version=gate_mod.RELEVANCE_PROMPT_VERSION,
             seed=42,
             extra={
+                "data_version": instrument.DATA_VERSION,
                 "gate_input_mode": gate_mod.DEFAULT_INPUT_MODE,
                 "story_prompt_version": stories_mod.STORY_PROMPT_VERSION,
                 # A week without this key had no second page.

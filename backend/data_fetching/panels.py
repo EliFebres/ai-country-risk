@@ -147,6 +147,10 @@ def series_rows(iso2: str, econ: Economics) -> list[IndicatorSeriesRow]:
     rows: list[IndicatorSeriesRow] = []
     for ledger in econ["ledgers"].values():
         for ind in ledger["indicators"]:
+            # The history is annual; an entry scored on the IMF's monthly value keeps its annual vintage here.
+            if ind.get("freq") == "M" and "annual" not in ind:
+                continue
+            dated = ind.get("annual") or ind
             for point in ind.get("history") or []:
                 if point.get("value") in (None, "unknown"):
                     continue
@@ -154,11 +158,11 @@ def series_rows(iso2: str, econ: Economics) -> list[IndicatorSeriesRow]:
                     "country_iso2": iso2,
                     "indicator_code": ind["code"],
                     "period": point["year"],
-                    "as_of": ind["as_of"],
-                    "as_of_scheme": ind["as_of_scheme"],
+                    "as_of": dated["as_of"],
+                    "as_of_scheme": dated["as_of_scheme"],
                     "value": point["value"],
                     "unit": ind.get("unit"),
-                    "source": ind["source"],
+                    "source": dated["source"],
                     "ledger": ind.get("ledger") or _ledger_of(ind["code"]),
                     "freq": "A",
                 })

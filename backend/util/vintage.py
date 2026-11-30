@@ -57,6 +57,10 @@ LAG_DAYS: dict[str, int] = {
     # A fallback only: IMF SDMX responses carry their own vintage; monthly CPI lands within 6 weeks.
     # https://data.imf.org/
     "World Bank WDI / IMF CPI": 45,
+
+    # The IMF's monthly CPI y/y, as scored by the data half: national releases reach the IMF within 6 weeks.
+    # https://data.imf.org/
+    "IMF": 45,
 }
 
 # Each frequency's cadence, so staleness is judged against the series' own rhythm, not the calendar.

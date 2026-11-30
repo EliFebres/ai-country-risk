@@ -42,8 +42,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8554,
-    "sha256": "7ceadf90f0c6a908b5ce23854837ef615741994bae108b9218fc2c63bd48b1c1"
+    "chars": 8636,
+    "sha256": "0454c25c72ff7fb2d28f7fc24619997815399f0515beedf05e0c833e8bf65754"
    },
    "score_12m": 38,
    "score_3m": 38
@@ -67,8 +67,8 @@
     "order": 40
    },
    "result": {
-    "chars": 8224,
-    "sha256": "c917b9fd757f9b0e45f51e3258975c88ca8fe7ef61ffb8b05375a4e164bf714e"
+    "chars": 8306,
+    "sha256": "bfeb648741fcb4fa1f3070e5e159169c2349940983bd34cd087fa72d8630d78e"
    },
    "score_12m": 40,
    "score_3m": 40
@@ -92,8 +92,8 @@
     "order": 40
    },
    "result": {
-    "chars": 8585,
-    "sha256": "8d09b7be36af447181845161424fe54be1779aac51dc1e04cf478563a8d7278c"
+    "chars": 8667,
+    "sha256": "147d91668c7b459953c4f99818f836b3a7dfad917ab113f689f2979e3f769d71"
    },
    "score_12m": 40,
    "score_3m": 40
@@ -117,8 +117,8 @@
     "order": 40
    },
    "result": {
-    "chars": 8382,
-    "sha256": "27e9d0f0972a577cb69835ff4c1d6dcc92e8b07bda2f72a028a21787ee4df08b"
+    "chars": 8464,
+    "sha256": "b88e703b87fa0a8b465a17a0e2b2b30b26c31e430b133b9ecc48e15f27c4d50d"
    },
    "score_12m": 40,
    "score_3m": 40
@@ -142,8 +142,8 @@
     "order": 40
    },
    "result": {
-    "chars": 8737,
-    "sha256": "e1873b3f12461803fe3eaae283f29963c28da0979ae7ae4738098eb996d543fd"
+    "chars": 8819,
+    "sha256": "065c29f23c836405dd945d7d8d20ba65ee6fc3fb332a093e08769ba87aaf74f1"
    },
    "score_12m": 40,
    "score_3m": 40
@@ -167,8 +167,8 @@
     "order": 40
    },
    "result": {
-    "chars": 8470,
-    "sha256": "f583eca8502080091a42efad19f7ba86d58e3d85632a9b631943a372d9a846b8"
+    "chars": 8552,
+    "sha256": "23d17dfd31d80314b23e6426e1ba0230c0195fff01150848d1d74330d68864e3"
    },
    "score_12m": 40,
    "score_3m": 40
@@ -450,8 +450,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8555,
-    "sha256": "b122c3728b1034501af0813548886c62a560d479facf232434970a74dbbbebbe"
+    "chars": 8637,
+    "sha256": "63d1692e7a414972f3a9262af688efa579c220be1f3e57fa059cf5b901ddc712"
    },
    "score_12m": 38,
    "score_3m": 38
@@ -475,8 +475,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8540,
-    "sha256": "5a7f14af6609a071fe3944512a7c17297144a217190e177b9353638d1a57925c"
+    "chars": 8622,
+    "sha256": "0d7908d53ee3a12ab818ab7aec392d8d8fd4125ccc76efb06f28b1d715f1fbeb"
    },
    "score_12m": 38,
    "score_3m": 38
@@ -500,8 +500,8 @@
     "order": 41
    },
    "result": {
-    "chars": 8203,
-    "sha256": "7b3b9dbadad63684b377e6db62536ddea926f90ca67ef7f54fed4fb1ec093aaa"
+    "chars": 8285,
+    "sha256": "602620d3a1c65522cc0a5cd516e7233f4cb5407172e64b42073a0ec77b7051ea"
    },
    "score_12m": 41,
    "score_3m": 41
@@ -525,8 +525,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8540,
-    "sha256": "5a7f14af6609a071fe3944512a7c17297144a217190e177b9353638d1a57925c"
+    "chars": 8622,
+    "sha256": "0d7908d53ee3a12ab818ab7aec392d8d8fd4125ccc76efb06f28b1d715f1fbeb"
    },
    "score_12m": 38,
    "score_3m": 38
@@ -550,8 +550,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8751,
-    "sha256": "25b7ad536525acca4fd0b2a5dc2f3fe705b6ca5c37a753cf119ae957f66b4736"
+    "chars": 8833,
+    "sha256": "869d60a6379c4066eb4f8641e058bed24572e1ca462d24d11b2ba11df5e4eab7"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -575,8 +575,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8531,
-    "sha256": "ae34074922a7e050eeeedccdade69f5a76a43b4551626142466705be48128075"
+    "chars": 8613,
+    "sha256": "96f13b378a984d39ee797f32702d056e02a231f51e220fb18cae7b26c1d38721"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -600,8 +600,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8504,
-    "sha256": "3ada36aff0b5f91e825035a8d4a09766855cedad0be395da2ca459324c82eb46"
+    "chars": 8586,
+    "sha256": "d2021e9f1e3fed22c4cbf21bda80de593181bb0b97049d27ccc9a25225fabc6e"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -625,8 +625,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8540,
-    "sha256": "5a7f14af6609a071fe3944512a7c17297144a217190e177b9353638d1a57925c"
+    "chars": 8622,
+    "sha256": "0d7908d53ee3a12ab818ab7aec392d8d8fd4125ccc76efb06f28b1d715f1fbeb"
    },
    "score_12m": 38,
    "score_3m": 38
@@ -650,8 +650,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8585,
-    "sha256": "9903a8f0dfc77665b2ad5187c4a61a7401ed6f90a8d6abfe0ad69beb7db9f954"
+    "chars": 8667,
+    "sha256": "f9a9fd4444a9356bd9343720dab7b9c5cce5241c76b2fc1108d0d39ac546fd80"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -675,8 +675,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8502,
-    "sha256": "14adaf23dfadedbbd1d67ca79841028c0d62656c759f7ab11cbd55e4d6dcac87"
+    "chars": 8584,
+    "sha256": "c225769f03d1b55d71a1ece35989a1fdc29470f03c4be5b03f74c20f9d08efb3"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -700,8 +700,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8591,
-    "sha256": "40e4172560527f596fe0ebf2f1894ccda3ac7987299e8b8991a89627ea343d32"
+    "chars": 8673,
+    "sha256": "77f27a4e075701d3c2b0e6f87e7d4defef4da0a738227173c83cfd747fe9c553"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -725,8 +725,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8504,
-    "sha256": "14273fe76f7a79bd5b1251eeb46dac7ad6e7a19247ac7ebf6f4d2c6e711e054a"
+    "chars": 8586,
+    "sha256": "0f43a21c66a048bf632df4ddbdc7fdd7963a391209b93bec676f7d0d3f2fd298"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -750,8 +750,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8448,
-    "sha256": "2ec1a98b4869d8a6f3e9340e5a7b1eca0b78dbdeea921ed25a6954fb5ab20243"
+    "chars": 8530,
+    "sha256": "2613f2fa2ec252c80bc5f22e23d2e05604b90080ac8901f6c62b3d6be328b225"
    },
    "score_12m": 39,
    "score_3m": 39
@@ -775,8 +775,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8536,
-    "sha256": "4eaf6e7c21e3f1084ff625ce303e0b588d222674e630d42d0df52923962ca39e"
+    "chars": 8618,
+    "sha256": "160e5ac591f0c1c6bcf75350ccabae0b0d13ae33cc49cd14d9cb05a9ff355adc"
    },
    "score_12m": 38,
    "score_3m": 38
@@ -800,8 +800,8 @@
     "order": 38
    },
    "result": {
-    "chars": 8444,
-    "sha256": "3cff66fa7ca9181af3d4cb8583d2e52a03eebd1c94e223d2e381b004050523a1"
+    "chars": 8526,
+    "sha256": "b083cc457819c5fb8cecb33f77ff94591c88f2ee1e285e3acb8bb59bc03878a9"
    },
    "score_12m": 38,
    "score_3m": 38
@@ -5814,6 +5814,10 @@
    "chars": 637,
    "sha256": "760585634ec7d2271a5ea17539713d1fad202843e6346f50bc6d73d6d61c5371"
   },
+  "ddl.column_reconciliation.4": {
+   "chars": 68,
+   "sha256": "e774e7f335558b094c5c2f5220bd3b734a3276709c6d43ecfb79bc7331071808"
+  },
   "ddl.columns.article": [
    "url",
    "content_sha256",
@@ -5957,6 +5961,7 @@
    "coverage_components",
    "payload_fingerprint",
    "prompt_version",
+   "data_version",
    "scoring_model",
    "digest_model",
    "gate_model",
@@ -6020,9 +6025,9 @@
    "created_at"
   ],
   "ddl.create_all": {
-   "chars": 8407,
-   "sha256": "29dd47ef17e18d22db8a077f13c38bed950831b2755a1d7209b41e68e113b726",
-   "statements": 28
+   "chars": 8495,
+   "sha256": "9b29b3fb0404eadc086d3f619a0f5331044e74fcbf671f53a7ff60a437a496f3",
+   "statements": 29
   },
   "ddl.index.article_content_idx": {
    "chars": 74,
@@ -6162,8 +6167,8 @@
    "sha256": "98bbc8ecd2d74025e86ee16897f46d596821c7dc24fbf789455873924308ac9c"
   },
   "ddl.table.risk_snapshot": {
-   "chars": 771,
-   "sha256": "daecbc89f710daceac50a07bebca7702a6b499ae97f90872cac7969b5b4b1aa0"
+   "chars": 790,
+   "sha256": "7bbdc0663286d58517f16dc9625373285d5224b74a9d2a010d66637034d305ce"
   },
   "ddl.table.run_ledger": {
    "chars": 478,
@@ -8666,6 +8671,18 @@
   },
   "registry.as_of_for": [
    [
+    "2025-02-14",
+    "publication-lag-estimate"
+   ],
+   [
+    "2026-01-15",
+    "first-seen"
+   ],
+   [
+    "2026-03-01",
+    "source-published"
+   ],
+   [
     "2026-01-15",
     "publication-lag-estimate"
    ],
@@ -9250,6 +9267,32 @@
     "Statistical performance (0-100)": "score",
     "Unemployment (% labour force)": "%",
     "Voice and accountability (z-score)": "z-score"
+   }
+  },
+  "registry.inflation_source": {
+   "DATA_VERSION_FIELDS": [
+    "ledger",
+    "source",
+    "freq",
+    "panel_col",
+    "scored",
+    "risk_scale",
+    "max_age_years"
+   ],
+   "INFLATION_SOURCE_RULE": {
+    "candidates": [
+     {
+      "freq": "M",
+      "source": "IMF"
+     },
+     {
+      "freq": "A",
+      "source": "World Bank WDI"
+     }
+    ],
+    "code": "FP.CPI.TOTL.ZG",
+    "lag_source": "IMF",
+    "take": "the IMF value when its period ends strictly after the annual value's, else the annual value"
    }
   },
   "registry.is_wall": [
@@ -10355,6 +10398,7 @@
    },
    "FIRST_SEEN": "first-seen",
    "LAG_DAYS": {
+    "IMF": 45,
     "OECD PISA": 380,
     "RSF World Press Freedom Index": 154,
     "V-Dem via OWID": 456,
@@ -10790,12 +10834,14 @@
     "scorer_input_sha256",
     "scoring_params",
     "restricted_badge",
-    "manifest"
+    "manifest",
+    "data_version"
    ],
    "_STAMP_COLUMNS": [
     "scoring_model",
     "scoring_params",
-    "prompt_version"
+    "prompt_version",
+    "data_version"
    ],
    "_WATCH_COLUMNS": [
     "country_iso2",
@@ -10859,6 +10905,7 @@
    ],
    "STAMPED_FIELDS": [
     "prompt_version",
+    "data_version",
     "scoring_model",
     "digest_model",
     "gate_model",
@@ -10915,19 +10962,19 @@
      "sha256": "8c500d02fac9a391fa8e87b4fd7813383df010709bc79389b957ac4b4d1f1dac"
     },
     "sql": {
-     "chars": 190,
-     "sha256": "d8382ec950c0e7c3e7fdac081bfdb834b2f65c3c6643e27abad57c9502f40093"
+     "chars": 204,
+     "sha256": "18f5c806ced63e95e954cfbf3341e2742dc6768121d831183bf69cb634c08a6c"
     }
    },
    {
-    "n_params": 27,
+    "n_params": 28,
     "params": {
-     "chars": 279,
-     "sha256": "95304a086627c5e4df351ec7c63d93e3c16ee969d3231bce3383b74da436859a"
+     "chars": 284,
+     "sha256": "c495f8bfb574919b22b1fda61c6b8e575d7898d063706aa53cfbe7ea0cb607c7"
     },
     "sql": {
-     "chars": 1913,
-     "sha256": "a0a23cc6f4b6229a6eee76fe01dd0f0055a319885e113ca3ed76317d8d2a6737"
+     "chars": 2007,
+     "sha256": "a83412940cd2a71c01c00642f0023ad2746c6a98f5b132643a228773f3c40899"
     }
    }
   ],
@@ -10982,6 +11029,7 @@
     "variant": "memo+anchors"
    }
   ],
+  "version.DATA_VERSION": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "version.DIGEST_PROMPT_VERSION": "c54e4046d2613330d830ce98d98738385f81ae9b9854068d7b54afbb43f213fd",
   "version.EXPOSURE_CARDS_VERSION": "b464281727c9c0700f72c79609d61b28ca77080d02b7c2e978548213b9e67cfa",
   "version.GAZETTEER_VERSION": "58588569283f1d6cc1e3a1150686bf20a5073ccaf9cf2b7ec67a988dbe6328db",
@@ -11913,6 +11961,87 @@
    ],
    "prefix": "payload.census",
    "reason": "the census lists each resolved series' period and fetch date (deferred 2 closed)"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "arith.carry_forward.kuwait_5d_call00",
+    "arith.combine.kw_m0",
+    "arith.combine.kw_m1",
+    "arith.combine.kw_m2",
+    "arith.combine.kw_m3",
+    "arith.combine.kw_m4",
+    "arith.kuwait_5d.call00",
+    "arith.kuwait_5d.call01",
+    "arith.kuwait_5d.call02",
+    "arith.kuwait_5d.call03",
+    "arith.kuwait_5d.call04",
+    "arith.kuwait_5d.call05",
+    "arith.kuwait_5d.call06",
+    "arith.kuwait_5d.call07",
+    "arith.kuwait_5d.call08",
+    "arith.kuwait_5d.call09",
+    "arith.kuwait_5d.call10",
+    "arith.kuwait_5d.call11",
+    "arith.kuwait_5d.call12",
+    "arith.kuwait_5d.call13",
+    "arith.kuwait_5d.call14"
+   ],
+   "prefix": "arith.",
+   "reason": "combine stamps the data half's new data_version beside prompt_version; no score moved"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "ddl.column_reconciliation.4",
+    "ddl.columns.risk_snapshot",
+    "ddl.create_all",
+    "ddl.table.risk_snapshot"
+   ],
+   "prefix": "ddl.",
+   "reason": "risk_snapshot gains the stamped column data_version, added to existing tables by a fifth reconciliation"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "store.columns",
+    "store.schema_constants",
+    "store.sql.upsert_snapshot"
+   ],
+   "prefix": "store.",
+   "reason": "data_version is a stamped snapshot column, written and read with the other stamps"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "registry.vintage"
+   ],
+   "prefix": "registry.vintage",
+   "reason": "a publication lag for the IMF's monthly CPI, now scored by the data half"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "registry.as_of_for"
+   ],
+   "prefix": "registry.as_of_for",
+   "reason": "as_of_for covers the new IMF lag"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "registry.inflation_source"
+   ],
+   "prefix": "registry.inflation_source",
+   "reason": "new key: the inflation source rule and the registry fields inside data_version"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "version.DATA_VERSION"
+   ],
+   "prefix": "version.DATA_VERSION",
+   "reason": "new key: the data half's version stamp"
   }
  ]
 }

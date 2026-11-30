@@ -112,7 +112,7 @@ A ledger's data score is the mean of its scored indicators that resolved. A miss
 
 Every value carries an **as-of date**, when the number became knowable: the source's own publication date where it gives one, otherwise the period's end plus the source's publication lag, and never later than the day the backend first held the value. A value dated after the run date is dropped as not yet published. A series may have an **age limit**: interest payments are dropped once their latest year is more than five years old.
 
-The World Bank values come from a per-country panel on disk; RSF and PISA from a hand-built, committed file ([operations.md](operations.md#refreshing-the-hand-built-inputs)).
+The World Bank values come from a per-country panel on disk, rebuilt when it is more than 90 days old; RSF and PISA from a hand-built, committed file ([operations.md](operations.md#refreshing-the-hand-built-inputs)). **Inflation** is scored on the IMF's monthly year-on-year figure when its month ends after the World Bank's latest year, and on the annual World Bank figure otherwise, on the same scale and under the same as-of rule (the IMF's lag is 45 days); the manifest names which source each indicator came from.
 
 ## 12. From levels to a score
 
@@ -177,7 +177,7 @@ Importance is computed in code: 0.4 × nearness to the due date + 0.3 × the que
 
 ## 16. The forecast ledger
 
-An outlook **matures** once a snapshot exists 28 days (or 84) after it was made; the first such snapshot is the realization. Up to 7 days late it is a production grade. From 8 to 45 days late it is written as `-late`, and if the scorer changed in between, as `-instrument`. Both prove the plumbing and are kept out of every rate, the memo, the frontend's track record and the training export. Later than 45 days, it is not graded.
+An outlook **matures** once a snapshot exists 28 days (or 84) after it was made; the first such snapshot is the realization. Up to 7 days late it is a production grade. From 8 to 45 days late it is written as `-late`, and if the scorer model, `prompt_version` or `data_version` changed in between, as `-instrument`. Both prove the plumbing and are kept out of every rate, the memo, the frontend's track record and the training export. Later than 45 days, it is not graded.
 
 A grade records whether the realized score fell inside the range, whether the direction was right, the error against the range's midpoint, and a Brier score over the bands. A change no larger than the **noise floor** counts as flat: the median spread of `score_12m` across repeated scoring of unchanged payloads, never less than 1 point (1 point with no stored repeats).
 
@@ -185,4 +185,4 @@ A grade records whether the realized score fell inside the range, whether the di
 
 ## 17. Around the score
 
-The run also ranks the economic calendar and the week's top articles as global alerts, and a **canary** re-scores one frozen Kuwait payload to catch the model changing under its name. Every snapshot is **stamped** with what produced it (models and request parameters, `prompt_version` as a hash of prompt, schema and scoring constants, the payload's fingerprint, the git commit), and a stamp can never be rewritten, so two weeks with the same stamps are the same instrument. The exact bytes sent and every raw call are stored, so any week can be replayed through another model.
+The run also ranks the economic calendar and the week's top articles as global alerts, and a **canary** re-scores one frozen Kuwait payload to catch the model changing under its name. Every snapshot is **stamped** with what produced it (models and request parameters, `prompt_version` as a hash of prompt, schema and scoring constants, `data_version` as a hash of what the data half scores: each indicator's ledger, source, scale, scored flag and age limit, and the inflation source rule; the payload's fingerprint, the git commit), and a stamp can never be rewritten, so two weeks with the same stamps are the same instrument. The exact bytes sent and every raw call are stored, so any week can be replayed through another model.

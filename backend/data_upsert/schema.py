@@ -38,6 +38,7 @@ __all__ = [
 # so the write path refuses an upsert that would change one.
 STAMPED_FIELDS: tuple[str, ...] = (
     "prompt_version",
+    "data_version",
     "scoring_model",
     "digest_model",
     "gate_model",
@@ -212,6 +213,8 @@ CREATE TABLE IF NOT EXISTS risk_snapshot (
     -- Stamps: immutable once written. See STAMPED_FIELDS.
     payload_fingerprint TEXT,
     prompt_version      TEXT,
+    -- What the data half scored: the registry's scoring fields and the inflation source rule.
+    data_version        TEXT,
     scoring_model       TEXT,
     digest_model        TEXT,
     gate_model          TEXT,
@@ -545,6 +548,7 @@ COLUMN_RECONCILIATIONS: tuple[str, ...] = (
         END IF;
     END $$
     """,
+    "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS data_version TEXT",
 )
 
 

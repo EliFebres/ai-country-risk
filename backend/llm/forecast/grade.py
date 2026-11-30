@@ -184,6 +184,23 @@ def _scorer(row: dict[str, Any]) -> str | None:
     return combine.scorer_tag(row)
 
 
+def same_instrument(origin: dict[str, Any], realized: dict[str, Any]) -> bool:
+    """True when two snapshots were scored by one scorer model, `prompt_version` and `data_version`.
+
+    A grade across any of them measures the instrument's step, not the country's, and is tagged `-instrument`.
+
+    Args:
+        origin: The forecast week's snapshot row, with its stamps.
+        realized: The realization's snapshot row, with its stamps.
+
+    Returns:
+        Whether all three stamps agree.
+    """
+    return (_scorer(origin) == _scorer(realized)
+            and origin.get("prompt_version") == realized.get("prompt_version")
+            and origin.get("data_version") == realized.get("data_version"))
+
+
 def instrument_offset(iso2: str, run_date: dt.date) -> dict[str, Any] | None:
     """Return the measured step at a scorer switch for one stored week.
 
@@ -224,7 +241,9 @@ def _evaluate_rows(rows: Sequence[OutlookRow], *, noise: dict[str, Any], arm: st
             payload["origin_scorer"], payload["realized_scorer"] = origin_scorer, realized_scorer
             payload["origin_prompt_version"] = origin.get("prompt_version")
             payload["realized_prompt_version"] = m["snapshot"].get("prompt_version")
-            if origin_scorer != realized_scorer:
+            payload["origin_data_version"] = origin.get("data_version")
+            payload["realized_data_version"] = m["snapshot"].get("data_version")
+            if not same_instrument(origin, m["snapshot"]):
                 graded_variant += INSTRUMENT_SUFFIX
                 payload["instrument_offset"] = instrument_offset(iso2, run_date)
             variant = graded_variant if arm is None else f"{arm}|{graded_variant}"

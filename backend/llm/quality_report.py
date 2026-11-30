@@ -100,7 +100,7 @@ def _instrument(iso2: str, snapshot: dict[str, Any]) -> dict[str, Any]:
                        for row in calls for c in ((row.get("payload") or {}).get("calls") or [])
                        if (c.get("meta") or {}).get("response_model")})
     return {"scoring_params": snapshot.get("scoring_params"), "prompt_version": snapshot.get("prompt_version"),
-            "response_models": answered}
+            "data_version": snapshot.get("data_version"), "response_models": answered}
 
 
 def _baseline(history: Sequence[dict[str, Any]], path: str, ledger: str = "") -> float | None:
@@ -152,7 +152,7 @@ def flags_for(row: dict[str, Any], consecutive_failures: int = 0) -> list[str]:
 
 
 def _instrument_flags(iso2: str, row: dict[str, Any]) -> list[str]:
-    """A change of scorer, prompt or answering model since last week: a step that is not the country's."""
+    """A change of scorer, prompt, data half or answering model since last week: a step that is not the country's."""
     out: list[str] = []
     # The model the API says it answered as is the only sign of a model moving under the same id.
     now_i, prev_i = row.get("instrument") or {}, row.get("previous_instrument") or {}
@@ -162,6 +162,9 @@ def _instrument_flags(iso2: str, row: dict[str, Any]) -> list[str]:
         if now_i.get("prompt_version") != prev_i.get("prompt_version"):
             out.append(f"{iso2}: prompt_version changed: {str(prev_i.get('prompt_version'))[:12]} -> "
                        f"{str(now_i.get('prompt_version'))[:12]}")
+        if now_i.get("data_version") != prev_i.get("data_version"):
+            out.append(f"{iso2}: data_version changed: {str(prev_i.get('data_version'))[:12]} -> "
+                       f"{str(now_i.get('data_version'))[:12]}")
         if (now_i.get("response_models") and prev_i.get("response_models")
                 and now_i["response_models"] != prev_i["response_models"]):
             out.append(f"{iso2}: the API answered as {now_i['response_models']}, last week "

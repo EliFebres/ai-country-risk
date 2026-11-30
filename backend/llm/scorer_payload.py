@@ -258,6 +258,61 @@ def _resolve_one(
     return entry, None
 
 
+def _monthly_inflation(
+    annual: EconomicsIndicator | None,
+    recent: Sequence[dict[str, Any]],
+    today: dt.date,
+    first_seen: dict[tuple, dt.date] | None,
+) -> EconomicsIndicator | None:
+    """Return inflation from the freshest IMF monthly row when its month ends after the annual value's year.
+
+    Args:
+        annual: The World Bank annual entry, or None when it did not resolve.
+        recent: The country's stored `indicator_series` rows for the inflation code.
+        today: The run date.
+        first_seen: As `build_economics_block`'s.
+
+    Returns:
+        The entry built from the IMF row (the annual trajectory kept), or None when the annual value stands.
+    """
+    rule = indicators.INFLATION_SOURCE_RULE
+    code, spec = rule["code"], indicators.INDICATOR_REGISTRY[rule["code"]]
+    monthly = [r for r in recent if r.get("source") == rule["lag_source"] and r.get("freq") == "M"
+               and r.get("value") is not None and r.get("as_of") is not None]
+    if not monthly:
+        return None
+    row = max(monthly, key=lambda r: vintage.period_end(r["as_of"], "M"))
+    month_end = vintage.period_end(row["as_of"], "M")
+    # A month not over on the run date cannot have been measured; first-seen would otherwise date it today.
+    if month_end > today:
+        return None
+    if annual is not None and not month_end > vintage.period_end(annual["period"], "A"):
+        return None
+    value = float(row["value"])
+    seen = (first_seen or {}).get(seen_key(code, month_end.year, value), today)
+    as_of, scheme = vintage.as_of_for(rule["lag_source"], month_end, freq="M", seen=seen)
+    if as_of > today:
+        return None
+    stale = vintage.staleness_days(as_of, today)
+    created = row.get("created_at")
+    base: dict[str, Any] = dict(annual) if annual is not None else {
+        "code": code, "label": spec["label"], "unit": spec["unit"], **describe({})}
+    base.update({
+        "source": rule["lag_source"],
+        "value": value,
+        "period": month_end.strftime("%Y-%m"),
+        "as_of": as_of.isoformat(),
+        "as_of_scheme": scheme,
+        "staleness_days": stale,
+        "stale_for_its_cadence": stale > vintage.CADENCE_DAYS["M"],
+        "fetched": created.date().isoformat() if isinstance(created, dt.datetime) else None,
+        "freq": "M",
+    })
+    if annual is not None:
+        base["annual"] = {k: annual[k] for k in ("value", "period", "as_of", "as_of_scheme", "source")}
+    return base  # type: ignore[return-value]
+
+
 def build_economics_block(
     panel: dict[str, dict[str, Any]],
     curated: dict[str, dict[str, Any]] | None = None,
@@ -265,6 +320,7 @@ def build_economics_block(
     today: dt.date | None = None,
     first_seen: dict[tuple, dt.date] | None = None,
     panel_fetched: dt.date | None = None,
+    recent: Sequence[dict[str, Any]] | None = None,
 ) -> Economics:
     """Assemble the by-ledger economics block, and say what did not resolve.
 
@@ -283,6 +339,9 @@ def build_economics_block(
             first held rather than being re-seen every week.
         panel_fetched: The day the World Bank panel was fetched, from its
             `fetched.json`; None when not recorded.
+        recent: The country's stored `indicator_series` rows for inflation; the
+            IMF monthly value replaces the annual one when its month is later
+            (`indicators.INFLATION_SOURCE_RULE`).
 
     Returns:
         ``{"ledgers": {...}, "resolution": {...}}``. `resolution` is what the
@@ -307,6 +366,10 @@ def build_economics_block(
         slot["expected"] += 1
 
         entry, reason = _resolve_one(code, spec, panel, curated, today, first_seen, panel_fetched)
+        if code == indicators.INFLATION_SOURCE_RULE["code"] and recent:
+            monthly = _monthly_inflation(entry, recent, today, first_seen)
+            if monthly is not None:
+                entry, reason = monthly, None
         if entry is None:
             dropped.append({
                 "code": code, "ledger": ledger, "source": source,

@@ -108,6 +108,7 @@ def _economics(iso2: str, run_as_of: dt.date) -> Economics:
         today=run_as_of,
         first_seen=store.read_first_seen(iso2),
         panel_fetched=panel_writer.read_fetched(panel_reader.DATA_DIR, iso2),
+        recent=store.read_indicator_series(iso2, code=indicators.INFLATION_SOURCE_RULE["code"]),
     )
     res = econ["resolution"]
     logger.info(

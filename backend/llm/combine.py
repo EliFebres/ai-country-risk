@@ -626,6 +626,7 @@ def combine(
 
     return {
         "prompt_version": instrument.PROMPT_VERSION,
+        "data_version": instrument.DATA_VERSION,
         "questions_version": instrument.QUESTIONS_VERSION,
         "constants": S,
         "indicators": data.get("indicators") or {},

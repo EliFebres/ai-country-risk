@@ -239,6 +239,8 @@ class EconomicsIndicator(TypedDict):
     staleness_days: int
     stale_for_its_cadence: bool
     fetched: NotRequired[str | None]    # the day the value was fetched (ISO); absent on older stored rows
+    freq: NotRequired[str]              # "M" when scored on the IMF's monthly value; absent for the registry's
+    annual: NotRequired[dict[str, Any]] # the annual value it replaced: value, period, as_of, as_of_scheme, source
     history: list[HistoryPoint]
     direction: str
     accelerating: bool | None
@@ -578,6 +580,7 @@ class ScoringResult(TypedDict):
     whole as `Manifest["scoring"]`; read by pipeline, carry-forward next week,
     the canary, replay, reconstruct and the quality report."""
     prompt_version: str
+    data_version: NotRequired[str]     # absent on older stored merges
     questions_version: str
     constants: dict[str, Any]           # instrument.SCORING, whole
     indicators: dict[str, Any]          # data_score's per-indicator record
@@ -641,6 +644,7 @@ class ManifestIndicator(TypedDict):
     """An indicator's period and vintage as the manifest keeps them."""
     code: str
     period: int | str | None
+    source: NotRequired[str]            # the series scored (IMF or the registry's); absent on older rows
     as_of: str
     as_of_scheme: str
 
@@ -676,6 +680,7 @@ class SnapshotRow(TypedDict):
     coverage_components: CoverageComponents
     payload_fingerprint: str
     prompt_version: str | None
+    data_version: str | None
     scoring_model: str | None
     digest_model: str | None
     gate_model: str | None

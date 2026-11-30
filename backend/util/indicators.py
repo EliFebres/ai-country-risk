@@ -223,3 +223,20 @@ IMF_RECENT_INDICATORS: dict[str, dict[str, str]] = {
         "unit": "% y/y",
     },
 }
+
+# Which of inflation's two series the data half scores: the IMF's monthly y/y value when its month ends
+# strictly after the World Bank annual value's year, else the annual value. Inside `DATA_VERSION`.
+INFLATION_SOURCE_RULE: dict[str, Any] = {
+    "code": "FP.CPI.TOTL.ZG",
+    "candidates": [
+        {"source": "IMF", "freq": "M"},
+        {"source": "World Bank WDI", "freq": "A"},
+    ],
+    "take": "the IMF value when its period ends strictly after the annual value's, else the annual value",
+    "lag_source": "IMF",
+}
+
+# The registry fields that decide what the data half scores; `DATA_VERSION` hashes these, not labels.
+DATA_VERSION_FIELDS: tuple[str, ...] = (
+    "ledger", "source", "freq", "panel_col", "scored", "risk_scale", "max_age_years",
+)

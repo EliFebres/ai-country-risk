@@ -229,6 +229,7 @@ def _constants(P: SimpleNamespace) -> dict[str, tuple[str, Callable[[], Any]]]:
         # versions and stamps
         "version.PROMPT_VERSION": ("lit", lambda: ins.PROMPT_VERSION),
         "version.QUESTIONS_VERSION": ("lit", lambda: ins.QUESTIONS_VERSION),
+        "version.DATA_VERSION": ("lit", lambda: ins.DATA_VERSION),
         "version.SCHEMA_VERSION": ("lit", lambda: ins.SCHEMA_VERSION),
         "version.OUTLOOK_PROMPT_VERSION": ("lit", lambda: oi.OUTLOOK_PROMPT_VERSION),
         "version.OUTLOOK_SCHEMA_VERSION": ("lit", lambda: oi.OUTLOOK_SCHEMA_VERSION),
@@ -378,6 +379,8 @@ def _constants(P: SimpleNamespace) -> dict[str, tuple[str, Callable[[], Any]]]:
             "CURATED_CODES": uc.CURATED_CODES, "CODE_BY_LABEL": uc.CODE_BY_LABEL,
             "CODE_BY_PANEL_COL": uc.CODE_BY_PANEL_COL, "NICE_NAME": uc.NICE_NAME, "UNITS": uc.UNITS,
             "IMF_RECENT_INDICATORS": uc.IMF_RECENT_INDICATORS}),
+        "registry.inflation_source": ("lit", lambda: {
+            "INFLATION_SOURCE_RULE": uc.INFLATION_SOURCE_RULE, "DATA_VERSION_FIELDS": uc.DATA_VERSION_FIELDS}),
         "registry.calendar": ("lit", lambda: {
             "FMP_CALENDAR_DAYS_AHEAD": uc.FMP_CALENDAR_DAYS_AHEAD, "CAL_RANK_HORIZON_DAYS": uc.CAL_RANK_HORIZON_DAYS,
             "CAL_RANK_WEEK_DAYS": uc.CAL_RANK_WEEK_DAYS, "ALERTS_TOP_N": uc.ALERTS_TOP_N,

@@ -92,7 +92,7 @@ The ETL prints the report at the end of every week; `report` prints it again for
 - `[report] N/48 countries scored`, then coverage, schema violations, digest failures and walls caught.
 - **Flags last**, between rows of `!`. A flag is one of:
   - a schema violation in the scorer's answer, even one the validator repaired, and even on a first run;
-  - an instrument change against the previous week: `scoring_params`, `prompt_version`, or the model the API says it answered as (the **returned-model flag**, see below);
+  - an instrument change against the previous week: `scoring_params`, `prompt_version`, `data_version` (a scale end, a data source or the inflation source rule changed), or the model the API says it answered as (the **returned-model flag**, see below);
   - a change against the country's own recent history: the pool or the gate's pass rate fell, or a ledger resolved fewer indicators;
   - a country that failed two runs in a row.
 

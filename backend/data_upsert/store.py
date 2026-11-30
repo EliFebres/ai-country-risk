@@ -350,7 +350,7 @@ def read_indicator_series(country_iso2: str, code: str | None = None) -> list[di
         The observation rows.
     """
     cols = ("country_iso2", "indicator_code", "period", "as_of", "as_of_scheme",
-            "value", "unit", "source", "ledger", "freq")
+            "value", "unit", "source", "ledger", "freq", "created_at")
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -399,7 +399,7 @@ _SNAPSHOT_COLUMNS = (
     "evidence_coverage", "coverage_components", "payload_fingerprint",
     "prompt_version", "scoring_model", "digest_model", "gate_model", "seed",
     "git_sha", "payload_tokens", "scorer_input_sha256", "scoring_params",
-    "restricted_badge", "manifest",
+    "restricted_badge", "manifest", "data_version",
 )
 
 _JSON_COLUMNS = {
@@ -545,13 +545,15 @@ def read_recent_snapshots(
         limit: The most rows to return.
 
     Returns:
-        Rows with run_date, evidence_coverage, manifest, scoring_model, scoring_params and prompt_version.
+        Rows with run_date, evidence_coverage, manifest, scoring_model, scoring_params, prompt_version
+        and data_version.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT run_date, evidence_coverage, manifest, scoring_model, scoring_params, prompt_version
+                SELECT run_date, evidence_coverage, manifest, scoring_model, scoring_params, prompt_version,
+                       data_version
                   FROM risk_snapshot
                  WHERE country_iso2 = %s
                    AND (%s::date IS NULL OR run_date < %s::date)
@@ -561,7 +563,7 @@ def read_recent_snapshots(
             )
             return [
                 {"run_date": r[0], "evidence_coverage": r[1], "manifest": r[2],
-                 "scoring_model": r[3], "scoring_params": r[4], "prompt_version": r[5]}
+                 "scoring_model": r[3], "scoring_params": r[4], "prompt_version": r[5], "data_version": r[6]}
                 for r in cur.fetchall()
             ]
 
@@ -623,7 +625,7 @@ def read_roster_scores(*, until: Any = None) -> list[dict[str, Any]]:
 
 
 #: What scored a row, read beside the series where an instrument change matters.
-_STAMP_COLUMNS = ("scoring_model", "scoring_params", "prompt_version")
+_STAMP_COLUMNS = ("scoring_model", "scoring_params", "prompt_version", "data_version")
 
 
 def first_snapshot_on_or_after(country_iso2: str, target: Any) -> dict[str, Any] | None:

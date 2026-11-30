@@ -1,6 +1,6 @@
 """The forecast ledger, from the side of the memo and the export that read a grade.
 
-On time, `-late` or ungraded; `-instrument` across a scorer switch; a noise floor of at least one point; on-time rows only.
+On time, `-late` or ungraded; `-instrument` across a change of scorer, prompt or data half; a noise floor of at least one point; on-time rows only.
 """
 
 from __future__ import annotations
@@ -159,3 +159,15 @@ def test_only_on_time_same_instrument_grades_reach_the_export(monkeypatch: pytes
 def test_the_production_variants_are_exactly_the_two_bare_horizons() -> None:
     assert forecast_grade.PRODUCTION_VARIANTS == ("4w", "12w")
     assert not any(v in forecast_grade.PRODUCTION_VARIANTS for v in VARIANTS if v not in ("4w", "12w"))
+
+
+@pytest.mark.parametrize("stamp", ["prompt_version", "data_version"])
+def test_a_forecast_across_a_prompt_or_data_change_is_graded_as_instrument(monkeypatch: pytest.MonkeyPatch,
+                                                                          stamp: str) -> None:
+    origin = {**_snap(ORIGIN, 40), stamp: "old"}
+    ledger = Ledger(monkeypatch, [origin, _snap(ORIGIN + dt.timedelta(days=28), 41),
+                                  _snap(ORIGIN + dt.timedelta(days=84), 41)])
+    monkeypatch.setattr(forecast_grade, "instrument_offset", lambda iso2, d: None)
+    forecast_grade._evaluate_rows([_outlook()], noise={"floor_in_use": 1}, arm=None)
+    assert sorted(d["variant"] for d in ledger.diag) == ["12w-instrument", "4w-instrument"]
+    assert ledger.diag[0]["payload"][f"origin_{stamp}"] == "old"

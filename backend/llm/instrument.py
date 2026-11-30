@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from backend.util import indicators as _indicators, vintage as _vintage
 from backend.util.hashing import content_hash
 from backend.llm import prompt_files
 
@@ -248,6 +249,30 @@ QUESTIONS_VERSION = content_hash(json.dumps(QUESTIONS))
 PROMPT_VERSION = content_hash(
     CHECKLIST_PROMPT + "\n" + SCHEMA_VERSION + "\n" + json.dumps(SCORING, sort_keys=True)
 )
+
+#: The stamped `data_version` covers what the data half scores, as data: each registry entry's scoring
+#: fields (ledger, source, scale, scored flag, age limit), the inflation source rule and its lag. A
+#: changed scale end or data source is a new `data_version`, not a new `prompt_version`.
+def data_version_of(registry: dict[str, dict[str, Any]], rule: dict[str, Any], lag_days: dict[str, int]) -> str:
+    """Return the `data_version` of a registry, an inflation source rule and the publication lags.
+
+    Args:
+        registry: The indicator registry; only `indicators.DATA_VERSION_FIELDS` of each entry count.
+        rule: The inflation source rule.
+        lag_days: `vintage.LAG_DAYS`; only the rule's own lag counts.
+
+    Returns:
+        The hash.
+    """
+    return content_hash(json.dumps({
+        "registry": {code: {k: spec.get(k) for k in _indicators.DATA_VERSION_FIELDS}
+                     for code, spec in registry.items()},
+        "inflation_source": rule,
+        "inflation_lag_days": lag_days[rule["lag_source"]],
+    }, sort_keys=True))
+
+
+DATA_VERSION = data_version_of(_indicators.INDICATOR_REGISTRY, _indicators.INFLATION_SOURCE_RULE, _vintage.LAG_DAYS)
 
 
 # --- Instruments: production, and the ones kept beside it ---

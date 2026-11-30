@@ -9,11 +9,6 @@ RSF press freedom and OECD PISA are built by hand ([operations.md](operations.md
 *Closes when:* the new editions are built and committed. *Prevents a repeat:* the census comparing each curated series' period with the edition the registry expects, and saying so in the run output.
 
 
-## 3. The IMF monthly inflation is stored but not scored
-
-The weekly run fetches monthly inflation from the IMF and stores it in `indicator_series` (`panels.imf_series_rows`), but the data half reads inflation from the annual World Bank panel (`scorer_payload.build_economics_block` reads only the panel and the curated file). The monthly value never reaches the score.
-
-*Why it matters:* the reason for fetching it, not scoring a fast-moving country on a year-old figure, is not met. *Closes when:* the economics block reads the monthly value where it is fresher (a new `prompt_version`), or the fetch is removed.
 
 ## 4. Taiwan resolves almost nothing
 
@@ -35,7 +30,7 @@ The gate's spillover test reads each country's trade partners, exports, neighbou
 
 The ends of every scale were set by hand, not fitted, so both ends are floors countries sit on: inflation near 2% clamps to 0 for most developed countries, statistical performance above 90 clamps to 0, Russia's press freedom clamps to 100, and FDI inflow rewards entrepôts (Hong Kong's 30.8% of GDP, mostly pass-through, scores as the most vitality). A value that is stale for its cadence still scores as current; the payload flags it, but the data half does not read the flag.
 
-*Closes when:* the scales are revisited as one change (a new `prompt_version`), with a net or non-financial FDI series considered for `edge`.
+*Closes when:* the scales are revisited as one change (a new `data_version`), with a net or non-financial FDI series considered for `edge`.
 
 ## 8. Masking does not hide the country from the model
 
