@@ -148,6 +148,23 @@ def test_a_rebuild_that_differs_from_what_was_sent_is_not_reported_as_verified(m
     assert built["ok"] is False
 
 
+def test_a_rebuild_reads_each_articles_own_url_when_another_url_holds_the_same_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Week one: Canada read a page's /en/ copy, Britain later stored the /en-gb/ copy of the same text with another date."""
+    run_date, sent, snapshot, rows, caches = _week("KW")
+    h = snapshot["manifest"]["selected"][0]["content_sha256"]
+    own = rows[h]
+    twin = {**own, "url": own["url"] + "-en-gb", "published_at": "2001-01-01T00:00:00+00:00",
+            "page_published_at": "2001-01-01", "publisher": "Another copy"}
+    by_url = {r["url"]: r for r in rows.values()} | {twin["url"]: twin}
+    _serve(monkeypatch, rows, caches)
+    # The text lookup answers with the twin, as a hash shared by two URLs can.
+    monkeypatch.setattr(store, "read_articles_by_hash",
+                        lambda hashes: {k: (twin if k == h else rows[k]) for k in hashes if k in rows})
+    monkeypatch.setattr(store, "read_articles", lambda urls: {u: by_url[u] for u in urls if u in by_url})
+    built = reconstruct.rebuild_payload("KW", run_date, snapshot=snapshot)
+    assert scorer.sent_bytes(built["payload"]) == sent
+
+
 def test_a_stored_scorer_input_is_served_as_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     run_date, sent, snapshot, rows, caches = _week("PT")
     caches[("scorer_input", "masked")] = {snapshot["scorer_input_sha256"]: {"sent": sent}}

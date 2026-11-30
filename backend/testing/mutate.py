@@ -309,6 +309,9 @@ MUTATIONS = [
     ("audit: each check ends its transaction", "backend/data_upsert/audit.py",
      "                conn.rollback()\n                print(f\"[audit] {name}: done\")",
      "                print(f\"[audit] {name}: done\")"),
+    ("reconstruct: an article is read from its own URL's row", "backend/llm/reconstruct.py",
+     "    if own and (not text_hash or own.get(\"content_sha256\") == text_hash):\n        return own\n",
+     "    if False:\n        return own\n"),
 ]
 
 
