@@ -441,6 +441,9 @@ CREATE TABLE IF NOT EXISTS watch_item (
     -- Whether it ever made the displayed top five, so the ledger can say how
     -- many of the things that happened were in front of the analyst.
     ever_shown          BOOLEAN NOT NULL DEFAULT FALSE,
+    -- This week's place in the displayed top five (1 first), null otherwise. Readers order by it
+    -- and never re-rank, so the top-five rule lives in the backend only.
+    shown_rank          INTEGER,
     status              TEXT NOT NULL DEFAULT 'open'
                         CHECK (status IN ({_WATCH_STATUSES_SQL})),
     resolved_run_date   DATE,
@@ -549,6 +552,7 @@ COLUMN_RECONCILIATIONS: tuple[str, ...] = (
     END $$
     """,
     "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS data_version TEXT",
+    "ALTER TABLE watch_item ADD COLUMN IF NOT EXISTS shown_rank INTEGER",
 )
 
 

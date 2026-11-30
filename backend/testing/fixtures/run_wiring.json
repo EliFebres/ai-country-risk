@@ -24,6 +24,10 @@
   {
    "date": "2026-11-30",
    "reason": "the masked digest prompt tells the model to open what_happened with the relation when the article is mainly about another country (deferred 9, first bullet)"
+  },
+  {
+   "date": "2026-11-30",
+   "reason": "the watch list keeps one calendar release (question code and due date) per displayed slot, caps a past-due High row with no code, and stores each shown item's rank (deferred 11); the outlook prompt version moves"
   }
  ],
  "scenarios": [
@@ -4737,7 +4741,7 @@
         ]
        },
        "outlook_model": "gpt-6-luna",
-       "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+       "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
        "payload_fingerprint": "805887dfce07bad91e2fd7c670ab3d18d9800d3e76a1dd697347895b259adc71",
        "payload_tokens": 2998,
        "run_date": "2026-11-30",
@@ -4850,7 +4854,19 @@
      "kind": "sql",
      "op": "UPDATE",
      "table": "watch_item",
-     "params": 2
+     "params": 1
+    },
+    {
+     "kind": "sql",
+     "op": "UPDATE",
+     "table": "watch_item",
+     "params": 3
+    },
+    {
+     "kind": "sql",
+     "op": "UPDATE",
+     "table": "watch_item",
+     "params": 3
     },
     {
      "kind": "write",
@@ -4979,7 +4995,7 @@
         ]
        },
        "outlook_model": "gpt-6-luna",
-       "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+       "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
        "payload_fingerprint": "b031a1ffc7f7970c0717c19ef902de3064f77995ba367c2d3e5e9e8c8b68d80d",
        "payload_tokens": 3162,
        "run_date": "2026-11-30",
@@ -10891,7 +10907,7 @@
         ]
        },
        "outlook_model": "gpt-6-luna",
-       "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+       "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
        "payload_fingerprint": "d2dcb3fe15c116106a5bd607a42b6544db6c696a95783ec3107c2109d7412662",
        "payload_tokens": 3670,
        "run_date": "2026-12-01",
@@ -11004,7 +11020,19 @@
      "kind": "sql",
      "op": "UPDATE",
      "table": "watch_item",
-     "params": 2
+     "params": 1
+    },
+    {
+     "kind": "sql",
+     "op": "UPDATE",
+     "table": "watch_item",
+     "params": 3
+    },
+    {
+     "kind": "sql",
+     "op": "UPDATE",
+     "table": "watch_item",
+     "params": 3
     },
     {
      "kind": "write",
@@ -11133,7 +11161,7 @@
         ]
        },
        "outlook_model": "gpt-6-luna",
-       "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+       "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
        "payload_fingerprint": "b0d6a58dff9ecc393de156310d40740f579aa58e9507a2cb7e05239d35a9d6af",
        "payload_tokens": 3670,
        "run_date": "2026-12-01",

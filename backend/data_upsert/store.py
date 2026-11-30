@@ -800,7 +800,7 @@ _WATCH_COLUMNS = (
     "question", "expected_direction", "importance", "source",
     "first_seen_run_date", "last_seen_run_date", "seen_count", "ever_shown",
     "status", "resolved_run_date", "resolution_note", "resolution_evidence",
-    "superseded_by",
+    "superseded_by", "shown_rank",
 )
 _WATCH_INSERTED = (
     "country_iso2", "item_id", "kind", "title", "title_masked", "due_date", "window_end",
@@ -977,23 +977,29 @@ def update_watch_importance(country_iso2: str, scores: dict[str, float]) -> None
 
 
 def mark_watch_shown(country_iso2: str, item_ids: Sequence[str]) -> None:
-    """Record that these items made the displayed top five.
+    """Record the displayed top five in order: each item's `shown_rank` and `ever_shown`.
+
+    Every other item of the country loses its rank, so the ranks are always this week's.
 
     Args:
         country_iso2: The country's ISO2 code.
-        item_ids: The items shown; empty ids are ignored.
+        item_ids: The items shown, first ranked first; empty ids are ignored.
     """
     db.refuse_production_write("watch_item")
     ids = [i for i in item_ids if i]
-    if not ids:
-        return
     with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                "UPDATE watch_item SET ever_shown = TRUE "
-                "WHERE country_iso2 = %s AND item_id = ANY(%s)",
-                (country_iso2, ids),
+                "UPDATE watch_item SET shown_rank = NULL "
+                "WHERE country_iso2 = %s AND shown_rank IS NOT NULL",
+                (country_iso2,),
             )
+            for rank, item_id in enumerate(ids, start=1):
+                cur.execute(
+                    "UPDATE watch_item SET ever_shown = TRUE, shown_rank = %s "
+                    "WHERE country_iso2 = %s AND item_id = %s",
+                    (rank, country_iso2, item_id),
+                )
 
 
 _CALENDAR_COLUMNS = (

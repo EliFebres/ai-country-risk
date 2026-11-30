@@ -141,8 +141,8 @@ def _calendar_impact(item: dict[str, Any]) -> float:
 def importance(item: dict[str, Any], run_date: dt.date) -> float:
     """Return 0.4 nearness + 0.3 question weight + 0.2 persistence + 0.1 direction clarity.
 
-    A calendar item is multiplied by the feed's impact and, with no question
-    code and an impact other than High, capped at `calendar_no_question_cap`.
+    A calendar item is multiplied by the feed's impact and, with no question code, capped at
+    `calendar_no_question_cap` unless its impact is High and its due date has not passed.
 
     Args:
         item: A watch item, ingested or stored; its `due_date` may be an ISO string.
@@ -164,7 +164,8 @@ def importance(item: dict[str, Any], run_date: dt.date) -> float:
     if item.get("kind") == "calendar":
         score *= _calendar_impact(item)
         impact = str(((item.get("source") or {}).get("importance")) or "").strip().lower()[:1]
-        if not item.get("question") and impact not in S["calendar_cap_exempt_impacts"]:
+        past_due = due is not None and due < run_date and S["calendar_cap_exempt_until_due"]
+        if not item.get("question") and (impact not in S["calendar_cap_exempt_impacts"] or past_due):
             score = min(score, S["calendar_no_question_cap"])
     return round(score, 4)
 
@@ -449,8 +450,25 @@ def confirm_calendar(run_date: dt.date, countries: Iterable[str] | None = None) 
 # --- rank -------------------------------------------------------------------
 
 
+def _release(item: dict[str, Any]) -> tuple[str, Any] | None:
+    """The calendar release an item belongs to, its question code and due date, or None."""
+    if item.get("kind") != "calendar" or not item.get("question") or item.get("due_date") is None:
+        return None
+    return item["question"], item["due_date"]
+
+
+def _release_order(item: dict[str, Any]) -> tuple[float, int, str]:
+    """Which item of one release is displayed: the most important, then High over Medium, then event name."""
+    impact = str(((item.get("source") or {}).get("importance")) or "").strip().lower()[:1]
+    return (-(item.get("importance") or 0.0), 0 if impact == "h" else 1 if impact == "m" else 2,
+            item.get("title_masked") or item.get("title") or "")
+
+
 def top_items(open_items: Sequence[dict[str, Any]], n: int | None = None) -> list[dict[str, Any]]:
     """Return the displayed items: most important first, dated before undated on ties.
+
+    One calendar release (a question code and a due date) takes at most `calendar_slots_per_release`
+    slots; the other items of it are left for the rows below.
 
     Args:
         open_items: The open items, each with its importance.
@@ -460,15 +478,26 @@ def top_items(open_items: Sequence[dict[str, Any]], n: int | None = None) -> lis
         The first `n` items in that order, ties then by due date and title.
     """
     n = n or S["display_count"]
+    by_release: dict[tuple[str, Any], list[dict[str, Any]]] = {}
+    for item in open_items:
+        key = _release(item)
+        if key is not None:
+            by_release.setdefault(key, []).append(item)
+    kept = {id(i) for items in by_release.values()
+            for i in sorted(items, key=_release_order)[:S["calendar_slots_per_release"]]}
+    eligible = [i for i in open_items if _release(i) is None or id(i) in kept]
     return sorted(
-        open_items,
+        eligible,
         key=lambda i: (-(i.get("importance") or 0.0), i.get("due_date") is None,
                        i.get("due_date") or dt.date.max, i.get("title") or ""),
     )[:n]
 
 
 def score_and_rank(iso2: str, run_date: dt.date) -> list[dict[str, Any]]:
-    """Recompute importance for every open item, store it, and mark the top items as shown.
+    """Recompute importance for every open item, store it, and store the displayed items' ranks.
+
+    The rank (`watch_item.shown_rank`, 1 to `display_count`) is what a reader displays, so the
+    top-five rule lives here and nowhere else; every other item of the country has none.
 
     Args:
         iso2: The country.

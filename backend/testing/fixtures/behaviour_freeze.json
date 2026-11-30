@@ -4950,13 +4950,13 @@
    },
    "row": {
     "chars": 22009,
-    "sha256": "ad99d4d40198a4b767654c5d72f9f21f7f1960573ff30668a0f514e943e55625"
+    "sha256": "22618a75f50c6869e2277a37f15ea2f3fcc51ee639ca1bdd1cb6dd355e75eb7c"
    },
    "row_stamps": {
     "inputs_fingerprint": "6b379093f78fcf92d86aab37a39710e318285a5d7206a229206183262c1039eb",
     "lessons_version": "1111111111111111111111111111111111111111111111111111111111111111",
     "outlook_model": "gpt-6-luna",
-    "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+    "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
     "payload_fingerprint": "ea603ea3cad2f5860275aed66e625803e00208e6e42bfb8783074daa66805e87"
    },
    "violations": [
@@ -5069,13 +5069,13 @@
    },
    "row": {
     "chars": 22079,
-    "sha256": "adc9c3e6a4d54cce89d7244b15ab5a2a8b1c72032e9f4703fae858916381624b"
+    "sha256": "7fddda67347eefd4258b1a1e4c3e28276cb06d8893f6818793cbebd0df1bc2b3"
    },
    "row_stamps": {
     "inputs_fingerprint": "6b379093f78fcf92d86aab37a39710e318285a5d7206a229206183262c1039eb",
     "lessons_version": "1111111111111111111111111111111111111111111111111111111111111111",
     "outlook_model": "gpt-6-luna",
-    "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+    "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
     "payload_fingerprint": "ea603ea3cad2f5860275aed66e625803e00208e6e42bfb8783074daa66805e87"
    },
    "violations": [
@@ -5818,6 +5818,10 @@
    "chars": 68,
    "sha256": "e774e7f335558b094c5c2f5220bd3b734a3276709c6d43ecfb79bc7331071808"
   },
+  "ddl.column_reconciliation.5": {
+   "chars": 66,
+   "sha256": "79c16086988271dc3ee97f632f1b94beec04b9f666939225dc7cac197c0d2b69"
+  },
   "ddl.columns.article": [
    "url",
    "content_sha256",
@@ -6017,6 +6021,7 @@
    "last_seen_run_date",
    "seen_count",
    "ever_shown",
+   "shown_rank",
    "status",
    "resolved_run_date",
    "resolution_note",
@@ -6025,9 +6030,9 @@
    "created_at"
   ],
   "ddl.create_all": {
-   "chars": 8495,
-   "sha256": "9b29b3fb0404eadc086d3f619a0f5331044e74fcbf671f53a7ff60a437a496f3",
-   "statements": 29
+   "chars": 8582,
+   "sha256": "635da975b140b80a2e7e93a15c1b9c923eaf42d6ac547688e66c22dc1b7edbfa",
+   "statements": 30
   },
   "ddl.index.article_content_idx": {
    "chars": 74,
@@ -6179,8 +6184,8 @@
    "sha256": "d4f6bb7638c47caeffcf4588ce729c261b656477b4f092aa6ec9f0fb66593497"
   },
   "ddl.table.watch_item": {
-   "chars": 856,
-   "sha256": "1d9fdde80dcb8a3698462eeebb3ba168afac9f224275d1ce9c23fd4d64e0ec06"
+   "chars": 876,
+   "sha256": "52a64d691ba179075ee16b8197a6e65bf42412865c24c14e8e2fb14b9607fa41"
   },
   "ddl.table_order": [
    "country",
@@ -6258,12 +6263,12 @@
    "artifact": {
     "kind": "lessons",
     "model": "code",
-    "version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578"
+    "version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946"
    },
    "artifact_key": "22da3849234b493e748afa1ee2c0a1b2a17f0a57f697419f3f74da350a37e92f",
    "artifact_payload": {
     "n_evaluations": 10,
-    "outlook_prompt_version": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+    "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
     "run_date": "2026-11-29",
     "text": "Over 10 matured production outlooks: 4w: ranges hit 40% of 5 at a mean width of 8.0 points; direction calls hit 40%; mean error to midpoint 7.4; mean Brier 0.140. 12w: ranges hit 80% of 5 at a mean width of 12.0 points; direction calls hit 40%; mean error to midpoint 7.4; mean Brier 1.000. Of 4 up calls, 50% realized flat or down. Of 2 down calls, 100% realized flat or up. Of 4 flat calls, 50% moved beyond the noise floor. With friction as a driver (10), midpoints under-predicted the realized score by 6.6 points on average. With order as a driver (10), midpoints under-predicted the realized score by 6.6 points on average. Ranges of width 0-4 hit 0% of 1. Ranges of width 5-9 hit 80% of 5. Ranges of width 10-19 hit 100% of 2. Ranges of width 20-100 hit 0% of 2. Errors cluster in PT."
    },
@@ -10480,8 +10485,8 @@
    "sha256": "bc265e67943315e0c04621226e850eb3c1283462fe4833f17567c777fec5217a"
   },
   "scoring.OUTLOOK_SCORING": {
-   "chars": 1230,
-   "sha256": "f48f21ca04f7f3c2718c77c60aa7f61d8fe16dbdd69c7aaa180c8fa136411c1f"
+   "chars": 1298,
+   "sha256": "b2e986178e486eb2ed8a9505ae6c963468efe0f937ad920efdd3a2c75801a44b"
   },
   "scoring.OUTLOOK_SCORING.bands": {
    "elevated": [
@@ -10510,6 +10515,7 @@
   "scoring.OUTLOOK_SCORING.calendar_cap_exempt_impacts": [
    "h"
   ],
+  "scoring.OUTLOOK_SCORING.calendar_cap_exempt_until_due": true,
   "scoring.OUTLOOK_SCORING.calendar_horizon_days": 90,
   "scoring.OUTLOOK_SCORING.calendar_impact_factor": {
    "h": 1.0,
@@ -10556,6 +10562,7 @@
     ]
    ]
   ],
+  "scoring.OUTLOOK_SCORING.calendar_slots_per_release": 1,
   "scoring.OUTLOOK_SCORING.development_expiry_days": 56,
   "scoring.OUTLOOK_SCORING.development_nearness": 0.5,
   "scoring.OUTLOOK_SCORING.direction_words": {
@@ -10863,7 +10870,8 @@
     "resolved_run_date",
     "resolution_note",
     "resolution_evidence",
-    "superseded_by"
+    "superseded_by",
+    "shown_rank"
    ],
    "_WATCH_INSERTED": [
     "country_iso2",
@@ -11024,7 +11032,7 @@
     "model": "gpt-6-luna",
     "payload": {
      "chars": 22079,
-     "sha256": "adc9c3e6a4d54cce89d7244b15ab5a2a8b1c72032e9f4703fae858916381624b"
+     "sha256": "7fddda67347eefd4258b1a1e4c3e28276cb06d8893f6818793cbebd0df1bc2b3"
     },
     "variant": "memo+anchors"
    }
@@ -11034,7 +11042,7 @@
   "version.EXPOSURE_CARDS_VERSION": "b464281727c9c0700f72c79609d61b28ca77080d02b7c2e978548213b9e67cfa",
   "version.GAZETTEER_VERSION": "58588569283f1d6cc1e3a1150686bf20a5073ccaf9cf2b7ec67a988dbe6328db",
   "version.MASKED_DIGEST_PROMPT_VERSION": "e7dee8279af5d24006d564c548b1cc735f3b1ae92f895537b33e7c2b65e7ffa1",
-  "version.OUTLOOK_PROMPT_VERSION": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
+  "version.OUTLOOK_PROMPT_VERSION": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
   "version.OUTLOOK_SCHEMA_VERSION": "c4f1d430af3f9c708182cd1b97781de6736b98e5fe0c7cf4d106ffb0aef6d12f",
   "version.PROMPT_VERSION": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
   "version.QUESTIONS_VERSION": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
@@ -12074,6 +12082,68 @@
    ],
    "prefix": "call.masked_digest",
    "reason": "the masked digest prompt tells the model to open what_happened with the relation when the article is mainly about another country (deferred 9, first bullet)"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "scoring.OUTLOOK_SCORING",
+    "scoring.OUTLOOK_SCORING.calendar_cap_exempt_until_due",
+    "scoring.OUTLOOK_SCORING.calendar_slots_per_release"
+   ],
+   "prefix": "scoring.OUTLOOK_SCORING",
+   "reason": "the watch list keeps one calendar release (question code and due date) per displayed slot, caps a past-due High row with no code, and stores each shown item's rank (deferred 11); OUTLOOK_SCORING gains two keys, which move OUTLOOK_PROMPT_VERSION"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "version.OUTLOOK_PROMPT_VERSION"
+   ],
+   "prefix": "version.OUTLOOK_PROMPT_VERSION",
+   "reason": "the watch list keeps one calendar release (question code and due date) per displayed slot, caps a past-due High row with no code, and stores each shown item's rank (deferred 11); OUTLOOK_SCORING gains two keys, which move OUTLOOK_PROMPT_VERSION"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "call.outlook.memo",
+    "call.outlook.memo+anchors"
+   ],
+   "prefix": "call.outlook",
+   "reason": "the watch list keeps one calendar release (question code and due date) per displayed slot, caps a past-due High row with no code, and stores each shown item's rank (deferred 11); OUTLOOK_SCORING gains two keys, which move OUTLOOK_PROMPT_VERSION"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "forecast.lessons"
+   ],
+   "prefix": "forecast.lessons",
+   "reason": "the watch list keeps one calendar release (question code and due date) per displayed slot, caps a past-due High row with no code, and stores each shown item's rank (deferred 11); OUTLOOK_SCORING gains two keys, which move OUTLOOK_PROMPT_VERSION"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "store.written.outlook_arm"
+   ],
+   "prefix": "store.written.outlook_arm",
+   "reason": "the watch list keeps one calendar release (question code and due date) per displayed slot, caps a past-due High row with no code, and stores each shown item's rank (deferred 11); OUTLOOK_SCORING gains two keys, which move OUTLOOK_PROMPT_VERSION"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "ddl.column_reconciliation.5",
+    "ddl.columns.watch_item",
+    "ddl.create_all",
+    "ddl.table.watch_item"
+   ],
+   "prefix": "ddl.",
+   "reason": "watch_item gains shown_rank, the displayed top five's order, added to existing tables by a sixth reconciliation"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "store.columns"
+   ],
+   "prefix": "store.columns",
+   "reason": "watch_item gains shown_rank, the displayed top five's order, added to existing tables by a sixth reconciliation"
   }
  ]
 }

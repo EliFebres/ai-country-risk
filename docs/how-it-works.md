@@ -173,7 +173,7 @@ For 4 and for 12 weeks it gives a direction (up, flat or down), a range for `sco
 
 A **watch item** lives across weeks: a scheduled event from the scorer, a release from the economic-calendar feed, or a development the outlook proposed. Its id is stable, so an item seen again is the same row. Each week items are ingested, then resolved (`happened`, `did_not_happen`), superseded by a later date, or **expired** (14 days past due, or 56 days after first sight if undated). The feed's actual figure, not the model, confirms a calendar release; a closed item never reopens.
 
-Importance is computed in code: 0.4 × nearness to the due date + 0.3 × the question's ledger weight + 0.2 × weeks seen (up to 4) + 0.1 × whether a direction is given. A calendar item is scaled by the feed's impact and takes a question code from its name (CPI → F2, rate decision → F3); without one it is capped at 0.5 unless High. The top five open items are published.
+Importance is computed in code: 0.4 × nearness to the due date + 0.3 × the question's ledger weight + 0.2 × weeks seen (up to 4) + 0.1 × whether a direction is given. A calendar item is scaled by the feed's impact and takes a question code from its name (CPI → F2, rate decision → F3); without one it is capped at 0.5 unless High and not yet due. The top five open items are published, with one calendar release (a question code and a due date: CPI, CPI seasonally adjusted and core inflation are one release) taking at most one of the five; the others stay listed below. Each shown item's place is stored as `watch_item.shown_rank` (1 to 5), which a reader orders by instead of ranking again.
 
 ## 16. The forecast ledger
 

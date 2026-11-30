@@ -173,3 +173,58 @@ def test_a_published_watch_title_carries_no_placeholder(masked: str, published: 
         got = watch.published_title(row, "PT", {})
         assert "[" not in got and "]" not in got, (kind, got)
         assert got == published, (kind, got)
+
+
+# --- one release, one slot; ranks stored ---------------------------------------
+
+def _item(item_id: str, kind: str, importance: float, *, q: str | None = "F2", days: int | None = 3,
+          impact: str = "h", title: str | None = None) -> dict[str, Any]:
+    """Return an open item with its importance already computed."""
+    return {"item_id": item_id, "kind": kind, "importance": importance, "question": q,
+            "due_date": None if days is None else RUN + dt.timedelta(days=days),
+            "title": title or item_id, "title_masked": title or item_id, "source": {"importance": impact}}
+
+
+def test_one_calendar_release_takes_one_slot_and_developments_fill_the_rest() -> None:
+    cpi = [_item(f"cpi{i}", "calendar", 0.73, title=t) for i, t in
+           enumerate(["CPI YoY", "CPI s.a", "Core Inflation Rate MoM", "Inflation Rate MoM"])]
+    devs = [_item(f"dev{i}", "development", 0.6 - i / 100, q="O1", days=None) for i in range(4)]
+    fed = _item("fed", "calendar", 0.73, q="F3", title="Fed Interest Rate Decision")
+    top = watch.top_items(cpi + devs + [fed])
+    assert [i["item_id"] for i in top] == ["cpi0", "fed", "dev0", "dev1", "dev2"]
+
+
+def test_within_one_release_the_most_important_then_high_then_event_name_is_shown() -> None:
+    a = _item("a", "calendar", 0.5, impact="m", title="A release")
+    b = _item("b", "calendar", 0.5, impact="h", title="Z release")
+    c = _item("c", "calendar", 0.5, impact="h", title="B release")
+    assert [i["item_id"] for i in watch.top_items([a, b, c])] == ["c"]
+    assert [i["item_id"] for i in watch.top_items([a, b, {**c, "importance": 0.4}])] == ["b"]
+    assert [i["item_id"] for i in watch.top_items([{**a, "importance": 0.6}, b, c])] == ["a"]
+
+
+def test_releases_on_different_dates_or_questions_each_take_a_slot() -> None:
+    items = [_item("cpi_nov", "calendar", 0.7, days=3), _item("cpi_dec", "calendar", 0.7, days=33),
+             _item("pce_nov", "calendar", 0.7, q="F3", days=3), _item("nocode1", "calendar", 0.5, q=None),
+             _item("nocode2", "calendar", 0.5, q=None)]
+    assert len(watch.top_items(items)) == 5
+
+
+def test_a_past_due_high_item_with_no_code_is_capped_like_any_other() -> None:
+    row = {**_cal("h", None, -2), "seen_count": 3}
+    assert watch.importance(row, RUN) == 0.5
+    assert watch.importance({**row, "due_date": RUN + dt.timedelta(days=2)}, RUN) == round(0.4 + 0.15 + 0.15, 4)
+
+
+def test_the_shown_rank_is_stored_in_order_and_cleared_the_next_week(monkeypatch: pytest.MonkeyPatch) -> None:
+    con = support.duck_db(monkeypatch, "watch_item")
+    for n, item_id in enumerate(["a", "b", "c"]):
+        con.execute("INSERT INTO watch_item (country_iso2, item_id, kind, title, window_end, first_seen_run_date, "
+                    "last_seen_run_date) VALUES ('US', ?, 'development', ?, ?, ?, ?)", [item_id, item_id, NEXT, RUN, RUN])
+    store.mark_watch_shown("US", ["b", "a"])
+    ranks = lambda: dict(con.execute("SELECT item_id, shown_rank FROM watch_item ORDER BY item_id").fetchall())  # noqa: E731
+    assert ranks() == {"a": 2, "b": 1, "c": None}
+    store.mark_watch_shown("US", ["c"])
+    assert ranks() == {"a": None, "b": None, "c": 1}
+    assert [r[0] for r in con.execute("SELECT item_id FROM watch_item WHERE ever_shown ORDER BY item_id").fetchall()] \
+        == ["a", "b", "c"]

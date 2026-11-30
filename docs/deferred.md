@@ -50,11 +50,6 @@ The story check on `gpt-6-luna` merged 3 of 98 pairs wrongly (3.1%, under the 10
 
 *Closes when:* the check is measured on more weeks. If Portugal-style merges recur, the story prompt's definition of "the same event" is the candidate fix.
 
-## 11. Four versions of one CPI release fill the US top five
-
-Since calendar items take a question code, US CPI, CPI seasonally adjusted, core inflation month on month and inflation month on month (one release, one date) score 0.73 beside the Fed rate decision, and every development drops off the US screen. A past-due High item with no code reads 0.70 until it expires.
-
-*Option:* keep one calendar item per question and due date in the watch list's top five.
 
 ## 12. Calendar rows have no vintage
 
@@ -76,7 +71,7 @@ The outlook makes one call per country a week. A vote, like the scorer's, is wor
 
 Most of the frontend's risk queries (`frontend/app/lib/risk-server.ts`) read tables and columns that no longer exist: `risk_snapshot.as_of` (now `run_date`) and `score` (now `score_12m`, an integer 0–100 rather than a 0–1 float); the tables `indicator`, `yearly_value`, `recent_indicator` (now `indicator_series`, keyed by indicator code), `risk_snapshot_article` (now `risk_snapshot.top_articles`) and `live_tv_channel`; and `news_alert.as_of` and `.global_rank`. Those queries fail or return empty. The reads that work are the outlook, the watch list, the outlook and watch grades, the forecast report, the economic calendar and market prices. `edge_score` is now a stress reading like the other three, and `article_scores` and `subscore_evidence` changed shape. The frontend has no tests. The owner has said the frontend is not touched on this branch until the backend is completely done.
 
-*Closes when:* the frontend is rewritten against the current schema (the indicator labels live in the backend's indicator registry; there is no table to join to), and its README with it.
+*Closes when:* the frontend is rewritten against the current schema (the indicator labels live in the backend's indicator registry; there is no table to join to), and its README with it. The rewritten watch list reads `ORDER BY shown_rank` over the rows where it is set and never re-ranks, so the top-five rule (one calendar release per slot) lives in the backend only; today's query (`risk-server.ts`, `ORDER BY importance DESC … LIMIT 5`) can still show four items of one release.
 
 ## 16. A rebuilt week can never be verified
 

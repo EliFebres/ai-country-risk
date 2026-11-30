@@ -51,6 +51,11 @@ OUTLOOK_SCORING: dict[str, Any] = {
     # capped; a High-impact item is not capped whatever its code.
     "calendar_question_map": [[code, list(words)] for code, words in FMP_CALENDAR_QUESTION_MAP],
     "calendar_cap_exempt_impacts": ["h"],
+    # The High exemption holds only until the due date: a past-due item with no code is capped like the rest.
+    "calendar_cap_exempt_until_due": True,
+    # One release (a question code and a due date) takes at most this many of the displayed slots; the
+    # others stay stored and listed below.
+    "calendar_slots_per_release": 1,
     # A country with no High or Medium calendar row gets its Low rows, labelled.
     "calendar_low_fallback": True,
     # The measured noise floor is never used below this: scores are integers,
