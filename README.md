@@ -2,7 +2,7 @@
 
 ![AI Country Risk Dashboard](assets/ai-country-risk-banner.png)
 
-# AI-Powered Country Risk Scores for 48 Countries
+# Geopolitical Investment Risk Scores for 48 Countries
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js&logoColor=white)](https://nextjs.org/)
