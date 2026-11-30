@@ -1,0 +1,19 @@
+.globe {
+  display: block;
+  flex: none;
+}
+
+/* Idle: the meridian breathes rx 4.2 to 1 and back over 6 s, a turning-globe suggestion. */
+@keyframes meridian-breath {
+  0%,
+  100% {
+    rx: 4.2px;
+  }
+  50% {
+    rx: 1px;
+  }
+}
+
+:global([data-idle='run']) .meridian {
+  animation: meridian-breath 6s ease-in-out infinite;
+}

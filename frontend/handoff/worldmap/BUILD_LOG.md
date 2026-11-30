@@ -107,6 +107,27 @@ Decisions:
 
 ## Phase 5: header
 
+Built: `Header`, `WeekPicker` (native select, newest first, state in `WorldMapPage`), `NavTabs`, `StatusGroup`,
+`FullscreenButton` (working), the GitHub button, `UiLayer` (the header fade and the overlay grid), and the
+`/country/[iso2]` stub (`CountryDetailStub`: the shared header with the Country Detail tab active, one glass panel
+reading `COUNTRY DETAIL // NEXT`, a link back). Also `GlassPanel`, `CornerBrackets`, `GlobeIcon`, `TypeIn`.
+
+Saw (`crops/phase-5-header.png` next to `reference-crops/reference-header.png`): every element on the reference's
+pixels, including letter-spacing and weights; the rule sits at y = 71. Differences are the known ones only: `57 / 57`
+and the GitHub mark. `stub-1440x810-t4500.png`: the stub renders with the tab switched.
+
+Decisions:
+
+- The GitHub mark is `GitHub_Invertocat_White.svg` from GitHub's official pack (`brand.github.com/GitHub_Logos.zip`,
+  where github.com/logos now points), unmodified, at `public/brand/github-mark-white.svg`.
+- The header's bottom rule is a child element (so it can draw in and carry the week sweep); the header keeps a
+  transparent 1 px border so its height is unchanged. `overflow: hidden` on the header was dropped for that reason.
+- Corner brackets: in the reference HTML the two sidebars have `overflow: hidden`, which clips their brackets away
+  (only the bottom bar's show). The spec, the animation spec and VERIFY all say every glass panel has brackets, so the
+  build shows them on all panels (`overflow: clip` with a 1 px clip margin). This is a deliberate difference of eight
+  10 px corner marks.
+- `UiLayer.tsx` is new to the tree: the frame both pages share (header fade plus the overlay grid).
+
 ## Phase 6: left sidebar
 
 ## Phase 7: right sidebar
