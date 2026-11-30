@@ -1,17 +1,15 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { uiScale } from '@/app/lib/worldmap/scale';
 import styles from './Stage.module.css';
 
-/** Width of the artboard the page was composed on, in design pixels. */
-export const STAGE_WIDTH = 1440;
-
-/** The current stage scale: how many screen pixels one design pixel takes. */
+/** The current UI scale: how many CSS pixels one design pixel takes (see lib/worldmap/scale.ts). */
 export function stageScale(): number {
-  return window.innerWidth / STAGE_WIDTH;
+  return uiScale(window.innerWidth, window.innerHeight);
 }
 
-/** Keeps `--s` on `<html>` equal to the stage scale (layout.tsx sets it once before hydration). */
+/** Keeps `--s` on `<html>` equal to the UI scale (layout.tsx sets it once before the first paint). */
 export function useStageScale(): void {
   useEffect(() => {
     const apply = () => document.documentElement.style.setProperty('--s', String(stageScale()));
@@ -22,8 +20,9 @@ export function useStageScale(): void {
 }
 
 /**
- * A 1440 px wide stage scaled to the viewport width. Everything inside is laid out in design
- * pixels. The page uses two: one under the map (the background) and one over it (the UI).
+ * A stage that covers the viewport, laid out in design pixels and drawn at the UI scale `--s`.
+ * On a bigger screen the stage gets more design pixels, not bigger ones. The page uses two: one
+ * under the map (the background) and one over it (the UI).
  *
  * @param overlay - The stage sits over the map: it lets pointer events through, and children
  *                  that take input opt back in.

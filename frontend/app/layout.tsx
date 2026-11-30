@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Rajdhani, Share_Tech_Mono } from 'next/font/google';
+import { UI_SCALE_SCRIPT } from './lib/worldmap/scale';
 import './globals.css';
 
 const fontUi = Rajdhani({
@@ -21,19 +22,12 @@ export const metadata: Metadata = {
   description: 'Weekly geopolitical investment risk scores by country.',
 };
 
-/**
- * Sets the stage scale `--s` (viewport width / 1440) before the first paint, so the page never
- * flashes at the wrong size. `Stage.tsx` keeps it current on resize.
- */
-const STAGE_SCALE_SCRIPT =
-  "document.documentElement.style.setProperty('--s', String(window.innerWidth / 1440));";
-
-/** Root layout: loads the two fonts as CSS variables and sets the stage scale early. */
+/** Root layout: loads the two fonts as CSS variables and sets the UI scale `--s` before the first paint. */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${fontUi.variable} ${fontMono.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: STAGE_SCALE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: UI_SCALE_SCRIPT }} />
       </head>
       <body>{children}</body>
     </html>

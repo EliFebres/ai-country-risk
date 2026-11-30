@@ -2,10 +2,11 @@
    CSS Modules; lib/worldmap/tokens.ts mirrors the few that SVG attributes need as literals. */
 
 :root {
-  /* Stage scale: viewport width / 1440. Set by the inline script in layout.tsx and by Stage.tsx. */
+  /* UI scale: CSS px per design px, kept between 0.85 and 1.2 (lib/worldmap/scale.ts). Set by the
+     inline script in layout.tsx before the first paint and by Stage.tsx on resize. */
   --s: 1;
-  /* Width of the stage in design pixels (STAGE_WIDTH in Stage.tsx). */
-  --stage-width: 1440px;
+  /* Width of the stage in design pixels: the viewport width at the UI scale. */
+  --stage-width: calc(100vw / var(--s));
 
   /* Surfaces and text */
   --bg: #060b17;

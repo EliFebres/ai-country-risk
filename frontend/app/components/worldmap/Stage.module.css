@@ -1,5 +1,5 @@
-/* The stage is laid out at 1440 design px and scaled by --s (viewport width / 1440).
-   Its height is the viewport height in design px, so only the bottom bar grows on taller screens. */
+/* The stage covers the viewport: its size is the viewport in design px, drawn at the UI scale --s.
+   A bigger screen gives the stage more design px (more room for the map), not bigger ones. */
 .stage {
   position: absolute;
   left: 0;
