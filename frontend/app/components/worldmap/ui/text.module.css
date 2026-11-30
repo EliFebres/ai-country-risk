@@ -1,0 +1,54 @@
+/* The two text primitives (DESIGN_SPEC section 1, typography) and their shared sizes and tones. */
+
+.label {
+  font-family: var(--ui);
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.code {
+  font-family: var(--mono);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Code as the reference writes short values: no spacing, no case change, no clipping. */
+.plain {
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+/* Sizes */
+.s8 { font-size: 8px; }
+.s9 { font-size: 9px; }
+.s10 { font-size: 10px; }
+.s11 { font-size: 11px; }
+.s12 { font-size: 12px; }
+.s13 { font-size: 13px; }
+.s15 { font-size: 15px; }
+
+/* Label letter-spacing variants, in hundredths of an em */
+.t16 { letter-spacing: 0.16em; }
+.t14 { letter-spacing: 0.14em; }
+.t12 { letter-spacing: 0.12em; }
+.t10 { letter-spacing: 0.1em; }
+.t8 { letter-spacing: 0.08em; }
+.t6 { letter-spacing: 0.06em; }
+
+/* Tones */
+.dim { color: var(--dim); }
+.mid { color: var(--mid); }
+.bright { color: var(--bright); }
+.blue { color: var(--blue); }
+.accent { color: var(--accent); }
+.teal { color: var(--teal); }
+.warm { color: var(--label-warm); }
+.cool { color: var(--label-cool); }
+.high { color: var(--risk-high); }
+.inherit { color: inherit; }

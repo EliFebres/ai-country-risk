@@ -38,26 +38,26 @@ Decisions:
 ## Phase 1: background
 
 Built: the page color, the two glows as their own elements (so they drift), the 48 px grid; the load fade and the
-20 s / 26 s drift loops. CSS reads its durations from  through custom properties that
- puts on the page root (, , ), so no CSS file hard-codes a delay.
+20 s / 26 s drift loops. CSS reads its durations from `animation.ts` through custom properties that `timelineVars()`
+puts on the page root (`--t-*`, `--d-*`, `--stagger-*`), so no CSS file hard-codes a delay.
 
 Saw: glows top-left of center and bottom-right, grid pitch 48 px, same picture at 1920 x 1080.
 
 ## Phase 2: basemap
 
 **Change of direction from Eli, mid-phase (overrides decision 3 of the brief):** the handoff's SVG basemap looked
-hand-built. Keep the MapLibre map the old dashboard used (, OpenFreeMap vector tiles), change its
+hand-built. Keep the MapLibre map the old dashboard used (`components/Map.tsx`, OpenFreeMap vector tiles), change its
 colors, and add the day/night line. So:
 
--  stays (it is no longer removed in phase 11).  is a four-layer style on the
-  same OpenFreeMap tiles: land (background, ), water (, its outline is the coastline), country
-  borders (, 1.1 px), country names ( at .85, uppercase). Same filters as the old map:
-  country borders only, country labels only, English names.
-- Deleted what the SVG route needed: , , , .
+- `maplibre-gl` stays (it is no longer removed in phase 11). `lib/worldmap/map-style.ts` is a four-layer style on the
+  same OpenFreeMap tiles: land (the background layer, `#151d31`), water (`#060b17`, its outline is the coastline),
+  country borders (`rgba(159,196,255,.30)`, 1.1 px), country names (`#8ea4cc` at .85, uppercase). Same filters as the
+  old map: country borders only, country labels only, English names.
+- Deleted what the SVG route needed: `Basemap.tsx`, `land.ts`, `labels.ts`, `scripts/design/import-basemap.mjs`.
 - The map sits outside the scaled stage and fills the viewport (a CSS-scaled WebGL canvas would blur and break
   MapLibre's pointer math). The page therefore has two stages: one under the map (page color) and one over it (glows,
-  grid, UI). Things drawn over the map multiply their sizes by ; the style takes the scale as an argument.
-- Default framing is the design's cover fit turned into a camera:  in  (center lon 0, the
+  grid, UI). Things drawn over the map multiply their sizes by `--s`; the style takes the scale as an argument.
+- Default framing is the design's cover fit turned into a camera: `coverFit()` in `projection.ts` (center lon 0, the
   latitude midway between -56 and 72 on screen, zoom from the map box width). Min zoom is that framing, max is 4x.
 - Consequences, all accepted with the redirect: coastlines, borders and label positions follow the tiles, not the
   reference SVG; labels are Noto Sans Bold (MapLibre draws text from the tile server's glyphs, so Rajdhani is not
@@ -66,25 +66,44 @@ colors, and add the day/night line. So:
   fade); the land hover highlight is dropped (the tiles have no country polygons to restyle). The pixel diff in the
   map area will never be near zero; the UI panels are still pixel targets.
 - The map needs the network (tiles and glyphs from tiles.openfreemap.org), as the old dashboard did. The reveal waits
-  for the first painted frame (), with a 4 s fallback.
-- MapLibre gotchas found: its stylesheet sets  on the container (size it with width / height,
-  not inset);  with longitude exactly 180 wraps to an empty range and crashes the constructor (use 179.99).
+  for the first painted frame (`ready`), with a 4 s fallback.
+- MapLibre gotchas found: its stylesheet sets `position: relative` on the container (size it with width / height, not
+  inset); `maxBounds` with longitude exactly 180 wraps to an empty range and crashes the constructor (use 179.99).
 - OPEN: OpenFreeMap / OpenStreetMap attribution. The old map had MapLibre's compact control bottom-right, which the
-  bottom bar now covers. Not placed yet; needs a home in the design (see open questions at the end).
+  bottom bar now covers. Not placed yet; it needs a home in the design (see the open questions at the end).
 
-Saw (): real coastlines and borders in the new palette, Europe and Africa in the free
-center exactly as framed in the reference, names in the label color.
+Saw (`phase-2-1440x810-t4500.png`): real coastlines and borders in the new palette, Europe and Africa in the free
+center as framed in the reference, names in the label color.
 
 ## Phase 3: terminator
 
-Built:  (subsolar point, terminator latitude, the line as lon / lat points) and , an SVG
-overlay re-projected with  on every camera frame, so the draw-in, the breath and the travelling dash stay
+Built: `terminator.ts` (subsolar point, terminator latitude, the line as lon / lat points) and `Terminator.tsx`, an SVG
+overlay re-projected with `map.project` on every camera frame, so the draw-in, the breath and the travelling dash stay
 CSS animations.
 
-Checked: subsolar point for the frozen clock computes to lat -9.892, lon -93.820, equal to . In the
-screenshot the line passes just west of Portugal and through the Gulf of Guinea, as in the reference.
+Checked: the subsolar point for the frozen clock computes to lat -9.892, lon -93.820, equal to `projection.json`. In
+the screenshot the line passes just west of Portugal and through the Gulf of Guinea, as in the reference.
 
 ## Phase 4: risk markers
+
+Built: `Markers.tsx` (one MapLibre marker element per country in `COUNTRY_COORDS` order, each filled by a React portal)
+and `Marker.tsx` (track, arc from 12 o'clock, disc, score, tooltip, selected rings, load ripple, idle pulse). Also the
+first `ui/` primitives the tooltip needs (`Label`, `Code`, `CountUp`) and `lib/worldmap/format.ts`.
+
+Saw (`crops/phase-4-map-center.png` next to `reference-crops/reference-map-center.png`): all markers in the crop sit
+on the reference's pixels (MapLibre's Mercator equals the handoff projection, so no `markers.json` math is needed),
+colors and arc lengths match, arcs start at 12 o'clock.
+
+Decisions:
+
+- Markers keep their screen size under zoom because MapLibre positions them in screen space; their sizes multiply by
+  `--s` like everything over the map.
+- A plain click on a marker selects the country (phase 9 behaviour); the element is still a link to `/country/<iso2>`,
+  so modified clicks and "open in new tab" go to the detail page.
+- The selected marker is raised above its neighbours, so Portugal's rings are not hidden under Spain. In the reference
+  Spain overlaps Portugal; this is the "selected rings" known difference.
+- Marker digits are `system-ui` as specified, so they follow the machine's system font (Segoe UI here, San Francisco
+  in the reference render).
 
 ## Phase 5: header
 

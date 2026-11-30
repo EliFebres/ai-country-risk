@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { MotionConfig } from 'motion/react';
 import { timelineVars } from '@/app/lib/worldmap/animation';
@@ -26,7 +26,8 @@ const TIMELINE_STYLE = timelineVars() as CSSProperties;
 export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
   const { flags, load } = useLoadSequence();
   useStageScale();
-  void initial;
+  const snapshot = initial;
+  const [selected, setSelected] = useState(initial.selected);
 
   return (
     <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
@@ -35,7 +36,12 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
           <Stage>
             <Background />
           </Stage>
-          <MapLayer clock={flags.clock} />
+          <MapLayer
+            clock={flags.clock}
+            countries={snapshot.countries}
+            selected={selected}
+            onSelect={setSelected}
+          />
           <Stage overlay>
             <Atmosphere />
           </Stage>

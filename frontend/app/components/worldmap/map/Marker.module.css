@@ -1,0 +1,266 @@
+/* DESIGN_SPEC section 4, risk markers. The marker lives in MapLibre's (unscaled) marker layer,
+   so the anchor takes 26 design px times --s and its body is scaled to match.
+   --color is the band color, --wait the load delay, --i the west to east index. */
+
+.marker {
+  position: relative;
+  display: block;
+  width: calc(26px * var(--s));
+  height: calc(26px * var(--s));
+  cursor: pointer;
+  text-decoration: none;
+  border-radius: 50%;
+}
+
+.body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  transform: scale(var(--s));
+  transform-origin: 0 0;
+}
+
+.pop {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.ring {
+  position: relative;
+  display: block;
+  transition: transform var(--hover-ms) var(--ease-enter), filter var(--hover-ms);
+}
+
+.track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.15);
+}
+
+.arc {
+  fill: none;
+  stroke: var(--color);
+  stroke-linecap: round;
+  /* Update: the band color crossfades. */
+  transition: stroke 400ms linear;
+}
+
+.disc {
+  fill: #4a4a4a;
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 1;
+}
+
+.score {
+  font: 700 9px system-ui, Arial, sans-serif;
+  fill: #ffffff;
+  stroke: rgba(0, 0, 0, 0.6);
+  stroke-width: 0.75px;
+  paint-order: stroke fill;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* Hover and keyboard focus: the ring grows and glows. */
+.marker:hover .ring,
+.marker:focus-visible .ring {
+  transform: scale(1.25);
+  filter: drop-shadow(0 0 4px var(--color));
+}
+
+/* Rings around the marker. All share this box; each animates its own transform and opacity. */
+.ripple,
+.pulse,
+.selectedRing,
+.selectedDash,
+.selectedRipple {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Load and band change: one ripple, 1x to 2.2x, fading .6 to 0. */
+.ripple {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 1px solid var(--color);
+  box-sizing: border-box;
+}
+
+.marker[data-revealed='true'] .ripple {
+  animation: marker-ripple var(--d-marker-ripple) ease-out var(--wait) backwards;
+}
+
+@keyframes marker-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+/* Idle: high and elevated markers breathe a soft outer ring; low ones are still. */
+.pulse {
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 1.5px solid var(--color);
+  box-sizing: border-box;
+}
+
+:global([data-idle='run']) .marker[data-band='high'] .pulse {
+  animation: marker-pulse-high 2.4s ease-out calc(var(--i) * -0.41s) infinite;
+}
+
+:global([data-idle='run']) .marker[data-band='elev'] .pulse {
+  animation: marker-pulse-elev 3.2s ease-out calc(var(--i) * -0.53s) infinite;
+}
+
+@keyframes marker-pulse-high {
+  from {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes marker-pulse-elev {
+  from {
+    transform: scale(1);
+    opacity: 0.18;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Selected: a white ring at 34 px that lands from 1.6x, and a dashed ring at 46 px. */
+.selectedRing {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1.5px solid #ffffff;
+  box-sizing: border-box;
+  opacity: 1;
+  animation: selected-land 350ms var(--ease-enter) var(--wait) backwards;
+}
+
+@keyframes selected-land {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.selectedDash {
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border: 1px dashed rgba(255, 255, 255, 0.45);
+  box-sizing: border-box;
+  opacity: 1;
+  animation: selected-fade 350ms linear var(--wait) backwards;
+}
+
+@keyframes selected-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Idle: the dashed ring turns once every 20 s, and a ripple leaves every 3 s. */
+:global([data-idle='run']) .selectedDash {
+  animation: selected-turn 20s linear infinite;
+}
+
+@keyframes selected-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.selectedRipple {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 1px solid #ffffff;
+  box-sizing: border-box;
+}
+
+:global([data-idle='run']) .selectedRipple {
+  animation: selected-ripple 3s ease-out infinite;
+}
+
+@keyframes selected-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+  40%,
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+/* Tooltip: a chip above the marker with the name, the score and the weekly change. */
+.tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  background: rgba(8, 16, 34, 0.9);
+  border: 1px solid rgba(159, 196, 255, 0.6);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 160ms var(--ease-enter), transform 160ms var(--ease-enter);
+}
+
+.marker:hover .tooltip,
+.marker:focus-visible .tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* The hovered or focused marker rises above its neighbours (Spain over Portugal and so on). */
+:global(.maplibregl-marker):has(.marker:hover),
+:global(.maplibregl-marker):has(.marker:focus-visible) {
+  z-index: 3;
+}
+
+:global(.maplibregl-marker):has(.marker[data-selected='true']) {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple,
+  .selectedRing,
+  .selectedDash {
+    animation: none !important;
+  }
+}
