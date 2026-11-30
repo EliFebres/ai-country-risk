@@ -1,33 +1,21 @@
-"""
-The economics block: what the scorer reads about the country's numbers.
+"""The scorer's user turn (`build_scoring_payload`) and the by-ledger economics block
+behind the data half (`build_economics_block`), with each value's trajectory and the
+day it became knowable. Built per country by `assemble` during the weekly run.
 
-Organised **by ledger**, so the model reads friction's indicators together, then
-order's, then information's, then edge's. That is not presentation. The score is
-four ledger judgements plus a composite, and an indicator list in registry order
-asks the model to do the sorting itself on every call.
-
-Every value carries its trajectory, not just its level. 7.2% inflation on the
-way down from 20% is a different country from 7.2% on the way up from 2%, and a
-level alone cannot tell them apart. The last five annual observations travel
-with the number, with the direction stated in words and computed in code.
-
-Every value also carries when it became knowable, from `util.vintage` and never
-from the clock, along with the scheme that produced that date and how stale it
-is against the series' own cadence.
-
-**An indicator with no observation is omitted, and named in the census.** It is
-never a zero and never a padded null: a zero reads as reassurance, and a null
-reads as a measurement. Absence is absence, and the place to say so is the
-census, loudly, not the payload, quietly.
+An indicator with no observation is omitted and named in the census, never a zero
+(which reads as reassurance) or a padded null (which reads as a measurement).
 """
 
 from __future__ import annotations
 
 import datetime as dt
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 from backend.util import indicators, vintage
-from backend.util.shapes import Economics, ScorerPayload
+from backend.util.shapes import (
+    Economics, EconomicsIndicator, GateResult, PayloadArticle, PayloadFullText, PoolReport, ScorerPayload,
+)
 
 __all__ = [
     "build_economics_block",
@@ -38,10 +26,9 @@ __all__ = [
 ]
 
 
-# What each ledger is asking, put in front of the model with the numbers rather
-# than left to the scoring prompt. The indicators only mean something against
-# the question they are answering.
-LEDGER_QUESTIONS: Dict[str, str] = {
+# What each ledger is asking: the indicators only mean something against the
+# question they answer.
+LEDGER_QUESTIONS: dict[str, str] = {
     "friction": "What is taken, and how well does it convert?",
     "order": "How much doubt is there about the load-bearing rules?",
     "information": "Can the country's own instruments be trusted?",
@@ -50,31 +37,14 @@ LEDGER_QUESTIONS: Dict[str, str] = {
 
 
 # --- Trajectory ------------------------------------------------------------
-# Trajectory, computed here so the model does not have to do it in its head.
-#
-# The scorer used to see levels: inflation is 7.2%. A level says almost nothing
-# about risk on its own — 7.2% on the way down from 20% is a different country
-# from 7.2% on the way up from 2%. So the payload carries the last five annual
-# observations, and beside them the direction **in words**, worked out in code.
-#
-# Trend detection is not the model's job. Asked to infer a direction from five
-# numbers it will usually get it right, sometimes not, and never reproducibly;
-# and every token spent doing arithmetic is a token not spent on judgement.
-#
-# Two rules that matter more than the arithmetic:
-#
-# **Nothing is interpolated.** A year with no observation reads `"unknown"`. A
-# filled gap is a number the model will treat as measured, and it never was.
-#
-# **A direction needs enough to be a direction.** Two points is a line, not a
-# trend. Fewer than three observations reports `"unknown"` rather than a
-# confident-sounding word derived from almost nothing.
+# A level alone cannot tell 7.2% inflation falling from 20% from 7.2% rising from 2%,
+# so each value carries its last five years and its direction in words, computed
+# here because a model's trend-reading is not reproducible. Nothing is interpolated
+# (a gap reads "unknown"), and fewer than three observations give no direction.
 
 
-# How much a series has to move, relative to its own level, before the movement
-# is called rather than described as flat. A tenth of the level over the window
-# is a real move on a percentage series and on an index alike; below that, the
-# honest word is "flat" rather than a direction invented from noise.
+# A move smaller than a tenth of the series' own level over the window is "flat",
+# on a percentage series and an index alike.
 FLAT_BAND = 0.10
 
 # The window the payload carries.
@@ -84,11 +54,14 @@ YEARS = 5
 MIN_POINTS = 3
 
 
-def direction_of(values: Sequence[Optional[float]]) -> str:
+def direction_of(values: Sequence[float | None]) -> str:
     """Return `rising`, `falling`, `flat`, or `unknown` for a series.
 
     Args:
         values: Observations oldest-first; None for a year with no value.
+
+    Returns:
+        `unknown` below `MIN_POINTS` observations, `flat` within `FLAT_BAND`, else the direction.
     """
     seen = [v for v in values if v is not None]
     if len(seen) < MIN_POINTS:
@@ -102,12 +75,8 @@ def direction_of(values: Sequence[Optional[float]]) -> str:
     return "rising" if move > 0 else "falling"
 
 
-def _accelerating(values: Sequence[Optional[float]]) -> Optional[bool]:
-    """Whether the movement in the later half outpaced the earlier half.
-
-    Returns None when there is not enough to say — which is most short series,
-    and is a better answer than a coin flip.
-    """
+def _accelerating(values: Sequence[float | None]) -> bool | None:
+    """Return whether the later half's movement outpaced the earlier half's; None below four points."""
     seen = [v for v in values if v is not None]
     if len(seen) < 4:
         return None
@@ -123,17 +92,23 @@ def _accelerating(values: Sequence[Optional[float]]) -> Optional[bool]:
 
 
 def annual_history(
-    series: Dict[Any, Optional[float]],
+    series: dict[Any, float | None],
     *,
     years: int = YEARS,
-    latest_year: Optional[int] = None,
-) -> List[Tuple[int, Optional[float]]]:
+    latest_year: int | None = None,
+) -> list[tuple[int, float | None]]:
     """Return the last `years` calendar years as ``(year, value_or_None)``.
 
-    Years the series does not cover are present and carry None, rather than
-    being absent. The gap is the point: a five-year window with two holes in it
-    is a different statement about the evidence than a three-year window, and
-    silently shortening the window hides that.
+    Years the series does not cover are present with None: a window with holes is a
+    different statement about the evidence than a shorter window.
+
+    Args:
+        series: Year (anything `int()` reads) to value; unreadable years are skipped.
+        years: How many years the window holds.
+        latest_year: The window's last year; defaults to the series' latest.
+
+    Returns:
+        The pairs oldest first, or an empty list when there is no year at all.
     """
     numeric = {}
     for k, v in (series or {}).items():
@@ -151,12 +126,17 @@ def annual_history(
 
 
 def describe(
-    series: Dict[Any, Optional[float]],
+    series: dict[Any, float | None],
     *,
     years: int = YEARS,
-    latest_year: Optional[int] = None,
-) -> Dict[str, Any]:
+    latest_year: int | None = None,
+) -> dict[str, Any]:
     """Return the trajectory block for one indicator.
+
+    Args:
+        series: Year to value.
+        years: How many years the window holds.
+        latest_year: The window's last year; defaults to the series' latest.
 
     Returns:
         ``{"history": [{"year", "value"}...], "direction", "accelerating",
@@ -180,10 +160,17 @@ def describe(
 
 
 def seen_key(code: str, period: Any, value: Any) -> tuple:
-    """The key a value's first-seen date is looked up by.
+    """Return the key a value's first-seen date is looked up by.
 
-    The value is in it: a revision is a different number, first seen on the
-    day it arrived, not on the day its predecessor did.
+    The value is in it: a revision is a different number, first seen on the day it arrived.
+
+    Args:
+        code: The registry code.
+        period: The value's period, as an int where it reads as one.
+        value: The value, as a float where it reads as one.
+
+    Returns:
+        ``(code, period, value)``.
     """
     try:
         period = int(period)
@@ -198,13 +185,13 @@ def seen_key(code: str, period: Any, value: Any) -> tuple:
 
 def _resolve_one(
     code: str,
-    spec: Dict[str, Any],
-    panel: Dict[str, Dict[str, Any]],
-    curated: Dict[str, Dict[str, Any]],
+    spec: dict[str, Any],
+    panel: dict[str, dict[str, Any]],
+    curated: dict[str, dict[str, Any]],
     today: dt.date,
-    first_seen: Optional[Dict[tuple, dt.date]] = None,
-) -> tuple[Optional[Dict[str, Any]], Optional[str]]:
-    """Resolve one registry code. Returns ``(entry, drop_reason)``."""
+    first_seen: dict[tuple, dt.date] | None = None,
+) -> tuple[EconomicsIndicator | None, str | None]:
+    """Resolve one registry code to ``(entry, None)``, or ``(None, drop_reason)``."""
     panel_col = spec.get("panel_col")
 
     if panel_col:
@@ -227,10 +214,7 @@ def _resolve_one(
     if value is None:
         return None, "no row"
 
-    # A series may say how old its latest period can be before it no longer
-    # describes the country (added 2026-11-28 for RU's interest payments,
-    # whose latest World Bank year is 2020). Too old is dropped by the same
-    # route as a missing value: named in `dropped`, out of the ledger mean.
+    # A series may say how old its latest period can be before it no longer describes the country.
     max_age = spec.get("max_age_years")
     if max_age and isinstance(latest_year, int) and today.year - latest_year > max_age:
         return None, f"stale (latest period {latest_year}, older than {max_age} years)"
@@ -246,17 +230,14 @@ def _resolve_one(
     except (KeyError, ValueError) as e:
         return None, f"undatable ({e.__class__.__name__})"
 
-    # A source-stated date is believed as given, so it is the one `as_of` the
-    # first-seen ceiling cannot cap. A value its own source dates after the
-    # run was not knowable on the run date (a week rebuilt before RSF
-    # published that year's index), and is dropped the way a missing one is.
+    # A value its source dates after the run was not knowable then (first-seen never caps a source date).
     if as_of > today:
         return None, f"not yet published (as_of {as_of.isoformat()} is after {today.isoformat()})"
 
     cadence = vintage.CADENCE_DAYS.get(spec.get("freq", "A"), 365)
     stale = vintage.staleness_days(as_of, today)
 
-    entry = {
+    entry: EconomicsIndicator = {
         "code": code,
         "label": spec["label"],
         "unit": spec["unit"],
@@ -266,8 +247,7 @@ def _resolve_one(
         "as_of": as_of.isoformat(),
         "as_of_scheme": scheme,
         "staleness_days": stale,
-        # Stated rather than left to be worked out: "older than this series'
-        # own rhythm" is the judgement the freshness instruction needs.
+        # Stated, not left to be worked out: the freshness instruction needs "older than its own rhythm".
         "stale_for_its_cadence": stale > cadence,
         **describe(series, latest_year=latest_year if isinstance(latest_year, int) else None),
     }
@@ -275,13 +255,16 @@ def _resolve_one(
 
 
 def build_economics_block(
-    panel: Dict[str, Dict[str, Any]],
-    curated: Optional[Dict[str, Dict[str, Any]]] = None,
+    panel: dict[str, dict[str, Any]],
+    curated: dict[str, dict[str, Any]] | None = None,
     *,
-    today: Optional[dt.date] = None,
-    first_seen: Optional[Dict[tuple, dt.date]] = None,
+    today: dt.date | None = None,
+    first_seen: dict[tuple, dt.date] | None = None,
 ) -> Economics:
     """Assemble the by-ledger economics block, and say what did not resolve.
+
+    By ledger, because the score is four ledger judgements and a registry-order list
+    would leave the sorting to the model.
 
     Args:
         panel: ``{panel_col: {"latest", "latest_year", "series"}}`` from the
@@ -289,7 +272,7 @@ def build_economics_block(
         curated: ``{registry_code: {"value", "period", "as_of", "series"}}``
             from `backend/data/curated.csv`.
         today: For staleness, and the day a never-seen value is first seen;
-            defaults to today. The run passes its own date.
+            defaults to today, local time. The run passes its own date.
         first_seen: ``{seen_key(code, period, value): date}`` for values
             already in `indicator_series`, so a value keeps the day it was
             first held rather than being re-seen every week.
@@ -302,13 +285,13 @@ def build_economics_block(
     curated = curated or {}
     today = today or dt.date.today()
 
-    ledgers: Dict[str, Dict[str, Any]] = {
+    ledgers: dict[str, dict[str, Any]] = {
         name: {"question": LEDGER_QUESTIONS[name], "indicators": []}
         for name in indicators.LEDGERS
     }
-    dropped: List[Dict[str, str]] = []
-    by_source: Dict[str, Dict[str, int]] = {}
-    schemes: Dict[str, int] = {}
+    dropped: list[dict[str, str]] = []
+    by_source: dict[str, dict[str, int]] = {}
+    schemes: dict[str, int] = {}
 
     for code, spec in indicators.INDICATOR_REGISTRY.items():
         ledger = spec["ledger"]
@@ -336,9 +319,7 @@ def build_economics_block(
         name: len(block["indicators"]) for name, block in ledgers.items()
     }
 
-    # A ledger that resolved nothing is stated in the payload as well as in the
-    # census. The model is told the evidence is absent rather than being left to
-    # infer it from an empty list.
+    # The model is told the evidence is absent rather than left to infer it from an empty list.
     for name, block in ledgers.items():
         if not block["indicators"]:
             block["note"] = (
@@ -367,11 +348,11 @@ def build_scoring_payload(
     iso2: str,
     country_name: str,
     *,
-    structural: Optional[Dict[str, Any]],
-    economics: Dict[str, Any],
-    pool_report: Dict[str, Any],
-    gate: Dict[str, Any],
-    coverage: Dict[str, Any],
+    structural: dict[str, Any] | None,
+    economics: Economics | dict[str, Any],
+    pool_report: PoolReport | dict[str, Any],
+    gate: GateResult | dict[str, Any],
+    coverage: dict[str, Any],
     full_text_k: int,
     body_cap_chars: int,
     as_of: Any = None,
@@ -379,51 +360,95 @@ def build_scoring_payload(
     window_days: int = 30,
     masked_publishers: bool = False,
 ) -> ScorerPayload:
-    """Assemble the payload, in the order the model reads it.
+    """Assemble the scorer's user turn, in the order the model reads it.
 
-    `masked_publishers` puts the publisher back into a masked payload: only a
-    rebuild of a week sent before 2026-11-28 needs it.
+    Structural facts first (everything after is read against them), then the article
+    counts, the digests, the top-k full texts and the coverage components.
 
-    `as_of` is the run date and `window_days` how far back retrieval reached;
-    both are written at the top (step 5e, Fix 5), because the articles carry
-    dates up to a month apart and the model has to know what "today" is.
+    Args:
+        iso2: The country's ISO2 code.
+        country_name: Its name, written only into a named payload.
+        structural: The structural facts, or None (a note then says none are on file).
+        economics: Not sent (the data half is scored in code, and the model cited it
+            twice when it could see it); taken so the call site stays stable.
+        pool_report: The pool report (`per_theme`, `fetched` are read).
+        gate: The selection: `selected` (each article is given its id `a1`, `a2`, ...
+            in place), `per_theme`, `per_ledger` and `counts`.
+        coverage: The coverage components, sent key-sorted.
+        full_text_k: How many bodies are sent in full.
+        body_cap_chars: How much of each body is read.
+        as_of: The run date, written at the top so the model knows what "today" is.
+        mode: ``"named"`` or ``"masked"``. Masked (production) has no country block,
+            no structural `name`, masked titles, digests and texts, and no publisher.
+        window_days: How far back retrieval reached, written at the top.
+        masked_publishers: Put the publisher back into a masked payload, for rebuilding
+            weeks sent with it.
 
-    `mode` is ``"named"`` or ``"masked"`` (step 5e, Fix 8). Masked is what
-    production sends: no `country` block, no `name` in the structural facts,
-    each article's title and digest replaced by its `masked_title` and
-    `masked_digest`, each full text by its `masked_text`, and no publisher
-    (removed 2026-11-28: the identifiability probe named Hong Kong from "South
-    China Morning Post"; the publisher stays in the database and the frontend).
-    Named is the twin kept for measurement and keeps its publishers. Both are built from the same
-    selected list, so the ids match.
+    Returns:
+        The payload; its key order reaches the bytes sent and their stored hash.
 
-    The order is deliberate and is the argument of the whole session:
-
-    1. **The structural facts**, first, so everything after is read against them.
-       A 7% policy rate means something different in a country that sets its own
-       rate than in one that imports Frankfurt's.
-    2. **The per-theme article counts**, with the note that a zero means no
-       relevant coverage was found — not that nothing happened.
-    3. **The digests** of every admitted article.
-    4. **The top-k full texts**, each labelled with how much of it was read.
-    5. **The computed coverage components**, so the model can see how much it
-       was given without being asked to assess that itself.
-
-    The economics block is **not** in the payload since step 5c. The data half
-    is scored in code from the same numbers (`data_score`), and when the model
-    could see them it cited them as evidence for the questions they answer,
-    which counted them twice. The block stays in the manifest and the census.
-    `economics` is still taken so the call site does not change.
-
-    Every article carries an id (``a1``, ``a2``, ...) so the returned
-    per-article scores can be matched back, and the validator can notice one
-    that was never answered.
+    Raises:
+        ValueError: If `mode` is unknown, or a masked payload lacks a masked title,
+            digest or full text for an article.
     """
     if mode not in ("named", "masked"):
         raise ValueError(f"payload mode must be 'named' or 'masked', not {mode!r}")
     masked = mode == "masked"
     selected = gate["selected"]
 
+    articles = _payload_articles(iso2, selected, masked, masked_publishers)
+    title_by_id = {e["id"]: e["title"] for e in articles}
+
+    full_texts = _payload_full_texts(iso2, selected, masked, masked_publishers,
+                                     full_text_k, body_cap_chars, title_by_id)
+
+    theme_counts = {
+        theme: gate["per_theme"].get(theme, 0)
+        for theme in pool_report.get("per_theme", {})
+    }
+
+    facts: Any = structural or {
+        "note": "No structural facts are on file for this country. Do not "
+                "assume a default monetary regime or income level."
+    }
+    if masked and isinstance(facts, dict):
+        facts = {k: v for k, v in facts.items() if k != "name"}
+
+    as_of_text = as_of.isoformat() if hasattr(as_of, "isoformat") else str(as_of or "")
+    head: dict[str, Any] = {}
+    if not masked:
+        head["country"] = {"iso2": iso2, "name": country_name}
+    head["as_of"] = as_of_text
+    head["window"] = f"articles published in the {window_days} days before as_of"
+
+    return {
+        **head,
+        "structural_facts": facts,
+        "article_coverage": {
+            "note": "Counts are of articles that passed the relevance gate. A "
+                    "zero means no relevant coverage was found for that theme "
+                    "this week — it does not mean nothing happened, and it is "
+                    "not a good sign.",
+            "selected_per_theme": _key_sorted(theme_counts),
+            "selected_per_ledger": _key_sorted(gate["per_ledger"]),
+            "candidates_fetched": pool_report.get("fetched", 0),
+            "passed_the_gate": gate["counts"]["eligible"],
+            "selected": gate["counts"]["selected"],
+            "budget": gate["counts"]["budget"],
+        },
+        "articles": articles,
+        "full_texts": full_texts,
+        "evidence_coverage_components": {
+            "note": "Computed from what you were sent. Do not return a coverage "
+                    "figure of your own.",
+            **_key_sorted(coverage),
+        },
+    }
+
+
+def _payload_articles(iso2: str, selected: list[dict[str, Any]], masked: bool,
+                      masked_publishers: bool) -> list[PayloadArticle]:
+    """Give each selected article its id and return its payload entry, masked or named."""
     articles = []
     for i, a in enumerate(selected, start=1):
         a["id"] = f"a{i}"
@@ -456,11 +481,14 @@ def build_scoring_payload(
                 "numbers": digest.get("numbers", []),
             }
         articles.append(entry)
-    title_by_id = {e["id"]: e["title"] for e in articles}
+    return articles
 
-    # The bodies read in full are the ones marked so, not the first k by rank:
-    # a body the digest called partial or not_article is never sent as a full
-    # text, and the next article the digest vouched for takes its place.
+
+def _payload_full_texts(iso2: str, selected: list[dict[str, Any]], masked: bool, masked_publishers: bool,
+                        full_text_k: int, body_cap_chars: int,
+                        title_by_id: dict[str, str]) -> list[PayloadFullText]:
+    """Return the first `full_text_k` bodies marked full or clipped, cut to `body_cap_chars`."""
+    # Marked, not first k by rank: a body the digest called partial or not_article gives way to the next.
     full_texts = []
     for a in [a for a in selected if a.get("body_status") in ("full", "clipped")][:full_text_k]:
         body = (a.get("text") or "")[:body_cap_chars]
@@ -481,58 +509,14 @@ def build_scoring_payload(
             "chars_original": a.get("body_chars_original"),
             "text": text,
         })
-
-    theme_counts = {
-        theme: gate["per_theme"].get(theme, 0)
-        for theme in pool_report.get("per_theme", {})
-    }
-
-    facts: Any = structural or {
-        "note": "No structural facts are on file for this country. Do not "
-                "assume a default monetary regime or income level."
-    }
-    if masked and isinstance(facts, dict):
-        facts = {k: v for k, v in facts.items() if k != "name"}
-
-    as_of_text = as_of.isoformat() if hasattr(as_of, "isoformat") else str(as_of or "")
-    head: Dict[str, Any] = {}
-    if not masked:
-        head["country"] = {"iso2": iso2, "name": country_name}
-    head["as_of"] = as_of_text
-    head["window"] = f"articles published in the {window_days} days before as_of"
-
-    return {
-        **head,
-        "structural_facts": facts,
-        "article_coverage": {
-            "note": "Counts are of articles that passed the relevance gate. A "
-                    "zero means no relevant coverage was found for that theme "
-                    "this week — it does not mean nothing happened, and it is "
-                    "not a good sign.",
-            "selected_per_theme": _key_sorted(theme_counts),
-            "selected_per_ledger": _key_sorted(gate["per_ledger"]),
-            "candidates_fetched": pool_report.get("fetched", 0),
-            "passed_the_gate": gate["counts"]["eligible"],
-            "selected": gate["counts"]["selected"],
-            "budget": gate["counts"]["budget"],
-        },
-        "articles": articles,
-        "full_texts": full_texts,
-        "evidence_coverage_components": {
-            "note": "Computed from what you were sent. Do not return a coverage "
-                    "figure of your own.",
-            **_key_sorted(coverage),
-        },
-    }
+    return full_texts
 
 
 def _key_sorted(value: Any) -> Any:
-    """A dict with its keys in sorted order, all the way down.
+    """Return `value` with every dict's keys in sorted order, all the way down.
 
-    These blocks come back from the manifest through Postgres `jsonb`, which
-    keeps its own key order, so a payload rebuilt from the record differed
-    from the one sent by key order alone (step 6 audit, 2026-11-28). In a
-    fixed order the rebuild is byte-identical.
+    These blocks come back from the manifest through Postgres `jsonb`, which keeps
+    its own key order; in a fixed order a payload rebuilt from the record is byte-identical.
     """
     if isinstance(value, dict):
         return {k: _key_sorted(value[k]) for k in sorted(value)}
@@ -541,12 +525,18 @@ def _key_sorted(value: Any) -> Any:
 
 # --- How big the thing is ---------------------------------------------------
 
-def count_tokens(text: str, model: str = "gpt-4o-2024-08-06") -> Dict[str, Any]:
+def count_tokens(text: str, model: str = "gpt-4o-2024-08-06") -> dict[str, Any]:
     """Return a token count and how it was arrived at.
 
-    Falls back to a characters-over-four estimate if `tiktoken` is not
-    installed, and says which it used — an estimate reported as a measurement is
-    how a self-hosting decision gets made on the wrong number.
+    Falls back to a characters-over-four estimate without `tiktoken`, and says so:
+    an estimate must never be read as a measurement.
+
+    Args:
+        text: The text to count.
+        model: The model whose tokenizer is used; unknown ones fall back to `o200k_base`.
+
+    Returns:
+        `{"tokens", "method"}`.
     """
     try:
         import tiktoken
@@ -558,5 +548,3 @@ def count_tokens(text: str, model: str = "gpt-4o-2024-08-06") -> Dict[str, Any]:
         return {"tokens": len(enc.encode(text)), "method": f"tiktoken/{enc.name}"}
     except Exception:
         return {"tokens": round(len(text) / 4), "method": "estimate (chars/4)"}
-
-

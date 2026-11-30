@@ -1,25 +1,22 @@
-"""Step 7c: one week, all 48 countries, per country, from the database. Read-only.
+"""One run date's results per country, read from the database over read-only connections.
+
+A report after the weekly run: it pays for nothing and writes only
+`backend/data/reports/week_<date>.{json,md}`.
 
     python -m backend.main week-report 2026-11-29 --log backend/data/logs/run-2026-11-29.log
 
-Every connection is read-only (`db.read_only`). It is a report, not a
-measurement: it pays for nothing and writes only
-`backend/data/reports/week_<date>.{json,md}`.
-
 Three numbers are not stored and are derived here:
-  * the story count, from the run log's `[gate] XX: N relevant in S stories`
-    line (the thin pool's second count is stored, as `thin_pool.stories_after`);
-  * the data-only composite: `combine.composite_12m` over the stored ledger
-    data halves, the same weights and renormalisation as `score_12m`;
-  * the outlook block's calendar rows by importance, re-read with the window
-    and the Low fallback `outlook.blocks._calendar_rows` uses.
+  * the story count, from the run log's `[gate] XX: N relevant in S stories` line;
+  * the data-only composite: `combine.composite_12m` over the stored ledger data halves;
+  * the outlook block's calendar rows by importance, with the window and Low fallback
+    `outlook.blocks._calendar_rows` uses.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from backend.util import env
 
@@ -29,17 +26,18 @@ from backend.data_upsert import store  # noqa: E402
 from backend.llm import combine  # noqa: E402
 from backend.llm.outlook import instrument as outlook_instrument  # noqa: E402
 from backend.util import indicators, roster, db, paths  # noqa: E402
-from backend.data_fetching import market_config
+from backend.data_fetching import market_config  # noqa: E402
 
 LEDGERS = ("friction", "order", "information", "edge")
 OUT_DIR = paths.DATA_DIR / "reports"
+# An interface with news_fetching/gather.py, which writes this line to the run log.
 STORY_LINE = re.compile(r"^\[gate\] ([A-Z]{2}): (\d+) relevant in (\d+) stories")
 
 
-def _ledger_rows(run_date: dt.date) -> Dict[str, Dict[str, Any]]:
-    """The newest etl and outlook row per country on `run_date`."""
+def _ledger_rows(run_date: dt.date) -> dict[str, dict[str, Any]]:
+    """Return the newest etl and outlook run_ledger row per country on `run_date`."""
     conn = db.connect()
-    out: Dict[str, Dict[str, Any]] = {}
+    out: dict[str, dict[str, Any]] = {}
     try:
         with conn.cursor() as cur:
             cur.execute(
@@ -58,8 +56,8 @@ def _ledger_rows(run_date: dt.date) -> Dict[str, Dict[str, Any]]:
     return out
 
 
-def _calendar(iso2: str, run_date: dt.date) -> Dict[str, Any]:
-    """The outlook block's calendar rows by importance, as `outlook.blocks._calendar_rows` picks them."""
+def _calendar(iso2: str, run_date: dt.date) -> dict[str, Any]:
+    """Return the outlook block's calendar rows by importance, as `outlook.blocks._calendar_rows` picks them."""
     if iso2 not in market_config.FMP_CALENDAR_COUNTRIES:
         return {"H": 0, "M": 0, "L": 0, "status": "not in the FMP allowlist"}
     S = outlook_instrument.OUTLOOK_SCORING
@@ -73,8 +71,9 @@ def _calendar(iso2: str, run_date: dt.date) -> Dict[str, Any]:
     return {"H": 0, "M": 0, "L": low, "status": "low only" if low else "none"}
 
 
-def _log(path: Optional[str]) -> Dict[str, Dict[str, Any]]:
-    out: Dict[str, Dict[str, Any]] = {}
+def _log(path: str | None) -> dict[str, dict[str, Any]]:
+    """Return each country's story count and MaskLeak lines from the run log at `path`, if any."""
+    out: dict[str, dict[str, Any]] = {}
     if not path:
         return out
     with open(path, encoding="utf-8", errors="replace") as fh:
@@ -88,7 +87,32 @@ def _log(path: Optional[str]) -> Dict[str, Dict[str, Any]]:
     return out
 
 
-def country(iso2: str, run_date: dt.date, ledger: Dict[str, Any], logged: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def _scorer_call_counts(iso2: str, run_date: dt.date) -> tuple[dict[str, Any], dict[str, int], int]:
+    """Return the country's last scorer-calls payload, its summed counts and its failed calls."""
+    calls = store.read_diagnostics(kind="scorer-calls", country_iso2=iso2, run_date=run_date)
+    cp = (calls[-1]["payload"] if calls else {}) or {}
+    counts: dict[str, int] = {}
+    failed_calls = 0
+    for c in cp.get("calls") or []:
+        for k, v in (c.get("counts") or {}).items():
+            counts[k] = counts.get(k, 0) + (v or 0)
+        failed_calls += 1 if c.get("failed") else 0
+    return cp, counts, failed_calls
+
+
+def country(iso2: str, run_date: dt.date, ledger: dict[str, Any],
+            logged: dict[str, Any]) -> dict[str, Any] | None:
+    """Return one country's report row, from its snapshot, diagnostics, outlook and ledger rows.
+
+    Args:
+        iso2: The country's ISO2 code.
+        run_date: The run date to report.
+        ledger: The country's run_ledger rows by job type, from `_ledger_rows`.
+        logged: The country's entry from the run log, from `_log`.
+
+    Returns:
+        The report row, or None if the country has no snapshot on `run_date`.
+    """
     s = store.read_snapshot(iso2, run_date)
     if not s:
         return None
@@ -111,14 +135,7 @@ def country(iso2: str, run_date: dt.date, ledger: Dict[str, Any], logged: Dict[s
     except ValueError:
         pass
 
-    calls = store.read_diagnostics(kind="scorer-calls", country_iso2=iso2, run_date=run_date)
-    cp = (calls[-1]["payload"] if calls else {}) or {}
-    counts: Dict[str, int] = {}
-    failed_calls = 0
-    for c in cp.get("calls") or []:
-        for k, v in (c.get("counts") or {}).items():
-            counts[k] = counts.get(k, 0) + (v or 0)
-        failed_calls += 1 if c.get("failed") else 0
+    cp, counts, failed_calls = _scorer_call_counts(iso2, run_date)
     merge = cp.get("merge") or sc.get("merge") or {}
 
     o = store.read_outlook(iso2, run_date) or {}
@@ -168,12 +185,21 @@ def country(iso2: str, run_date: dt.date, ledger: Dict[str, Any], logged: Dict[s
     }
 
 
-def week(run_date: dt.date, log_path: Optional[str]) -> Dict[str, Any]:
+def week(run_date: dt.date, log_path: str | None) -> dict[str, Any]:
+    """Return every roster country's report row for `run_date`, read-only.
+
+    Args:
+        run_date: The run date to report.
+        log_path: The run log to read story counts from, or None.
+
+    Returns:
+        `run_date`, the scored `countries` by ISO2, and the `unscored` countries with their etl row.
+    """
     with db.read_only():
         ledgers = _ledger_rows(run_date)
         logged = _log(log_path)
-        rows: Dict[str, Any] = {}
-        missing: List[Dict[str, Any]] = []
+        rows: dict[str, Any] = {}
+        missing: list[dict[str, Any]] = []
         for c in roster.COUNTRY_ROSTER:
             iso2 = c["iso2"]
             row = country(iso2, run_date, ledgers.get(iso2, {}), logged.get(iso2, {}))
@@ -186,11 +212,20 @@ def week(run_date: dt.date, log_path: Optional[str]) -> Dict[str, Any]:
 
 
 def _fmt(v: Any) -> str:
+    """Format one table cell: a dash for None, `:g` for a float."""
     return "—" if v is None else (f"{v:g}" if isinstance(v, float) else str(v))
 
 
-def markdown(got: Dict[str, Any]) -> str:
-    rows = sorted(got["countries"].items(), key=lambda kv: kv[1]["score_12m"], reverse=True)
+def markdown(got: dict[str, Any]) -> str:
+    """Return the week as a Markdown table, highest 12m score first, with per-country notes.
+
+    Args:
+        got: The week, as `week` returns it.
+
+    Returns:
+        The Markdown text, ending in a newline.
+    """
+    rows =sorted(got["countries"].items(), key=lambda kv: kv[1]["score_12m"], reverse=True)
     head = ("| # | iso2 | 12m | 3m | friction d/n | order d/n | info d/n | edge d/n | data-only | gap | "
             "fetched | gate | stories | sel | short | thin | ans/16 | ext | qnull | t-only | wall | "
             "mask h/r/c | ind/13 | cal H/M/L | badge | $ | s |")
@@ -226,8 +261,19 @@ def markdown(got: Dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run_week_report(run_date: str, log: str = "") -> Dict[str, Any]:
-    """`main.py week-report`: the week as JSON and Markdown under `backend/data/reports/`."""
+def run_week_report(run_date: str, log: str = "") -> dict[str, Any]:
+    """Write the week as JSON and Markdown under `backend/data/reports/` (`main.py week-report`).
+
+    Args:
+        run_date: The run date, `YYYY-MM-DD`.
+        log: The run log to read story counts from; empty for none.
+
+    Returns:
+        The week, as `week` returns it.
+
+    Raises:
+        ValueError: If `run_date` is not an ISO date.
+    """
     db.announce()
     rd = dt.date.fromisoformat(run_date)
     got = week(rd, log or None)

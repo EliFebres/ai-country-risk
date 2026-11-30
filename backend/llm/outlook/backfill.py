@@ -12,7 +12,8 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import time
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm import client
@@ -30,49 +31,27 @@ __all__ = [
 ]
 
 
-#: The identifiability probe's model: cheap, and not the scorer's.
+#: The identifiability probe's model with its request parameters, from `models.MODELS`.
 PROBE_SPEC = client.spec_for("probe")
 
 
 # --- the backfill -----------------------------------------------------------
 
 
-def _stored_pairs(countries: Sequence[str]) -> List[Tuple[dt.date, str]]:
+def _stored_pairs(countries: Sequence[str]) -> list[tuple[dt.date, str]]:
+    """Every stored (run date, country) of `countries`, oldest first, then in the order given."""
     rows = store.read_roster_scores()
     pairs = sorted({(r["run_date"], r["country_iso2"]) for r in rows if r["country_iso2"] in countries})
     order = {c: i for i, c in enumerate(countries)}
     return sorted(pairs, key=lambda p: (p[0], order[p[1]]))
 
 
-def backfill(
-    countries: Optional[Sequence[str]] = None, *,
-    cap_usd: float = 8.0, dry_run: bool = False, limit: Optional[int] = None,
-    arms: bool = True, force: bool = False,
-) -> Dict[str, Any]:
-    """Outlooks for every stored week of the test set, oldest first, without
-    leaking the future: each is assembled from rows dated on or before its own
-    date, and the watch list is run for that week so carried items build up as
-    they would have live. Then the ledger is evaluated and the report printed.
-
-    The cost is measured before anything is paid for: the largest payload is
-    counted and projected over every call, and the run stops above `cap_usd`.
-    """
-    db.announce()
-    countries = list(countries or roster.TEST_SET)
-    loaded = forecast_noise.load_step5e_repeats()
-    print(f"[backfill] repeat rows available for the noise floor: {loaded}")
-    pairs = _stored_pairs(countries)
-    if not pairs:
-        print("[backfill] no stored snapshots for the test set; nothing to do")
-        return {"pairs": 0}
-    dates = sorted({d for d, _ in pairs})
-    print(f"[backfill] {len(pairs)} country-weeks over {len(dates)} run dates: "
-          f"{', '.join(d.isoformat() for d in dates)}")
-
-    # Measure before projecting: the first and last week of every country when
-    # dry, otherwise one country-week from each end of the record.
+def _measure(pairs: list[tuple[dt.date, str]], dates: list[dt.date],
+             dry_run: bool) -> list[tuple[dt.date, str, int]]:
+    """Assemble a sample of the country-weeks and print each one's payload size."""
+    # Every country-week when dry; otherwise one from each end of the record.
     sample = pairs if dry_run else sorted({pairs[0], *[p for p in pairs if p[0] == dates[-1]]})
-    measured: List[Tuple[dt.date, str, int]] = []
+    measured: list[tuple[dt.date, str, int]] = []
     for d, c in sample:
         try:
             a = assemble_outlook_payload(c, d)
@@ -82,21 +61,13 @@ def backfill(
                   f"{len(a['manifest']['redactions'])} redacted strings")
         except gazetteer.MaskLeak as exc:
             print(f"[measure] {c} {d}: MASK LEAK {exc}")
-    if not measured:
-        raise RuntimeError("no country-week could be assembled")
-    from backend.llm.scorer_payload import count_tokens
-    prompt_tokens = int(count_tokens(_system_prompt(dates[-1], forecast_noise.noise_floor(), PRODUCTION_VARIANT))["tokens"]) + 50
-    per_call = max(t for _, _, t in measured) + prompt_tokens
-    calls = len(pairs) * (len(OUTLOOK_VARIANTS) if arms else 1)
-    projected = usage.project("outlook backfill", model=OUTLOOK_MODEL, calls=calls,
-                              input_tokens_per_call=per_call, output_tokens_per_call=OUTPUT_TOKENS_PER_CALL,
-                              cap_usd=cap_usd)
-    if dry_run:
-        return {"pairs": len(pairs), "measured": measured, "projected_usd": projected}
+    return measured
 
-    meter = usage.Meter()
-    started = dt.datetime.now(dt.timezone.utc)
-    outcomes: List[Dict[str, Any]] = []
+
+def _run_pairs(pairs: list[tuple[dt.date, str]], meter: usage.Meter, *, cap_usd: float,
+               limit: int | None, arms: bool, force: bool) -> list[dict[str, Any]]:
+    """Run each country-week's outlook week in order, one outcome line each; a failed week does not stop the rest."""
+    outcomes: list[dict[str, Any]] = []
     done = 0
     for d, c in pairs:
         t0 = time.monotonic()
@@ -118,6 +89,64 @@ def backfill(
         if limit and done >= limit:
             print(f"[backfill] stopping after {done} country-weeks (--limit)")
             break
+    return outcomes
+
+
+def backfill(
+    countries: Sequence[str] | None = None, *,
+    cap_usd: float = 8.0, dry_run: bool = False, limit: int | None = None,
+    arms: bool = True, force: bool = False,
+) -> dict[str, Any]:
+    """Write outlooks for every stored week of the test set, oldest first, then grade and report.
+
+    Nothing leaks from the future: each week is assembled from rows dated on or
+    before it, and its watch list is run so carried items build up as they would have live.
+
+    Args:
+        countries: The iso2 codes to backfill; the test set when None.
+        cap_usd: The spend cap: the projection refuses above it and the meter stops the run there.
+        dry_run: Measure the payloads and project the cost; call nothing.
+        limit: Stop after this many country-weeks.
+        arms: Also run the diagnostic prompt variants.
+        force: Rewrite weeks that already have an outlook.
+
+    Returns:
+        ``{"pairs": 0}`` with nothing stored; ``{"pairs", "measured", "projected_usd"}``
+        when dry; else ``{"pairs", "outcomes", "spend_usd", "evaluated"}``.
+
+    Raises:
+        RuntimeError: If no sampled country-week could be assembled.
+        usage.BudgetExhausted: If the projection or the metered spend exceeds `cap_usd`.
+    """
+    db.announce()
+    countries = list(countries or roster.TEST_SET)
+    loaded = forecast_noise.load_step5e_repeats()
+    print(f"[backfill] repeat rows available for the noise floor: {loaded}")
+    pairs = _stored_pairs(countries)
+    if not pairs:
+        print("[backfill] no stored snapshots for the test set; nothing to do")
+        return {"pairs": 0}
+    dates = sorted({d for d, _ in pairs})
+    print(f"[backfill] {len(pairs)} country-weeks over {len(dates)} run dates: "
+          f"{', '.join(d.isoformat() for d in dates)}")
+
+    # Measure before projecting, so the cost is known before anything is paid for.
+    measured = _measure(pairs, dates, dry_run)
+    if not measured:
+        raise RuntimeError("no country-week could be assembled")
+    from backend.llm.scorer_payload import count_tokens
+    prompt_tokens = int(count_tokens(_system_prompt(dates[-1], forecast_noise.noise_floor(), PRODUCTION_VARIANT))["tokens"]) + 50
+    per_call = max(t for _, _, t in measured) + prompt_tokens
+    calls = len(pairs) * (len(OUTLOOK_VARIANTS) if arms else 1)
+    projected = usage.project("outlook backfill", model=OUTLOOK_MODEL, calls=calls,
+                              input_tokens_per_call=per_call, output_tokens_per_call=OUTPUT_TOKENS_PER_CALL,
+                              cap_usd=cap_usd)
+    if dry_run:
+        return {"pairs": len(pairs), "measured": measured, "projected_usd": projected}
+
+    meter = usage.Meter()
+    started = dt.datetime.now(dt.timezone.utc)
+    outcomes = _run_pairs(pairs, meter, cap_usd=cap_usd, limit=limit, arms=arms, force=force)
 
     evaluated = forecast_grade.run(dates[-1])
     forecast_report.report()
@@ -142,17 +171,28 @@ def backfill(
 
 
 def _same_country(guess: str, name: str, iso2: str) -> bool:
-    """Does a probe's guess name the subject? The step 5e rule."""
+    """Whether a probe's guess names the subject: its name, or a gazetteer name, alias or code."""
     g = guess.strip().lower()
     terms = {t.lower() for t, k in gazetteer.terms_for(iso2) if k in ("name", "alias", "code")}
     return g == name.lower() or g in terms or any(t in g for t in terms if len(t) > 3)
 
 
-def probe(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
-    """Which country is this? The step 5e probe, on an assembled outlook payload.
+def probe(iso2: str, run_date: dt.date | None = None) -> dict[str, Any]:
+    """Ask a model which country an assembled, masked outlook payload is about.
 
-    The verdict is recorded in the doc, never in the database: it measures the
-    masking, not the country.
+    The verdict is printed and returned, never stored: it measures the masking, not the country.
+
+    Args:
+        iso2: The country whose payload is probed.
+        run_date: The week; the country's latest stored snapshot when None.
+
+    Returns:
+        ``{"iso2", "run_date", "verdict", ...}``: on success also the top guess, every
+        guess, its reason, the payload tokens and the spend; on a failed call the error.
+
+    Raises:
+        LookupError: If the country has no snapshot on the week.
+        gazetteer.MaskLeak: If a country term survives redaction.
     """
     run_date = run_date or max(r["run_date"] for r in store.read_snapshot_series(iso2))
     assembled = assemble_outlook_payload(iso2, run_date)
@@ -183,7 +223,12 @@ def probe(iso2: str, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
 # --- entry point ------------------------------------------------------------
 
 
-def main(argv: Optional[Sequence[str]] = None) -> None:
+def main(argv: Sequence[str] | None = None) -> None:
+    """Parse the command line and run `backfill`, one `arm` or the `probe`.
+
+    Args:
+        argv: The arguments after the module name; `sys.argv[1:]` when None.
+    """
     from backend.util import env
 
     env.load()

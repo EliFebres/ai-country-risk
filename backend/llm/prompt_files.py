@@ -1,23 +1,41 @@
 """Read one prompt template from `backend/llm/prompts/`, exactly as it is on disk.
 
-Every prompt's text lives in its own `.txt` file there. The text is hashed into
-the versions every row is stamped with and every cache is keyed on, so the
-loader changes nothing: no stripping, no newline translation. A file checked
-out with Windows line endings would move every hash, so a carriage return is
-refused rather than quietly removed (`.gitattributes` pins the folder to LF).
+The text is hashed into every version stamp and cache key, so the loader changes nothing:
+no stripping, no newline translation, and a carriage return is refused rather than removed.
 """
+
+from __future__ import annotations
+
 from pathlib import Path
 
 PROMPTS_DIR = Path(__file__).with_name("prompts")
 
 
 def path_of(name: str) -> Path:
-    """Where the prompt called `name` lives."""
+    """Return where the prompt called `name` lives.
+
+    Args:
+        name: The prompt's file name without `.txt`.
+
+    Returns:
+        The path of `prompts/<name>.txt`.
+    """
     return PROMPTS_DIR / f"{name}.txt"
 
 
 def load(name: str) -> str:
-    """The prompt called `name`, byte for byte. Raises if it is missing, empty or not LF."""
+    """Return the prompt called `name`, byte for byte.
+
+    Args:
+        name: The prompt's file name without `.txt`.
+
+    Returns:
+        The file's text, unchanged.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        ValueError: If the file is empty or contains a carriage return.
+    """
     path = path_of(name)
     with open(path, "r", encoding="utf-8", newline="") as f:
         text = f.read()
@@ -25,7 +43,20 @@ def load(name: str) -> str:
 
 
 def checked(text: str, where: str) -> str:
-    """`text` if it can be a prompt; raises on an empty one or a carriage return."""
+    """Return `text` unchanged if it can be a prompt.
+
+    A CRLF copy would move every hash, so it is refused (`.gitattributes` pins the folder to LF).
+
+    Args:
+        text: The prompt text as read.
+        where: Where it came from, for the error message.
+
+    Returns:
+        `text`, unchanged.
+
+    Raises:
+        ValueError: If `text` is empty or contains a carriage return.
+    """
     if not text:
         raise ValueError(f"prompt file {where} is empty")
     if "\r" in text:

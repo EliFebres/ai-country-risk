@@ -1,6 +1,6 @@
-"""
-The training export: one JSONL line per production-matured outlook and
-horizon. Also the forecast ledger's own entry point.
+"""The training export (`forecast-export`): a JSONL line per production-matured outlook and horizon.
+
+Written under `backend/data/exports/`. Also the forecast ledger's own entry point:
 
     python -m backend.llm.forecast.export            # grade, then print the ledger
     python -m backend.llm.forecast.export --export   # the training set as it stands today
@@ -12,7 +12,6 @@ import argparse
 import datetime as dt
 import json
 import pathlib
-from typing import Optional
 
 from backend.data_upsert import store
 from backend.llm.forecast.grade import PRODUCTION_VARIANTS
@@ -31,10 +30,19 @@ EXPORT_DIR = paths.DATA_DIR / "exports"
 # --- the training export ----------------------------------------------------
 
 
-def export(run_date: Optional[dt.date] = None, out_dir: pathlib.Path = EXPORT_DIR) -> pathlib.Path:
-    """One JSONL line per production-matured outlook and horizon: the masked
-    payload that was sent, the structured forecast, the realized outcome and
-    the evaluation. Deletes nothing. Late rows are not in it."""
+def export(run_date: dt.date | None = None, out_dir: pathlib.Path = EXPORT_DIR) -> pathlib.Path:
+    """Write the training set: one JSONL line per production-matured outlook and horizon.
+
+    Each line holds the masked payload that was sent, the structured forecast, the
+    realized outcome and the grade. Late and cross-scorer grades are not in it.
+
+    Args:
+        run_date: The date in the file name, default today.
+        out_dir: The folder written to (created if missing); nothing in it is deleted.
+
+    Returns:
+        The path of `outlook-<date>.jsonl`, overwritten if it exists.
+    """
     today = run_date or dt.date.today()
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"outlook-{today.isoformat()}.jsonl"
@@ -66,16 +74,24 @@ def export(run_date: Optional[dt.date] = None, out_dir: pathlib.Path = EXPORT_DI
 
 
 def run_export() -> pathlib.Path:
-    """`main.py forecast-export`: the training set as it stands today."""
+    """Run `main.py forecast-export`: write the training set as it stands today.
+
+    Returns:
+        The path written.
+    """
     db.announce()
     return export()
 
 
 def main() -> None:
+    """The module's own command line: print the ledger, or `--export` the training set."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--export", action="store_true")
     args = ap.parse_args()
-    run_export() if args.export else run_report()
+    if args.export:
+        run_export()
+    else:
+        run_report()
 
 
 if __name__ == "__main__":

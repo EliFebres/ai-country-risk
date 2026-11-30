@@ -1,62 +1,62 @@
+"""The advanced scraper: page metadata (title, description, image, date) through
+Crawlbase, respecting robots.txt. `util/pipeline.py` calls `scrape_one` for the
+Top-3 Reuters and Bloomberg links when a Crawlbase token is set.
+"""
+
+from __future__ import annotations
+
 import json
 import os
-import time
 import random
-import requests
-import tldextract
-
-from bs4 import BeautifulSoup
+import time
+from datetime import datetime, timezone
+from typing import Any
 from urllib import robotparser
 from urllib.parse import urlparse
-from datetime import datetime, timezone
-from typing import Dict, Any, Optional, List, Union, Tuple
 
-# --- .env loading (simple & explicit) ---
+import requests
+import tldextract
+from bs4 import BeautifulSoup
+
 from backend.util import env
 
-# The real .env, named once. The two lines this replaces claimed in their
-# comments to load backend/.env and the repo-root .env, but were anchored on
-# this file's directory and so probed two paths that have never existed. They
-# were inert; the other importers' load_dotenv() calls are what actually
-# populated the Crawlbase tokens. Moving this file up one level would have
-# quietly turned one of them live, so it is corrected here rather than left to
-# start working by accident.
+# The Crawlbase tokens live in backend/.env; `main` reads them from the environment.
 env.load()
 
-# -------------------- Tuned constants (faster + safer) -------------------- #
+# -------------------- Tuned constants -------------------- #
 API_BASE = "https://api.crawlbase.com"
 
-# Use a connect/read tuple for tighter control (vs single long timeout).
+# A connect/read pair gives tighter control than one long timeout.
 TIMEOUT_CONNECT_SECS = 5
 TIMEOUT_READ_SECS = 20
-TIMEOUT_TUPLE: Tuple[int, int] = (TIMEOUT_CONNECT_SECS, TIMEOUT_READ_SECS)
+TIMEOUT_TUPLE: tuple[int, int] = (TIMEOUT_CONNECT_SECS, TIMEOUT_READ_SECS)
 
-# Crawlbase waits — most publishers expose OG/Twitter tags without long JS idle time.
-PAGE_WAIT_MS = 1000   # was 2000
-AJAX_WAIT_MS = 300    # was 2000
+# Short Crawlbase render waits: most publishers expose OG/Twitter tags without long JS idle time.
+PAGE_WAIT_MS = 1000
+AJAX_WAIT_MS = 300
 
-# Global UA
 DEFAULT_UA = "NewsMetaScraper/1.0 (AI Country Risk) Python"
 
-# Retries kept small: 2 attempts total (1 retry) with short jittered backoff.
+# Attempts per URL, counting the first: 1 means no retry.
 MAX_ATTEMPTS = 1
 
 
 # -------------------- Time helper -------------------- #
 def now_utc_z() -> str:
-    """ISO 8601 UTC with trailing 'Z'."""
+    """Return the current time as ISO 8601 UTC with a trailing 'Z'.
+
+    Returns:
+        The timestamp, e.g. ``2026-11-29T08:00:00.123456Z``.
+    """
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 # -------------------- robots.txt compliance (with timeouts & caching) -------------------- #
-_robots_cache: Dict[str, robotparser.RobotFileParser] = {}
-_ROBOTS_TIMEOUT: Tuple[int, int] = (3, 3)  # (connect, read)
+_robots_cache: dict[str, robotparser.RobotFileParser] = {}
+_ROBOTS_TIMEOUT: tuple[int, int] = (3, 3)  # (connect, read)
 
-def _fetch_robots_txt(base: str) -> Optional[str]:
-    """
-    Fetch /robots.txt with explicit short timeouts.
-    Returns the content (str) or None on failure.
-    """
+def _fetch_robots_txt(base: str) -> str | None:
+    """Fetch ``/robots.txt`` with short timeouts: its content, or None on failure or a 4xx/5xx."""
     try:
         resp = requests.get(
             f"{base}/robots.txt",
@@ -70,9 +70,14 @@ def _fetch_robots_txt(base: str) -> Optional[str]:
         return None
 
 def robots_allowed(url: str, user_agent: str = DEFAULT_UA) -> bool:
-    """
-    Parse and cache robots.txt for the host, then check can_fetch.
-    Returns False if robots can't be fetched or parsed (conservative).
+    """Return whether the host's robots.txt (fetched once per host, then cached) allows the URL.
+
+    Args:
+        url: The page to fetch.
+        user_agent: The agent robots.txt is read for.
+
+    Returns:
+        True if allowed; False if disallowed or if robots.txt cannot be fetched or parsed.
     """
     parsed = urlparse(url)
     scheme = parsed.scheme or "https"
@@ -86,7 +91,7 @@ def robots_allowed(url: str, user_agent: str = DEFAULT_UA) -> bool:
             return False  # conservative: can't fetch robots
         rp = robotparser.RobotFileParser()
         try:
-            # Use .parse() so we control the fetch timeout above
+            # .parse() rather than .read(), so the fetch above keeps its timeout.
             rp.parse(txt.splitlines())
             _robots_cache[base] = rp
         except Exception:
@@ -99,24 +104,30 @@ def robots_allowed(url: str, user_agent: str = DEFAULT_UA) -> bool:
 
 
 # -------------------- Crawlbase fetch -------------------- #
-def _resolve_token(explicit_token: Optional[str]) -> Optional[str]:
+def _resolve_token(explicit_token: str | None) -> str | None:
     """Prefer explicit token, then JS token, then standard token."""
     return explicit_token or os.getenv("CRAWLBASE_JS_TOKEN") or os.getenv("CRAWLBASE_TOKEN")
 
-def crawlbase_fetch(url: str, token: str) -> Dict[str, Any]:
-    """
-    Hit Crawlbase with format=json to receive HTML body plus metadata.
-    Tuned to avoid excessive page waits and with explicit timeouts.
+def crawlbase_fetch(url: str, token: str) -> dict[str, Any]:
+    """Fetch a page through Crawlbase's JSON format.
+
+    Args:
+        url: The page to fetch.
+        token: The Crawlbase token.
+
+    Returns:
+        Crawlbase's envelope: the page in ``body``, the origin's status in ``original_status``.
+
+    Raises:
+        requests.HTTPError: If Crawlbase itself answers with an error status.
     """
     params = {
         "token": token,
         "url": url,
-        "format": "json",     # returns JSON envelope with 'body', 'original_status', etc.
+        "format": "json",
         "device": "desktop",
         "page_wait": PAGE_WAIT_MS,
         "ajax_wait": AJAX_WAIT_MS,
-        # "country": "US",
-        # "pretty": "true",
     }
     r = requests.get(
         API_BASE,
@@ -129,18 +140,17 @@ def crawlbase_fetch(url: str, token: str) -> Dict[str, Any]:
 
 
 # -------------------- HTML parsing helpers -------------------- #
-def _first_meta(soup: BeautifulSoup, *names) -> Optional[str]:
+def _first_meta(soup: BeautifulSoup, *names: str) -> str | None:
+    """The content of the first meta tag, by ``property`` or ``name``, among ``names``."""
     for name in names:
         tag = soup.find("meta", attrs={"property": name}) or soup.find("meta", attrs={"name": name})
         if tag and tag.get("content"):
             return tag["content"].strip()
     return None
 
-def _parse_json_ld(soup: BeautifulSoup) -> Dict[str, Any]:
-    """
-    Parse the first Article/NewsArticle JSON-LD block we can find.
-    """
-    out: Dict[str, Any] = {}
+def _parse_json_ld(soup: BeautifulSoup) -> dict[str, Any]:
+    """Read headline, date, image, description and publisher from the first Article-like JSON-LD block."""
+    out: dict[str, Any] = {}
     for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
         try:
             raw = script.string or ""
@@ -160,8 +170,7 @@ def _parse_json_ld(soup: BeautifulSoup) -> Dict[str, Any]:
             if str(typ).lower() in {"article", "newsarticle"} or obj.get("headline") or obj.get("datePublished"):
                 out.setdefault("headline", obj.get("headline"))
                 out.setdefault("datePublished", obj.get("datePublished") or obj.get("dateCreated"))
-                # image can be str/list/dict
-                img = obj.get("image")
+                img = obj.get("image")  # a string, a list or an object
                 if isinstance(img, str):
                     out.setdefault("image", img)
                 elif isinstance(img, list) and img:
@@ -176,35 +185,38 @@ def _parse_json_ld(soup: BeautifulSoup) -> Dict[str, Any]:
                 return out
     return out
 
-def extract_metadata(html: str, url: str) -> Dict[str, Any]:
-    """
-    Generic extractor with domain-aware nudges for Reuters/Bloomberg.
+def extract_metadata(html: str, url: str) -> dict[str, Any]:
+    """Extract a page's title, description, image and publication date.
+
+    OG and Twitter tags first, JSON-LD where they are missing, and on Reuters a
+    ``<time datetime>`` for the date. Bloomberg is covered by OG and JSON-LD.
+
+    Args:
+        html: The page's HTML.
+        url: The page's URL, for its registrable domain.
+
+    Returns:
+        ``title``, ``description``, ``image_url``, ``published_at`` (each possibly None) and ``source_domain``.
     """
     soup = BeautifulSoup(html, "html.parser")
     ext = tldextract.extract(url)
     domain = ".".join([p for p in [ext.domain, ext.suffix] if p])
 
-    # Generic OG/Twitter
     title = _first_meta(soup, "og:title", "twitter:title") or (soup.title.string.strip() if soup.title else None)
     description = _first_meta(soup, "og:description", "twitter:description")
     image = _first_meta(soup, "og:image", "twitter:image", "twitter:image:src")
     published = _first_meta(soup, "article:published_time", "og:pubdate", "publish_date", "date")
 
-    # JSON-LD fallback (often better for date/image)
     ld = _parse_json_ld(soup)
     title = title or ld.get("headline")
     description = description or ld.get("description")
     image = image or ld.get("image")
     published = published or ld.get("datePublished")
 
-    # Domain nudges:
     if domain == "reuters.com":
         time_tag = soup.find("time", attrs={"datetime": True})
         if time_tag and time_tag.get("datetime"):
             published = published or time_tag["datetime"].strip()
-    elif domain == "bloomberg.com":
-        # Usually well-covered by OG/JSON-LD above
-        pass
 
     return {
         "title": title,
@@ -216,17 +228,20 @@ def extract_metadata(html: str, url: str) -> Dict[str, Any]:
 
 
 # -------------------- Orchestrator -------------------- #
-def scrape_one(url: str, token: str, respect_robots: bool = True) -> Dict[str, Any]:
-    """
-    Fetch via Crawlbase and extract metadata, with polite, bounded retries.
+def scrape_one(url: str, token: str, respect_robots: bool = True) -> dict[str, Any]:
+    """Fetch one page through Crawlbase and extract its metadata. Never raises.
 
-    Quick-fix changes:
-      • Shorter connect/read timeouts on all network calls.
-      • Reduced page/JS waits for Crawlbase render.
-      • Only 2 total attempts (1 retry).
-      • Skip retry on 4xx upstream statuses (won't succeed on retry).
-      • Short jittered backoff between attempts.
-      • robots.txt fetched with explicit short timeouts and cached.
+    Up to ``MAX_ATTEMPTS`` attempts with a short jittered backoff; an origin 4xx
+    is not retried.
+
+    Args:
+        url: The page to fetch.
+        token: The Crawlbase token.
+        respect_robots: Skip the URL when its robots.txt disallows it.
+
+    Returns:
+        A record with ``url`` and ``fetched_at``, plus the metadata of
+        `extract_metadata`, or ``skipped``/``reason``, or an ``error``.
     """
     if respect_robots and not robots_allowed(url):
         return {
@@ -246,8 +261,8 @@ def scrape_one(url: str, token: str, respect_robots: bool = True) -> Dict[str, A
             original_status = cb.get("original_status")
             body = cb.get("body") or ""
 
-            # If Crawlbase indicates a client error at the origin, don't retry.
             if original_status is None or int(original_status) >= 400:
+                # A client error at the origin will not succeed on retry.
                 if original_status is not None and 400 <= int(original_status) < 500:
                     return {
                         "url": url,
@@ -255,7 +270,7 @@ def scrape_one(url: str, token: str, respect_robots: bool = True) -> Dict[str, A
                         "original_status": original_status,
                         "error": f"origin_4xx:{original_status}",
                     }
-                # treat 5xx or missing body/status as retryable
+                # 5xx, or no status: retryable
                 raise RuntimeError(f"Upstream status/body invalid: {original_status}, bytes={len(body)}")
 
             meta = extract_metadata(body, url)
@@ -271,7 +286,6 @@ def scrape_one(url: str, token: str, respect_robots: bool = True) -> Dict[str, A
             last_err = str(e)
             if attempts >= MAX_ATTEMPTS:
                 break
-            # jittered backoff (short)
             time.sleep(0.4 * attempts + random.random() * 0.4)
 
     return {
@@ -281,20 +295,20 @@ def scrape_one(url: str, token: str, respect_robots: bool = True) -> Dict[str, A
     }
 
 
-def _normalize_urls(urls: Union[str, List[str]]) -> List[str]:
+def _normalize_urls(urls: str | list[str]) -> list[str]:
+    """One URL or many, as a list."""
     if isinstance(urls, str):
         return [urls]
     return list(urls)
 
 
 def main(
-    urls: Union[str, List[str]],
-    outfile: Optional[str] = None,
-    token: Optional[str] = None,
+    urls: str | list[str],
+    outfile: str | None = None,
+    token: str | None = None,
     respect_robots: bool = True,
-) -> List[Dict[str, Any]]:
-    """
-    Scrape one or many URLs via Crawlbase and extract metadata.
+) -> list[dict[str, Any]]:
+    """Scrape one or many URLs via Crawlbase, by hand, optionally writing JSONL.
 
     Args:
         urls: A single URL string or a list of URL strings.
@@ -303,14 +317,17 @@ def main(
         respect_robots: If True, skip URLs disallowed by robots.txt.
 
     Returns:
-        List of result dictionaries.
+        One `scrape_one` record per URL.
+
+    Raises:
+        RuntimeError: If no token is passed or set in the environment.
     """
     tok = _resolve_token(token)
     if not tok:
         raise RuntimeError("Set CRAWLBASE_JS_TOKEN or CRAWLBASE_TOKEN (or pass token=).")
 
     urls_list = _normalize_urls(urls)
-    results: List[Dict[str, Any]] = []
+    results: list[dict[str, Any]] = []
 
     out_fp = open(outfile, "w", encoding="utf-8") if outfile else None
     try:

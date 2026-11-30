@@ -1,34 +1,15 @@
-"""
-Stage one: read every admitted article, and say what it holds.
+"""The digest: a model says what each selected article holds, from its text alone.
 
-Feeding twenty full bodies to the scoring model is unaffordable; feeding it
-twenty headlines throws away the reporting that was paid for. So the funnel
-narrows twice — a cheap model digests every admitted article, and only the top
-few are read in full.
-
-This is an **extraction engine, not an analyst.** It is told to use only the
-text in front of it and to write "not stated" rather than fill a gap from
-outside knowledge. It never sees the macro payload, the other articles, or the
-scoring rubric, and it never produces a risk score. Anything it invents here
-arrives at the scorer indistinguishable from reporting.
-
-Digests are cached in `llm_artifact` on the hash of the text actually digested
-and the hash of this prompt, so a same-day re-run makes almost no calls and a
-prompt edit invalidates every row it touches without anyone remembering to.
-
-**Generation is bounded.** A digest model left at its default ceiling can run to
-that ceiling on an ordinary input, burning thousands of tokens to produce a
-two-hundred-token object. `MAX_OUTPUT_TOKENS` is a few times the schema's real
-size, and a length failure is retried once on a shorter slice and stamped
-`truncated-retry` so the census can count how often it happens rather than
-leaving it as folklore.
+An extraction engine, not an analyst: it never sees the macro data, the other
+articles or the rubric, and what it invents would reach the scorer as reporting.
 """
 
 from __future__ import annotations
 
 import logging
 import os
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from collections.abc import Sequence
+from typing import Any
 
 from langchain_core.messages import SystemMessage
 
@@ -36,6 +17,7 @@ from backend.data_upsert import store
 from backend.llm import client, prompt_files
 from backend.util import usage
 from backend.util.hashing import content_hash
+from backend.util.shapes import Article
 
 logger = logging.getLogger(__name__)
 
@@ -55,20 +37,17 @@ __all__ = [
 ]
 
 
-# Extractive work. The model and its request parameters come from
-# `models.MODELS["digest"]`; every call that is not given a spec uses this
-# one, so the request, the census stamp and the cache version agree.
+# Every call that is not given a spec uses this one, so the request, the census
+# stamp and the cache version agree.
 DEFAULT_SPEC = client.spec_for("digest")
 DEFAULT_MODEL = DEFAULT_SPEC.model
 
-# The schema is four small fields — a couple of hundred tokens of real output.
-# A few times that is room to work; the model's own default ceiling is not a
-# bound at all. A cap on visible output: a reasoning role adds its budget.
+# A few times the schema's real output (a couple of hundred tokens): the model's
+# default ceiling is no bound at all. A cap on visible output: a reasoning role adds its budget.
 MAX_OUTPUT_TOKENS = client.max_tokens_for("digest")
 
-# How much of a body is digested. Documented rather than incidental: the hash
-# covers what was actually read, so this number is part of the cache key's
-# meaning.
+# How much of a body is digested. The hash covers what was actually read, so
+# this number is part of the cache key's meaning.
 BODY_CAP_CHARS = 12_000
 
 # The second attempt after a length failure.
@@ -84,7 +63,7 @@ BODY_QUALITIES = ("full", "partial", "not_article")
 DIGEST_PROMPT = prompt_files.load("digest")
 
 
-DIGEST_SCHEMA: Dict[str, Any] = {
+DIGEST_SCHEMA: dict[str, Any] = {
     "name": "article_digest",
     "schema": {
         "type": "object",
@@ -109,34 +88,41 @@ DIGEST_SCHEMA: Dict[str, Any] = {
 }
 
 
+# The prompt's own hash, so a prompt edit invalidates every cached digest it touches.
 DIGEST_PROMPT_VERSION = content_hash(DIGEST_PROMPT)
 
 
 def cache_version(spec: client.ModelSpec = DEFAULT_SPEC) -> str:
-    """The cache's version column: the prompt and the model with its parameters.
+    """Return the cache's version: the prompt and the model with its parameters.
 
-    The model is in the key so that a digest another model wrote is never
-    served as this one's, and a replay through another model never overwrites
-    the production digests. Rows written before the model joined the key stay
-    readable by the version their week's census stamped.
+    The model is in it so a digest another model wrote is never served as this
+    one's, and a replay through another model never overwrites production's.
+
+    Args:
+        spec: The model and its request parameters.
+
+    Returns:
+        The content hash that versions every cached digest.
     """
     return content_hash(f"{DIGEST_PROMPT_VERSION}\n{spec.tag()}")
 
 
 def body_status_for(
-    article: Dict[str, Any], *, full_text: bool, quality: Optional[str] = None,
-) -> Tuple[str, bool, int]:
-    """Return ``(body_status, clipped, original_chars)`` for one article.
+    article: Article, *, full_text: bool, quality: str | None = None,
+) -> tuple[str, bool, int]:
+    """Return how much of the article the scorer reads, which the scorer is told.
 
-    The status is honest about how much of the article was actually read, and it
-    is told to the scorer: a judgement made from a headline is not a judgement
-    made from the reporting, and a payload that hides the difference invites the
-    model to treat them alike.
+    A `not_article` body reads as `title-only`; a `partial` one (a wall after a
+    paragraph) is never read in full, whatever its rank.
 
-    `quality` is the digest's `body_quality`. A body that is `not_article` is
-    no body at all and reads as `title-only`. A `partial` one is never read in
-    full, whatever its rank: a registration wall after a paragraph is not the
-    article, and a full read would present it as one.
+    Args:
+        article: The article, with its `text`.
+        full_text: Whether it was given a full-text slot.
+        quality: The digest's `body_quality`, if known.
+
+    Returns:
+        `(body_status, clipped, original_chars)`: status one of "title-only",
+        "full", "clipped" or "digest-only".
     """
     body = article.get("text") or ""
     original = len(body)
@@ -148,15 +134,21 @@ def body_status_for(
     return "digest-only", clipped, original
 
 
-#: A cleaned body shorter than this is a wall whatever the digest says
-#: (deferred.md §17: v3 h27 was 193 characters of headline, standfirst and
-#: "Previous Article Next Article", and the digest called it `full`). Read as
-#: `title-only`, so selection drops and refills it (step 5e, Fix 2).
+#: A cleaned body shorter than this is a wall whatever the digest says (a
+#: headline, a standfirst and "Previous Article Next Article" was once called
+#: `full`). Read as `title-only`, so selection drops and refills it.
 WALL_MIN_CHARS = 500
 
 
-def is_wall(text: Optional[str]) -> bool:
-    """A body with text, but too little of it to be the article."""
+def is_wall(text: str | None) -> bool:
+    """Return whether a body has text, but too little of it to be the article.
+
+    Args:
+        text: The cleaned body, or None.
+
+    Returns:
+        True for a non-empty body under `WALL_MIN_CHARS` characters.
+    """
     body = (text or "").strip()
     return bool(body) and len(body) < WALL_MIN_CHARS
 
@@ -174,17 +166,26 @@ def _finished_on_length(response: Any) -> bool:
 def digest_text(
     text: str,
     *,
-    model: Optional[str] = None,
-    api_key: Optional[str] = None,
+    model: str | None = None,
+    api_key: str | None = None,
     seed: int = 42,
-    spec: Optional[client.ModelSpec] = None,
-    meter: Optional[usage.Meter] = None,
+    spec: client.ModelSpec | None = None,
+    meter: usage.Meter | None = None,
     structured: Any = None,
-) -> Optional[Dict[str, Any]]:
-    """Digest one piece of text, retrying once on a length failure.
+) -> dict[str, Any] | None:
+    """Digest one piece of text, retrying once on a shorter slice after a length failure.
+
+    Args:
+        text: The body to digest; the first `BODY_CAP_CHARS` are read.
+        model: Dated model id, used when `spec` is not given.
+        api_key: The OpenAI key; defaults to `OPENAI_API_KEY`.
+        seed: The seed for a spec built from `model`.
+        spec: The model and its request parameters; defaults to the `digest` role.
+        meter: Records real token usage if supplied.
+        structured: A ready structured-output client, to reuse across articles.
 
     Returns:
-        The digest, carrying ``truncated_retry`` when the second attempt was
+        The digest, carrying `truncated_retry` when the second attempt was
         needed, or None if both attempts failed.
     """
     spec = spec or (client.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
@@ -230,19 +231,23 @@ def digest_text(
 
 
 def cached_body_quality(
-    articles: Sequence[Dict[str, Any]],
+    articles: Sequence[Article],
     *,
     mode: str = "named",
     spec: client.ModelSpec = DEFAULT_SPEC,
-) -> Dict[str, str]:
-    """`body_quality` for the articles already digested, from the cache alone.
+) -> dict[str, str]:
+    """Return `body_quality` for the articles already digested, from the cache alone.
 
-    The gate in `body` mode runs before the digest, so the only verdict on a body
-    it can use is one a previous run paid for. No model is called. An article
-    with no cached digest is simply absent.
+    The gate in `body` mode runs before the digest, so the only verdict it can use
+    is one a previous run paid for. No model is called.
+
+    Args:
+        articles: The candidates, with their `text`.
+        mode: "named" or "masked"; part of the cache lookup.
+        spec: The digest model whose cache is read.
 
     Returns:
-        ``{url: body_quality}``.
+        `{url: body_quality}`; an article with no cached digest is absent.
     """
     keyed = {}
     for a in articles:
@@ -266,27 +271,32 @@ def cached_body_quality(
 
 
 def digest_articles(
-    articles: Sequence[Dict[str, Any]],
+    articles: Sequence[Article],
     *,
-    model: Optional[str] = None,
-    api_key: Optional[str] = None,
+    model: str | None = None,
+    api_key: str | None = None,
     seed: int = 42,
-    spec: Optional[client.ModelSpec] = None,
-    meter: Optional[usage.Meter] = None,
+    spec: client.ModelSpec | None = None,
+    meter: usage.Meter | None = None,
     use_cache: bool = True,
     mode: str = "named",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Digest every admitted article, serving cached digests where they exist.
 
     Args:
-        articles: The selected articles, each carrying ``text``.
+        articles: The selected articles, each carrying `text`.
+        model: Dated model id, used when `spec` is not given.
+        api_key: The OpenAI key; defaults to `OPENAI_API_KEY`.
+        seed: The seed for a spec built from `model`.
         spec: The model and its parameters; overrides `model`/`seed`.
+        meter: Records real token usage if supplied.
+        use_cache: False re-asks the model for everything, for measurement.
+        mode: "named" or "masked"; part of the cache lookup.
 
     Returns:
-        ``{"digests": {url: digest}, "counts": {...}}``. The counts separate
-        generated from cached and record how many needed the truncated retry,
-        because "the cache is working" and "nothing was cached" look identical
-        from the outside.
+        `{"digests": {url: digest}, "counts": {...}}`. The counts separate
+        generated from cached and record the truncated retries, because "the
+        cache is working" and "nothing was cached" look identical from outside.
     """
     spec = spec or (client.ModelSpec(model, seed=seed) if model else DEFAULT_SPEC)
     version = cache_version(spec)
@@ -302,20 +312,12 @@ def digest_articles(
         body = (a.get("text") or "")[:BODY_CAP_CHARS]
         keyed[url] = (content_hash(body), body)
 
-    cached: Dict[str, Any] = {}
+    cached: dict[str, Any] = {}
     if use_cache:
-        try:
-            cached = store.read_artifacts(
-                [h for h, _ in keyed.values()],
-                kind="digest",
-                version=version,
-                mode=mode,
-            )
-        except Exception as e:
-            logger.warning("digest cache unavailable: %s", e)
+        cached = _read_cache([h for h, _ in keyed.values()], version, mode)
 
-    digests: Dict[str, Any] = {}
-    fresh: List[Tuple[str, Any]] = []
+    digests: dict[str, Any] = {}
+    fresh: list[tuple[str, Any]] = []
     counts = {"generated": 0, "cached": 0, "truncated_retry": 0, "failed": 0,
               "no_body": len(articles) - len(with_body)}
 
@@ -346,12 +348,31 @@ def digest_articles(
         counts["generated"] += 1
 
     if fresh and use_cache:
-        try:
-            store.write_artifacts(
-                fresh, kind="digest", version=version,
-                model=spec.model, mode=mode,
-            )
-        except Exception as e:
-            logger.warning("could not cache digests: %s", e)
+        _write_cache(fresh, version, spec, mode)
 
     return {"digests": digests, "counts": counts}
+
+
+def _read_cache(hashes: list[str], version: str, mode: str) -> dict[str, Any]:
+    """Return the cached digests for these body hashes, or nothing if the cache is down."""
+    try:
+        return store.read_artifacts(
+            hashes,
+            kind="digest",
+            version=version,
+            mode=mode,
+        )
+    except Exception as e:
+        logger.warning("digest cache unavailable: %s", e)
+        return {}
+
+
+def _write_cache(fresh: list[tuple[str, Any]], version: str, spec: client.ModelSpec, mode: str) -> None:
+    """Store the fresh digests; a failure is logged, never raised."""
+    try:
+        store.write_artifacts(
+            fresh, kind="digest", version=version,
+            model=spec.model, mode=mode,
+        )
+    except Exception as e:
+        logger.warning("could not cache digests: %s", e)

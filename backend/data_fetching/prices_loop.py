@@ -1,65 +1,40 @@
+"""The prices loop: every ``PRICES_POLL_SECONDS``, FMP quotes for the open markets into `market_price`.
+
+Run by ``main.py prices`` (``--once`` for one tick) and ticked by ``main.py run`` beside the ETL.
+Reference closes and Treasury yields refresh at most once per ET day; one failed tick never stops the loop.
 """
-Prices daemon — long-running market-data poller for the bottom-bar "Prices" pane.
 
-Reached as ``python -m backend.main prices``: a persistent loop that, every
-``PRICES_POLL_SECONDS``, pulls live prices from FMP and upserts the latest
-snapshot into the ``market_price`` table the frontend reads. ``main.py run``
-drives the same tick on its own schedule alongside the ETL.
-
-Cost control:
-  • FMP live quotes are fetched in ONE batched call per tick, and only for asset
-    classes whose market is currently open (``is_open``) — crypto is
-    24/7, US equities follow the NYSE session, commodities the Globex window.
-  • The 1Q/YTD reference closes (FMP history) and the US Treasury yields (FMP
-    treasury-rates) refresh at most once per (ET) day; both are skipped on every
-    other tick.
-
-Resilience: each tick is wrapped so a failure never kills the loop, and SIGINT/
-SIGTERM trigger a clean shutdown. Run ``python -m backend.main prices --once``
-to execute a single tick (used for verification).
-"""
+from __future__ import annotations
 
 import signal
 import logging
 import threading
 from datetime import datetime, timedelta, timezone, date
-from typing import Any, Dict, List, Optional, Tuple
+from types import FrameType
+from typing import Any
 
 from backend.data_fetching import market_config
 from backend.data_upsert import feeds
 from backend.data_fetching import fmp_prices_fetch
 
 # Logging is configured once, by backend/main.py (util/log.py), never at import.
-logger = logging.getLogger("prices_daemon")
+logger = logging.getLogger(__name__)
 
 #: Per-ET-day cap on each daily refresh, so a down upstream is retried
 #: without being hammered every poll interval.
 MAX_REFRESH_ATTEMPTS_PER_DAY = 3
 
 # --- Precomputed asset lookups ----------------------------------------------
-_FMP_ASSETS: List[Dict[str, Any]] = [a for a in market_config.PRICE_ASSETS if a["source"] == "fmp"]
-_BOND_ASSETS: List[Dict[str, Any]] = [a for a in market_config.PRICE_ASSETS if a["source"] == "fmp_treasury"]
-_SORT_ORDER: Dict[str, int] = {a["symbol"]: i for i, a in enumerate(market_config.PRICE_ASSETS)}
-_SRC_TO_INTERNAL: Dict[str, str] = {a["source_symbol"]: a["symbol"] for a in _FMP_ASSETS}
+_FMP_ASSETS: list[dict[str, Any]] = [a for a in market_config.PRICE_ASSETS if a["source"] == "fmp"]
+_BOND_ASSETS: list[dict[str, Any]] = [a for a in market_config.PRICE_ASSETS if a["source"] == "fmp_treasury"]
+_SORT_ORDER: dict[str, int] = {a["symbol"]: i for i, a in enumerate(market_config.PRICE_ASSETS)}
+_SRC_TO_INTERNAL: dict[str, str] = {a["source_symbol"]: a["symbol"] for a in _FMP_ASSETS}
 
 
 # --- Market hours ----------------------------------------------------------
-# Market-hours gating for the Prices daemon.
-#
-# The daemon polls FMP every few minutes; to keep API hits (and cost) down it
-# fetches each asset class only while that market is open. Crypto trades 24/7;
-# US equities follow the NYSE regular session; commodity futures follow the CME
-# Globex window. Sovereign yields are not gated here — the daemon refreshes them
-# once per day.
-#
-# US Eastern time is derived with a small self-contained DST calculation rather
-# than ``zoneinfo`` so this works on Windows without the optional ``tzdata``
-# package. DST (EDT, UTC-4) runs from the second Sunday of March to the first
-# Sunday of November; otherwise EST (UTC-5). The hour-of-transition ambiguity at
-# 02:00 ET is irrelevant to trading windows.
-#
-# Holidays are intentionally not modeled: on a market holiday FMP simply returns
-# the prior close, costing a few redundant calls a year — acceptable.
+# Each asset class is fetched only while its market is open, to save API calls.
+# US Eastern time comes from a small DST rule, not `zoneinfo`, which needs `tzdata` on Windows.
+# Holidays are not modelled: FMP returns the prior close, a few redundant calls a year.
 
 
 def _nth_weekday(year: int, month: int, weekday: int, n: int) -> date:
@@ -77,7 +52,15 @@ def _is_us_dst(d: date) -> bool:
 
 
 def eastern_now(now_utc: datetime) -> datetime:
-    """Convert an aware UTC datetime to a naive US Eastern wall-clock datetime."""
+    """Convert a UTC datetime to naive US Eastern wall-clock time.
+
+    Args:
+        now_utc: An aware datetime, or a naive one taken as UTC.
+
+    Returns:
+        The Eastern wall-clock time, naive (EDT from the second Sunday of March to
+        the first Sunday of November, EST otherwise).
+    """
     if now_utc.tzinfo is None:
         now_utc = now_utc.replace(tzinfo=timezone.utc)
     now_utc = now_utc.astimezone(timezone.utc)
@@ -86,8 +69,7 @@ def eastern_now(now_utc: datetime) -> datetime:
 
 
 def _commodities_open(weekday: int, hour_dec: float) -> bool:
-    """CME Globex window, approximated: Sun 18:00 ET → Fri 17:00 ET, with a
-    daily 17:00–18:00 ET maintenance break Mon–Thu."""
+    """Whether the CME Globex window is open: Sun 18:00 to Fri 17:00 ET, less a daily 17:00-18:00 break."""
     if weekday == 5:  # Saturday
         return False
     if weekday == 6:  # Sunday — opens at the evening Globex restart
@@ -99,12 +81,20 @@ def _commodities_open(weekday: int, hour_dec: float) -> bool:
 
 
 def is_open(asset_class: str, now_utc: datetime) -> bool:
-    """Whether ``asset_class`` is actively trading at ``now_utc`` (aware UTC).
+    """Whether an asset class is trading at a moment.
 
     crypto      → always
     stocks      → NYSE regular session, Mon–Fri 09:30–16:00 ET
     commodities → CME Globex window
     bonds       → not gated (refreshed daily); returns True
+
+    Args:
+        asset_class: ``"crypto"``, ``"stocks"``, ``"commodities"`` or ``"bonds"``;
+            any other class is not gated.
+        now_utc: The moment, aware UTC.
+
+    Returns:
+        True if the class is open (or not gated).
     """
     if asset_class == "crypto":
         return True
@@ -124,7 +114,7 @@ def is_open(asset_class: str, now_utc: datetime) -> bool:
     return True
 
 
-def _pct(px: Optional[float], ref: Optional[float]) -> Optional[float]:
+def _pct(px: float | None, ref: float | None) -> float | None:
     """Percentage move of ``px`` vs reference close ``ref`` (None-safe)."""
     if px is None or ref in (None, 0):
         return None
@@ -137,25 +127,22 @@ def _today_et(now_utc: datetime) -> date:
 
 
 class PricesDaemon:
-    """Holds the small amount of cross-tick state (daily-refresh bookkeeping)."""
+    """The prices loop and its small cross-tick state (reference values, refresh attempts)."""
 
     def __init__(self) -> None:
-        # internal_symbol -> {ref_q, ref_ytd, ...}. A cache of values, not of
-        # whether the day's work is done - that question goes to the database.
-        self.refs: Dict[str, Dict[str, Any]] = {}
-        self._attempts: Dict[str, Tuple[date, int]] = {}
+        """Start with no reference values and no refresh attempts."""
+        # internal_symbol -> {ref_q, ref_ytd, ...}. Values only: whether the day's
+        # refresh is done is asked of the database.
+        self.refs: dict[str, dict[str, Any]] = {}
+        self._attempts: dict[str, tuple[date, int]] = {}
         self._stop = threading.Event()
 
     # -- attempt limiting ---------------------------------------------------
     def _may_attempt(self, job: str, today: date) -> bool:
-        """Cap retries per ET day.
+        """Whether ``job`` has refresh attempts left today (ET).
 
-        Asking the data means a failed refresh leaves the stored date stale, so
-        the next tick tries again - correct, but every five minutes forever if
-        the upstream is down. The old code avoided that for references by
-        stamping the day even on total failure, which also meant a transient
-        blip cost a whole day of 1Q/YTD accuracy. A cap keeps the retry and
-        drops the hammering.
+        A failed refresh leaves the stored date stale, so the next tick retries;
+        the cap stops that from hitting a down upstream every poll interval.
         """
         day, count = self._attempts.get(job, (today, 0))
         if day != today:
@@ -163,16 +150,16 @@ class PricesDaemon:
         return count < MAX_REFRESH_ATTEMPTS_PER_DAY
 
     def _record_attempt(self, job: str, today: date) -> None:
+        """Count one refresh attempt of ``job`` today, restarting the count on a new day."""
         day, count = self._attempts.get(job, (today, 0))
         self._attempts[job] = (today, count + 1 if day == today else 1)
 
     # -- startup ------------------------------------------------------------
     def load_state(self) -> None:
-        """Hydrate reference *values* from the DB so a tick can compute 1Q/YTD.
+        """Load the stored reference values, so a tick can compute 1Q and YTD.
 
-        Whether today's refresh has already happened is no longer inferred here.
-        It is asked of the database each time it matters, so a restart cannot
-        lose the answer and a partially-written table cannot hide it.
+        Whether today's refresh has happened is asked of the database each time,
+        so a restart cannot lose it.
         """
         try:
             self.refs = feeds.read_price_references()
@@ -183,7 +170,11 @@ class PricesDaemon:
 
     # -- daily refreshes ----------------------------------------------------
     def maybe_refresh_references(self, now: datetime) -> None:
-        """Once/day: read quarter-/year-start closes for the FMP assets."""
+        """Once per ET day: read the quarter- and year-start closes of the FMP assets.
+
+        Args:
+            now: The tick's moment, aware UTC.
+        """
         today = _today_et(now)
         try:
             stored = feeds.read_reference_refreshed_on()
@@ -204,7 +195,7 @@ class PricesDaemon:
         symbols = [a["source_symbol"] for a in _FMP_ASSETS]
         fetched = fmp_prices_fetch.fetch_reference_closes(symbols, now_utc=now)
         # Re-key from source symbol to internal symbol for storage + lookups.
-        by_internal: Dict[str, Dict[str, Any]] = {}
+        by_internal: dict[str, dict[str, Any]] = {}
         for src, ref in fetched.items():
             internal = _SRC_TO_INTERNAL.get(src)
             if internal:
@@ -215,13 +206,16 @@ class PricesDaemon:
                 feeds.upsert_price_references(by_internal, today)
             except Exception as e:  # noqa: BLE001
                 logger.warning("Could not persist price references: %s", e)
-        # No day to stamp: the stored rows are the record. A failed fetch leaves
-        # the stored date stale, so the next tick retries until the cap.
+        # The stored rows are the record: a failed fetch leaves their date stale, and the next tick retries.
         logger.info("Reference refresh complete (%d symbols, stored date was %s).",
                     len(by_internal), stored)
 
     def maybe_refresh_yields(self, now: datetime) -> None:
-        """Once/day: fetch US Treasury yields from FMP and upsert them."""
+        """Once per ET day: fetch the US Treasury yields from FMP and upsert them.
+
+        Args:
+            now: The tick's moment, aware UTC.
+        """
         today = _today_et(now)
         try:
             stored_at = feeds.read_yields_updated_at()
@@ -240,7 +234,7 @@ class PricesDaemon:
             return
         self._record_attempt("yields", today)
         metrics = fmp_prices_fetch.fetch_treasury_yields(_BOND_ASSETS, now_utc=now)
-        rows: List[Dict[str, Any]] = []
+        rows: list[dict[str, Any]] = []
         for a in _BOND_ASSETS:
             m = metrics.get(a["symbol"])
             if not m:
@@ -252,13 +246,19 @@ class PricesDaemon:
             except Exception as e:  # noqa: BLE001
                 logger.warning("Could not upsert yield rows: %s", e)
                 return
-        # Nothing to stamp: the upserted rows carry their own updated_at, which is
-        # what the next tick reads. A fully-failed fetch writes nothing and so
-        # retries, up to the cap.
+        # The upserted rows' updated_at is what the next tick reads; a failed fetch writes nothing and retries.
         logger.info("Yield refresh complete (%d/%d symbols).", len(rows), len(_BOND_ASSETS))
 
     # -- live tick ----------------------------------------------------------
-    def _row(self, asset: Dict[str, Any], *, px, chg, q, ytd) -> Dict[str, Any]:
+    def _row(
+        self,
+        asset: dict[str, Any],
+        *,
+        px: float | None,
+        chg: float | None,
+        q: float | None,
+        ytd: float | None,
+    ) -> dict[str, Any]:
         """Build a ``market_price`` upsert row from an asset + its metrics."""
         return {
             "symbol": asset["symbol"],
@@ -273,8 +273,12 @@ class PricesDaemon:
             "sort_order": _SORT_ORDER[asset["symbol"]],
         }
 
-    def tick(self, now: Optional[datetime] = None) -> None:
-        """One poll cycle: daily refreshes (if due) + live FMP quotes for open markets."""
+    def tick(self, now: datetime | None = None) -> None:
+        """One poll cycle: the daily refreshes if due, then live FMP quotes for the open markets.
+
+        Args:
+            now: The tick's moment, aware UTC, or None for now.
+        """
         now = now or datetime.now(timezone.utc)
 
         self.maybe_refresh_references(now)
@@ -288,7 +292,7 @@ class PricesDaemon:
 
         quotes = fmp_prices_fetch.fetch_live_quotes([a["source_symbol"] for a in open_assets])
 
-        rows: List[Dict[str, Any]] = []
+        rows: list[dict[str, Any]] = []
         for a in open_assets:
             q_data = quotes.get(a["source_symbol"])
             if not q_data:
@@ -335,7 +339,9 @@ class PricesDaemon:
         logger.info("Prices daemon stopped.")
 
     def _install_signals(self) -> None:
-        def _handler(signum, _frame):
+        """Make SIGINT and SIGTERM stop the loop after the current tick."""
+        def _handler(signum: int, _frame: FrameType | None) -> None:
+            """Log the signal and set the stop flag."""
             logger.info("Received signal %s; shutting down.", signum)
             self._stop.set()
 
@@ -347,11 +353,10 @@ class PricesDaemon:
 
 
 def run_daemon(once: bool = False) -> None:
-    """One tick, or the poll loop until a signal stops it.
+    """Run one tick, or the poll loop until a signal stops it.
 
-    The DATABASE_URL guard that used to live here has moved to the launch-time
-    check in main.py, which runs for every command and names every missing key
-    at once rather than the first one reached.
+    Args:
+        once: True for a single tick (after loading the stored references).
     """
     daemon = PricesDaemon()
     if once:

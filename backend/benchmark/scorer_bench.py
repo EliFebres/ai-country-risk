@@ -1,10 +1,6 @@
-"""The scorer half of the benchmark.
-
-Five production-mode merges per country (the vote rule in `combine.run_scoring`,
-the production instrument, the masked country label) on the six frozen step 5e
-payloads, compared with the production instrument's stored references
-(gpt-6-luna@low, step 6). This is what `step5e score` and `step5e compare` did
-for the gpt-6-luna switch; that code is at git tag `v2-research-archive`.
+"""The scorer half of the benchmark: five production-mode merges per country (the
+vote in `combine.run_scoring`, the masked label) on the six frozen masked payloads,
+compared with the production scorer's stored references (gpt-6-luna@low).
 """
 
 from __future__ import annotations
@@ -14,17 +10,17 @@ import json
 import statistics as st
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from backend.llm import combine, client, scorer
 from backend.llm import instrument
 from backend.util import usage
+from backend.util.shapes import ModelAnswer, ScorerCall
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-#: The six frozen masked payloads (from backend/measurements/step5e/).
+#: The six frozen masked payloads.
 PAYLOADS = FIXTURES / "step5e"
-#: The production instrument's references, one merge per country with every
-#: merge's score_12m (from backend/measurements/step6/scorer_low/).
+#: The production scorer's references, one merge per country with every merge's score_12m.
 REFERENCES = FIXTURES / "step6" / "scorer_low"
 
 COUNTRIES = ("US", "PT", "KW", "HK", "TW", "RU")
@@ -33,8 +29,18 @@ WORST_SD_MAX = 1.0
 QUOTE_RATE_MAX = 0.15
 
 
-def load_payload(iso2: str) -> Dict[str, Any]:
-    """A frozen payload, refused if its bytes no longer match its fingerprint."""
+def load_payload(iso2: str) -> dict[str, Any]:
+    """Load a frozen payload file, refused if its payload's bytes do not match its fingerprint.
+
+    Args:
+        iso2: One of ``COUNTRIES``.
+
+    Returns:
+        The file: ``payload``, ``payload_sha256``, ``run_date``, ``data``, ``country`` and the rest.
+
+    Raises:
+        RuntimeError: If the payload's sent bytes do not hash to ``payload_sha256``.
+    """
     frozen = json.loads((PAYLOADS / f"payload_{iso2}.json").read_text(encoding="utf-8"))
     sent = scorer.sent_bytes(frozen["payload"])
     if scorer.sent_sha256(sent) != frozen["payload_sha256"]:
@@ -42,26 +48,51 @@ def load_payload(iso2: str) -> Dict[str, Any]:
     return frozen
 
 
-def load_reference(iso2: str) -> Dict[str, Any]:
+def load_reference(iso2: str) -> dict[str, Any]:
+    """Load the production scorer's reference for one country.
+
+    Args:
+        iso2: One of ``COUNTRIES``.
+
+    Returns:
+        The ``reference_<iso2>.json`` file, with ``answer`` and ``all_merges_score_12m``.
+    """
     return json.loads((REFERENCES / f"reference_{iso2}.json").read_text(encoding="utf-8"))
 
 
-def _levels(answer: Dict[str, Any]) -> Dict[str, Optional[int]]:
+def _levels(answer: ModelAnswer) -> dict[str, int | None]:
+    """Each question's level in an answer."""
     return {q: answer["questions"][q]["level"] for q in instrument.QUESTION_IDS}
 
 
-def score_country(iso2: str, spec: client.ModelSpec, meter: usage.Meter, cap_usd: float) -> Dict[str, Any]:
-    """`MERGES` merges of one country. A merge whose call fails is recorded as
-    failed (production would leave the country unscored) and the next begins."""
+def score_country(iso2: str, spec: client.ModelSpec, meter: usage.Meter, cap_usd: float) -> dict[str, Any]:
+    """Run ``MERGES`` production-mode merges of one country's frozen payload.
+
+    A merge whose calls fail is recorded as failed (production would leave the
+    country unscored) and the next begins.
+
+    Args:
+        iso2: One of ``COUNTRIES``.
+        spec: The candidate scorer spec.
+        meter: The benchmark's meter.
+        cap_usd: The spend cap, checked after every call.
+
+    Returns:
+        ``{"frozen", "merges", "calls", "cost_usd"}``: the payload file, each merge, each call, and the spend.
+
+    Raises:
+        usage.BudgetExhausted: If the spend goes over ``cap_usd``.
+    """
     frozen = load_payload(iso2)
     payload = frozen["payload"]
     ids = [a["id"] for a in payload["articles"]]
     run_date = dt.date.fromisoformat(frozen["run_date"])
     spend_before = meter.spend_usd
-    calls: List[Dict[str, Any]] = []
-    merges: List[Dict[str, Any]] = []
+    calls: list[dict[str, Any]] = []
+    merges: list[dict[str, Any]] = []
     for m in range(MERGES):
-        def call(i: int) -> Dict[str, Any]:
+        def call(i: int) -> ScorerCall:
+            """One scorer call of this merge, recorded, with the cap checked after it."""
             got = scorer.score_country(
                 iso2=iso2, payload=payload, article_ids=ids, spec=spec, meter=meter, run_date=run_date,
                 country_label=instrument.MASKED_COUNTRY_LABEL, masked=True)
@@ -88,8 +119,17 @@ def score_country(iso2: str, spec: client.ModelSpec, meter: usage.Meter, cap_usd
             "cost_usd": round(meter.spend_usd - spend_before, 4)}
 
 
-def compare_country(iso2: str, run: Dict[str, Any], spec: client.ModelSpec) -> Dict[str, Any]:
-    """One country against its reference: score spread, per-question agreement, quote rule."""
+def compare_country(iso2: str, run: dict[str, Any], spec: client.ModelSpec) -> dict[str, Any]:
+    """Compare one country's merges with its reference: score spread, per-question agreement, quote rule.
+
+    Args:
+        iso2: One of ``COUNTRIES``.
+        run: What `score_country` returned.
+        spec: The candidate scorer spec, stamped on the new reference.
+
+    Returns:
+        The comparison, with ``reference`` (the first good merge as a reference file) when any merge succeeded.
+    """
     ref = load_reference(iso2)
     ref_levels = _levels(ref["answer"])
     ok = [m for m in run["merges"] if not m["failed"]]
@@ -125,7 +165,7 @@ def compare_country(iso2: str, run: Dict[str, Any], spec: client.ModelSpec) -> D
     return out
 
 
-def _reference(iso2: str, run: Dict[str, Any], ok: List[Dict[str, Any]], spec: client.ModelSpec) -> Dict[str, Any]:
+def _reference(iso2: str, run: dict[str, Any], ok: list[dict[str, Any]], spec: client.ModelSpec) -> dict[str, Any]:
     """The first merge in the shape of a `reference_<iso2>.json`, so the
     canary can be re-frozen for this model from the report (see README)."""
     frozen, first = run["frozen"], ok[0]
@@ -142,8 +182,16 @@ def _reference(iso2: str, run: Dict[str, Any], ok: List[Dict[str, Any]], spec: c
     }
 
 
-def summarise(per_country: Dict[str, Dict[str, Any]], baseline: Dict[str, Any]) -> Dict[str, Any]:
-    """The lines a switch is decided on, beside the production instrument's own numbers."""
+def summarise(per_country: dict[str, dict[str, Any]], baseline: dict[str, Any]) -> dict[str, Any]:
+    """Return the measures a switch is decided on, beside the production scorer's own numbers.
+
+    Args:
+        per_country: `compare_country` per ISO code.
+        baseline: The baseline file's scorer half.
+
+    Returns:
+        Worst SD, face validity, quote rule, failures, agreement, deltas, cost, and ``pass`` for all of them.
+    """
     sds = [v["sd_12m"] for v in per_country.values() if v["merges"] > 1]
     worst = max(sds) if sds else None
     scored = [c for c, v in per_country.items() if v["median_12m"] is not None]
@@ -170,7 +218,21 @@ def summarise(per_country: Dict[str, Dict[str, Any]], baseline: Dict[str, Any]) 
     return out
 
 
-def run(spec: client.ModelSpec, meter: usage.Meter, cap_usd: float, baseline: Dict[str, Any]) -> Dict[str, Any]:
+def run(spec: client.ModelSpec, meter: usage.Meter, cap_usd: float, baseline: dict[str, Any]) -> dict[str, Any]:
+    """Run and compare every country, printing one line each, and summarise.
+
+    Args:
+        spec: The candidate scorer spec.
+        meter: The benchmark's meter.
+        cap_usd: The spend cap.
+        baseline: The baseline file's scorer half.
+
+    Returns:
+        ``per_country`` and the `summarise` measures.
+
+    Raises:
+        usage.BudgetExhausted: If the spend goes over ``cap_usd``.
+    """
     per_country = {}
     for iso2 in COUNTRIES:
         per_country[iso2] = compare_country(iso2, score_country(iso2, spec, meter, cap_usd), spec)

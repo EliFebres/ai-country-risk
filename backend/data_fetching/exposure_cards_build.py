@@ -1,23 +1,7 @@
-"""
-Build `backend/llm/exposure_cards.json`: what each roster country is exposed to.
+"""Build `backend/llm/exposure_cards.json`: each roster country's trade partners, exports, neighbours and rivals.
 
-The relevance gate's spillover test (T5) asks whether an article about another
-country reaches this one through a main trade partner, a main export, a
-neighbour or a security rival. The model cannot judge that without knowing the
-exposures, so each country carries a card.
-
-Partners, exports and land borders come from the CIA World Factbook, via
-github.com/factbook/factbook.json. The edition is the date of the last change to
-the data files, and it is recorded on every card. Sea neighbours and
-security rivals are not in that data. They are written here by hand, and only
-where they matter: a rival is a state in a live military or coercive dispute with
-the country, at most three.
-
-The repository is read from a partial clone (history, and only the blobs that
-are checked out), so each file's edition comes from `git log` rather than the
-GitHub API, whose unauthenticated limit is below two builds.
-
-Refresh yearly (deferred.md §18).
+Read by the relevance gate's spillover test (T5); run by hand yearly (deferred.md §18). Partners, exports and
+land borders come from the CIA World Factbook (factbook.json); sea neighbours and rivals are written here by hand.
 
     python -m backend.data_fetching.exposure_cards_build [--clone DIR]
 """
@@ -30,7 +14,7 @@ import re
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any
 
 from backend.util import roster, paths
 
@@ -88,11 +72,12 @@ NAMES = {"USA": "United States", "US": "United States", "UK": "United Kingdom",
 
 
 def _name(raw: str) -> str:
+    """A factbook country name in the form articles use."""
     raw = raw.strip()
     return NAMES.get(raw, raw)
 
 
-def _partners(text: str, n: int = 5) -> List[str]:
+def _partners(text: str, n: int = 5) -> list[str]:
     """'China 25%, India 13%, ... (2023)' -> ['China', 'India', ...]."""
     body = re.sub(r"\(\d{4}\)\s*$", "", text or "").strip()
     out = []
@@ -103,12 +88,14 @@ def _partners(text: str, n: int = 5) -> List[str]:
     return out[:n]
 
 
-def _commodities(text: str, n: int = 3) -> List[str]:
+def _commodities(text: str, n: int = 3) -> list[str]:
+    """The first ``n`` items of a factbook commodities list, its trailing year dropped."""
     body = re.sub(r"\(\d{4}\)\s*$", "", text or "").strip()
     return [p.strip() for p in body.split(",") if p.strip()][:n]
 
 
-def _borders(geo: Dict) -> List[str]:
+def _borders(geo: dict[str, Any]) -> list[str]:
+    """The land-border countries in a factbook Geography section."""
     text = ((geo.get("Land boundaries") or {}).get("border countries") or {}).get("text", "")
     out = []
     for part in re.split(r";", text):
@@ -120,18 +107,34 @@ def _borders(geo: Dict) -> List[str]:
 
 
 def _git(clone: Path, *args: str) -> str:
+    """A git command's stripped stdout in the clone, raising if it fails."""
     return subprocess.run(["git", "-C", str(clone), *args], check=True,
                           capture_output=True, text=True).stdout.strip()
 
 
-def build(clone: Optional[Path] = None) -> Dict[str, Dict]:
+def build(clone: Path | None = None) -> dict[str, dict[str, Any]]:
+    """Write every roster country's card to ``OUT``; the printed line is the command's output.
+
+    Each file's edition is its last commit date from `git log`, not the GitHub API,
+    whose unauthenticated limit is below two builds.
+
+    Args:
+        clone: An existing clone of factbook.json, or None to clone into a temporary directory.
+
+    Returns:
+        ``{iso2: card}`` as written.
+
+    Raises:
+        subprocess.CalledProcessError: If the clone or a `git log` fails.
+        KeyError: If a roster country has no ``FACTBOOK_PATH`` entry.
+    """
     if clone is None:
         clone = Path(tempfile.mkdtemp(prefix="factbook-")) / "factbook.json"
     if not (clone / ".git").exists():
         subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", REPO, str(clone)], check=True)
 
-    cards: Dict[str, Dict] = {}
-    editions = set()
+    cards: dict[str, dict[str, Any]] = {}
+    editions: set[str] = set()
     for c in roster.COUNTRY_ROSTER:
         iso2 = c["iso2"]
         path = FACTBOOK_PATH[iso2] + ".json"
@@ -157,6 +160,7 @@ def build(clone: Optional[Path] = None) -> Dict[str, Dict]:
 
 
 def main() -> None:
+    """Parse ``--clone`` and build the cards."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--clone", type=Path, help="an existing clone of factbook.json")
     build(ap.parse_args().clone)

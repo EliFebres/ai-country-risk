@@ -1,12 +1,13 @@
-"""The candidate pool: everything about one country that comes before selection.
-
-The economics block, the retrieved articles, the relevance gate and the first
-story check (`gather_candidates`); the thin-pool rule's second page
-(`thin_pool_extra`); and the article rows the evidence store keeps, keyed by
-the hash of the body as read (`article_rows`, `body_hash`).
+"""One country's candidate pool, everything before selection: the economics block,
+retrieval, the relevance gate and the first story check; the thin pool's second
+page; and the `article` rows the evidence store keeps. Called by `llm/assemble.py`.
 """
 
-from typing import Dict, List, Tuple
+from __future__ import annotations
+
+import datetime as dt
+import logging
+from typing import Any
 
 from backend.data_fetching import curated_loader, panel_reader
 from backend.data_upsert import store
@@ -14,41 +15,57 @@ from backend.llm import digest, gate, scorer_payload
 from backend.llm import stories as stories_mod
 from backend.news_fetching import retrieval
 from backend.util import indicators, hashing, usage
-from backend.util.shapes import Gathered
+from backend.util.shapes import Article, Economics, Gathered, PoolReport
+
+logger = logging.getLogger(__name__)
 
 
-def fetch_candidate_pool(country_name: str, iso2: str, *, skip: int = 0) -> Tuple[List[Dict], Dict]:
-    """Fetch one country's candidate pool. No ranking, no budget, no filtering.
+def fetch_candidate_pool(country_name: str, iso2: str, *, skip: int = 0) -> tuple[list[Article], PoolReport]:
+    """Fetch one country's candidate pool and log its pool report line.
 
-    Retrieval lives in ``news_fetching.retrieval``: six theme queries that match the
-    ledgers the score is built from, ten deep, deduplicated on the resolved
-    publisher link. What gets scored is decided afterwards, by the relevance
-    gate — keeping the two apart is the point, because a keyword heuristic
-    deciding what the model was allowed to read is the failure being removed.
+    No ranking and no filtering: what gets scored is decided afterwards by the
+    gate, so a keyword heuristic never decides what the model may read.
+
+    Args:
+        country_name: The roster display name.
+        iso2: The roster ISO-2 code.
+        skip: Results to pass over per theme (``retrieval.DEPTH`` for the second page).
 
     Returns:
         ``(candidates, pool_report)``.
     """
     pool = retrieval.fetch_candidates(country_name, iso2, skip=skip)
-    print(retrieval.format_pool_report(pool["report"]))
+    logger.info(retrieval.format_pool_report(pool["report"]))
     return pool["items"], pool["report"]
 
 
-def body_hash(a: Dict) -> str:
-    """The hash of the body as read, or '' when there was none.
+def body_hash(a: Article) -> str:
+    """Return the hash of the body as read (capped at ``digest.BODY_CAP_CHARS``), or '' when there was none.
 
-    The article's key alongside its URL, and what the manifest records so a
-    week can find the exact text it read.
+    It keys the article beside its URL, and the manifest records it so a week can
+    find the exact text it read.
+
+    Args:
+        a: The article.
+
+    Returns:
+        The content hash, or '' for an article with no body.
     """
     body = (a.get("text") or "")[:digest.BODY_CAP_CHARS]
     return hashing.content_hash(body) if body else ""
 
 
-def article_rows(articles: List[Dict]) -> List[Dict]:
-    """Build `article` rows for the evidence store.
+def article_rows(articles: list[Article]) -> list[dict[str, Any]]:
+    """Build the `article` rows for the evidence store.
 
-    Only facts about the article. The country, how it was read and which theme
+    Only facts about the article: the country, how it was read and which theme
     query found it belong to the run, and go in the manifest.
+
+    Args:
+        articles: The candidates; one without a publisher link or link is skipped.
+
+    Returns:
+        One row per article, in the columns `store.upsert_articles` writes.
     """
     rows = []
     for a in articles:
@@ -73,20 +90,9 @@ def article_rows(articles: List[Dict]) -> List[Dict]:
     return rows
 
 
-def gather_candidates(
-    country_name: str,
-    iso2: str,
-    run_as_of,
-    run_meter: usage.Meter,
-) -> Gathered:
-    """Everything before selection: the economics block, retrieval, the gate
-    and the first story check. Returns ``{"econ", "candidates", "pool_report",
-    "labels", "stories"}``. Shared by the weekly run and by the step 5e
-    selection check, which runs old and new selection on the same candidates.
-    """
-    # 1) Macro payload (pretty, JSON-serializable). ALL_INDICATORS adds
-    #    the merged non-WB indicators (Political Corruption Index) so they
-    #    reach both the LLM payload and the DB upsert.
+def _economics(iso2: str, run_as_of: dt.date) -> Economics:
+    """Build the economics block and log what it resolved, and any ledger left empty."""
+    # Its result is unused; the call raises FileNotFoundError when the country has no panel.
     panel_reader.prepare_llm_payload_pretty(
         country_iso=iso2,
         indicators=indicators.ALL_INDICATORS,
@@ -95,11 +101,7 @@ def gather_candidates(
         deltas=(1, 5),
     )
 
-    # 1b) The economics block: the same numbers, grouped by ledger, each
-    #     carrying five years of history with the direction stated in
-    #     words, and the date it became knowable rather than the date we
-    #     fetched it. A ledger that resolved nothing says so here and is
-    #     counted below.
+    # Grouped by ledger, five years of history each, dated by when a value became knowable.
     econ = scorer_payload.build_economics_block(
         panel_reader.panel_values(iso2, lookback=10),
         curated_loader.load_for_country(iso2),
@@ -107,26 +109,43 @@ def gather_candidates(
         first_seen=store.read_first_seen(iso2),
     )
     res = econ["resolution"]
-    print(
+    logger.info(
         f"[econ] {iso2}: resolved {res['resolved_by_ledger']} of "
         f"{res['expected_by_ledger']} | dates {res['as_of_schemes']}"
     )
     if res["empty_ledgers"]:
-        print(
+        logger.info(
             f"[econ] {iso2}: LEDGER WITH NO INDICATORS: "
             f"{', '.join(res['empty_ledgers'])} — "
             f"dropped: {[d['code'] + ' (' + d['reason'] + ')' for d in res['dropped']]}"
         )
+    return econ
 
-    # 2) Fetch relevant news using multi-query strategy with relevance filtering (+ BROAD query)
+
+def gather_candidates(
+    country_name: str,
+    iso2: str,
+    run_as_of: dt.date,
+    run_meter: usage.Meter,
+) -> Gathered:
+    """Return everything before selection: economics, retrieval, the gate and the first story check.
+
+    Args:
+        country_name: The roster display name (the ISO code stands in when empty).
+        iso2: The roster ISO-2 code.
+        run_as_of: The run's date, which dates the economics block.
+        run_meter: The run's meter, charged for the gate and story calls.
+
+    Returns:
+        The economics block, the candidates, the pool report, the gate's labels and the story check.
+    """
+    econ = _economics(iso2, run_as_of)
+
     candidates, pool_report = fetch_candidate_pool(country_name or iso2, iso2)
 
-    # 2b) The relevance gate. Every candidate is classified once, for
-    #     this country, before anything expensive touches it. Only
-    #     `relevant` articles are eligible, and nothing tops up from
-    #     the rest: if six qualify, six are scored. In `body` mode a
-    #     body a previous digest called `not_article` is read as a
-    #     snippet; the cache is the only digest available this early.
+    # Every candidate is classified once, before anything expensive touches it.
+    # In `body` mode a body an earlier digest called `not_article` is read as a
+    # snippet; the cache is the only digest available this early.
     if gate.DEFAULT_INPUT_MODE == "body":
         known = digest.cached_body_quality(candidates)
         for c in candidates:
@@ -136,15 +155,13 @@ def gather_candidates(
     labels = gate.classify(
         candidates, country_name or iso2, iso2, meter=run_meter
     )
-    # 2b') One story, one article, before the budget is filled. A story
-    #      five outlets carried is one event, and five slots would make it
-    #      read as a trend. The copies set aside free their slots for the
-    #      next eligible article.
+    # One story, one article, before the budget is filled: five outlets' copies
+    # of one event would read as a trend.
     stories = stories_mod.dedupe_stories(
         candidates, labels, country_name or iso2, iso2, meter=run_meter
     )
     sc = stories["counts"]
-    print(
+    logger.info(
         f"[gate] {iso2}: {sc['eligible']} relevant in {sc['stories']} stories, "
         f"{sc['dropped']} set aside as the same story"
         + (f" (title fallback: {stories['problem']})" if stories["method"] != "llm" else "")
@@ -158,16 +175,28 @@ def gather_candidates(
     }
 
 
-def _link(a: Dict) -> str:
+def _link(a: Article) -> str:
+    """The article's publisher link, else its feed link, stripped."""
     return (a.get("publisher_link") or a.get("link") or "").strip()
 
 
-def thin_pool_extra(country_name: str, iso2: str, candidates: List[Dict], labels: Dict,
-                    run_meter: usage.Meter) -> Dict:
-    """The second page for a thin country: fetch results 11-20 per theme,
-    keep what page one did not already hold, and gate those only (the gate
-    cache answers for the rest). Returns the merged candidates and labels and
-    what it cost in fetches and gate calls."""
+def thin_pool_extra(country_name: str, iso2: str, candidates: list[Article], labels: dict[str, dict[str, Any]],
+                    run_meter: usage.Meter) -> dict[str, Any]:
+    """Fetch the second page (results 11-20 per theme) for a thin country and gate only what is new.
+
+    The gate cache answers for the candidates page one already held.
+
+    Args:
+        country_name: The roster display name (the ISO code stands in when empty).
+        iso2: The roster ISO-2 code.
+        candidates: Page one's candidates.
+        labels: Page one's gate labels.
+        run_meter: The run's meter, charged for the gate calls.
+
+    Returns:
+        ``{"candidates", "labels", "report"}``: the merged pool and labels, and what
+        the second page fetched, added and cost in gate calls.
+    """
     extra, extra_report = fetch_candidate_pool(country_name or iso2, iso2, skip=retrieval.DEPTH)
     known = {_link(c) for c in candidates}
     merged = retrieval.dedupe(candidates + extra)

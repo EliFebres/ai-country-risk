@@ -1,30 +1,42 @@
+"""Read a country's World Bank panel back from Parquet, for the economics block of its payload.
+
+`news_fetching.gather` reads `panel_values` for each country the weekly run scores.
+"""
+
+from __future__ import annotations
+
 import re
+from datetime import datetime, timezone
+from typing import Any
+
 import duckdb
 import pandas as pd
-
-from datetime import datetime, timezone
 
 from backend.util import indicators as indicators_mod
 from backend.util import paths
 
-
-# Anchor all data paths to backend/, via the one resolver. The writer of this
-# panel (data_fetching) now reads the same constant, so reader and writer cannot
-# disagree about where it lives.
-BACKEND_DIR = paths.BACKEND_DIR
+# The writer (`panels.py`) takes the same constant, so the two cannot disagree on where the panel lives.
 DATA_DIR    = paths.PANEL_DIR
 
 
 def query_macro_panel(country_iso_code: str) -> pd.DataFrame:
-    """
-    Load and return World-Bank macro-panel data for *country_iso_code*
-    (years ≥ 2000) from «backend/data/wb_panel_wide/».
-    """
-    # ---- validation --------------------------------------------------------
-    assert isinstance(country_iso_code, str) and country_iso_code, "`country_iso_code` must be a non-empty str"
-    assert re.fullmatch(r"[A-Z]{2,3}", country_iso_code), "`country_iso_code` must be a 2- or 3-letter uppercase ISO code"
+    """Load a country's panel rows from 2000 on, ordered by year.
 
-    # ---- compose partition path -------------------------------------------
+    Args:
+        country_iso_code: The partition's code, 2 or 3 uppercase letters.
+
+    Returns:
+        The panel as a DataFrame, one row per year, with a ``year`` column.
+
+    Raises:
+        ValueError: If the code is not 2 or 3 uppercase letters.
+        FileNotFoundError: If the country has no parquet file under ``DATA_DIR``.
+    """
+    if not (isinstance(country_iso_code, str) and country_iso_code):
+        raise ValueError(f"country_iso_code must be a non-empty str, got {country_iso_code!r}")
+    if not re.fullmatch(r"[A-Z]{2,3}", country_iso_code):
+        raise ValueError(f"country_iso_code must be a 2- or 3-letter uppercase ISO code, got {country_iso_code!r}")
+
     part_dir = DATA_DIR / f"country_code={country_iso_code}"
     parquet_files = sorted(part_dir.glob("*.parquet"))
 
@@ -37,7 +49,7 @@ def query_macro_panel(country_iso_code: str) -> pd.DataFrame:
             f"  • Check permissions / paths in your runtime environment"
         )
 
-    # Use glob form so DuckDB can read the full partition if multiple files exist
+    # Glob form, so DuckDB reads the whole partition if it holds several files.
     parquet_glob = (part_dir / "*.parquet").as_posix()
 
     sql = f"""
@@ -49,6 +61,41 @@ def query_macro_panel(country_iso_code: str) -> pd.DataFrame:
     return duckdb.sql(sql).df()
 
 
+def _indicator_entry(
+    df: pd.DataFrame,
+    raw_col: str,
+    latest_row: pd.Series,
+    lookback: int,
+    deltas: tuple[int, ...],
+) -> dict[str, Any]:
+    """One indicator's latest value, percentage changes and recent series."""
+    # last `lookback` values
+    series = (
+        df.set_index("year")[raw_col]
+          .dropna()
+          .tail(lookback)
+          .round(2)
+          .to_dict()
+    )
+
+    delta_vals = {}
+    for h in deltas:
+        pct = (
+            df.set_index("year")[raw_col]
+              .pct_change(h, fill_method=None)
+              .round(3)
+              .tail(1)
+              .iloc[0]
+        )
+        delta_vals[f"Δ{h}y"] = None if pd.isna(pct) else float(pct)
+
+    return {
+        "latest": None if pd.isna(latest_row[raw_col]) else round(float(latest_row[raw_col]), 2),
+        **delta_vals,
+        "series": series,
+    }
+
+
 def prepare_llm_payload_pretty(
     country_iso: str,
     indicators: dict[str, str],
@@ -56,58 +103,46 @@ def prepare_llm_payload_pretty(
     since: int = 2015,
     lookback: int = 10,
     deltas: tuple[int, ...] = (1, 5),
-) -> dict:
-    """
-    Build a compact, human-readable payload of recent macro-economic data
-    suitable for an LLM.
-    """
-    # ---- validation --------------------------------------------------------
-    assert isinstance(country_iso, str) and re.fullmatch(r"[A-Z]{2,3}", country_iso), \
-        "`country_iso` must be a 2- or 3-letter uppercase ISO code"
-    assert isinstance(indicators, dict) and indicators, "`indicators` must be a non-empty dict"
-    assert all(isinstance(k, str) and k for k in indicators.keys()), "indicator keys must be non-empty str"
-    assert isinstance(since, int) and 1900 <= since <= datetime.now().year, "`since` must be a reasonable year"
-    assert isinstance(lookback, int) and lookback > 0, "`lookback` must be a positive int"
-    assert all(isinstance(h, int) and h > 0 for h in deltas), "`deltas` must contain positive ints"
+) -> dict[str, Any]:
+    """Summarise a country's panel by display name: latest value, changes and recent series.
 
-    # ---- load & filter panel ----------------------------------------------
+    Args:
+        country_iso: The partition's code, 2 or 3 uppercase letters.
+        indicators: Panel column -> source code; the keys are the columns read.
+        since: The first year kept.
+        lookback: How many of the latest values each series keeps.
+        deltas: The horizons, in years, of the percentage changes.
+
+    Returns:
+        ``{"country", "latest_year", "indicators", "_meta"}``, indicators keyed by display name.
+
+    Raises:
+        ValueError: If an argument is out of range or the wrong type.
+        FileNotFoundError: If the country has no panel.
+    """
+    if not (isinstance(country_iso, str) and re.fullmatch(r"[A-Z]{2,3}", country_iso)):
+        raise ValueError(f"country_iso must be a 2- or 3-letter uppercase ISO code, got {country_iso!r}")
+    if not (isinstance(indicators, dict) and indicators):
+        raise ValueError("indicators must be a non-empty dict")
+    if not all(isinstance(k, str) and k for k in indicators.keys()):
+        raise ValueError(f"indicator keys must be non-empty str, got {list(indicators.keys())!r}")
+    if not (isinstance(since, int) and 1900 <= since <= datetime.now().year):
+        raise ValueError(f"since must be a year from 1900 to this year, got {since!r}")
+    if not (isinstance(lookback, int) and lookback > 0):
+        raise ValueError(f"lookback must be a positive int, got {lookback!r}")
+    if not all(isinstance(h, int) and h > 0 for h in deltas):
+        raise ValueError(f"deltas must contain positive ints, got {deltas!r}")
+
     df = query_macro_panel(country_iso)
     df = df[df.year >= since]
 
     latest_row  = df.tail(1).squeeze()
     latest_year = int(latest_row["year"])
 
-    # ---- per-indicator build ----------------------------------------------
-    ind_payload: dict[str, dict] = {}
+    ind_payload: dict[str, dict[str, Any]] = {}
     for raw_col in indicators.keys():
         pretty_name = indicators_mod.NICE_NAME.get(raw_col, raw_col)
-
-        # last `lookback` values
-        series = (
-            df.set_index("year")[raw_col]
-              .dropna()
-              .tail(lookback)
-              .round(2)
-              .to_dict()
-        )
-
-        # Δ-changes
-        delta_vals = {}
-        for h in deltas:
-            pct = (
-                df.set_index("year")[raw_col]
-                  .pct_change(h, fill_method=None)
-                  .round(3)
-                  .tail(1)
-                  .iloc[0]
-            )
-            delta_vals[f"Δ{h}y"] = None if pd.isna(pct) else float(pct)
-
-        ind_payload[pretty_name] = {
-            "latest": None if pd.isna(latest_row[raw_col]) else round(float(latest_row[raw_col]), 2),
-            **delta_vals,
-            "series": series,
-        }
+        ind_payload[pretty_name] = _indicator_entry(df, raw_col, latest_row, lookback, deltas)
 
     return {
         "country": country_iso,
@@ -127,29 +162,31 @@ def panel_values(
     *,
     since: int = 2000,
     lookback: int = 10,
-) -> dict[str, dict]:
-    """Return the panel keyed by its own column names, for the payload builder.
+) -> dict[str, dict[str, Any]]:
+    """A country's panel keyed by its own column names, with the year of each value.
 
-    `prepare_llm_payload_pretty` keys its output by display label, which is a
-    presentation decision and a poor join key. The economics block joins on the
-    registry instead, so it needs the panel column and the year each value
-    belongs to — the year being what `vintage` dates the observation from.
+    The economics block joins on the registry, not on display labels, and dates
+    each observation from its year (`vintage`).
+
+    Args:
+        country_iso: The partition's code, 2 or 3 uppercase letters.
+        since: The first year kept.
+        lookback: How many of the latest values each series keeps.
 
     Returns:
-        ``{panel_col: {"latest", "latest_year", "series"}}``, carrying only the
-        columns that actually hold a value. A column the panel does not have is
-        absent rather than present-and-null, so the caller can tell "this
-        country has no row" from "this indicator is not in the panel at all".
+        ``{panel_col: {"latest", "latest_year", "series"}}`` for the columns that hold
+        a value; a column with none is absent, not null.
+
+    Raises:
+        ValueError: If the code is not 2 or 3 uppercase letters.
+        FileNotFoundError: If the country has no panel.
     """
     df = query_macro_panel(country_iso)
     df = df[df.year >= since]
 
-    out: dict[str, dict] = {}
+    out: dict[str, dict[str, Any]] = {}
     for col in df.columns:
-        # The panel carries its partition key (`country_code`) as a column, and
-        # a partition key is not an observation. Selecting on dtype rather than
-        # on a name list means a new non-numeric column cannot break this the
-        # way the first one did.
+        # Numeric columns only: the partition key (`country_code`) is a column but not an observation.
         if col == "year" or not pd.api.types.is_numeric_dtype(df[col]):
             continue
         s = df.set_index("year")[col].dropna()

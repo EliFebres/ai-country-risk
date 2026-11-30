@@ -1,28 +1,7 @@
-"""
-The structural facts the framework needs before it reads a single number.
+"""Each country's structural facts (region, income group, monetary regime), read first by the scorer.
 
-A 7% policy rate means something different in a country that sets its own rate
-than in one that imports Frankfurt's. A current-account deficit means something
-different under a currency board than under a float. The scorer is given these
-first, so the rest of the payload is read against them rather than against a
-default assumption about how countries work.
-
-Three facts, from two kinds of source:
-
-* **Region** and **income group** come from the World Bank's own country
-  endpoint. They are classifications the World Bank maintains and revises, so
-  they are fetched rather than typed — a hand-copied income group is a fact that
-  silently goes stale the year a country is reclassified.
-
-* **Monetary regime** is declared in `roster.MONETARY_REGIME`. There is no
-  machine-readable source that says what a currency board is; the IMF's own
-  classification is published annually as a PDF table. It is a small, slow-moving
-  judgement, so it is written down once with its reasoning rather than scraped.
-
-Taiwan is not a World Bank member and is absent from the endpoint. It gets its
-region and income group from the declared fallback rather than being dropped —
-a country with no structural facts at all would have the rest of its payload
-read against nothing.
+Region and income group are fetched from the World Bank (it revises them); the regime is declared
+in `roster.MONETARY_REGIME`. The weekly run reads the stored JSON; this command rewrites it:
 
     python -m backend.data_fetching.structural_facts
 """
@@ -31,7 +10,7 @@ from __future__ import annotations
 
 import json
 import urllib.request
-from typing import Any, Dict, Optional
+from typing import Any
 
 from backend.util import roster, paths
 
@@ -48,9 +27,8 @@ SOURCE_NOTE = (
     "backend/util/roster.py::MONETARY_REGIME."
 )
 
-# Countries the World Bank does not classify. Stated rather than silently
-# missing, with the reason, so nobody later reads the gap as an error.
-FALLBACKS: Dict[str, Dict[str, str]] = {
+# Countries the World Bank does not classify, each with its reason, so the gap is not read as an error.
+FALLBACKS: dict[str, dict[str, str]] = {
     "TW": {
         "region": "East Asia & Pacific",
         "income_group": "High income",
@@ -62,8 +40,21 @@ FALLBACKS: Dict[str, Dict[str, str]] = {
 }
 
 
-def fetch(out_path: Any = None) -> Dict[str, Dict[str, Any]]:
-    """Fetch region and income group, merge the declared regime, and write JSON."""
+def fetch(out_path: Any = None) -> dict[str, dict[str, Any]]:
+    """Fetch region and income group, merge the declared regime, and write the JSON.
+
+    Its two printed lines are the command's own output.
+
+    Args:
+        out_path: The JSON file to write, or None for ``FACTS_PATH``.
+
+    Returns:
+        ``{iso2: facts}`` for every roster country, as written under ``"countries"``.
+
+    Raises:
+        ValueError: If the endpoint's answer has the wrong shape, or a roster country
+            has no declared regime, or is neither classified nor in ``FALLBACKS``.
+    """
     out_path = out_path or FACTS_PATH
 
     req = urllib.request.Request(
@@ -76,7 +67,7 @@ def fetch(out_path: Any = None) -> Dict[str, Dict[str, Any]]:
 
     wb = {c["iso2Code"]: c for c in body[1] if c.get("iso2Code")}
 
-    facts: Dict[str, Dict[str, Any]] = {}
+    facts: dict[str, dict[str, Any]] = {}
     missing = []
     for entry in roster.COUNTRY_ROSTER:
         iso2 = entry["iso2"]
@@ -124,8 +115,15 @@ def fetch(out_path: Any = None) -> Dict[str, Dict[str, Any]]:
     return facts
 
 
-def load(path: Any = None) -> Dict[str, Dict[str, Any]]:
-    """Read the stored facts. Empty if the file is absent."""
+def load(path: Any = None) -> dict[str, dict[str, Any]]:
+    """Read the stored facts of every country.
+
+    Args:
+        path: The JSON file to read, or None for ``FACTS_PATH``.
+
+    Returns:
+        ``{iso2: facts}``; empty if the file is absent.
+    """
     path = path or FACTS_PATH
     try:
         return json.loads(path.read_text(encoding="utf-8")).get("countries", {})
@@ -133,8 +131,16 @@ def load(path: Any = None) -> Dict[str, Dict[str, Any]]:
         return {}
 
 
-def for_country(iso2: str, path: Any = None) -> Optional[Dict[str, Any]]:
-    """One country's structural facts, or None."""
+def for_country(iso2: str, path: Any = None) -> dict[str, Any] | None:
+    """One country's structural facts.
+
+    Args:
+        iso2: The country's ISO-2 code, any case.
+        path: The JSON file to read, or None for ``FACTS_PATH``.
+
+    Returns:
+        The country's facts, or None if it has none stored.
+    """
     return load(path).get((iso2 or "").upper())
 
 

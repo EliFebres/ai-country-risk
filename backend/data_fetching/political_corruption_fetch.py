@@ -1,26 +1,15 @@
+"""Fetch V-Dem's Political Corruption Index (0 to 1, higher is more corrupt) from Our World in Data.
+
+The World Bank does not serve it; `panel_writer.merge_extra_indicators` adds it to each country's panel.
+One download per process serves every country; any failure degrades to an empty series.
 """
-Political Corruption Index (V-Dem, via Our World in Data).
 
-The World Bank API does **not** serve the V-Dem "Political Corruption Index", so
-this module fetches it from Our World in Data's stable grapher CSV endpoint and
-exposes it per-country in the same shape the World Bank panel uses (a year-indexed
-``pandas.Series``). The series is merged into each country's wide panel by
-``panel_writer.merge_extra_indicators`` so the rest of the pipeline
-(parquet -> panel_reader -> feeds -> Postgres) treats it like any other
-indicator.
-
-Scale: 0-1, **higher = more corrupt** (opposite polarity to the WB z-score
-indicators). Country code in the source CSV is ISO-3; callers pass an
-ISO-2 -> ISO-3 mapping (see ``roster.ISO3_BY_ISO2``).
-
-The whole CSV (all countries, all years) is downloaded **once per process** via
-``functools.lru_cache`` — one HTTP GET serves every country in a run.
-"""
+from __future__ import annotations
 
 import io
 import logging
+from collections.abc import Mapping
 from functools import lru_cache
-from typing import Mapping, Optional
 
 import pandas as pd
 import requests
@@ -37,12 +26,7 @@ _TIMEOUT = 30  # seconds
 
 @lru_cache(maxsize=1)
 def _download_owid_df() -> pd.DataFrame:
-    """Download the OWID Political Corruption Index CSV once and cache it.
-
-    Returns an empty DataFrame on any network/parse failure so the surrounding
-    pipeline degrades gracefully (mirrors ``world_bank.wb_series`` returning
-    empty on missing data) rather than aborting the whole run.
-    """
+    """Download the OWID CSV once per process; an empty frame on any failure."""
     try:
         resp = requests.get(OWID_CSV_URL, headers=_HEADERS, timeout=_TIMEOUT)
         resp.raise_for_status()
@@ -54,7 +38,7 @@ def _download_owid_df() -> pd.DataFrame:
         return pd.DataFrame()
 
 
-def _value_column(df: pd.DataFrame) -> Optional[str]:
+def _value_column(df: pd.DataFrame) -> str | None:
     """Identify the corruption-value column (robust to minor OWID header changes)."""
     meta_cols = {"Entity", "Code", "Year"}
     candidates = [c for c in df.columns if c not in meta_cols and "region" not in c.lower()]
@@ -66,9 +50,11 @@ def _value_column(df: pd.DataFrame) -> Optional[str]:
 
 @lru_cache(maxsize=1)
 def load_corruption_by_iso3() -> dict[str, pd.Series]:
-    """Return ``{ISO3: year-indexed float Series}`` for the Political Corruption Index.
+    """Every country's Political Corruption Index series, keyed by ISO-3.
 
-    Empty dict if the CSV could not be fetched or lacks the expected columns.
+    Returns:
+        ``{iso3: float Series indexed by int year}``; empty if the CSV could not be
+        fetched or lacks the expected columns.
     """
     df = _download_owid_df()
     if df.empty or not {"Code", "Year"}.issubset(df.columns):
@@ -87,7 +73,7 @@ def load_corruption_by_iso3() -> dict[str, pd.Series]:
                .dropna()
                .astype("float64")
         )
-        # Coerce the year index to plain ints so it aligns with the WB panel index.
+        # Plain int years, so the series aligns with the World Bank panel's index.
         series.index = series.index.astype(int)
         series = series[~series.index.duplicated(keep="last")].sort_index()
         out[str(iso3)] = series
@@ -98,22 +84,19 @@ def corruption_series_for_iso2(
     iso2: str,
     iso3_by_iso2: Mapping[str, str],
     *,
-    max_year: Optional[int] = None,
+    max_year: int | None = None,
 ) -> pd.Series:
-    """Year-indexed Political Corruption Index series for one ISO-2 country.
+    """One country's Political Corruption Index series.
 
     Args:
-        iso2: ISO-2 country code (the World Bank / DB key).
-        iso3_by_iso2: Mapping ISO-2 -> ISO-3 (e.g. ``roster.ISO3_BY_ISO2``);
-            the OWID CSV is keyed by ISO-3.
-        max_year: If given, drop years greater than this. Used to clamp the
-            series to the World Bank panel's latest year so adding this indicator
-            never advances the panel's ``latest_year`` and silently nulls the
-            existing indicators' ``latest`` values.
+        iso2: The country's ISO-2 code.
+        iso3_by_iso2: ISO-2 -> ISO-3 (e.g. ``roster.ISO3_BY_ISO2``); OWID is keyed by ISO-3.
+        max_year: Drop years after this one, or None. The panel writer passes the
+            panel's latest year, so this column never advances it.
 
     Returns:
-        A float64 ``pandas.Series`` indexed by int year (empty if the country is
-        absent from OWID or the CSV could not be fetched).
+        A float64 Series indexed by int year; empty if the country is absent from
+        OWID or the CSV could not be fetched.
     """
     iso3 = iso3_by_iso2.get(iso2)
     if not iso3:

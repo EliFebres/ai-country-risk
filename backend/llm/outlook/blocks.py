@@ -1,13 +1,12 @@
-"""
-The seven blocks the outlook payload is made of, each read from what the
-database knew on the run date, and the date helpers they share.
-"""
+"""The seven blocks the outlook payload is made of, each read from what the
+database knew on the run date, and the date helpers they share. Called by
+`outlook/assemble.py` once per country, after the scorer has written the week."""
 
 from __future__ import annotations
 
 import datetime as dt
 import statistics
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm import instrument
@@ -15,6 +14,7 @@ from backend.llm.forecast import grade as forecast_grade
 from backend.llm.outlook import instrument as outlook_instrument
 from backend.util import indicators as indicators_mod
 from backend.util.dates import to_date
+from backend.util.shapes import Manifest, ScoringResult
 from backend.data_fetching import market_config
 
 
@@ -24,25 +24,29 @@ S = outlook_instrument.OUTLOOK_SCORING
 # --- small helpers ----------------------------------------------------------
 
 
-def _iso(value: Any) -> Optional[str]:
+def _iso(value: Any) -> str | None:
+    """The value as an ISO date string, or None when it is not a date."""
     d = to_date(value)
     return d.isoformat() if d else None
 
 
 def _short_question(qid: str) -> str:
+    """The question's first sentence, ending in a full stop."""
     text = instrument.QUESTION_TEXT.get(qid, "")
     head = text.split(". ", 1)[0]
     return head if head.endswith(".") else head + "."
 
 
 def _weeks(a: dt.date, b: dt.date) -> float:
+    """Weeks from `b` to `a`, to one decimal."""
     return round((a - b).days / 7, 1)
 
 
 # --- the seven blocks -------------------------------------------------------
 
 
-def _articles(iso2: str, manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _articles(iso2: str, manifest: Manifest) -> list[dict[str, Any]]:
+    """The week's selected articles as the outlook sees them: no publisher."""
     selected = manifest.get("selected") or []
     by_url = store.read_articles([a.get("url") for a in selected if a.get("url")])
     out = []
@@ -51,7 +55,7 @@ def _articles(iso2: str, manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
         out.append({
             "id": a.get("id"),
             "title": art.get("title") or "",
-            # No publisher (2026-11-28): an outlet can name the country.
+            # No publisher: an outlet can name the country.
             "published": _iso(art.get("published_at") or art.get("page_published_at")),
             "themes": a.get("themes") or [],
             "body_status": a.get("body_status"),
@@ -59,7 +63,9 @@ def _articles(iso2: str, manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
-def _block_reading(snapshot: Dict[str, Any], scoring: Dict[str, Any], articles: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _block_reading(snapshot: dict[str, Any], scoring: ScoringResult,
+                   articles: list[dict[str, Any]]) -> dict[str, Any]:
+    """Block 1: this week's score, ledgers and checklist answers, and its articles."""
     questions = scoring.get("questions") or {}
     checklist = {}
     for qid in instrument.QUESTION_IDS:
@@ -92,15 +98,25 @@ def _block_reading(snapshot: Dict[str, Any], scoring: Dict[str, Any], articles: 
     }
 
 
-def combine_scorer_tag(row: Dict[str, Any]) -> Optional[str]:
+def combine_scorer_tag(row: dict[str, Any]) -> str | None:
+    """Return the tag of the scorer that wrote a snapshot row (`combine.scorer_tag`).
+
+    Args:
+        row: A stored snapshot row, with its manifest.
+
+    Returns:
+        The scorer tag, or None when the row does not say.
+    """
     from backend.llm import combine
     return combine.scorer_tag(row)
 
 
-def _scorer_changes(series: List[Dict[str, Any]], scorer_by_date: Dict[str, Optional[str]],
-                    offset: Optional[float]) -> List[Dict[str, Any]]:
-    """Where the scorer changed inside the series, said in words, so a step
-    in the score at that date is not read as the country moving."""
+def _scorer_changes(series: list[dict[str, Any]], scorer_by_date: dict[str, str | None],
+                    offset: float | None) -> list[dict[str, Any]]:
+    """Where the scorer changed inside the series, said in words.
+
+    So a step in the score at that date is not read as the country moving.
+    """
     out, prev = [], None
     for p in series:
         tag = scorer_by_date.get(_iso(p["run_date"]))
@@ -118,8 +134,8 @@ def _scorer_changes(series: List[Dict[str, Any]], scorer_by_date: Dict[str, Opti
     return out
 
 
-def _rescore_offset(iso2: Optional[str]) -> Optional[float]:
-    """The median step the step 6 re-score measured for a country, or None."""
+def _rescore_offset(iso2: str | None) -> float | None:
+    """The median score_12m step the stored re-score diagnostics measured for a country, or None."""
     if not iso2:
         return None
     rows = store.read_diagnostics(kind="rescore", country_iso2=iso2)
@@ -130,8 +146,9 @@ def _rescore_offset(iso2: Optional[str]) -> Optional[float]:
     return deltas[len(deltas) // 2] if len(deltas) % 2 else (deltas[len(deltas) // 2 - 1] + deltas[len(deltas) // 2]) / 2
 
 
-def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], run_date: dt.date,
-                 iso2: Optional[str] = None) -> Dict[str, Any]:
+def _block_trend(series: list[dict[str, Any]], history: list[dict[str, Any]], run_date: dt.date,
+                 iso2: str | None = None) -> dict[str, Any]:
+    """Block 2: the score series with the 4- and 12-week changes already computed."""
     from backend.llm import combine
     ledgers = ("friction", "order", "information", "edge")
     scorer_by_date = {_iso(h["run_date"]): combine.scorer_tag(h) for h in history}
@@ -144,7 +161,8 @@ def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], ru
     changes = _scorer_changes(series, scorer_by_date, _rescore_offset(iso2)) if scorer_by_date else []
     change_dates = [c["run_date"] for c in changes]
 
-    def change(days: int) -> Dict[str, Any]:
+    def change(days: int) -> dict[str, Any]:
+        """The change from the last snapshot at least `days` before the run date to the latest."""
         target = run_date - dt.timedelta(days=days)
         cands = [p for p in series if p["run_date"] <= target]
         if not cands or not series:
@@ -162,7 +180,7 @@ def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], ru
                               else cur[f"{led}_score"] - ref[f"{led}_score"]) for led in ledgers},
         }
 
-    levels: Dict[str, List[Dict[str, Any]]] = {qid: [] for qid in instrument.QUESTION_IDS}
+    levels: dict[str, list[dict[str, Any]]] = {qid: [] for qid in instrument.QUESTION_IDS}
     for h in sorted(history, key=lambda r: r["run_date"]):
         qs = ((h.get("manifest") or {}).get("scoring") or {}).get("questions") or {}
         for qid in instrument.QUESTION_IDS:
@@ -184,7 +202,8 @@ def _block_trend(series: List[Dict[str, Any]], history: List[Dict[str, Any]], ru
     }
 
 
-def _block_data(manifest: Dict[str, Any], scoring: Dict[str, Any], prev_manifest: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def _block_data(manifest: Manifest, scoring: ScoringResult, prev_manifest: Manifest | None) -> dict[str, Any]:
+    """Block 3: the data half, each indicator with its change against the previous snapshot."""
     indicators = scoring.get("indicators") or {}
     prev = ((prev_manifest or {}).get("scoring") or {}).get("indicators") or {}
     as_of = {i.get("code"): i for i in manifest.get("indicators") or []}
@@ -220,7 +239,8 @@ def _block_data(manifest: Dict[str, Any], scoring: Dict[str, Any], prev_manifest
     }
 
 
-def _calendar_rows(iso2: str, run_date: dt.date) -> Tuple[List[Dict[str, Any]], str]:
+def _calendar_rows(iso2: str, run_date: dt.date) -> tuple[list[dict[str, Any]], str]:
+    """The calendar rows knowable on the run date in the horizon, and a status phrase."""
     if iso2 not in market_config.FMP_CALENDAR_COUNTRIES:
         return [], "not available (country not in the FMP calendar allowlist)"
     window = dict(start=run_date, end=run_date + dt.timedelta(days=S["calendar_horizon_days"]),
@@ -228,10 +248,7 @@ def _calendar_rows(iso2: str, run_date: dt.date) -> Tuple[List[Dict[str, Any]], 
     rows = store.read_calendar_events(iso2, **window)
     if rows:
         return rows, "available"
-    # Step 7a: a country whose calendar has no High or Medium row in the window
-    # (PT, KW, HK and most small economies) gets its Low rows, labelled, in the
-    # outlook's block only. The watch list and the frontend pane stay High and
-    # Medium (`watch.ingest` skips Low; risk-server reads 'h','m').
+    # Low rows reach this block only; `watch.ingest` and the frontend keep to High and Medium.
     if S["calendar_low_fallback"]:
         low = store.read_calendar_events(iso2, importance=("l",), **window)
         if low:
@@ -239,14 +256,15 @@ def _calendar_rows(iso2: str, run_date: dt.date) -> Tuple[List[Dict[str, Any]], 
     return rows, "not available (no rows knowable on this date)"
 
 
-def _block_dated(scoring: Dict[str, Any], open_items: List[Dict[str, Any]],
-                 calendar_rows: List[Dict[str, Any]], calendar_status: str, run_date: dt.date) -> Dict[str, Any]:
+def _block_dated(scoring: ScoringResult, open_items: list[dict[str, Any]],
+                 calendar_rows: list[dict[str, Any]], calendar_status: str, run_date: dt.date) -> dict[str, Any]:
+    """Block 4: this week's scheduled events, the open watch list and the calendar.
+
+    Calendar items are resolved by the feed, never by the model, so they are
+    listed compactly and are not in the set the model must answer for.
+    """
     events = (scoring.get("events") or {}).get("valid") or []
-    # Calendar items are resolved by the feed (an actual appears or the row is
-    # pruned), never by the model, so they are listed compactly and are not in
-    # the set the model must answer for. Everything else it must address.
-    # The model reads back its own masked text, never the published title
-    # (which carries real names since step 7a).
+    # The model reads back its own masked text: the published title carries real names.
     items = [{
         "item_id": i["item_id"], "kind": i["kind"], "title": i.get("title_masked") or i["title"],
         "due_date": _iso(i.get("due_date")), "window_end": _iso(i.get("window_end")),
@@ -277,7 +295,8 @@ _PREV_FIELDS = ("run_date", "horizon_4w", "horizon_12w", "ledger_direction", "dr
                 "changes_since_last")
 
 
-def _block_memory(iso2: str, run_date: dt.date) -> Tuple[Dict[str, Any], Optional[dt.date]]:
+def _block_memory(iso2: str, run_date: dt.date) -> tuple[dict[str, Any], dt.date | None]:
+    """Block 5: the previous outlook and its grades matured by the run date, and that outlook's date."""
     prev = store.read_latest_outlook(iso2, before=run_date)
     if not prev:
         return {"previous_outlook": None, "evaluations": [], "note": "first outlook"}, None
@@ -298,7 +317,8 @@ def _block_memory(iso2: str, run_date: dt.date) -> Tuple[Dict[str, Any], Optiona
     return {"previous_outlook": view, "evaluations": evals, "note": note}, prev["run_date"]
 
 
-def _quantile(values: List[float], q: float) -> float:
+def _quantile(values: list[float], q: float) -> float:
+    """The `q` quantile by linear interpolation, to two decimals; NaN when empty."""
     if not values:
         return float("nan")
     ordered = sorted(values)
@@ -307,12 +327,13 @@ def _quantile(values: List[float], q: float) -> float:
     return round(ordered[lo] + (ordered[hi] - ordered[lo]) * (pos - lo), 2)
 
 
-def _block_base_rates(run_date: dt.date, noise: Dict[str, Any]) -> Dict[str, Any]:
+def _block_base_rates(run_date: dt.date, noise: dict[str, Any]) -> dict[str, Any]:
+    """Block 6: how far score_12m moves in 4 and 12 weeks across the roster, with the noise floor."""
     rows = store.read_roster_scores(until=run_date)
-    by_country: Dict[str, List[Dict[str, Any]]] = {}
+    by_country: dict[str, list[dict[str, Any]]] = {}
     for r in rows:
         by_country.setdefault(r["country_iso2"], []).append(r)
-    changes: Dict[str, List[int]] = {"4w": [], "12w": []}
+    changes: dict[str, list[int]] = {"4w": [], "12w": []}
     for series in by_country.values():
         series.sort(key=lambda r: r["run_date"])
         for i in range(len(series)):
@@ -323,7 +344,8 @@ def _block_base_rates(run_date: dt.date, noise: Dict[str, Any]) -> Dict[str, Any
                         changes[h].append(series[j]["score_12m"] - series[i]["score_12m"])
     floor = noise.get("floor_in_use", noise.get("floor_12m"))
 
-    def stats(vals: List[int], h: str) -> Dict[str, Any]:
+    def stats(vals: list[int], h: str) -> dict[str, Any]:
+        """The summary of one horizon's observed changes."""
         lo, hi = S["base_rate_gap_days"][h]
         if not vals:
             return {"n_pairs": 0, "note": f"no two snapshots of one country {lo}-{hi} days apart on record yet"}

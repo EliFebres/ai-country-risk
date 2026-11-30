@@ -1,24 +1,14 @@
-"""
-The dashboard-facing feeds, and the roster seed.
+"""The dashboard's short-lived feeds (prices, the calendar, alerts) and the roster seed in `country`.
 
-What is here has a short life: prices are overwritten every tick, alerts and the
-calendar are rewritten every run, and nobody will ever reconstruct one of them.
-The durable record — evidence, cached model output, the macro series, the score
-and the ledger — lives in `store`, where the manifest requirement and the
-immutable-stamp guard are enforced.
-
-No `CREATE TABLE` lives here any more. Every table comes from `schema.py` and is
-built by `main.py bootstrap`. Five DDL constants used to be scattered through
-this file while four more existed only as prose in `backend/README.md`, which is
-how a fresh database reached the first upsert and died on
-`relation "indicator" does not exist`.
+Prices are overwritten every tick and alerts and the calendar every run; the durable record lives
+in `store`. Every table is created by `schema.py` (`main.py bootstrap`), none here.
 """
 
 from __future__ import annotations
 
 import datetime
 import hashlib
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import psycopg2.extras as extras
 
@@ -27,18 +17,8 @@ from backend.util import db, env
 env.load()
 
 
-def _to_date_from_iso(s: str) -> datetime.date:
-    """Accepts 'YYYY-MM-DD' or ISO 'YYYY-MM-DDTHH:MMZ' and returns a date."""
-    if not s:
-        raise ValueError("Empty generated_at timestamp")
-    try:
-        return datetime.date.fromisoformat(s[:10])
-    except Exception:
-        return datetime.datetime.fromisoformat(s.replace("Z", "+00:00")).date()
-
-
-def _to_ts_or_none(s: Optional[str]) -> Optional[datetime.datetime]:
-    """Best-effort ISO8601 parser returning an aware UTC timestamp when possible."""
+def _to_ts_or_none(s: str | None) -> datetime.datetime | None:
+    """Parse an ISO 8601 timestamp (a trailing Z allowed), or return None if it does not parse."""
     if not s:
         return None
     try:
@@ -47,8 +27,8 @@ def _to_ts_or_none(s: Optional[str]) -> Optional[datetime.datetime]:
         return None
 
 
-def _image_url_or_none(img: Any) -> Optional[str]:
-    """Alerts sometimes carry a list of candidate images; take the first usable."""
+def _image_url_or_none(img: Any) -> str | None:
+    """Return the image URL, or the first usable one when an alert carries a list of candidates."""
     if isinstance(img, str):
         return img.strip() or None
     if isinstance(img, (list, tuple)):
@@ -66,18 +46,18 @@ _COUNTRY_COLUMNS = (
 )
 
 
-def upsert_countries(roster: List[Dict[str, Any]]) -> int:
-    """Seed `country` from an enriched roster. Returns the row count written.
+def upsert_countries(roster: list[dict[str, Any]]) -> int:
+    """Seed `country` from the enriched roster the caller composes, refreshing every non-key column.
 
-    The caller composes the roster — display name, query name, region, income
-    group, monetary regime — because those come from three different places and
-    this module should not have to know about any of them.
+    A roster edit is meant to propagate, so nothing but the key survives a conflict.
 
-    Everything but the key is refreshed on conflict: a roster edit is meant to
-    propagate, and a stale display name outliving its roster entry is the kind
-    of drift that goes unnoticed for months.
+    Args:
+        roster: One dict per country with the `_COUNTRY_COLUMNS` keys; rows without iso2 or name are skipped.
+
+    Returns:
+        The number of rows written.
     """
-    rows: List[Tuple] = [
+    rows: list[tuple[Any, ...]] = [
         tuple(c.get(col) for col in _COUNTRY_COLUMNS)
         for c in roster
         if c.get("iso2") and c.get("name")
@@ -102,12 +82,11 @@ def upsert_countries(roster: List[Dict[str, Any]]) -> int:
         return len(rows)
 
 
-def read_countries() -> Dict[str, Dict[str, Any]]:
-    """Read the seeded roster back, keyed by ISO-2.
+def read_countries() -> dict[str, dict[str, Any]]:
+    """Read the seeded roster back, so the run can check that what it wrote arrived.
 
-    The consumer side of `upsert_countries`: the run asserts that what the
-    roster promised actually arrived rather than trusting that the write
-    returned without raising.
+    Returns:
+        Each ISO2 code mapped to its row, keyed by the `_COUNTRY_COLUMNS` names.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -115,16 +94,30 @@ def read_countries() -> Dict[str, Dict[str, Any]]:
             return {r[0]: dict(zip(_COUNTRY_COLUMNS, r)) for r in cur.fetchall()}
 
 
-def read_scored_on(run_date: datetime.date) -> set:
-    """The ISO-2 codes with a `risk_snapshot` row on `run_date`."""
+def read_scored_on(run_date: datetime.date) -> set[str]:
+    """Return the ISO2 codes with a `risk_snapshot` row on `run_date`.
+
+    Args:
+        run_date: The run date to look up.
+
+    Returns:
+        The set of ISO2 codes scored on that date.
+    """
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s", (run_date,))
             return {r[0] for r in cur.fetchall()}
 
 
-def read_last_complete_week(roster: List[str]) -> Optional[datetime.date]:
-    """The newest `run_date` on which every country in `roster` has a snapshot."""
+def read_last_complete_week(roster: list[str]) -> datetime.date | None:
+    """Return the newest `run_date` on which every country in `roster` has a snapshot.
+
+    Args:
+        roster: The ISO2 codes that must all be scored.
+
+    Returns:
+        That run date, or None if there is none or `risk_snapshot` does not exist.
+    """
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('public.risk_snapshot')")
@@ -140,12 +133,11 @@ def read_last_complete_week(roster: List[str]) -> Optional[datetime.date]:
             return row[0] if row else None
 
 
-def read_latest_snapshot_date() -> Optional[datetime.date]:
-    """The newest `risk_snapshot.run_date`, or None if there are no scores.
+def read_latest_snapshot_date() -> datetime.date | None:
+    """Return the newest `risk_snapshot.run_date`, which tells the supervisor whether ratings are stale.
 
-    The supervisor asks this instead of consulting a marker file, so an empty
-    database is populated immediately and a restart after a successful run does
-    nothing.
+    Returns:
+        The newest run date, or None if there are no scores or no table.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -160,26 +152,24 @@ def read_latest_snapshot_date() -> Optional[datetime.date]:
 
 
 def _event_id(event_time: Any, country_code: str, event: str) -> str:
-    """A stable id for one calendar event.
-
-    Derived from the three fields that identify it, so the same release keeps
-    the same id across runs. A serial id would make idempotency a lookup.
-    """
+    """Return a stable id for one calendar event, so the same release keeps its id across runs."""
     raw = f"{event_time}|{country_code}|{event}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
 
-def upsert_economic_events(events: List[Dict[str, Any]]) -> None:
-    """Upsert the rolling calendar window and prune what has passed.
+def upsert_economic_events(events: list[dict[str, Any]]) -> None:
+    """Upsert the rolling calendar window and delete events more than a day past.
 
-    A null AI score never overwrites an existing one: only the next-14-day
-    subset is ranked, and the rest of the window arrives unscored every run.
+    A null AI score never overwrites a stored one: only the next 14 days are ranked.
+
+    Args:
+        events: Calendar events as `fmp_calendar_fetch` builds them; malformed ones are skipped.
     """
     db.refuse_production_write("economic_calendar_event")
     if not events:
         return
 
-    rows: List[Tuple] = []
+    rows: list[tuple[Any, ...]] = []
     for e in events:
         if not isinstance(e, dict):
             continue
@@ -236,25 +226,24 @@ def upsert_economic_events(events: List[Dict[str, Any]]) -> None:
 
 
 # --- Prices -----------------------------------------------------------------
-#
-# `market_price` is keyed (symbol, ts) and carries a `role`. A live quote and
-# the quarter-start and year-start reference closes are all observations of the
-# same symbol at different times; they used to live in two tables, one of which
-# could hold only a single row per symbol.
+# `market_price` is keyed (symbol, ts) with a `role`: a live quote and the
+# quarter-start and year-start reference closes are observations of one symbol.
 
 
-def upsert_market_prices(rows: List[Dict[str, Any]]) -> None:
-    """Write this tick's quotes as observations.
+def upsert_market_prices(rows: list[dict[str, Any]]) -> None:
+    """Write this tick's quotes as `quote` observations stamped now.
 
-    The daemon omits whole rows for markets it did not poll, so a symbol gains
-    no observation this tick rather than having its last values blanked.
+    A market the loop did not poll has no row, so it gains no observation rather than being blanked.
+
+    Args:
+        rows: The tick's quotes from the prices loop; rows without a symbol, label or known asset class are skipped.
     """
     db.refuse_production_write("market_price")
     if not rows:
         return
 
     ts = datetime.datetime.now(datetime.timezone.utc)
-    tuples: List[Tuple] = []
+    tuples: list[tuple[Any, ...]] = []
     for r in rows:
         if not isinstance(r, dict):
             continue
@@ -294,14 +283,19 @@ def upsert_market_prices(rows: List[Dict[str, Any]]) -> None:
 
 
 def upsert_price_references(
-    refs: Dict[str, Dict[str, Any]], refreshed_on: datetime.date
+    refs: dict[str, dict[str, Any]], refreshed_on: datetime.date
 ) -> None:
-    """Store the quarter-start and year-start closes as dated observations."""
+    """Store the quarter-start and year-start closes as dated observations.
+
+    Args:
+        refs: Each symbol mapped to its `ref_q`/`ref_q_date` and `ref_ytd`/`ref_ytd_date`; missing pairs are skipped.
+        refreshed_on: The day the references were fetched, stored as `created_at`.
+    """
     db.refuse_production_write("market_price")
     if not refs:
         return
 
-    tuples: List[Tuple] = []
+    tuples: list[tuple[Any, ...]] = []
     for symbol, r in refs.items():
         if not isinstance(r, dict):
             continue
@@ -339,8 +333,12 @@ def upsert_price_references(
             )
 
 
-def read_price_references() -> Dict[str, Dict[str, Any]]:
-    """The stored 1Q/YTD reference closes, keyed by symbol."""
+def read_price_references() -> dict[str, dict[str, Any]]:
+    """Read the newest stored quarter-start and year-start reference closes.
+
+    Returns:
+        Each symbol mapped to `ref_q`, `ref_q_date`, `ref_ytd`, `ref_ytd_date` and `reference_refreshed_on`.
+    """
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -351,7 +349,7 @@ def read_price_references() -> Dict[str, Dict[str, Any]]:
                  ORDER BY symbol, role, ts DESC
                 """
             )
-            out: Dict[str, Dict[str, Any]] = {}
+            out: dict[str, dict[str, Any]] = {}
             for symbol, role, px, ts, created_at in cur.fetchall():
                 slot = out.setdefault(symbol, {})
                 if role == "reference-quarter":
@@ -364,11 +362,11 @@ def read_price_references() -> Dict[str, Dict[str, Any]]:
             return out
 
 
-def read_reference_refreshed_on() -> Optional[datetime.date]:
-    """When the reference closes were last refreshed, or None.
+def read_reference_refreshed_on() -> datetime.date | None:
+    """Return when the reference closes were last refreshed, so a restarted prices loop skips the day's work.
 
-    The prices loop asks this rather than consulting a process-local flag, so a
-    restart inherits the day's work instead of redoing it.
+    Returns:
+        The date, or None if there are none or no table.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -381,8 +379,12 @@ def read_reference_refreshed_on() -> Optional[datetime.date]:
             return cur.fetchone()[0]
 
 
-def read_yields_updated_at() -> Optional[datetime.datetime]:
-    """The newest bond-yield observation, or None."""
+def read_yields_updated_at() -> datetime.datetime | None:
+    """Return the time of the newest bond-yield quote.
+
+    Returns:
+        The timestamp, or None if there are none or no table.
+    """
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT to_regclass('public.market_price')")
@@ -397,17 +399,20 @@ def read_yields_updated_at() -> Optional[datetime.datetime]:
 # --- Alerts -----------------------------------------------------------------
 
 
-def upsert_news_alerts(alerts: List[Dict[str, Any]], run_date: datetime.date) -> None:
-    """Replace the alerts for `run_date` with this run's ranked set.
+def upsert_news_alerts(alerts: list[dict[str, Any]], run_date: datetime.date) -> None:
+    """Replace the alerts for `run_date` with this run's ranked set; earlier dates are kept.
 
-    Replace-today semantics: every row for `run_date` is deleted and re-inserted,
-    so a re-run cannot leave a stale rank behind. Earlier dates are preserved.
+    Every row for the date is deleted and re-inserted, so a re-run cannot leave a stale rank behind.
+
+    Args:
+        alerts: The ranked alerts from `alerts_ranker`; malformed ones are skipped.
+        run_date: The run date the alerts belong to.
     """
     db.refuse_production_write("news_alert")
     if not alerts:
         return
 
-    rows: List[Tuple] = []
+    rows: list[tuple[Any, ...]] = []
     for a in alerts:
         if not isinstance(a, dict):
             continue

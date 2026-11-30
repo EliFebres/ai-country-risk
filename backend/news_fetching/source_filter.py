@@ -1,18 +1,9 @@
-"""
-News-source denylist.
+"""The news-source denylist: blocked publishers never reach the model or the website.
 
-Articles from blocked publishers must never reach the AI or the website, so we
-filter them out at fetch time. The denylist lives in a plain-text file
-(``blocked_sources.txt``) the user can edit — one domain or URL per line — and
-this module loads it once per process (``functools.lru_cache``) and exposes
-``is_blocked_url`` for the fetch pipeline.
-
-Matching is host-based and subdomain-inclusive: an entry of ``whalesbook.com``
-blocks ``www.whalesbook.com``, ``m.whalesbook.com``, etc. A leading ``www.`` is
-ignored and matching is case-insensitive. Full URLs and bare domains are both
-accepted in the file. Degrades gracefully (blocks nothing) if the file is
-missing or unreadable.
+`fetch_links.gnews_rss` and `settle` drop any article whose host `is_blocked_url` matches.
 """
+
+from __future__ import annotations
 
 import logging
 from functools import lru_cache
@@ -25,10 +16,9 @@ BLOCKLIST_PATH = Path(__file__).with_name("blocked_sources.txt")
 
 
 def _normalize_host(value: str) -> str:
-    """Reduce a denylist line (URL or bare domain) to a comparable host.
+    """Reduce a denylist line (URL or bare domain) to a comparable host, or '' for a blank or comment.
 
-    Drops scheme, path, port, and a leading ``www.``; lowercases. Returns ``""``
-    for blanks and ``#`` comments so callers can discard them.
+    Drops scheme, path, port and a leading ``www.``, and lowercases.
     """
     v = (value or "").strip().lower()
     if not v or v.startswith("#"):
@@ -45,9 +35,13 @@ def _normalize_host(value: str) -> str:
 
 @lru_cache(maxsize=1)
 def load_blocked_domains() -> frozenset[str]:
-    """Load and normalize the denylist once per process.
+    """Load and normalize the denylist, once per process.
 
-    Returns an empty set (block nothing) if the file is absent or unreadable.
+    The file is ``blocked_sources.txt`` beside this module (one domain or URL per
+    line, ``#`` for comments). A missing file blocks nothing, silently.
+
+    Returns:
+        The normalized hosts, or an empty set if the file is absent or unreadable.
     """
     try:
         lines = BLOCKLIST_PATH.read_text(encoding="utf-8").splitlines()
@@ -77,7 +71,17 @@ def _host_of(url: str) -> str:
 
 
 def is_blocked_url(url: str | None) -> bool:
-    """True if ``url``'s host matches a denylist entry (subdomain-inclusive)."""
+    """Return whether a URL's host is on the denylist.
+
+    Matching ignores case and a leading ``www.``, and includes subdomains: an
+    entry ``whalesbook.com`` also blocks ``m.whalesbook.com``.
+
+    Args:
+        url: The article URL, or None.
+
+    Returns:
+        True if the host or any parent domain is denylisted; False for an empty URL.
+    """
     if not url:
         return False
     blocked = load_blocked_domains()
@@ -88,8 +92,6 @@ def is_blocked_url(url: str | None) -> bool:
     if not host:
         return False
 
-    # Match the full host or any parent domain, so a denylisted registrable
-    # domain also blocks its subdomains (sub.whalesbook.com -> whalesbook.com).
     parts = host.split(".")
     for i in range(len(parts) - 1):
         if ".".join(parts[i:]) in blocked:

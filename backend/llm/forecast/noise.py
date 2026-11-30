@@ -1,7 +1,7 @@
-"""
-The scoring instrument's noise floor: the repeat runs every direction call is
-judged against, loaded from the stored measurements as `repeat` rows and read
-back as one floor.
+"""The scoring instrument's noise floor, the base of the forecast ledger.
+
+Repeat runs of the scorer are stored as `repeat` rows; `noise_floor` reads them
+back as the floor every direction call in `grade` is judged against.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ import datetime as dt
 import json
 import pathlib
 import statistics
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm.outlook import instrument as outlook_instrument
@@ -25,13 +25,11 @@ __all__ = [
 S = outlook_instrument.OUTLOOK_SCORING
 REPEAT_KIND = "repeat"
 LEDGERS = ("friction", "order", "information", "edge")
-#: Where the step 5e repeat rows came from (a label: those merges were gpt-4o's).
+#: The model label on the gpt-4o repeat rows (a label only: nothing is called).
 REPEAT_SOURCE_MODEL = "gpt-4o-2024-08-06"
 MERGES_DIR = paths.BACKEND_DIR / "benchmark" / "fixtures" / "step5e" / "merges"
-#: The gpt-6-luna noise floor's source: step 6's five production-mode merges
-#: per country on the same six frozen payloads (Part 2a), stored beside the
-#: gpt-4o rows as `repeat` rows with model gpt-6-luna. `noise_floor()` reads
-#: the rows of the scorer in force.
+#: The gpt-6-luna repeat rows: five production-mode merges per country on the
+#: same six frozen payloads. `noise_floor()` reads the rows of the scorer in force.
 LUNA_REPEAT_MODEL = "gpt-6-luna"
 LUNA_MERGES_DIR = paths.BACKEND_DIR / "benchmark" / "fixtures" / "step6" / "scorer_low" / "merges"
 
@@ -40,15 +38,23 @@ LUNA_MERGES_DIR = paths.BACKEND_DIR / "benchmark" / "fixtures" / "step6" / "scor
 
 
 def load_step5e_repeats(merges_dir: pathlib.Path = MERGES_DIR, arm: str = "new_masked", *,
-                        model: str = REPEAT_SOURCE_MODEL, variant: Optional[str] = None,
-                        payloads_dir: Optional[pathlib.Path] = None) -> int:
+                        model: str = REPEAT_SOURCE_MODEL, variant: str | None = None,
+                        payloads_dir: pathlib.Path | None = None) -> int:
     """Write a measurement's masked merges as `repeat` rows, one per country.
 
-    The measurement session left them in files; the ledger needs them as rows
-    so the floor is a query. Idempotent. Returns how many repeat rows exist
-    afterwards. The defaults are step 5e's gpt-4o merges; step 6 passes its
-    gpt-6-luna merges with `model`, `variant` and the step 5e `payloads_dir`
-    (the payloads are the same frozen six).
+    The merges live in files; the ledger needs them as rows so the floor is a
+    query. Idempotent: rewriting a country's row replaces it.
+
+    Args:
+        merges_dir: The folder of `<arm>_<iso2>.jsonl` merge files.
+        arm: The file prefix of the arm to load.
+        model: The model the rows are stored under.
+        variant: The rows' variant, default `step5e-<arm>`.
+        payloads_dir: Where `payload_<ISO2>.json` gives each row's date, default the
+            parent of `merges_dir`.
+
+    Returns:
+        How many repeat rows exist afterwards, of every model.
     """
     payloads_dir = payloads_dir or merges_dir.parent
     for path in sorted(merges_dir.glob(f"{arm}_*.jsonl")):
@@ -84,17 +90,19 @@ def load_step5e_repeats(merges_dir: pathlib.Path = MERGES_DIR, arm: str = "new_m
     return len(store.read_diagnostics(kind=REPEAT_KIND))
 
 
-def noise_floor(model: Optional[str] = None) -> Dict[str, Any]:
-    """The scoring instrument's repeat spread, from `repeat` rows.
+def noise_floor(model: str | None = None) -> dict[str, Any]:
+    """Return the scoring instrument's repeat spread, from the `repeat` rows.
 
-    Floor = the median over repeat rows of (max - min) of `score_12m` across
-    that row's runs; per ledger likewise. Reported as measured: the masked
-    merges of step 5e were near-deterministic, so the floor is small, and a
-    small floor is a fact about the scorer, not a parameter to tune.
+    floor = median over rows of (max - min) of the row's `score_12m` runs; per ledger
+    likewise. Reported as measured: a small floor is a fact about the scorer, not a knob.
 
-    The rows are the scorer in force's (`model`, default the production
-    scorer's); a scorer with no repeat rows yet falls back to every row, and
-    the source says so.
+    Args:
+        model: Whose rows to read, default the production scorer's; a model with no
+            repeat rows falls back to every row, and `source` says so.
+
+    Returns:
+        The measured floors, the floors in use (never under `noise_floor_min`), the
+        reason, the source and a one-line `phrase` for the report.
     """
     from backend.llm import client
     model = model or client.spec_for("scorer").model
@@ -107,7 +115,7 @@ def noise_floor(model: Optional[str] = None) -> Dict[str, Any]:
                 "floor_min": lo, "floor_reason": f"not yet measured; the minimum of {lo} point(s) is used",
                 "source": "no repeat rows in snapshot_diagnostic", "phrase": "not yet measured"}
     spreads = []
-    by_ledger: Dict[str, List[float]] = {led: [] for led in LEDGERS}
+    by_ledger: dict[str, list[float]] = {led: [] for led in LEDGERS}
     for r in rows:
         p = r["payload"] or {}
         s12 = p.get("score_12m") or []
@@ -126,8 +134,7 @@ def noise_floor(model: Optional[str] = None) -> Dict[str, Any]:
               f"makes 'flat' reachable only by an exact repeat (step 7a)"
               if floor is not None and floor < lo else "as measured")
     return {
-        # As measured, stored and reported as such; the ledger grades on
-        # `floor_in_use` = max(measured, OUTLOOK_SCORING["noise_floor_min"]).
+        # Stored as measured; the ledger grades on `floor_in_use` = max(measured, noise_floor_min).
         "floor_12m": floor,
         "floor_by_ledger": floors,
         "floor_in_use": in_use,

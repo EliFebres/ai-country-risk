@@ -1,16 +1,14 @@
-"""The settle step: the first cut of the selection made final.
+"""The settle step: the first cut of the selection made final, once the bodies are read.
 
-`selection.select` cuts before any body has been read; `settle_selection`
-reads the bodies and drops what only reading shows (a headline alone, a
-denylisted link, a second telling of a story already selected), refilling
-each freed slot from the ranking, then gives the full-text slots, masks what
-the scorer will read and fetches the dashboard's summaries and thumbnails.
-
-Its own module rather than a part of `selection`: it runs the story check,
-and `stories` already imports `selection`.
+Its own module rather than a part of `selection`, because it runs the story
+check and `stories` already imports `selection`.
 """
 
-from typing import Dict, List, Tuple
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from typing import Any
 
 import requests
 
@@ -19,87 +17,79 @@ from backend.news_fetching.html_scraper import get_article_assets
 from backend.news_fetching.source_filter import is_blocked_url
 from backend.news_fetching.url_resolver import resolve_google_news_url
 from backend.util import usage
+from backend.util.shapes import Article, GateResult, StoryCheck
+
+logger = logging.getLogger(__name__)
 
 
-#: How many post-selection story checks a country gets (step 5e, Fix 1).
+#: How many post-selection story checks a country gets.
 STORY_CHECK_ROUNDS = 3
 
 
-def _is_title_only(it: Dict) -> bool:
+def _is_title_only(it: Article) -> bool:
+    """Whether the article is a headline alone: no body, not the article, or a wall."""
     return (not (it.get("text") or "").strip() or it.get("body_quality") == "not_article"
             or digest_mod.is_wall(it.get("text")))
 
 
-def url_of(it: Dict) -> str:
+def url_of(it: Article) -> str:
+    """Return the article's publisher URL, else its feed link, else "".
+
+    Args:
+        it: The article.
+
+    Returns:
+        The URL the selection and its tallies key the article by.
+    """
     return it.get("publisher_link") or it.get("link") or ""
 
 
 def settle_selection(
-    gate: Dict,
+    gate: GateResult,
     *,
     country_name: str,
     iso2: str,
     run_meter: usage.Meter,
     story_rounds: int = STORY_CHECK_ROUNDS,
     digest_mode: str = "both",
-) -> Dict:
-    """Turn the first cut of the selection into the final one.
+) -> dict[str, Any]:
+    """Turn the first cut of the selection into the final one, refilling each dropped slot.
 
-    The first cut (`selection.select`) is made before any body has been
-    read. Two things can only be known after: whether an article is a
-    headline alone (its body is missing or the digest calls it a wall), and
-    whether two selected articles tell one story (the gate's sentence can be
-    wrong for a headline-only article). Both drop the article and give its
-    slot to the next eligible one (`selection.refill`), and both are checked
-    again on the refilled set until nothing changes (step 5e, Fixes 1 and 2).
+    Each pass drops headline-only and denylisted articles until stable, then runs the
+    story check; the headline pass always runs last. Nothing tops up from ineligible articles.
 
-    Each pass digests the newcomers, drops every headline-only or denylisted
-    article and refills until the set is stable, then runs the story check
-    on the selected titles and sentences. A check that finds duplicates
-    refills and starts another pass; the story check runs at most
-    `story_rounds` times, and the headline pass always runs last, so the
-    final set holds no headline-only article. If the ranking runs out, fewer
-    than the budget are sent and the shortfall is recorded. Nothing tops up
-    from ineligible articles.
+    Args:
+        gate: The selection from `selection.select`; `gate["selected"]` is mutated in place.
+        country_name: The display name put to the story and masking models.
+        iso2: The country.
+        run_meter: Records real token usage.
+        story_rounds: How many post-selection story checks may run.
+        digest_mode: "both" also masks what the scorer will read; "named" skips
+            masking, for a measurement that wants only the named twin.
 
-    After the set is final: the full-text slots go to the first three bodies
-    the digest called `full`; the masked digests and the masked full texts
-    are generated for what the scorer will read (`digest_mode` ``"both"``;
-    ``"named"`` skips masking, for a measurement that wants only the named
-    twin); the summaries and thumbnails are enriched.
-
-    Mutates ``gate["selected"]`` in place and returns ``{"items",
-    "digests", "selection", "mask", "post_selection_same_story"}``.
+    Returns:
+        `{"items", "digests", "selection", "mask", "post_selection_same_story"}`:
+        the final articles, digest counts, the selection's tallies, the masking census
+        and the second tellings set aside after selection.
     """
     items = gate["selected"]
     budget = gate["counts"]["budget"]
-    exclude: Dict[str, str] = {}
-    named: Dict[str, Dict] = {}
+    exclude: dict[str, str] = {}
+    named: dict[str, dict[str, Any]] = {}
     digest_counts = {"generated": 0, "cached": 0, "truncated_retry": 0, "failed": 0, "no_body": 0}
-    title_only_dropped: List[Dict] = []
-    wall_overrides: List[Dict] = []
-    blocked_dropped: List[Dict] = []
-    post_same_story: List[Dict] = []
+    title_only_dropped: list[dict[str, Any]] = []
+    wall_overrides: list[dict[str, Any]] = []
+    blocked_dropped: list[dict[str, Any]] = []
+    post_same_story: list[dict[str, Any]] = []
     refill_digests = 0
     first_digest_round_done = False
     story_checks = 0
     passes = 0
     final_story_check_clean = False
 
-    def attach_digest(it: Dict) -> None:
-        digest = named.get(url_of(it))
-        quality = (digest or {}).get("body_quality") if (it.get("text") or "").strip() else None
-        # A wall the digest passed is overridden by length (deferred.md §17);
-        # the digest's own word is kept beside it for the census.
-        if quality and quality != "not_article" and digest_mod.is_wall(it.get("text")):
-            if not it.get("wall_override"):
-                wall_overrides.append({"url": url_of(it), "title": it.get("title"),
-                                       "digest_said": quality, "chars": len((it.get("text") or "").strip())})
-            it["wall_override"] = True
-            it["body_quality_digest"] = quality
-            quality = "not_article"
-        it["body_quality"] = quality
-        it["digest"] = None if quality == "not_article" else digest
+    def attach_digest(it: Article) -> None:
+        """Attach the article's named digest, recording a wall override in this country's tallies."""
+        _attach_digest(it, named, wall_overrides)
 
     with requests.Session() as _sess:
         for pass_no in range(1, story_rounds + 2):
@@ -118,17 +108,8 @@ def settle_selection(
             if not dup["same_story_as"]:
                 final_story_check_clean = True
                 break
-            for it in items:
-                u = url_of(it)
-                if u in dup["same_story_as"]:
-                    post_same_story.append({"url": u, "same_story_as": dup["same_story_as"][u],
-                                            "pass": "post_selection", "round": story_checks,
-                                            "method": dup["method"]})
-                    exclude[u] = "same_story"
-            selection_mod.refill(gate, exclude=exclude)
-            print(f"[select] {iso2}: post-selection story check {story_checks} set aside "
-                  f"{len(dup['same_story_as'])} second telling(s) ({dup['method']}), "
-                  f"{len(items)} selected after refill")
+            _set_aside_second_tellings(gate, items, dup, iso2=iso2, story_checks=story_checks,
+                                       exclude=exclude, post_same_story=post_same_story)
 
         _assign_full_reads(items, attach_digest)
         mask = _mask_selected(items, iso2=iso2, country_name=country_name, run_meter=run_meter,
@@ -142,8 +123,8 @@ def settle_selection(
         "t5_selected": gate["counts"].get("t5_selected", 0),
         "title_only_dropped": len(title_only_dropped),
         "title_only_dropped_articles": title_only_dropped,
-        # Added 2026-11-28: bodies the digest passed that were under
-        # digest.WALL_MIN_CHARS, read as title-only and refilled.
+        # Bodies the digest passed that were under digest.WALL_MIN_CHARS, read
+        # as title-only and refilled.
         "wall_override": len(wall_overrides),
         "wall_override_articles": wall_overrides,
         "post_selection_same_story": len(post_same_story),
@@ -161,33 +142,74 @@ def settle_selection(
     }
 
 
+def _attach_digest(it: Article, named: dict[str, dict[str, Any]], wall_overrides: list[dict[str, Any]]) -> None:
+    """Set the article's `body_quality` and `digest` from its named digest, overriding a short wall."""
+    digest = named.get(url_of(it))
+    quality = (digest or {}).get("body_quality") if (it.get("text") or "").strip() else None
+    # A wall the digest passed is overridden by length (deferred.md §17);
+    # the digest's own word is kept beside it for the census.
+    if quality and quality != "not_article" and digest_mod.is_wall(it.get("text")):
+        if not it.get("wall_override"):
+            wall_overrides.append({"url": url_of(it), "title": it.get("title"),
+                                   "digest_said": quality, "chars": len((it.get("text") or "").strip())})
+        it["wall_override"] = True
+        it["body_quality_digest"] = quality
+        quality = "not_article"
+    it["body_quality"] = quality
+    it["digest"] = None if quality == "not_article" else digest
+
+
+def _set_aside_second_tellings(
+    gate: GateResult,
+    items: list[Article],
+    dup: StoryCheck,
+    *,
+    iso2: str,
+    story_checks: int,
+    exclude: dict[str, str],
+    post_same_story: list[dict[str, Any]],
+) -> None:
+    """Exclude the second tellings one story check found, record them, and refill."""
+    for it in items:
+        u = url_of(it)
+        if u in dup["same_story_as"]:
+            post_same_story.append({"url": u, "same_story_as": dup["same_story_as"][u],
+                                    "pass": "post_selection", "round": story_checks,
+                                    "method": dup["method"]})
+            exclude[u] = "same_story"
+    selection_mod.refill(gate, exclude=exclude)
+    logger.info(f"[select] {iso2}: post-selection story check {story_checks} set aside "
+                f"{len(dup['same_story_as'])} second telling(s) ({dup['method']}), "
+                f"{len(items)} selected after refill")
+
+
 def _drop_headlines(
-    gate: Dict,
-    items: List[Dict],
+    gate: GateResult,
+    items: list[Article],
     pass_no: int,
     *,
     iso2: str,
     run_meter: usage.Meter,
     _sess: requests.Session,
-    named: Dict[str, Dict],
-    exclude: Dict[str, str],
-    digest_counts: Dict[str, int],
-    title_only_dropped: List[Dict],
-    blocked_dropped: List[Dict],
-    attach_digest,
+    named: dict[str, dict[str, Any]],
+    exclude: dict[str, str],
+    digest_counts: dict[str, int],
+    title_only_dropped: list[dict[str, Any]],
+    blocked_dropped: list[dict[str, Any]],
+    attach_digest: Callable[[Article], None],
     first_digest_round_done: bool,
     refill_digests: int,
-) -> Tuple[bool, int]:
+) -> tuple[bool, int]:
     """One pass's headline check: resolve the links, digest the newcomers, drop
     every headline-only or denylisted article and refill, until the set is
-    stable. Returns ``(first_digest_round_done, refill_digests)``."""
+    stable. Returns `(first_digest_round_done, refill_digests)`."""
     while True:
         for it in items:
             link = it.get("link")
             if not it.get("_resolved") and isinstance(link, str) and "news.google.com" in link:
                 it["link"] = resolve_google_news_url(link, session=_sess)
             it["_resolved"] = True
-        bad: Dict[str, str] = {}
+        bad: dict[str, str] = {}
         for it in items:
             if is_blocked_url(it.get("link")):
                 bad[url_of(it)] = "blocked"
@@ -218,19 +240,20 @@ def _drop_headlines(
         exclude.update(bad)
         before = [url_of(it) for it in items]
         selection_mod.refill(gate, exclude=exclude)
-        print(f"[select] {iso2}: pass {pass_no} dropped {len(bad)} "
-              f"({sum(1 for r in bad.values() if r == 'title-only')} headline-only, "
-              f"{sum(1 for r in bad.values() if r == 'blocked')} blocked), "
-              f"{len(items)} selected after refill")
+        logger.info(f"[select] {iso2}: pass {pass_no} dropped {len(bad)} "
+                    f"({sum(1 for r in bad.values() if r == 'title-only')} headline-only, "
+                    f"{sum(1 for r in bad.values() if r == 'blocked')} blocked), "
+                    f"{len(items)} selected after refill")
         if [url_of(it) for it in items] == before:
             break
     return first_digest_round_done, refill_digests
 
 
-def _assign_full_reads(items: List[Dict], attach_digest) -> None:
-    # The set is final. Full reads go to the first three bodies the
-    # digest called `full`, in the gate's own order. A `partial` body
-    # (the article, cut off by a wall) is digest-only.
+def _assign_full_reads(items: list[Article], attach_digest: Callable[[Article], None]) -> None:
+    """Give the full-text slots to the first bodies the digest called `full`, in the gate's order.
+
+    A `partial` body (the article, cut off by a wall) is digest-only.
+    """
     full_reads = 0
     for it in items:
         attach_digest(it)
@@ -244,13 +267,13 @@ def _assign_full_reads(items: List[Dict], attach_digest) -> None:
         full_reads += status in ("full", "clipped")
 
 
-def _mask_selected(items: List[Dict], *, iso2: str, country_name: str, run_meter: usage.Meter,
-                   digest_mode: str) -> Dict:
-    # What the scorer reads is anonymous (step 5e, Fix 8): the masked
-    # digest with its masked title for every article, and the masked
-    # full text for the ones read in full. Each is checked against the
-    # gazetteer as it is made; a digest or text the model could not
-    # produce is redacted by code so the country still scores.
+def _mask_selected(items: list[Article], *, iso2: str, country_name: str, run_meter: usage.Meter,
+                   digest_mode: str) -> dict[str, Any]:
+    """Make the anonymous twin of what the scorer reads, and return the masking census.
+
+    Every article gets a masked digest and title, a full read a masked text; what the
+    model could not produce is redacted by code so the country still scores.
+    """
     mask = {"hits": 0, "regenerated": 0, "replaced_by_code": 0, "fallback_digests": 0,
             "fallback_texts": 0, "terms": [], "publisher_mentions": 0,
             "digests_generated": 0, "digests_cached": 0, "rewrites_generated": 0,
@@ -287,15 +310,15 @@ def _mask_selected(items: List[Dict], *, iso2: str, country_name: str, run_meter
                 text, _ = gazetteer.redact(iso2, (it.get("text") or "")[:digest_mod.BODY_CAP_CHARS])
                 mask["fallback_texts"] += 1
             it["masked_text"] = text
-        print(f"[mask] {iso2}: {mask['digests_generated']} masked digests generated, "
-              f"{mask['digests_cached']} cached, {mask['rewrites_generated']}+{mask['rewrites_cached']} "
-              f"full texts rewritten; {mask['hits']} gazetteer hits, {mask['regenerated']} regenerated, "
-              f"{mask['replaced_by_code']} replaced by code")
+        logger.info(f"[mask] {iso2}: {mask['digests_generated']} masked digests generated, "
+                    f"{mask['digests_cached']} cached, {mask['rewrites_generated']}+{mask['rewrites_cached']} "
+                    f"full texts rewritten; {mask['hits']} gazetteer hits, {mask['regenerated']} regenerated, "
+                    f"{mask['replaced_by_code']} replaced by code")
     return mask
 
 
-def _enrich_for_dashboard(items: List[Dict], _sess: requests.Session) -> None:
-    # Summary and thumbnail (simple scraper, single GET) for the dashboard.
+def _enrich_for_dashboard(items: list[Article], _sess: requests.Session) -> None:
+    """Fill a missing or thin summary and a missing thumbnail for the dashboard, one GET each."""
     for it in items:
         link = it.get("link")
         if not isinstance(link, str) or not link.startswith("http"):

@@ -1,13 +1,12 @@
-"""
-The outlook payload: the seven blocks in reading order, redacted by code,
-checked by the gazetteer tripwire, serialized and fingerprinted.
-"""
+"""The outlook payload: the seven blocks in reading order, redacted by code,
+checked by the gazetteer tripwire, serialized and fingerprinted. Called by
+`outlook/run.py` for each country after the scorer has written its week."""
 
 from __future__ import annotations
 
 import datetime as dt
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm.forecast import noise as forecast_noise
@@ -23,7 +22,8 @@ __all__ = [
 ]
 
 
-def _redact_payload(iso2: str, value: Any, path: str = "", log: Optional[List[Dict[str, Any]]] = None) -> Tuple[Any, List[Dict[str, Any]]]:
+def _redact_payload(iso2: str, value: Any, path: str = "",
+                    log: list[dict[str, Any]] | None = None) -> tuple[Any, list[dict[str, Any]]]:
     """Replace every gazetteer term in every string, recording where."""
     if log is None:
         log = []
@@ -43,15 +43,40 @@ def _redact_payload(iso2: str, value: Any, path: str = "", log: Optional[List[Di
 
 
 def _serialize(payload: Any) -> str:
+    """The payload as the model reads it and as it is fingerprinted."""
     return json.dumps(payload, ensure_ascii=False, default=str)
+
+
+def _inputs_fingerprint(snapshot: dict[str, Any], series: list[dict[str, Any]], history: list[dict[str, Any]],
+                        open_items: list[dict[str, Any]], calendar_rows: list[dict[str, Any]],
+                        prev_run_date: dt.date | None, lessons_version: str | None) -> str:
+    """The hash of which rows the payload was built from, so a re-run on the same inputs is recognisable."""
+    return content_hash(json.dumps({
+        "snapshot_fingerprint": snapshot.get("payload_fingerprint"),
+        "series": [_iso(p["run_date"]) for p in series],
+        "scorers": sorted({str(combine_scorer_tag(h)) for h in history}),
+        "open_items": sorted((i["item_id"], _iso(i["last_seen_run_date"])) for i in open_items),
+        "calendar": sorted(c["event_id"] for c in calendar_rows),
+        "previous_outlook": _iso(prev_run_date),
+        "lessons_version": lessons_version,
+    }, sort_keys=True, default=str))
 
 
 # --- assembly ---------------------------------------------------------------
 
 
-def dated_inputs(iso2: str, run_date: dt.date) -> Dict[str, Any]:
-    """This week's scheduled events and calendar rows, for the watch list when
-    the outlook row already existed and nothing was assembled."""
+def dated_inputs(iso2: str, run_date: dt.date) -> dict[str, Any]:
+    """Return this week's scheduled events and calendar rows, without assembling.
+
+    For the watch list when the outlook row already existed.
+
+    Args:
+        iso2: The country.
+        run_date: The week's run date.
+
+    Returns:
+        ``{"scheduled_events", "calendar_rows", "calendar_status"}``.
+    """
     snapshot = store.read_snapshot(iso2, run_date) or {}
     scoring = (snapshot.get("manifest") or {}).get("scoring") or {}
     rows, status = _calendar_rows(iso2, run_date)
@@ -59,12 +84,24 @@ def dated_inputs(iso2: str, run_date: dt.date) -> Dict[str, Any]:
             "calendar_rows": rows, "calendar_status": status}
 
 
-def assemble_outlook_payload(iso2: str, run_date: dt.date) -> Dict[str, Any]:
-    """Everything the outlook model reads for one country on one date.
+def assemble_outlook_payload(iso2: str, run_date: dt.date) -> dict[str, Any]:
+    """Return everything the outlook model reads for one country on one date.
+
+    Every block reads only rows dated on or before `run_date`, so a past week
+    is assembled from what the database knew that week.
+
+    Args:
+        iso2: The country.
+        run_date: The week's run date; its snapshot must already be stored.
+
+    Returns:
+        The payload, its serialized text, token count and fingerprints, the ids
+        the validator checks against, the dated inputs for the watch list, the
+        noise floor, the lessons version and the manifest of where each block came from.
 
     Raises:
-        LookupError: when the country has no snapshot on `run_date`.
-        gazetteer.MaskLeak: when a country term survives redaction.
+        LookupError: When the country has no snapshot on `run_date`.
+        gazetteer.MaskLeak: When a country term survives redaction.
     """
     snapshot = store.read_snapshot(iso2, run_date)
     if not snapshot:
@@ -99,15 +136,8 @@ def assemble_outlook_payload(iso2: str, run_date: dt.date) -> Dict[str, Any]:
 
     from backend.llm.scorer_payload import count_tokens
     serialized = _serialize(payload)
-    inputs_fingerprint = content_hash(json.dumps({
-        "snapshot_fingerprint": snapshot.get("payload_fingerprint"),
-        "series": [_iso(p["run_date"]) for p in series],
-        "scorers": sorted({str(combine_scorer_tag(h)) for h in history}),
-        "open_items": sorted((i["item_id"], _iso(i["last_seen_run_date"])) for i in open_items),
-        "calendar": sorted(c["event_id"] for c in calendar_rows),
-        "previous_outlook": _iso(prev_run_date),
-        "lessons_version": lessons_version,
-    }, sort_keys=True, default=str))
+    inputs_fingerprint = _inputs_fingerprint(snapshot, series, history, open_items, calendar_rows,
+                                             prev_run_date, lessons_version)
 
     return {
         "payload": payload,

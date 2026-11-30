@@ -1,13 +1,16 @@
-"""
-The forecast ledger's report: aggregates, systematic errors, the printed
-ledger, and the calibration memo the outlook reads.
+"""The forecast ledger's report (`forecast-report`) and the calibration memo the outlook reads.
+
+The report prints hit rates, Brier scores, calibration and systematic errors; `write_lessons`
+runs at the end of every `etl` and stores the memo as an `llm_artifact` of kind `lessons`.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import json
-from typing import Any, Dict, List, Optional, Sequence
+import logging
+from collections.abc import Callable, Sequence
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm.forecast.grade import (
@@ -19,13 +22,17 @@ from backend.util.dates import to_date
 from backend.llm.outlook import instrument as outlook_instrument
 from backend.util import roster, db, provenance
 from backend.util.hashing import content_hash
+from backend.util.shapes import OutlookRow
 
 __all__ = [
     "systematic_errors", "report", "write_lessons", "run_report",
 ]
 
+logger = logging.getLogger(__name__)
 
-def _mean(values: Sequence[float]) -> Optional[float]:
+
+def _mean(values: Sequence[float | None]) -> float | None:
+    """The mean of the values that are not None, to 3 places; None when there are none."""
     vals = [v for v in values if v is not None]
     return round(sum(vals) / len(vals), 3) if vals else None
 
@@ -35,7 +42,8 @@ def _mean(values: Sequence[float]) -> Optional[float]:
 _CONF_BUCKETS = ((0.0, 0.5), (0.5, 0.7), (0.7, 0.85), (0.85, 1.01))
 
 
-def _aggregate(evals: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+def _aggregate(evals: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Hit rates, Brier, log loss, errors and calibration by confidence over `evals`."""
     if not evals:
         return {"n": 0}
     out = {
@@ -66,18 +74,28 @@ def _aggregate(evals: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     return out
 
 
-def _cut(evals: Sequence[Dict[str, Any]], key) -> Dict[str, Dict[str, Any]]:
-    groups: Dict[str, List[Dict[str, Any]]] = {}
+def _cut(evals: Sequence[dict[str, Any]],
+         key: Callable[[dict[str, Any]], Any]) -> dict[str, dict[str, Any]]:
+    """`_aggregate` per group of `evals`, grouped by `str(key(e))`, in sorted group order."""
+    groups: dict[str, list[dict[str, Any]]] = {}
     for e in evals:
         groups.setdefault(str(key(e)), []).append(e)
     return {k: _aggregate(v) for k, v in sorted(groups.items())}
 
 
-def systematic_errors(evals: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Computed, not opined: where the instrument leans."""
+def systematic_errors(evals: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Return where the instrument leans, computed from the grades rather than opined.
+
+    Args:
+        evals: Production grades, each an `outlook-eval` payload with its `country_iso2`.
+
+    Returns:
+        The mean signed error by driver ledger, the direction bias, hit rate by range
+        width and the countries whose errors cluster; ``{"n": 0, "note"}`` when empty.
+    """
     if not evals:
         return {"n": 0, "note": "insufficient: no production-matured evaluations"}
-    by_driver: Dict[str, List[float]] = {}
+    by_driver: dict[str, list[float]] = {}
     for e in evals:
         for led in e.get("driver_ledgers") or ["(none)"]:
             by_driver.setdefault(led, []).append(e["signed_error"])
@@ -120,7 +138,8 @@ def systematic_errors(evals: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
 # --- the report -------------------------------------------------------------
 
 
-def _eval_rows(variant_filter) -> List[Dict[str, Any]]:
+def _eval_rows(variant_filter: Callable[[str], bool]) -> list[dict[str, Any]]:
+    """Every stored grade whose variant passes `variant_filter`, with its row's keys added."""
     rows = []
     for d in store.read_diagnostics(kind=EVAL_KIND):
         if variant_filter(d["variant"]):
@@ -130,8 +149,9 @@ def _eval_rows(variant_filter) -> List[Dict[str, Any]]:
     return rows
 
 
-def _first_maturation(outlooks: Sequence[Dict[str, Any]], graded: set, horizon: str, today: dt.date) -> Optional[Dict[str, Any]]:
-    """The earliest date a not-yet-graded production forecast can mature."""
+def _first_maturation(outlooks: Sequence[OutlookRow], graded: set[tuple[str, dt.date, str]],
+                      horizon: str, today: dt.date) -> dict[str, Any] | None:
+    """The earliest date a not-yet-graded production forecast can mature, and how many passed."""
     pending = []
     for o in outlooks:
         key = (o["country_iso2"], to_date(o["run_date"]), horizon)
@@ -149,15 +169,18 @@ def _first_maturation(outlooks: Sequence[Dict[str, Any]], graded: set, horizon: 
     return {"date": target.isoformat(), "countries": sorted({c for t, c in future if t == target}), "passed": passed}
 
 
-def _fmt_rate(v: Optional[float]) -> str:
+def _fmt_rate(v: float | None) -> str:
+    """A rate as a whole percentage, or `-`."""
     return "-" if v is None else f"{v:.0%}"
 
 
-def _fmt_num(v: Optional[float], nd: int = 2) -> str:
+def _fmt_num(v: float | None, nd: int = 2) -> str:
+    """A number to `nd` places, or `-`."""
     return "-" if v is None else f"{v:.{nd}f}"
 
 
-def _table(title: str, cuts: Dict[str, Dict[str, Any]]) -> List[str]:
+def _table(title: str, cuts: dict[str, dict[str, Any]]) -> list[str]:
+    """The printed table of one set of aggregates, one row per cut."""
     lines = [f"  {title}", f"  {'cut':<22} {'n':>3} {'range':>6} {'dir':>5} {'dir~':>5} {'brier':>6} {'mae':>6} {'width':>6} {'conf':>5}"]
     for name, a in cuts.items():
         if a["n"] == 0:
@@ -170,9 +193,20 @@ def _table(title: str, cuts: Dict[str, Dict[str, Any]]) -> List[str]:
     return lines
 
 
-def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[str, Any]:
-    """Print the ledger and return it. Order: coverage, 4w, 12w, arms, the
-    late plumbing table, the watch list, systematic errors."""
+def report(run_date: dt.date | None = None, *, record: bool = True) -> dict[str, Any]:
+    """Print the forecast ledger, record it in `run_ledger`, and return it.
+
+    Printed in order: coverage, 4w, 12w, arms, the plumbing tables, the watch list,
+    systematic errors.
+
+    Args:
+        run_date: The report's date, default today.
+        record: Whether to write the `run_ledger` row of job type `forecast-report`.
+
+    Returns:
+        ``{"run_date", "coverage", "tables", "arms", "late", "instrument", "watch",
+        "systematic_errors", "outlook_prompt_version"}``, as recorded.
+    """
     today = run_date or dt.date.today()
     outlooks = store.read_all_outlooks()
     production = _eval_rows(lambda v: v in PRODUCTION_VARIANTS)
@@ -199,6 +233,36 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
         "noise_floor_reason": noise.get("floor_reason"),
         "noise_source": noise.get("source"),
     }
+    tables = _horizon_tables(production)
+    arm_table = _arm_table(production, arms)
+    arm_late = [e for e in arms if e["variant"].endswith(LATE_SUFFIX)]
+    watch_rows = _latest_watch_rows()
+    errors = systematic_errors(production)
+
+    lines = ["", f"=== Forecast ledger - {today} ===", ""]
+    lines += _coverage_lines(coverage, switch, pending_across, noise)
+    lines += _horizon_lines(tables)
+    lines += _arm_lines(arm_table)
+    lines += _plumbing_lines(late, instrument, arm_late)
+    lines += _watch_lines(watch_rows)
+    lines += _error_lines(errors)
+    for line in lines:
+        print(line)
+
+    out = {"run_date": today.isoformat(), "coverage": coverage, "tables": tables, "arms": arm_table,
+           "late": late, "instrument": instrument, "watch": watch_rows, "systematic_errors": errors,
+           "outlook_prompt_version": outlook_instrument.OUTLOOK_PROMPT_VERSION}
+    if record:
+        try:
+            store.write_ledger(job_type="forecast-report", run_date=today, status="ok",
+                               git_sha=provenance.git_sha(), detail=json.loads(json.dumps(out, default=str)))
+        except Exception as exc:
+            logger.warning(f"[forecast-report] could not record the report: {exc}")
+    return out
+
+
+def _horizon_tables(production: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per horizon: the overall aggregate and the cuts by country, prompt and lessons version."""
     tables = {}
     for h in PRODUCTION_VARIANTS:
         evals = [e for e in production if e["horizon"] == h]
@@ -208,6 +272,12 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
             "by_prompt_version": _cut(evals, lambda e: (e.get("outlook_prompt_version") or "?")[:12]),
             "by_lessons_version": _cut(evals, lambda e: (e.get("lessons_version") or "none")[:12]),
         }
+    return tables
+
+
+def _arm_table(production: Sequence[dict[str, Any]],
+               arms: Sequence[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per horizon: production's aggregate, then each prompt arm's, in order of first appearance."""
     arm_table = {}
     for h in PRODUCTION_VARIANTS:
         arm_table[h] = {"production": _aggregate([e for e in production if e["horizon"] == h])}
@@ -217,15 +287,23 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
                 arm_table[h].setdefault(name, [])
         for name in [k for k in arm_table[h] if k != "production"]:
             arm_table[h][name] = _aggregate([e for e in arms if e["variant"] == f"{name}|{h}"])
-    arm_late = [e for e in arms if e["variant"].endswith(LATE_SUFFIX)]
+    return arm_table
+
+
+def _latest_watch_rows() -> list[dict[str, Any]]:
+    """Each roster country's newest `watch-eval` payload, with its `iso2` first."""
     watch_rows = []
     for entry in roster.COUNTRY_ROSTER:
         rows = store.read_diagnostics(kind=WATCH_EVAL_KIND, country_iso2=entry["iso2"])
         if rows:
             watch_rows.append({"iso2": entry["iso2"], **(rows[-1]["payload"] or {})})
-    errors = systematic_errors(production)
+    return watch_rows
 
-    lines = ["", f"=== Forecast ledger - {today} ===", ""]
+
+def _coverage_lines(coverage: dict[str, Any], switch: list[dict[str, Any]],
+                    pending_across: dict[str, Any], noise: dict[str, Any]) -> list[str]:
+    """The ledger's coverage block: outlooks, maturation per horizon, scorer switches, the floor."""
+    lines = []
     lines.append(f"coverage: {coverage['outlooks']} outlooks over {coverage['countries']} countries and "
                  f"{len(coverage['run_dates'])} run dates ({', '.join(coverage['run_dates'])})")
     for h in PRODUCTION_VARIANTS:
@@ -241,6 +319,12 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
         lines.append(f"  {pending_across['count']} pending forecast horizon(s) were made on an earlier scorer "
                      f"and will grade as {INSTRUMENT_SUFFIX}")
     lines.append(f"  noise floor: {noise.get('phrase')}")
+    return lines
+
+
+def _horizon_lines(tables: dict[str, dict[str, Any]]) -> list[str]:
+    """Each horizon's tables: overall, by country, by prompt and lessons version, calibration."""
+    lines = []
     for h in PRODUCTION_VARIANTS:
         label = "short term (4 weeks)" if h == "4w" else "long term (12 weeks)"
         lines.append("")
@@ -254,12 +338,25 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
         for b in tables[h]["overall"]["calibration_by_confidence"]:
             lines.append(f"    confidence {b['bucket']}: n {b['n']}, mean conf {b['mean_confidence']}, "
                          f"range hit {_fmt_rate(b['range_hit_rate'])}, direction hit {_fmt_rate(b['direction_hit_rate'])}")
+    return lines
+
+
+def _arm_lines(arm_table: dict[str, dict[str, Any]]) -> list[str]:
+    """The prompt arms side by side with production, per horizon."""
+    lines = []
     lines.append("")
     if any(len(v) > 1 for v in arm_table.values()):
         for h in PRODUCTION_VARIANTS:
             lines += _table(f"arms side by side, {h} (production-matured only)", arm_table[h])
     else:
         lines.append("  arms: no matured arm evaluations yet")
+    return lines
+
+
+def _plumbing_lines(late: Sequence[dict[str, Any]], instrument: Sequence[dict[str, Any]],
+                    arm_late: Sequence[dict[str, Any]]) -> list[str]:
+    """The excluded grades, one line each: late realizations, then those across a scorer switch."""
+    lines = []
     lines.append("")
     lines.append(f"  PLUMBING CHECK: realizations 8 to {S['late_tolerance_days']} days late. Excluded from the "
                  f"memo, the API track record and the export; they prove the eval path, not the instrument.")
@@ -290,6 +387,12 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
                      f"{f['score_low']}-{f['score_high']} | realized {e['realized']['score_12m']} "
                      f"({e['realized']['change']:+d}), {e['days_late']} days late | "
                      f"range {'hit' if e['range_hit'] else 'miss'}, brier {e['brier']:.3f}")
+    return lines
+
+
+def _watch_lines(watch_rows: Sequence[dict[str, Any]]) -> list[str]:
+    """The watch list's table: each country's latest week."""
+    lines = []
     lines.append("")
     lines.append(f"  watch list (latest week per country)")
     lines.append(f"  {'':<4} {'open':>4} {'wk +':>4} {'wk -':>4} {'wk exp':>6} {'wk sup':>6} {'prec12w':>7} {'lead':>5} {'shown':>5}")
@@ -300,6 +403,12 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
                      f"{_fmt_num(w.get('median_lead_days'), 0):>5} {_fmt_rate(w.get('happened_shown_share')):>5}")
     if not watch_rows:
         lines.append("    no watch-eval rows yet")
+    return lines
+
+
+def _error_lines(errors: dict[str, Any]) -> list[str]:
+    """The systematic-errors block, closed by an empty line."""
+    lines = []
     lines.append("")
     lines.append("  systematic errors (production-matured only)")
     if errors.get("n", 0) == 0:
@@ -315,26 +424,15 @@ def report(run_date: Optional[dt.date] = None, *, record: bool = True) -> Dict[s
             lines.append(f"    width {b['width']}: n {b['n']}, range hit {_fmt_rate(b['range_hit_rate'])}")
         lines.append(f"    clustered by country: {', '.join(errors['countries_clustered']) or 'none'}")
     lines.append("")
-    for line in lines:
-        print(line)
-
-    out = {"run_date": today.isoformat(), "coverage": coverage, "tables": tables, "arms": arm_table,
-           "late": late, "instrument": instrument, "watch": watch_rows, "systematic_errors": errors,
-           "outlook_prompt_version": outlook_instrument.OUTLOOK_PROMPT_VERSION}
-    if record:
-        try:
-            store.write_ledger(job_type="forecast-report", run_date=today, status="ok",
-                               git_sha=provenance.git_sha(), detail=json.loads(json.dumps(out, default=str)))
-        except Exception as exc:
-            print(f"[forecast-report] could not record the report: {exc}")
-    return out
+    return lines
 
 
 # --- the calibration memo ---------------------------------------------------
 
 
-def _memo_text(errors: Dict[str, Any], aggregates: Dict[str, Dict[str, Any]]) -> str:
-    parts: List[str] = []
+def _memo_text(errors: dict[str, Any], aggregates: dict[str, dict[str, Any]]) -> str:
+    """The memo's sentences from the numbers, cut at a sentence end to fit `max_chars["memo"]`."""
+    parts: list[str] = []
     n = errors["n"]
     parts.append(f"Over {n} matured production outlooks:")
     for h, a in aggregates.items():
@@ -366,16 +464,22 @@ def _memo_text(errors: Dict[str, Any], aggregates: Dict[str, Dict[str, Any]]) ->
     return text
 
 
-def write_lessons(run_date: Optional[dt.date] = None) -> Optional[Dict[str, Any]]:
-    """Turn the systematic-errors block into the calibration memo and store it.
+def write_lessons(run_date: dt.date | None = None) -> dict[str, Any] | None:
+    """Turn the systematic errors into the calibration memo and store it, keyed by its hash.
 
-    Production-matured rows only: the late plumbing rows never teach the
-    instrument anything. With nothing matured there is no memo, and the
-    outlook keeps reading "no evaluated history yet".
+    Production grades only: late and cross-scorer rows never teach the instrument. The
+    hash, and so the outlook's `lessons_version`, changes only when a new grade matures.
+
+    Args:
+        run_date: The date stamped on a newly written memo, default today.
+
+    Returns:
+        ``{"hash", "text", "changed"}``, or None when nothing has matured (the outlook
+        then keeps reading "no evaluated history yet").
     """
     production = _eval_rows(lambda v: v in PRODUCTION_VARIANTS)
     if not production:
-        print("[lessons] no production-matured evaluations; the memo is not written")
+        logger.info("[lessons] no production-matured evaluations; the memo is not written")
         return None
     errors = systematic_errors(production)
     aggregates = {h: _aggregate([e for e in production if e["horizon"] == h]) for h in PRODUCTION_VARIANTS}
@@ -383,7 +487,7 @@ def write_lessons(run_date: Optional[dt.date] = None) -> Optional[Dict[str, Any]
     digest = content_hash(text)
     latest = store.read_latest_artifact(kind="lessons")
     if latest and latest["content_sha256"] == digest:
-        print(f"[lessons] memo unchanged ({digest[:12]})")
+        logger.info(f"[lessons] memo unchanged ({digest[:12]})")
         return {"hash": digest, "text": text, "changed": False}
     store.write_artifacts(
         [(digest, {"text": text, "n_evaluations": len(production),
@@ -391,15 +495,19 @@ def write_lessons(run_date: Optional[dt.date] = None) -> Optional[Dict[str, Any]
                    "outlook_prompt_version": outlook_instrument.OUTLOOK_PROMPT_VERSION})],
         kind="lessons", version=outlook_instrument.OUTLOOK_PROMPT_VERSION, model="code",
     )
-    print(f"[lessons] memo written ({digest[:12]}, {len(text)} chars, {len(production)} evaluations)")
+    logger.info(f"[lessons] memo written ({digest[:12]}, {len(text)} chars, {len(production)} evaluations)")
     return {"hash": digest, "text": text, "changed": True}
 
 
 # --- entry points -----------------------------------------------------------
 
 
-def run_report() -> Dict[str, Any]:
-    """`main.py forecast-report`: grade what has matured, then print the ledger."""
+def run_report() -> dict[str, Any]:
+    """Run `main.py forecast-report`: grade what has matured, then print the ledger.
+
+    Returns:
+        What `report()` returns.
+    """
     db.announce()
     run()
     return report()

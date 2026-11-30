@@ -1,51 +1,17 @@
-"""
-The whole schema, in one place, built in one call.
+"""The whole schema: twelve tables, one key per kind of fact, with their indexes and reconciliations.
 
-Twelve tables. Not thirteen, not eleven: below twelve means merging things whose
-keys and lifecycles differ, above twelve means something is stored twice. The
-count is not a target, it is what falls out of keeping one key per kind of fact.
-
-The ten were the record of a reading: who, what evidence, what number, what it
-cost. Two kinds of fact arrived with the outlook and fit none of them. A
-**forecast** (`country_outlook`) is keyed like a snapshot, `(country, run_date)`,
-but it is a different fact: a snapshot says what the week looked like, an
-outlook says what the next weeks will look like, and the second is scored
-against later snapshots while the first never is. Folding it into
-`risk_snapshot` would make a row that is half observation and half claim, and
-the ledger could not tell which columns it is allowed to grade. A **thing to
-watch** (`watch_item`) is keyed `(country, item_id)` and lives across many
-weeks: it is seen, re-seen, resolved or expired, and the only mutable part is
-its status. No existing table has a row that outlives the run that wrote it.
-The evaluations of both are measurements of the instrument, not new facts
-about the country, so they go in `snapshot_diagnostic` under their own kinds.
-
-Before this module the schema lived in four places — prose in
-`backend/README.md` for four tables, `CREATE TABLE` constants scattered through
-`feeds.py` for five more, and two here. A fresh database reached the first
-upsert and died on `relation "indicator" does not exist`, because prose does not
-run. Now `bootstrap()` takes an empty database to the full schema and
-`main.py bootstrap` calls it.
-
-**What went away, and where it went.** `indicator`, `yearly_value` and
-`recent_indicator` were three tables holding one fact — a macro value for a
-country in a period — keyed three different ways, which the front-end joined by
-display name. They are one table, `indicator_series`, keyed by the source's own
-code and carrying the vintage and the scheme that produced it.
-`risk_snapshot_article` was a three-row child table for something that is an
-ordered list; it is `risk_snapshot.top_articles`. `payload_census` described the
-same run as `risk_snapshot` and was joined to it by nobody; it is the manifest.
-
-**What the manifest is for.** A score is comparable with another score only if
-you can tell what produced both. Every `risk_snapshot` row carries the evidence
-it was made from and the version of everything that could have changed the
-answer, so a reader in three years can reconstruct the payload and decide
-whether two weeks are the same instrument. A row without a manifest is refused
-by the write path.
+`bootstrap` (`main.py bootstrap`) takes a database to this shape in one transaction and refuses one
+that has drifted; every other module writes to these tables and creates none.
 """
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+import re
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from psycopg2.extensions import connection as PgConnection
+    from psycopg2.extensions import cursor as PgCursor
 
 __all__ = [
     "TABLES",
@@ -68,27 +34,23 @@ __all__ = [
 ]
 
 
-# Fields describing how a row was produced rather than what it says. Once
-# written they are never rewritten: the write path refuses an upsert that would
-# change one, and logs both values. The old branch lost its ability to detect a
-# stale reference because a later commit quietly restamped a `git_sha`.
-STAMPED_FIELDS: Tuple[str, ...] = (
+# How a row was produced rather than what it says: once written never rewritten,
+# so the write path refuses an upsert that would change one.
+STAMPED_FIELDS: tuple[str, ...] = (
     "prompt_version",
     "scoring_model",
     "digest_model",
     "gate_model",
     "git_sha",
     "payload_fingerprint",
-    # Added 2026-11-09: the exact scorer input and the request parameters, so
-    # a week can be replayed byte for byte after its model is retired.
+    # The exact scorer input and request parameters, so a week can be replayed after its model is retired.
     "scorer_input_sha256",
     "scoring_params",
 )
 
-# The outlook's own stamps. `lessons_version` is here because the calibration
-# memo the model was shown is part of what produced the forecast, even though
-# the memo text is outside `outlook_prompt_version` by design.
-OUTLOOK_STAMPED_FIELDS: Tuple[str, ...] = (
+# The outlook's own stamps; `lessons_version` because the calibration memo shown to the model
+# helped produce the forecast, though its text is outside `outlook_prompt_version`.
+OUTLOOK_STAMPED_FIELDS: tuple[str, ...] = (
     "outlook_prompt_version",
     "outlook_model",
     "git_sha",
@@ -126,10 +88,7 @@ CREATE TABLE IF NOT EXISTS country (
     iso2                 CHAR(2) PRIMARY KEY,
     iso3                 CHAR(3),
     name                 TEXT NOT NULL,
-    -- What retrieval actually asks for. "Hong Kong SAR, China" is the World
-    -- Bank's label and a phrase no headline contains; under it Hong Kong
-    -- returned one article across six themes, against sixty under "Hong Kong".
-    -- That is a stored fact about the country, not a constant in the fetcher.
+    -- What retrieval searches for: "Hong Kong", not the World Bank's "Hong Kong SAR, China".
     query_name           TEXT,
     tier                 TEXT,
     region               TEXT,
@@ -148,28 +107,19 @@ CREATE TABLE IF NOT EXISTS country (
 
 ARTICLE = """
 CREATE TABLE IF NOT EXISTS article (
-    -- Only what is true of the article whatever run read it. Which country it
-    -- was evidence for, how it was read and which query found it are facts
-    -- about a run, and live in that run's manifest: stored here, one Greenland
-    -- story "belonged" to Denmark when the US run read it, and a week that read
-    -- a headline overwrote the status of a week that read the body.
+    -- Only what is true of the article whatever run read it; which country it served,
+    -- how it was read and which query found it are facts about a run, in its manifest.
     --
-    -- The resolved publisher link. The Google News wrapper is not identity:
-    -- one story arrives under several wrappers, and deduping on the wrapper let
-    -- a single story take three of twenty slots.
+    -- The resolved publisher link: one story arrives under several Google News wrappers.
     url                 TEXT NOT NULL,
-    -- The hash of what was read, not of what was fetched: when a body is
-    -- clipped this covers the clipped text, so a cache keyed on the full
-    -- article cannot serve a digest of words the model never saw. In the key,
-    -- so a re-fetched body that changed is a new row and the text last week's
-    -- manifest points at survives. '' when no body was fetched.
+    -- The hash of what was read (the clipped text when clipped), so no cache serves a digest
+    -- of words the model never saw; in the key, so a changed body is a new row. '' when no body.
     content_sha256      TEXT NOT NULL DEFAULT '',
     wrapper_url         TEXT,
     source_system       TEXT NOT NULL DEFAULT 'google-news',
     publisher           TEXT,
-    -- The feed's date and the page's own date, kept apart because a
-    -- republished piece is dated to the day it was re-listed and the
-    -- disagreement is the signal.
+    -- The feed's date and the page's own date, kept apart: a republished piece is
+    -- dated to the day it was re-listed, and the disagreement is the signal.
     published_at        TIMESTAMPTZ,
     page_published_at   TIMESTAMPTZ,
     title               TEXT,
@@ -190,18 +140,13 @@ LLM_ARTIFACT = f"""
 CREATE TABLE IF NOT EXISTS llm_artifact (
     content_sha256  TEXT NOT NULL,
     kind            TEXT NOT NULL CHECK (kind IN ({_KINDS_SQL})),
-    -- The hash of the prompt text. A version somebody has to remember to bump
-    -- is a version that will eventually be wrong while looking right.
+    -- The hash of the prompt text, so the version cannot be forgotten when the prompt changes.
     version         TEXT NOT NULL,
-    -- masked | named. In the key because the same text under the two regimes
-    -- gives two different answers.
+    -- masked | named. In the key: the same text under the two regimes gives two answers.
     mode            TEXT NOT NULL DEFAULT 'named'
                     CHECK (mode IN ('masked', 'named')),
-    -- '' for kinds that are not per-country. A relevance verdict is about
-    -- (this text, this country): a German election story is structural for
-    -- Germany and irrelevant for Portugal. The country is already inside the
-    -- relevance hash; as a column it makes "every verdict for PT" a query
-    -- rather than a hash recomputation.
+    -- '' for kinds that are not per-country. Already inside the relevance hash; as a
+    -- column it makes "every verdict for PT" a query.
     country_iso2    TEXT NOT NULL DEFAULT '',
     model           TEXT NOT NULL,
     payload         JSONB NOT NULL,
@@ -216,17 +161,14 @@ CREATE TABLE IF NOT EXISTS llm_artifact (
 INDICATOR_SERIES = """
 CREATE TABLE IF NOT EXISTS indicator_series (
     country_iso2   TEXT NOT NULL,
-    -- The source's own code. A friendly name is ours to change;
-    -- FP.CPI.TOTL.ZG is the World Bank's and means the same in five years.
+    -- The source's own code (FP.CPI.TOTL.ZG), which does not change as display names do.
     indicator_code TEXT NOT NULL,
     period         INT NOT NULL,
-    -- When the number became knowable, in the key — so a revision is a new row
-    -- rather than an overwrite, and a score can be re-read against the data as
-    -- it stood rather than as it was later corrected.
+    -- When the number became knowable. In the key, so a revision is a new row and a
+    -- score can be re-read against the data as it stood.
     as_of          DATE NOT NULL,
-    -- source-published | publication-lag-estimate | first-seen. A measured
-    -- date, a derived one and the day we first held the value are different
-    -- facts and stay distinguishable. See util/vintage.py.
+    -- source-published | publication-lag-estimate | first-seen: how as_of was known.
+    -- See util/vintage.py.
     as_of_scheme   TEXT NOT NULL,
     value          DOUBLE PRECISION NOT NULL,
     unit           TEXT,
@@ -244,14 +186,10 @@ CREATE TABLE IF NOT EXISTS indicator_series (
 RISK_SNAPSHOT = """
 CREATE TABLE IF NOT EXISTS risk_snapshot (
     country_iso2        CHAR(2) NOT NULL REFERENCES country(iso2),
-    -- Stamped once at the top of a run and passed everywhere. Read per country,
-    -- it split a two-hour run across two dates — 34 rows on one day and 14 on
-    -- the next, with the census and the snapshot disagreeing by one country.
+    -- Stamped once at the top of a run: a run that crosses midnight keeps one date.
     run_date            DATE NOT NULL,
 
-    -- Integers 0-100, as the model returned them. No bands, no rescale to 0-1:
-    -- bands are a display decision and a float is a conversion the reader can
-    -- do. Nothing is compressed at write.
+    -- Integers 0-100. Bands and rescaling are display decisions, made by the reader.
     score_12m           INTEGER NOT NULL,
     score_3m            INTEGER NOT NULL,
     friction_score      INTEGER,
@@ -263,8 +201,7 @@ CREATE TABLE IF NOT EXISTS risk_snapshot (
     bullet_summary      TEXT,
     subscore_evidence   JSONB,
     article_scores      JSONB,
-    -- The ordered top articles, which used to be three rows in a child table
-    -- for something that is a list.
+    -- The ordered top articles.
     top_articles        JSONB,
 
     -- Computed from the census, never authored by the model. Columns rather
@@ -281,18 +218,14 @@ CREATE TABLE IF NOT EXISTS risk_snapshot (
     seed                INTEGER,
     git_sha             TEXT,
     payload_tokens      INTEGER,
-    -- The sha256 of the user turn exactly as sent, kept whole in llm_artifact
-    -- (kind scorer_input), and the request parameters it went with
-    -- (temperature, seed, reasoning effort, endpoint). Null on rows written
-    -- before 2026-11-09; those weeks can be rebuilt but not proven byte for byte.
+    -- The sha256 of the user turn as sent (kept whole in llm_artifact, kind scorer_input) and
+    -- its request parameters. Null on older rows, which can be rebuilt but not proven byte for byte.
     scorer_input_sha256 TEXT,
     scoring_params      TEXT,
 
     restricted_badge    JSONB,
-    -- Everything needed to reconstruct the payload: selected article ids with
-    -- body statuses, rejected ids with labels, resolved indicator codes with
-    -- periods and as_of, per-ledger counts, and the census. A row without one
-    -- is refused by the writer.
+    -- Everything needed to reconstruct the payload (articles, indicators, census, versions).
+    -- A row without one is refused by the writer.
     manifest            JSONB NOT NULL,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (country_iso2, run_date)
@@ -306,7 +239,7 @@ SNAPSHOT_DIAGNOSTIC = """
 CREATE TABLE IF NOT EXISTS snapshot_diagnostic (
     country_iso2 TEXT NOT NULL,
     run_date     DATE NOT NULL,
-    -- repeat | arm | probe. What is being measured.
+    -- What is being measured, such as scorer-calls or outlook-eval.
     kind         TEXT NOT NULL,
     model        TEXT NOT NULL,
     variant      TEXT NOT NULL DEFAULT '',
@@ -321,20 +254,17 @@ CREATE TABLE IF NOT EXISTS snapshot_diagnostic (
 
 RUN_LEDGER = """
 CREATE TABLE IF NOT EXISTS run_ledger (
-    -- etl | panels | calendar | imf-refresh | alerts | report | prices.
+    -- The job that wrote the row: etl, outlook, watch, report, run, and so on.
     job_type      TEXT NOT NULL,
     -- '' for work that is not per-country.
     country_iso2  TEXT NOT NULL DEFAULT '',
     run_date      DATE NOT NULL,
-    -- In the key since 2026-11-29 (step 7a): every attempt is its own row, so
-    -- a same-day retry no longer overwrites the failure it retried. Readers
-    -- that want one row per (job, country, date) take the latest.
+    -- In the key, so every attempt is its own row and a retry keeps the failure it retried.
+    -- Readers that want one row per (job, country, date) take the latest.
     started_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     finished_at   TIMESTAMPTZ,
     status        TEXT NOT NULL,
-    -- Where it ran and what it wrote to. Two databases with confusable names
-    -- cost a day once; this makes "which database produced this row" a query
-    -- instead of a memory. Never credentials.
+    -- Where it ran and which database it wrote to, so that is a query. Never credentials.
     host          TEXT,
     db_host       TEXT,
     db_name       TEXT,
@@ -355,12 +285,9 @@ CREATE TABLE IF NOT EXISTS run_ledger (
 MARKET_PRICE = """
 CREATE TABLE IF NOT EXISTS market_price (
     symbol        TEXT NOT NULL,
-    -- The observation's own timestamp, in the key, so this is a series rather
-    -- than one row overwritten in place.
+    -- The observation's own timestamp, in the key, so this is a series.
     ts            TIMESTAMPTZ NOT NULL,
-    -- quote | reference-quarter | reference-ytd. The once-daily reference
-    -- closes are observations too. They used to live in their own table keyed
-    -- by symbol alone, which made it impossible to hold more than one.
+    -- quote | reference-quarter | reference-ytd: the daily reference closes are observations too.
     role          TEXT NOT NULL DEFAULT 'quote'
                   CHECK (role IN ('quote', 'reference-quarter', 'reference-ytd')),
     label         TEXT,
@@ -408,8 +335,7 @@ CREATE TABLE IF NOT EXISTS news_alert (
 
 ECONOMIC_CALENDAR_EVENT = """
 CREATE TABLE IF NOT EXISTS economic_calendar_event (
-    -- Derived from (event_time, country_code, event), so the same event keeps
-    -- the same id across runs. A serial id would make idempotency a lookup.
+    -- A hash of (event_time, country_code, event), so the same event keeps its id across runs.
     event_id      TEXT PRIMARY KEY,
     event_time    TIMESTAMPTZ NOT NULL,
     country_code  TEXT NOT NULL,
@@ -487,9 +413,8 @@ CREATE TABLE IF NOT EXISTS watch_item (
     -- same thing seen in two weeks is one row with seen_count 2.
     item_id             TEXT NOT NULL,
     kind                TEXT NOT NULL CHECK (kind IN ({_WATCH_KINDS_SQL})),
-    -- What is published (/api/outlook): built in code from the cited
-    -- article's real title, or the masked text with its placeholders filled
-    -- (step 7a). Never sent to a model.
+    -- What is published (/api/outlook): built in code from the cited article's real title,
+    -- or the masked text with its placeholders filled. Never sent to a model.
     title               TEXT NOT NULL,
     -- The text as the model wrote it, from masked input: what the outlook's
     -- own history block reads back, and what item_id hashes.
@@ -500,7 +425,7 @@ CREATE TABLE IF NOT EXISTS watch_item (
     -- expiry. The resolver's clock: open past this is expired.
     window_end          DATE NOT NULL,
     -- One of the checklist question ids. A calendar row has one only when its
-    -- event name maps to one (util.constants.FMP_CALENDAR_QUESTION_MAP).
+    -- event name maps to one (data_fetching/market_config.py, FMP_CALENDAR_QUESTION_MAP).
     question            TEXT,
     expected_direction  TEXT CHECK (expected_direction IN ('up', 'down', 'unclear')),
     -- Computed by code, recomputed every week the item is open.
@@ -526,7 +451,7 @@ CREATE TABLE IF NOT EXISTS watch_item (
 
 
 # Order matters: `risk_snapshot` and `country_outlook` reference `country`.
-TABLES: Dict[str, str] = {
+TABLES: dict[str, str] = {
     "country": COUNTRY,
     "article": ARTICLE,
     "llm_artifact": LLM_ARTIFACT,
@@ -542,7 +467,7 @@ TABLES: Dict[str, str] = {
 }
 
 
-INDEXES: Tuple[str, ...] = (
+INDEXES: tuple[str, ...] = (
     # Reconstruction looks a manifest's articles up by the hash of what was read.
     "CREATE INDEX IF NOT EXISTS article_content_idx "
     "ON article (content_sha256)",
@@ -574,12 +499,9 @@ INDEXES: Tuple[str, ...] = (
 )
 
 
-# Statements that bring an existing table up to this module's shape where
-# `CREATE TABLE IF NOT EXISTS` is silent: a CHECK constraint that gained a
-# value. Each is a no-op when the table already agrees, and each says
-# IF NOT EXISTS so it is safe to run on every startup like everything else
-# here. `drift()` compares columns and would never notice a constraint.
-RECONCILIATIONS: Tuple[str, ...] = (
+# Bring an existing table's CHECK constraints up to this shape, which `CREATE TABLE IF NOT EXISTS`
+# and `drift()` never notice; each is a no-op once the table agrees.
+RECONCILIATIONS: tuple[str, ...] = (
     f"""
     DO $$
     BEGIN
@@ -598,18 +520,13 @@ RECONCILIATIONS: Tuple[str, ...] = (
 )
 
 
-# Columns added to a table after it first shipped. `drift()` would report an
-# existing table as missing them, so these run before it; each is IF NOT
-# EXISTS and a no-op once applied.
-COLUMN_RECONCILIATIONS: Tuple[str, ...] = (
+# Columns and keys an existing table may lack. They run before `drift()`, which would otherwise
+# refuse the table; each is a no-op once applied.
+COLUMN_RECONCILIATIONS: tuple[str, ...] = (
     "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS scorer_input_sha256 TEXT",
     "ALTER TABLE risk_snapshot ADD COLUMN IF NOT EXISTS scoring_params TEXT",
-    # Added 2026-11-29 (step 7a): the published title is built in code.
     "ALTER TABLE watch_item ADD COLUMN IF NOT EXISTS title_masked TEXT",
-    # Added 2026-11-29 (step 7a): `started_at` joins run_ledger's key. Rows
-    # written before carry their first-insert time (`created_at`) where they
-    # had none. Here rather than in RECONCILIATIONS because the key check in
-    # `drift()` would otherwise refuse the old table before this could run.
+    # `started_at` in run_ledger's key; a row without one takes its first-insert time.
     """
     DO $$
     BEGIN
@@ -638,15 +555,19 @@ class SchemaDrift(RuntimeError):
 _CONSTRAINT_WORDS = ("primary", "foreign", "unique", "check", "constraint", "exclude")
 
 
-def expected_columns(ddl: str) -> List[str]:
-    """Column names declared by one `CREATE TABLE` body, in order.
+def expected_columns(ddl: str) -> list[str]:
+    """Return the column names one `CREATE TABLE` statement declares, in order.
 
-    Parsed from the DDL rather than kept in a second list beside it, because a
-    second list is a thing that drifts from the first one and nobody notices
-    until the database disagrees with both.
+    Parsed from the DDL rather than kept in a second list that could drift from it.
+
+    Args:
+        ddl: One `CREATE TABLE` statement from `TABLES`.
+
+    Returns:
+        The column names, constraints and comments skipped.
     """
     body = ddl[ddl.index("(") + 1: ddl.rindex(")")]
-    names: List[str] = []
+    names: list[str] = []
     depth = 0
     for raw in body.splitlines():
         line = raw.split("--", 1)[0].strip()
@@ -660,19 +581,19 @@ def expected_columns(ddl: str) -> List[str]:
     return names
 
 
-def drift(cur) -> Dict[str, Dict[str, List[str]]]:
-    """Compare every existing table against the shape declared here.
+def drift(cur: PgCursor) -> dict[str, dict[str, Any]]:
+    """Compare every existing table's columns and primary key against the shape declared here.
 
-    Returns `{table: {"missing": [...], "unexpected": [...]}}` for tables that
-    exist and disagree. Absent tables are not drift — they are about to be
-    created.
+    `CREATE TABLE IF NOT EXISTS` is silent about a table already there in the wrong shape.
 
-    This exists because `CREATE TABLE IF NOT EXISTS` is silent about a table
-    that is already there in the wrong shape. The polite failure is an index on
-    a column that does not exist; the impolite one is a run that writes into the
-    wrong shape and says nothing.
+    Args:
+        cur: An open cursor on the database.
+
+    Returns:
+        `{table: {"missing": [...], "unexpected": [...]}}` for each existing table that disagrees,
+        with `"primary_key": {"expected", "actual"}` when the key differs; absent tables are not drift.
     """
-    out: Dict[str, Dict[str, List[str]]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for name, ddl in TABLES.items():
         cur.execute(
             "SELECT column_name FROM information_schema.columns "
@@ -693,10 +614,15 @@ def drift(cur) -> Dict[str, Dict[str, List[str]]]:
     return out
 
 
-def expected_primary_key(ddl: str) -> List[str]:
-    """The primary key declared by one `CREATE TABLE` body: a `PRIMARY KEY (...)`
-    line, or a column declared `PRIMARY KEY` inline."""
-    import re
+def expected_primary_key(ddl: str) -> list[str]:
+    """Return the primary key one `CREATE TABLE` statement declares, by line or inline on a column.
+
+    Args:
+        ddl: One `CREATE TABLE` statement from `TABLES`.
+
+    Returns:
+        The key's columns in order, or an empty list if it declares none.
+    """
     body = ddl[ddl.index("(") + 1: ddl.rindex(")")]
     lines = [raw.split("--", 1)[0].strip() for raw in body.splitlines()]
     for line in lines:
@@ -709,8 +635,16 @@ def expected_primary_key(ddl: str) -> List[str]:
     return []
 
 
-def primary_key(cur, table: str) -> List[str]:
-    """The primary key columns the database holds for `table`, in key order."""
+def primary_key(cur: PgCursor, table: str) -> list[str]:
+    """Return the primary key columns the database holds for `table`, in key order.
+
+    Args:
+        cur: An open cursor on the database.
+        table: A table name in `public`.
+
+    Returns:
+        The key's columns, or an empty list if the table or its key is absent.
+    """
     cur.execute(
         "SELECT a.attname FROM pg_index i "
         "JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) "
@@ -721,24 +655,37 @@ def primary_key(cur, table: str) -> List[str]:
     return [r[0] for r in cur.fetchall()]
 
 
-def verify_keys(cur) -> Dict[str, bool]:
-    """Whether each table's primary key is the one declared here (step 7a:
-    `run_ledger` gained `started_at`; `verify` alone checks only existence)."""
+def verify_keys(cur: PgCursor) -> dict[str, bool]:
+    """Return whether each table's primary key is the one declared here; `verify` checks existence only.
+
+    Args:
+        cur: An open cursor on the database.
+
+    Returns:
+        Each table name mapped to True if its key matches.
+    """
     return {name: primary_key(cur, name) == expected_primary_key(ddl) for name, ddl in TABLES.items()}
 
 
-def table_names() -> List[str]:
-    """The twelve, in creation order."""
+def table_names() -> list[str]:
+    """Return the twelve table names, in creation order.
+
+    Returns:
+        The keys of `TABLES`.
+    """
     return list(TABLES)
 
 
-def create_all(cur) -> List[str]:
-    """Create every table and index if absent, then reconcile constraints.
-    Idempotent.
+def create_all(cur: PgCursor) -> list[str]:
+    """Create every table and index if absent, then run the reconciliations; idempotent.
 
-    Takes a cursor rather than opening a connection so the caller owns the
-    transaction: provisioning that commits on its own leaves a half-built schema
-    behind when something later fails.
+    It takes a cursor so the caller owns the transaction: a half-built schema is never committed.
+
+    Args:
+        cur: An open cursor inside the caller's transaction.
+
+    Returns:
+        The table names, in creation order.
     """
     for ddl in TABLES.values():
         cur.execute(ddl)
@@ -749,30 +696,39 @@ def create_all(cur) -> List[str]:
     return table_names()
 
 
-def verify(cur) -> Dict[str, bool]:
-    """Which of the twelve the database actually has.
+def verify(cur: PgCursor) -> dict[str, bool]:
+    """Return which of the twelve tables the database has, read back after `create_all`.
 
-    The consumer side of `create_all`. A statement that returned without raising
-    is not evidence that a table exists.
+    Args:
+        cur: An open cursor on the database.
+
+    Returns:
+        Each table name mapped to True if it exists.
     """
-    out: Dict[str, bool] = {}
+    out: dict[str, bool] = {}
     for name in table_names():
         cur.execute("SELECT to_regclass(%s)", (f"public.{name}",))
         out[name] = cur.fetchone()[0] is not None
     return out
 
 
-def bootstrap(conn) -> Dict[str, bool]:
-    """Take an empty database to the full schema in one call.
+def bootstrap(conn: PgConnection) -> dict[str, bool]:
+    """Take a database to the full schema in one transaction, refusing one that has drifted.
+
+    Args:
+        conn: An open connection; it is committed on success and rolled back on any failure.
+
+    Returns:
+        Each table name mapped to True if it exists afterwards.
 
     Raises:
-        RuntimeError: if any table is still absent afterwards.
+        SchemaDrift: If an existing table's columns or primary key disagree with this module.
+        RuntimeError: If any table is still absent afterwards.
     """
     try:
         conn.autocommit = False
         with conn.cursor() as cur:
-            # Columns added since a table shipped go in first, or the drift
-            # check below would refuse the table for lacking them.
+            # Missing columns go in first, or the drift check below would refuse the table for lacking them.
             cur.execute("SELECT to_regclass('public.risk_snapshot')")
             if cur.fetchone()[0] is not None:
                 for stmt in COLUMN_RECONCILIATIONS:

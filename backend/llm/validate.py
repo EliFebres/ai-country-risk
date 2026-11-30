@@ -1,34 +1,13 @@
-"""
-Check the checklist answer against the whole contract, before any arithmetic.
+"""Check the scorer's decoded answer against the whole contract, before `combine` reads it.
+The grammar guarantees the shape, not the meaning; every correction is recorded and
+counted, so a level nulled here can be told from one the model left null. The rules:
 
-A grammar enforces structure, not meaning. Strict schema mode guarantees the
-shape — every question is there, each level is an integer 0–4 or null — and
-says nothing about whether the evidence cited was ever sent, whether a level
-has any evidence at all, or whether a scheduled event's date is a date.
-
-So the decoded answer is checked here, **before `combine` reads it**, and every
-correction is recorded and counted. A level that lost its evidence and became
-null is a different reading from a level the model left null, and the stored
-row should be able to tell them apart.
-
-The rules the code enforces, which the prompt does not:
-
-- Evidence is **article ids only**. The prompt also allows "indicator names",
-  but the economics are scored in code from the same numbers, so a level that
-  only restated an indicator would count it twice. Those citations are dropped
-  and counted separately (`evidence_dropped_non_article`), so how often the
-  model reaches for them is a measurement.
-- A non-null level with no surviving evidence becomes null. The prompt says a
-  level must cite at least one; the grammar cannot say so.
-- A scheduled event counts only with a strict ISO date inside the horizon, an
-  article id that was sent, a known question, and **the date written in that
-  article's text** (day and month, or month and year, in any common form).
-  Step 5b found the model giving first-of-month dates to elections whose
-  articles gave none.
-- A scheduled event that reads as a **routine deadline** (a filing date, a tax
-  payment, a statistical release, a regular session, an earnings date) is
-  dropped. The prompt says not to list them; step 5c found a tax-payment
-  deadline listed in 15 of 15 calls, the only thing moving `score_3m`.
+- Evidence is article ids that were sent; indicator names are dropped (the data is
+  scored in code, so citing it would count it twice) and counted apart.
+- A level needs surviving evidence, a quote copied from a cited article, and at least
+  one cited article that was not a headline alone; otherwise it becomes null.
+- A scheduled event needs a strict ISO date inside the horizon and written in its
+  article, a sent article, a known question and direction, and not a routine deadline.
 """
 
 from __future__ import annotations
@@ -36,10 +15,12 @@ from __future__ import annotations
 import datetime as dt
 import re
 import unicodedata
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from backend.llm import instrument
 from backend.util import indicators
+from backend.util.shapes import ScorerPayload
 
 __all__ = ["validate", "ValidationResult", "COUNT_KEYS", "ROUTINE_DEADLINE_PATTERNS",
            "article_texts", "title_only_ids", "date_in_text", "is_routine_deadline",
@@ -57,12 +38,11 @@ COUNT_KEYS = (
     "events_dropped_routine_deadline",
 )
 
-#: How a quote is matched against the cited articles' text (step 5e, Fix 3).
+#: How a quote is matched against the cited articles' text.
 #: ``"exact"``: the normalised quote is a substring of one cited article's
 #: normalised text. ``"ordered_90"``: at least 90% of the quote's words appear
-#: in order in one cited article; the pre-set fallback, switched on only if the
-#: exact rule nulls 15–30% of the model's levels and the failures are
-#: near-misses. ``"report"``: count and record, never null.
+#: in order in one cited article (a fallback for near-misses). ``"report"``:
+#: count and record, never null.
 QUOTE_MATCH = "exact"
 QUOTE_MIN_WORDS = 4
 QUOTE_ORDERED_SHARE = 0.9
@@ -77,19 +57,28 @@ _EDGE_PUNCT = ".,;:!?\"'()[]{}<>…-/\\|*_~`"
 
 
 def normalise_quote_text(text: Any) -> str:
-    """Lower-case, straighten quotes and dashes, collapse whitespace, strip the
-    punctuation at either end. The same function runs on the quote and on the
-    article text, so a curly apostrophe on one side cannot fail the match."""
+    """Return `text` lower-cased, quotes and dashes straightened, whitespace collapsed, ends stripped.
+
+    The same function runs on the quote and on the article text, so a curly
+    apostrophe on one side cannot fail the match.
+
+    Args:
+        text: Any value; None becomes the empty string.
+
+    Returns:
+        The normalised text.
+    """
     s = unicodedata.normalize("NFC", str(text or "")).translate(_CURLY).lower()
     s = re.sub(r"\s+", " ", s).strip()
     return s.strip(_EDGE_PUNCT + " ")
 
 
-def _words(text: str) -> List[str]:
+def _words(text: str) -> list[str]:
+    """Return the words of `text` with edge punctuation stripped, empty ones dropped."""
     return [w.strip(_EDGE_PUNCT) for w in text.split() if w.strip(_EDGE_PUNCT)]
 
 
-def _ordered_share(quote_words: List[str], text_words: List[str]) -> float:
+def _ordered_share(quote_words: list[str], text_words: list[str]) -> float:
     """The share of `quote_words` that appear in `text_words` in order."""
     if not quote_words:
         return 0.0
@@ -104,11 +93,19 @@ def _ordered_share(quote_words: List[str], text_words: List[str]) -> float:
     return hit / len(quote_words)
 
 
-def quote_found(quote: Any, texts: Sequence[str], *, mode: Optional[str] = None) -> bool:
-    """Whether `quote` is copied from one of `texts`, under `QUOTE_MATCH`.
+def quote_found(quote: Any, texts: Sequence[str], *, mode: str | None = None) -> bool:
+    """Return whether `quote` is copied from one of `texts`.
 
-    A quote shorter than `QUOTE_MIN_WORDS` never counts: four words is the
-    floor below which a match says nothing about the article.
+    A quote shorter than `QUOTE_MIN_WORDS` never counts: below that a match says
+    nothing about the article.
+
+    Args:
+        quote: The model's quote; any value, normalised as text.
+        texts: The cited articles' texts.
+        mode: `"exact"` or `"ordered_90"` (see `QUOTE_MATCH`); defaults to `QUOTE_MATCH`.
+
+    Returns:
+        True if the quote matches one text.
     """
     mode = mode or QUOTE_MATCH
     q = normalise_quote_text(quote)
@@ -122,6 +119,7 @@ def quote_found(quote: Any, texts: Sequence[str], *, mode: Optional[str] = None)
         if mode == "ordered_90" and _ordered_share(qw, _words(nt)) >= QUOTE_ORDERED_SHARE:
             return True
     return False
+
 
 #: An event whose text matches one of these (case-insensitive, anywhere in the
 #: text) is a routine, recurring deadline and is dropped. Elections,
@@ -149,20 +147,34 @@ _ROUTINE_DEADLINE_RE = re.compile("|".join(f"(?:{p})" for p in ROUTINE_DEADLINE_
 
 
 def is_routine_deadline(text: str) -> bool:
-    """Whether an event's text reads as a routine, recurring deadline."""
+    """Return whether an event's text reads as a routine, recurring deadline.
+
+    Args:
+        text: The event's description.
+
+    Returns:
+        True if it matches one of `ROUTINE_DEADLINE_PATTERNS`.
+    """
     return bool(text) and _ROUTINE_DEADLINE_RE.search(text) is not None
+
 
 _MONTHS = ("january", "february", "march", "april", "may", "june", "july",
            "august", "september", "october", "november", "december")
 
 
-def article_texts(payload: Dict[str, Any]) -> Dict[str, str]:
-    """Everything the model could read about each article, keyed by id.
+def article_texts(payload: ScorerPayload) -> dict[str, str]:
+    """Return everything the model could read about each article, keyed by id.
 
-    The digest fields for every article, and the body for the ones sent in
-    full. This is what a scheduled event's date is checked against.
+    The title, date and digest fields of every article, and the body of those sent
+    in full: what quotes and event dates are checked against.
+
+    Args:
+        payload: The scorer payload as sent.
+
+    Returns:
+        Article id to its text, the parts joined by newlines.
     """
-    texts: Dict[str, List[str]] = {}
+    texts: dict[str, list[str]] = {}
     for a in payload.get("articles") or []:
         parts = [str(a.get("title") or ""), str(a.get("published") or "")]
         digest = a.get("digest") or {}
@@ -174,18 +186,31 @@ def article_texts(payload: Dict[str, Any]) -> Dict[str, str]:
     return {aid: "\n".join(p) for aid, p in texts.items() if aid}
 
 
-def title_only_ids(payload: Dict[str, Any]) -> List[str]:
-    """The ids of the articles the model saw as a headline alone."""
+def title_only_ids(payload: ScorerPayload) -> list[str]:
+    """Return the ids of the articles the model saw as a headline alone.
+
+    Args:
+        payload: The scorer payload as sent.
+
+    Returns:
+        The ids whose `body_status` is `title-only` (or missing).
+    """
     return [a.get("id") for a in payload.get("articles") or []
             if a.get("id") and a.get("body_status", "title-only") == "title-only"]
 
 
 def date_in_text(when: dt.date, text: str) -> bool:
-    """Whether `when` is written in `text`, as day-month or month-year.
+    """Return whether `when` is written in `text`, as day-month or month-year.
 
-    Accepts "3 November", "November 3", "Nov. 3rd", "3 Nov 2026",
-    "November 2026", "2026-11-03", "3/11/2026" and "11/3/2026". Does not
-    accept the year alone, or a month alone.
+    Accepts "3 November", "November 3", "Nov. 3rd", "3 Nov 2026", "November 2026",
+    "2026-11-03", "3/11/2026" and "11/3/2026"; not the year or the month alone.
+
+    Args:
+        when: The date to find.
+        text: The article text.
+
+    Returns:
+        True if one of the accepted forms appears.
     """
     if not text:
         return False
@@ -207,6 +232,7 @@ def date_in_text(when: dt.date, text: str) -> bool:
     ]
     return any(re.search(pat, t) for pat in patterns)
 
+
 #: Registry codes and labels, lower-cased, so an indicator cited as evidence can
 #: be told from an invented article id when it is counted.
 _INDICATOR_NAMES = {
@@ -220,23 +246,27 @@ class ValidationResult(dict):
     """The checked answer, plus what was wrong with it.
 
     A dict so it can go straight into JSONB, with the fields named rather than
-    positional.
+    positional: `answer`, `violations`, `counts`.
     """
 
     @property
-    def violations(self) -> List[Dict[str, Any]]:
+    def violations(self) -> list[dict[str, Any]]:
+        """Every problem found, in the order found."""
         return self["violations"]
 
     @property
-    def counts(self) -> Dict[str, int]:
+    def counts(self) -> dict[str, int]:
+        """The tallies, one per `COUNT_KEYS`."""
         return self["counts"]
 
     @property
     def ok(self) -> bool:
+        """Whether nothing was wrong."""
         return not self["violations"]
 
 
 def _looks_like_indicator(item: str) -> bool:
+    """Return whether an evidence item names a registry indicator rather than an article."""
     text = item.strip().lower()
     if text in _INDICATOR_NAMES:
         return True
@@ -247,7 +277,8 @@ def _looks_like_indicator(item: str) -> bool:
 _EVENT_DATE_RE = re.compile(instrument.EVENT_DATE_CONSTRAINT["pattern"])
 
 
-def _parse_date(raw: Any) -> Optional[dt.date]:
+def _parse_date(raw: Any) -> dt.date | None:
+    """Return `raw` as a date if it is a strict YYYY-MM-DD string, else None."""
     # The schema's own pattern, not just its length: `date.fromisoformat`
     # also reads ISO week dates ("2026-W51-2"), which are ten characters too.
     if not isinstance(raw, str) or len(raw.strip()) != 10 or not _EVENT_DATE_RE.fullmatch(raw.strip()):
@@ -262,34 +293,33 @@ def validate(
     answer: Any,
     *,
     article_ids: Sequence[str] = (),
-    run_date: Optional[dt.date] = None,
-    texts: Optional[Dict[str, str]] = None,
+    run_date: dt.date | None = None,
+    texts: dict[str, str] | None = None,
     title_only: Sequence[str] = (),
 ) -> ValidationResult:
     """Validate a decoded checklist answer against the full contract.
 
     Args:
-        answer: What the model returned, already JSON-decoded.
+        answer: What the model returned, already JSON-decoded (anything: a non-dict
+            yields a None answer and one violation).
         article_ids: The ids that were actually sent, so a citation of an
             article that was never supplied can be dropped.
         run_date: The date the evidence is read as of; the scheduled-event
-            horizon is measured from it. Defaults to today.
-        texts: `article_texts(payload)`: what the model could read per
-            article. When given, a scheduled event is kept only if its date
-            is written in the cited article, and a level's quote must be
-            copied from one of the articles it cites (`QUOTE_MATCH`). When
-            None both checks are skipped.
+            horizon is measured from it. Defaults to today, local time.
+        texts: `article_texts(payload)`. When given, a level's quote must be copied
+            from an article it cites and an event's date must be written in its
+            article; when None both checks are skipped.
         title_only: The ids the model saw as a headline alone. A level whose
-            only evidence is such articles is nulled and counted; after step
-            5e's selection fix it should always be 0 (a tripwire).
+            only evidence is such articles is nulled and counted (a tripwire:
+            selection sends none, so it should always be 0).
 
     Returns:
         A :class:`ValidationResult` carrying the cleaned answer under
         ``"answer"``, every problem under ``"violations"`` and the tallies
         under ``"counts"``.
     """
-    violations: List[Dict[str, Any]] = []
-    counts: Dict[str, int] = {k: 0 for k in COUNT_KEYS}
+    violations: list[dict[str, Any]] = []
+    counts: dict[str, int] = {k: 0 for k in COUNT_KEYS}
     run_date = run_date or dt.date.today()
 
     if not isinstance(answer, dict):
@@ -302,9 +332,45 @@ def validate(
 
     known = set(article_ids)
     headline_only = set(title_only)
-    level_max = instrument.SCORING["level_max"]
-    cleaned: Dict[str, Any] = {"questions": {}}
+    cleaned: dict[str, Any] = {"questions": {}}
 
+    _check_questions(answer, cleaned, violations, counts, known, headline_only, texts)
+    _check_events(answer, cleaned, violations, counts, known, texts, run_date)
+    _check_flags(answer, cleaned, violations)
+
+    summary = answer.get("bullet_summary")
+    if not isinstance(summary, str) or not summary.strip():
+        violations.append({"field": "bullet_summary", "problem": "missing",
+                           "raw": summary})
+        summary = ""
+    cleaned["bullet_summary"] = summary.strip()
+
+    return ValidationResult({"answer": cleaned, "violations": violations, "counts": counts})
+
+
+def _parse_level(qid: str, level: Any, violations: list[dict[str, Any]], counts: dict[str, int]) -> int | None:
+    """Return the answered level as an int in range, or None (recording why)."""
+    level_max = instrument.SCORING["level_max"]
+    if level is not None:
+        try:
+            as_int = int(round(float(level)))
+        except (TypeError, ValueError):
+            violations.append({"field": f"{qid}.level", "problem": "not a number",
+                               "raw": level})
+            as_int = None
+        if as_int is not None and not (0 <= as_int <= level_max):
+            violations.append({"field": f"{qid}.level", "problem": "out of range",
+                               "raw": level})
+            counts["levels_out_of_range"] += 1
+            as_int = None
+        level = as_int
+    return level
+
+
+def _check_questions(answer: dict[str, Any], cleaned: dict[str, Any], violations: list[dict[str, Any]],
+                     counts: dict[str, int], known: set[str], headline_only: set[str],
+                     texts: dict[str, str] | None) -> None:
+    """Fill `cleaned["questions"]`: each level kept only with sent evidence and a found quote."""
     for qid in instrument.QUESTION_IDS:
         row = answer.get(qid)
         if not isinstance(row, dict):
@@ -312,27 +378,14 @@ def validate(
             cleaned["questions"][qid] = {"level": None, "evidence": [], "quote": "", "note": ""}
             continue
 
-        level = row.get("level")
-        if level is not None:
-            try:
-                as_int = int(round(float(level)))
-            except (TypeError, ValueError):
-                violations.append({"field": f"{qid}.level", "problem": "not a number",
-                                   "raw": level})
-                as_int = None
-            if as_int is not None and not (0 <= as_int <= level_max):
-                violations.append({"field": f"{qid}.level", "problem": "out of range",
-                                   "raw": level})
-                counts["levels_out_of_range"] += 1
-                as_int = None
-            level = as_int
+        level = _parse_level(qid, row.get("level"), violations, counts)
 
         raw_evidence = row.get("evidence")
         if not isinstance(raw_evidence, list):
             violations.append({"field": f"{qid}.evidence", "problem": "not a list",
                                "raw": raw_evidence})
             raw_evidence = []
-        evidence: List[str] = []
+        evidence: list[str] = []
         for item in raw_evidence:
             text = item.strip() if isinstance(item, str) else item
             if text in known and text not in evidence:
@@ -349,9 +402,7 @@ def validate(
                                    "raw": item})
 
         if level is not None and not evidence:
-            # The prompt says a non-null level must cite at least one article.
-            # A level with nothing behind it is the model's reputation of the
-            # country, which is what the prompt forbids.
+            # A level with nothing behind it is the model's reputation of the country.
             violations.append({"field": f"{qid}.level", "problem": "no evidence",
                                "raw": level})
             counts["levels_nulled_no_evidence"] += 1
@@ -360,9 +411,7 @@ def validate(
         quote = row.get("quote")
         quote = quote.strip() if isinstance(quote, str) else ""
         if level is not None and texts is not None:
-            # The quote must be copied from an article the level cites. An id
-            # that exists is not evidence that the article says anything about
-            # the question; the words are (step 5e, Fix 3).
+            # An id that exists says nothing about the question; copied words do.
             cited_texts = [texts.get(aid, "") for aid in evidence]
             if not quote_found(quote, cited_texts):
                 violations.append({"field": f"{qid}.quote", "problem": "quote not found",
@@ -372,8 +421,7 @@ def validate(
                     level = None
 
         if level is not None and evidence and all(aid in headline_only for aid in evidence):
-            # A level built on eight to twelve words of headline. Selection
-            # no longer sends headline-only articles, so this should be 0.
+            # A level built on eight to twelve words of headline; selection sends none, so this should be 0.
             violations.append({"field": f"{qid}.level", "problem": "title-only evidence",
                                "raw": level})
             counts["levels_nulled_title_only"] += 1
@@ -386,16 +434,19 @@ def validate(
             "note": (row.get("note") or "").strip() if isinstance(row.get("note"), str) else "",
         }
 
-    # Scheduled events: each one must be datable, inside the horizon, about an
-    # article that was sent and a question that exists. Anything else is dropped
-    # and named, because a dropped event is three points of score_3m.
+
+def _check_events(answer: dict[str, Any], cleaned: dict[str, Any], violations: list[dict[str, Any]],
+                  counts: dict[str, int], known: set[str], texts: dict[str, str] | None,
+                  run_date: dt.date) -> None:
+    """Set `cleaned["scheduled_events"]` to the events that pass every rule."""
+    # Every dropped event is named, because a dropped event is three points of score_3m.
     horizon = dt.timedelta(days=instrument.SCORING["event_horizon_days"])
     raw_events = answer.get("scheduled_events")
     if not isinstance(raw_events, list):
         violations.append({"field": "scheduled_events", "problem": "not a list",
                            "raw": raw_events})
         raw_events = []
-    events: List[Dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
     seen_events = set()
     for i, ev in enumerate(raw_events):
         field = f"scheduled_events[{i}]"
@@ -444,6 +495,9 @@ def validate(
         })
     cleaned["scheduled_events"] = events
 
+
+def _check_flags(answer: dict[str, Any], cleaned: dict[str, Any], violations: list[dict[str, Any]]) -> None:
+    """Set `cleaned["condition_flags"]`: every known flag as a bool, unknown ones reported."""
     flags = answer.get("condition_flags")
     if not isinstance(flags, dict):
         violations.append({"field": "condition_flags", "problem": "missing",
@@ -465,12 +519,3 @@ def validate(
                 violations.append({"field": f"condition_flags.{name}",
                                    "problem": "unknown flag", "raw": flags[name]})
         cleaned["condition_flags"] = clean_flags
-
-    summary = answer.get("bullet_summary")
-    if not isinstance(summary, str) or not summary.strip():
-        violations.append({"field": "bullet_summary", "problem": "missing",
-                           "raw": summary})
-        summary = ""
-    cleaned["bullet_summary"] = summary.strip()
-
-    return ValidationResult({"answer": cleaned, "violations": violations, "counts": counts})

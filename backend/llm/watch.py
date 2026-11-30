@@ -1,18 +1,6 @@
-"""
-The watch list: a list that remembers.
-
-The screen does not show "what the model said this week". It shows the live
-state of a list that is fed every week, resolved every week, and ages. An item
-arrives from one of three places: the scorer's dated events, the outlook's
-proposals, or the economic calendar. It gets a stable id from what it is and
-roughly when, so the same vote seen in two weeks is one row seen twice, and it
-leaves the list in exactly one of four ways: the model saw it happen or saw it
-not happen, a later-dated twin replaced it, or the clock ran out.
-
-Code applies the clock and computes importance. The model only says what it
-saw. That split is deliberate: a model asked "is this still worth watching"
-says yes to everything, and a model asked "did this happen, and where" has to
-cite an article.
+"""The watch list, run after each country's outlook: items from the scorer's events,
+the outlook's proposals and the calendar, each with a stable id; code applies the
+clock and importance, the model only says what it saw happen (citing an article).
 
     new id --ingest--> open <--re-seen (seen_count+1, last_seen, importance)
                         |
@@ -26,8 +14,10 @@ cite an article.
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import re
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from backend.llm import instrument
 from backend.llm.outlook import instrument as outlook_instrument
@@ -43,6 +33,8 @@ __all__ = [
     "ingest", "resolve", "confirm_calendar", "score_and_rank", "run", "top_items",
 ]
 
+logger = logging.getLogger(__name__)
+
 S = outlook_instrument.OUTLOOK_SCORING
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 _SPACE = re.compile(r"\s+")
@@ -52,24 +44,58 @@ _SPACE = re.compile(r"\s+")
 
 
 def normalize_title(title: str) -> str:
-    """Lowercase, no punctuation, one space: the title as the hash sees it."""
+    """Return the title as the id hashes it: lowercase, no punctuation, one space.
+
+    Args:
+        title: Any title; None is read as empty.
+
+    Returns:
+        The normalized title.
+    """
     return _SPACE.sub(" ", _PUNCT.sub(" ", (title or "").lower())).strip()
 
 
 def anchor_week(d: dt.date) -> dt.date:
-    """The Monday of `d`'s week. A date rounded to the week, so a vote reported
-    as the 12th by one article and the 13th by another is one item."""
+    """Return the Monday of `d`'s week.
+
+    So a vote reported as the 12th by one article and the 13th by another is one item.
+
+    Args:
+        d: A date.
+
+    Returns:
+        The Monday on or before `d`.
+    """
     return d - dt.timedelta(days=d.weekday())
 
 
 def item_id(iso2: str, kind: str, title: str, anchor: dt.date) -> str:
-    """The stable id of (country, kind, normalized title, anchor week)."""
+    """Return the stable id of (country, kind, normalized title, anchor week).
+
+    Args:
+        iso2: The country.
+        kind: One of `WATCH_KINDS`.
+        title: The title as written (the masked text); it is normalized here.
+        anchor: The anchor week (`anchor_week`).
+
+    Returns:
+        The content hash; the frontend reads it as `watch_item.item_id`.
+    """
     return content_hash(f"{iso2}|{kind}|{normalize_title(title)}|{anchor.isoformat()}")
 
 
-def window_end(kind: str, due_date: Optional[dt.date], first_seen: dt.date) -> dt.date:
-    """When an open item expires: due date plus grace, or first seen plus the
-    development expiry when there is no date."""
+def window_end(kind: str, due_date: dt.date | None, first_seen: dt.date) -> dt.date:
+    """Return when an open item expires.
+
+    Args:
+        kind: The item's kind; a development has no due date that counts.
+        due_date: The item's date, or None.
+        first_seen: The run date the item was first ingested.
+
+    Returns:
+        The due date plus the grace days, or first seen plus the development
+        expiry when it is a development or has no date.
+    """
     if kind == "development" or due_date is None:
         return first_seen + dt.timedelta(days=S["development_expiry_days"])
     return due_date + dt.timedelta(days=S["grace_days"])
@@ -78,10 +104,11 @@ def window_end(kind: str, due_date: Optional[dt.date], first_seen: dt.date) -> d
 # --- importance -------------------------------------------------------------
 
 
-def _question_weight(question: Optional[str]) -> float:
-    """The ledger's composite weight, scaled so friction and order are 1.
-    Edge is shown but ranks last; a calendar row with no question sits in the
-    middle."""
+def _question_weight(question: str | None) -> float:
+    """The ledger's composite weight, scaled so the heaviest ledger is 1.
+
+    Edge is shown but ranks last; an item with no question sits in the middle.
+    """
     if not question:
         return 0.5
     ledger = instrument.LEDGER_OF_QUESTION.get(question)
@@ -91,7 +118,8 @@ def _question_weight(question: Optional[str]) -> float:
     return weight / max(instrument.SCORING["composite_weights"].values())
 
 
-def _nearness(kind: str, due_date: Optional[dt.date], run_date: dt.date) -> float:
+def _nearness(kind: str, due_date: dt.date | None, run_date: dt.date) -> float:
+    """1 within the near days, 0 beyond the far days, linear between; a fixed value without a date."""
     if kind == "development" or due_date is None:
         return S["development_nearness"]
     days = (due_date - run_date).days
@@ -103,19 +131,25 @@ def _nearness(kind: str, due_date: Optional[dt.date], run_date: dt.date) -> floa
     return 1.0 - (days - near) / (far - near)
 
 
-def _calendar_impact(item: Dict[str, Any]) -> float:
+def _calendar_impact(item: dict[str, Any]) -> float:
     """The feed's impact as a factor: High 1.0, Medium 0.6, anything else 0.3."""
     code = str(((item.get("source") or {}).get("importance")) or "").strip().lower()[:1]
     factors = S["calendar_impact_factor"]
     return factors.get(code, factors["other"])
 
 
-def importance(item: Dict[str, Any], run_date: dt.date) -> float:
-    """0.4 nearness + 0.3 question weight + 0.2 persistence + 0.1 direction clarity.
+def importance(item: dict[str, Any], run_date: dt.date) -> float:
+    """Return 0.4 nearness + 0.3 question weight + 0.2 persistence + 0.1 direction clarity.
 
-    A calendar item is multiplied by the feed's impact (`_calendar_impact`) and,
-    with no question code and an impact outside `calendar_cap_exempt_impacts`
-    (High), capped at `calendar_no_question_cap`.
+    A calendar item is multiplied by the feed's impact and, with no question
+    code and an impact other than High, capped at `calendar_no_question_cap`.
+
+    Args:
+        item: A watch item, ingested or stored; its `due_date` may be an ISO string.
+        run_date: The date nearness is measured from.
+
+    Returns:
+        The importance, 0 to 1, to four decimals.
     """
     w = S["importance_weights"]
     due = item.get("due_date")
@@ -138,12 +172,13 @@ def importance(item: Dict[str, Any], run_date: dt.date) -> float:
 # --- ingest -----------------------------------------------------------------
 
 
-def _row(iso2: str, run_date: dt.date, *, kind: str, title: str, due_date: Optional[dt.date],
-         question: Optional[str], direction: Optional[str], source: Dict[str, Any]) -> Optional[WatchItem]:
-    # `title_masked` is the text as written (from masked input, or the raw
-    # calendar name) and is what the id hashes and the outlook reads back;
-    # the outlook payload is redacted as a whole before it is sent. `title`
-    # is what is published, set by `ingest` (step 7a).
+def _row(iso2: str, run_date: dt.date, *, kind: str, title: str, due_date: dt.date | None,
+         question: str | None, direction: str | None, source: dict[str, Any]) -> WatchItem | None:
+    """One candidate as a `watch_item` row, or None without a title.
+
+    `title_masked` is the text as written, which the id hashes and the outlook
+    reads back; `title` is the published text, which `ingest` sets afterwards.
+    """
     title = (title or "").strip()
     if not title:
         return None
@@ -172,30 +207,41 @@ _THE_COUNTRY = re.compile(r"\[the country\]", re.IGNORECASE)
 
 
 def fill_placeholders(text: str, iso2: str) -> str:
-    """Masked text made publishable: `[the country]` becomes the country's
-    name and every other bracket placeholder is dropped."""
+    """Return masked text made publishable.
+
+    Args:
+        text: Masked text; None is read as empty.
+        iso2: The country `[the country]` stands for.
+
+    Returns:
+        The text with `[the country]` named, every other bracket placeholder
+        dropped, spacing tidied and the first letter capitalised.
+    """
     name = roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2)
     out = _BRACKET.sub("", _THE_COUNTRY.sub(name, text or ""))
     out = re.sub(r"\s+([,.;:)])", r"\1", _SPACE.sub(" ", out)).strip(" ,;:-")
     return out[:1].upper() + out[1:] if out else out
 
 
-def published_title(row: Dict[str, Any], iso2: str, article_titles: Dict[str, str]) -> str:
-    """What `/api/outlook` shows: the masked text with `[the country]` named
-    and every other placeholder dropped; a scheduled event adds its date. A
-    calendar row is the feed's own name, which was never masked.
+def published_title(row: dict[str, Any], iso2: str, article_titles: dict[str, str]) -> str:
+    """Return the title `/api/outlook` shows for an item.
 
-    The brief (step 7a) asked for the cited article's real title instead; on
-    the one open item it changed, the headline was not the event ("Public
-    hearing on proposed tariffs" became a Korea tariff-cap headline), so Eli
-    chose the event text on 2026-11-29. The cited article's real title as read
-    is kept in `source.article_title` for a "from:" line."""
+    The event text, not the cited article's headline (a headline is not always
+    the event); a scheduled event's headline goes into `source.article_title`.
+
+    Args:
+        row: The ingested item; a scheduled event's `source` gains `article_title` in place.
+        iso2: The country `[the country]` stands for.
+        article_titles: Article id -> the real title as read, for the scheduled event's source.
+
+    Returns:
+        The masked text with `[the country]` named and every other placeholder
+        dropped, a scheduled event's date appended; a calendar row's own name as is.
+    """
     masked = row.get("title_masked") or row.get("title") or ""
     if row.get("kind") == "calendar":
         return masked
-    # A title that is nothing but placeholders ("[a city]") fills to nothing;
-    # it is published as the placeholder's own words rather than as the
-    # placeholder. A stray or unclosed bracket never reaches /api/outlook.
+    # A title of nothing but placeholders publishes their words; no bracket reaches /api/outlook.
     filled = fill_placeholders(masked, iso2) or fill_placeholders(
         _THE_COUNTRY.sub(roster.COUNTRY_NAME_BY_ISO2.get(iso2, iso2), masked).replace("[", "").replace("]", ""),
         iso2)
@@ -212,11 +258,20 @@ def published_title(row: Dict[str, Any], iso2: str, article_titles: Dict[str, st
 
 
 def _iso_date(d: Any) -> str:
+    """A date, or the first ten characters of a string, as `YYYY-MM-DD`."""
     return d.isoformat() if hasattr(d, "isoformat") else str(d)[:10]
 
 
-def article_titles_for(iso2: str, run_date: dt.date) -> Dict[str, str]:
-    """Article id -> real title as read, from that week's snapshot manifest."""
+def article_titles_for(iso2: str, run_date: dt.date) -> dict[str, str]:
+    """Return article id -> real title as read, from that week's snapshot manifest.
+
+    Args:
+        iso2: The country.
+        run_date: The week.
+
+    Returns:
+        The selected articles' titles by id; empty when there is no snapshot.
+    """
     snap = store.read_snapshot(iso2, run_date) or {}
     return {s["id"]: s["title"] for s in ((snap.get("manifest") or {}).get("selected") or [])
             if s.get("id") and s.get("title")}
@@ -224,19 +279,31 @@ def article_titles_for(iso2: str, run_date: dt.date) -> Dict[str, str]:
 
 def ingest(
     iso2: str, run_date: dt.date, *,
-    scheduled_events: Sequence[Dict[str, Any]] = (),
-    new_watch: Sequence[Dict[str, Any]] = (),
-    calendar_rows: Sequence[Dict[str, Any]] = (),
-    article_titles: Optional[Dict[str, str]] = None,
-) -> List[Dict[str, Any]]:
-    """This week's candidates as `watch_item` rows, deduplicated by id.
+    scheduled_events: Sequence[dict[str, Any]] = (),
+    new_watch: Sequence[dict[str, Any]] = (),
+    calendar_rows: Sequence[dict[str, Any]] = (),
+    article_titles: dict[str, str] | None = None,
+) -> list[WatchItem]:
+    """Return this week's candidates as `watch_item` rows, deduplicated by id.
 
-    Calendar rows are High and Medium only: Low rows reach the outlook's
-    calendar block for countries with nothing else (step 7a) but never the
-    watch list."""
-    rows: Dict[str, Dict[str, Any]] = {}
+    Calendar rows are High and Medium only: Low rows can reach the outlook's
+    calendar block but never the watch list.
 
-    def add(row: Optional[Dict[str, Any]]) -> None:
+    Args:
+        iso2: The country.
+        run_date: The week; it anchors undated items and is their first and last seen.
+        scheduled_events: The scorer's validated scheduled events.
+        new_watch: The outlook's validated proposals.
+        calendar_rows: The week's calendar rows.
+        article_titles: Article id -> real title, for scheduled events' sources.
+
+    Returns:
+        The rows, the first of each id kept, with their published titles set.
+    """
+    rows: dict[str, WatchItem] = {}
+
+    def add(row: WatchItem | None) -> None:
+        """Keep a row unless its id is already in."""
         if row and row["item_id"] not in rows:
             rows[row["item_id"]] = row
 
@@ -268,10 +335,9 @@ def ingest(
 # --- resolve ----------------------------------------------------------------
 
 
-def _supersessions(open_items: Sequence[Dict[str, Any]], ingested: Sequence[Dict[str, Any]]) -> Dict[str, str]:
-    """old item_id -> new item_id where a new item is the same title and
-    question with a later date."""
-    out: Dict[str, str] = {}
+def _supersessions(open_items: Sequence[dict[str, Any]], ingested: Sequence[WatchItem]) -> dict[str, str]:
+    """old item_id -> new item_id where a new item is the same title and question with a later date."""
+    out: dict[str, str] = {}
     for old in open_items:
         if not old.get("due_date"):
             continue
@@ -287,11 +353,21 @@ def _supersessions(open_items: Sequence[Dict[str, Any]], ingested: Sequence[Dict
 
 def resolve(
     iso2: str, run_date: dt.date, *,
-    model_resolutions: Sequence[Dict[str, Any]] = (),
-    supersessions: Optional[Dict[str, str]] = None,
-) -> Dict[str, int]:
-    """Close what can be closed, in this order: the model's verdicts, then
-    supersession, then the clock. Returns counts by outcome."""
+    model_resolutions: Sequence[dict[str, Any]] = (),
+    supersessions: dict[str, str] | None = None,
+) -> dict[str, int]:
+    """Close what can be closed: the model's verdicts, then supersession, then the clock.
+
+    Args:
+        iso2: The country.
+        run_date: The week; items first seen after it are not touched.
+        model_resolutions: The outlook's validated verdicts; only happened and
+            did_not_happen close an item, and never a calendar item.
+        supersessions: Old item_id -> the later-dated item that replaces it.
+
+    Returns:
+        Counts by outcome, plus `still_open` and `calendar_verdicts_ignored`.
+    """
     counts = {"happened": 0, "did_not_happen": 0, "superseded": 0, "expired": 0,
               "still_open": 0, "calendar_verdicts_ignored": 0}
     open_items = {i["item_id"]: i for i in store.read_watch_items(iso2, status="open", first_seen_until=run_date)}
@@ -304,8 +380,7 @@ def resolve(
         if outcome not in ("happened", "did_not_happen"):
             continue
         if item["kind"] == "calendar":
-            # A release either shows an actual in the feed or it does not;
-            # the model's reading of an article is not the confirmation.
+            # Only the feed's actual confirms a release, not the model's reading of an article.
             counts["calendar_verdicts_ignored"] += 1
             continue
         if store.resolve_watch_item(
@@ -337,11 +412,18 @@ def resolve(
     return counts
 
 
-def confirm_calendar(run_date: dt.date, countries: Optional[Iterable[str]] = None) -> int:
+def confirm_calendar(run_date: dt.date, countries: Iterable[str] | None = None) -> int:
     """Mark open calendar items `happened` when the feed shows an actual.
 
     Must run before the calendar upsert prunes past rows: that is the one
-    moment a release's actual is visible. Returns how many were confirmed.
+    moment a release's actual is visible.
+
+    Args:
+        run_date: The date written as the items' resolution date.
+        countries: The iso2 codes to check; the whole roster when None.
+
+    Returns:
+        How many items were confirmed.
     """
     confirmed = 0
     now = dt.datetime.now(dt.timezone.utc)
@@ -367,8 +449,16 @@ def confirm_calendar(run_date: dt.date, countries: Optional[Iterable[str]] = Non
 # --- rank -------------------------------------------------------------------
 
 
-def top_items(open_items: Sequence[Dict[str, Any]], n: Optional[int] = None) -> List[Dict[str, Any]]:
-    """The displayed items: most important first, dated before undated on ties."""
+def top_items(open_items: Sequence[dict[str, Any]], n: int | None = None) -> list[dict[str, Any]]:
+    """Return the displayed items: most important first, dated before undated on ties.
+
+    Args:
+        open_items: The open items, each with its importance.
+        n: How many; `display_count` when None or 0.
+
+    Returns:
+        The first `n` items in that order, ties then by due date and title.
+    """
     n = n or S["display_count"]
     return sorted(
         open_items,
@@ -377,11 +467,18 @@ def top_items(open_items: Sequence[Dict[str, Any]], n: Optional[int] = None) -> 
     )[:n]
 
 
-def score_and_rank(iso2: str, run_date: dt.date) -> List[Dict[str, Any]]:
-    """Recompute importance for every open item, store it, and mark the top
-    five as shown. Returns the top five."""
+def score_and_rank(iso2: str, run_date: dt.date) -> list[dict[str, Any]]:
+    """Recompute importance for every open item, store it, and mark the top items as shown.
+
+    Args:
+        iso2: The country.
+        run_date: The date importance is measured from.
+
+    Returns:
+        The shown items (`top_items`).
+    """
     open_items = store.read_watch_items(iso2, status="open", first_seen_until=run_date)
-    scores = {}
+    scores: dict[str, float] = {}
     for item in open_items:
         item["importance"] = importance(item, run_date)
         scores[item["item_id"]] = item["importance"]
@@ -396,16 +493,25 @@ def score_and_rank(iso2: str, run_date: dt.date) -> List[Dict[str, Any]]:
 
 def run(
     iso2: str, run_date: dt.date, *,
-    scheduled_events: Sequence[Dict[str, Any]] = (),
-    new_watch: Sequence[Dict[str, Any]] = (),
-    watch_resolutions: Sequence[Dict[str, Any]] = (),
-    calendar_rows: Sequence[Dict[str, Any]] = (),
+    scheduled_events: Sequence[dict[str, Any]] = (),
+    new_watch: Sequence[dict[str, Any]] = (),
+    watch_resolutions: Sequence[dict[str, Any]] = (),
+    calendar_rows: Sequence[dict[str, Any]] = (),
     record: bool = True,
-) -> Dict[str, Any]:
-    """One country's watch-list week: ingest, resolve, score, record.
+) -> dict[str, Any]:
+    """Run one country's watch-list week: ingest, resolve, score, record.
 
-    Returns the counts and the top five, and writes them to `run_ledger` as
-    `job_type='watch'`.
+    Args:
+        iso2: The country.
+        run_date: The week.
+        scheduled_events: The scorer's validated scheduled events.
+        new_watch: The outlook's validated proposals.
+        watch_resolutions: The outlook's validated verdicts on open items.
+        calendar_rows: The week's calendar rows.
+        record: Write the counts to `run_ledger` as `job_type='watch'`; a failed write is logged, not raised.
+
+    Returns:
+        ``{"counts": {...}, "top": the shown items}``.
     """
     open_before = store.read_watch_items(iso2, status="open", first_seen_until=run_date)
     rows = ingest(iso2, run_date, scheduled_events=scheduled_events,
@@ -433,9 +539,9 @@ def run(
             store.write_ledger(job_type="watch", country_iso2=iso2, run_date=run_date,
                                status="ok", detail=counts)
         except Exception as exc:  # the ledger line is a record, not the work
-            print(f"[watch] {iso2} ledger not recorded: {exc}")
-    print(f"[watch] {iso2} {run_date}: ingested {counts['ingested']} "
-          f"(new {counts['inserted']}, re-seen {counts['reseen']}), happened {counts['happened']}, "
-          f"did not {counts['did_not_happen']}, expired {counts['expired']}, "
-          f"superseded {counts['superseded']}, open {counts['open_total']}")
+            logger.warning(f"[watch] {iso2} ledger not recorded: {exc}")
+    logger.info(f"[watch] {iso2} {run_date}: ingested {counts['ingested']} "
+                f"(new {counts['inserted']}, re-seen {counts['reseen']}), happened {counts['happened']}, "
+                f"did not {counts['did_not_happen']}, expired {counts['expired']}, "
+                f"superseded {counts['superseded']}, open {counts['open_total']}")
     return {"counts": counts, "top": top}

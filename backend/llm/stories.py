@@ -1,5 +1,4 @@
-"""
-The story check: one article per story among the gate's `relevant` articles,
+"""The story check: one article per story among the gate's `relevant` articles,
 before selection and again on the selected set, and the title-overlap report
 of what it missed.
 """
@@ -8,7 +7,8 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Callable, Sequence
+from typing import Any
 
 from langchain_core.messages import SystemMessage
 
@@ -17,7 +17,7 @@ from backend.llm.gate import DEFAULT_INPUT_MODE, relevance_key
 from backend.llm.selection import _published_sort_key
 from backend.util import usage
 from backend.util.hashing import content_hash
-from backend.util.shapes import StoryCheck
+from backend.util.shapes import Article, StoryCheck
 
 logger = logging.getLogger(__name__)
 
@@ -31,12 +31,8 @@ __all__ = [
 
 # --- One story, one article -------------------------------------------------
 #
-# Sending the scorer one event from five outlets makes one incident look like a
-# trend. Title overlap cannot catch a rewrite: "Shot dead the journalist and
-# regional candidate..." and "Two arrested for murder of journalist and
-# candidate..." share almost no words and are one story. So a cheap model reads
-# the gate's own one-sentence account of each eligible article and groups them,
-# before the budget is filled, and one article per story goes forward.
+# One event from five outlets makes one incident look like a trend, and title
+# overlap cannot catch a rewrite, so a model groups the gate's one-sentence accounts.
 
 STORY_SPEC = client.spec_for("story")
 STORY_MODEL = STORY_SPEC.model
@@ -47,15 +43,15 @@ STORY_TITLE_JACCARD = 0.6
 
 STORY_PROMPT = prompt_files.load("story")
 
-#: Added 2026-11-29 (step 7a): the story check had no stamp, so a change to
-#: its prompt moved nothing a week records. Stamped in the census.
+#: The story prompt's own hash, stamped in the census so a prompt change shows in the week's record.
 STORY_PROMPT_VERSION = content_hash(STORY_PROMPT)
 
 
-def _story_schema(ids: Sequence[str]) -> Dict[str, Any]:
-    """Every id is a required key, so an answer that skips one cannot be
-    decoded. A list of clusters cannot require that, and on the first test run
-    gpt-4o-mini left one to five ids out of every country's list."""
+def _story_schema(ids: Sequence[str]) -> dict[str, Any]:
+    """The answer's schema: every id a required key, so an answer that skips one cannot decode.
+
+    A list of clusters cannot require that, and models do leave ids out.
+    """
     return {
         "name": "story_clusters",
         "schema": {
@@ -78,8 +74,8 @@ def _story_schema(ids: Sequence[str]) -> Dict[str, Any]:
     }
 
 
-def _clusters_from_links(links: Any, ids: Sequence[str]) -> Any:
-    """Join ``{id: id of the same story}`` into clusters, or return why not."""
+def _clusters_from_links(links: Any, ids: Sequence[str]) -> list[list[str]] | str:
+    """Join `{id: id of the same story}` into clusters, or return why not."""
     if not isinstance(links, dict):
         return "no answer"
     missing = [i for i in ids if i not in links]
@@ -89,6 +85,7 @@ def _clusters_from_links(links: Any, ids: Sequence[str]) -> Any:
     parent = {i: i for i in ids}
 
     def root(i: str) -> str:
+        """The id at the root of i's cluster, halving the path as it goes."""
         while parent[i] != i:
             parent[i] = parent[parent[i]]
             i = parent[i]
@@ -98,21 +95,23 @@ def _clusters_from_links(links: Any, ids: Sequence[str]) -> Any:
         ri, rj = root(i), root(j)
         if ri != rj:
             parent[max(ri, rj, key=ids.index)] = min(ri, rj, key=ids.index)
-    groups: Dict[str, List[str]] = {}
+    groups: dict[str, list[str]] = {}
     for i in ids:
         groups.setdefault(root(i), []).append(i)
     return list(groups.values())
 
 
-def _title_clusters(items: Sequence[Dict[str, Any]], threshold: float) -> List[List[int]]:
+def _title_words(a: Article) -> set[str]:
+    """The title's lower-cased words longer than three letters."""
+    return {w for w in (a.get("title") or "").lower().split() if len(w) > 3}
+
+
+def _title_clusters(items: Sequence[Article], threshold: float) -> list[list[int]]:
     """Index groups whose titles overlap by at least `threshold`, as
     `duplicate_story_report` measures it. Every index is in exactly one group."""
-    def tokens(a):
-        return {w for w in (a.get("title") or "").lower().split() if len(w) > 3}
-
-    toks = [tokens(a) for a in items]
+    toks = [_title_words(a) for a in items]
     seen = set()
-    groups: List[List[int]] = []
+    groups: list[list[int]] = []
     for i in range(len(items)):
         if i in seen:
             continue
@@ -130,38 +129,46 @@ def _title_clusters(items: Sequence[Dict[str, Any]], threshold: float) -> List[L
 
 
 def story_clusters(
-    items: Sequence[Dict[str, Any]],
+    items: Sequence[Article],
     country_name: str,
     *,
-    model: Optional[str] = None,
-    api_key: Optional[str] = None,
+    model: str | None = None,
+    api_key: str | None = None,
     seed: int = 42,
-    spec: Optional[client.ModelSpec] = None,
-    meter: Optional[usage.Meter] = None,
-    line_of: Optional[Any] = None,
-) -> Dict[str, Any]:
-    """Group `items` by story, in one call.
+    spec: client.ModelSpec | None = None,
+    meter: usage.Meter | None = None,
+    line_of: Callable[[Article], str] | None = None,
+) -> dict[str, Any]:
+    """Group `items` by story, in one call, falling back to title overlap.
 
-    Each item carries ``what_happened`` (the gate's sentence) and ``title``.
-    The model names, for every id, the first item telling the same story, and
-    the links are joined into clusters here. An unreadable answer or a failed
-    call falls back to title overlap, and says so. `line_of` builds the text
-    shown for an item; the default is the gate's sentence, or the title when
-    there is none.
+    The model names, for every id, the first item telling the same story; the
+    links are joined into clusters here.
+
+    Args:
+        items: Articles carrying `what_happened` (the gate's sentence) and `title`.
+        country_name: The display name put to the model.
+        model: Dated model id, used when `spec` is not given.
+        api_key: The OpenAI key; defaults to `OPENAI_API_KEY`.
+        seed: The seed for a spec built from `model`.
+        spec: The model and its request parameters; defaults to the `story` role.
+        meter: Records real token usage if supplied.
+        line_of: Builds the text shown for an item; defaults to the gate's
+            sentence, or the title when there is none.
 
     Returns:
-        ``{"clusters": [[index, ...], ...], "method": "llm" | "title_jaccard",
-        "problem": str | None}``. Every index is in exactly one cluster.
+        `{"clusters": [[index, ...], ...], "method": "llm" | "title_jaccard",
+        "problem": str | None}`. Every index is in exactly one cluster.
     """
     if len(items) < 2:
         return {"clusters": [[i] for i in range(len(items))], "method": "llm", "problem": None}
 
     if line_of is None:
-        def line_of(a: Dict[str, Any]) -> str:
+        def line_of(a: Article) -> str:
+            """The gate's sentence, or the title when there is none."""
             return (a.get("what_happened") or a.get("title") or "").strip()
 
     ids = [f"s{i + 1}" for i in range(len(items))]
-    problem: Optional[str] = None
+    problem: str | None = None
     spec = spec or (client.ModelSpec(model, seed=seed) if model else STORY_SPEC)
     api_key = api_key or os.getenv("OPENAI_API_KEY")
     if not api_key:
@@ -193,7 +200,7 @@ def story_clusters(
             "method": "title_jaccard", "problem": problem}
 
 
-def _keep_order(members: Sequence[Dict[str, Any]], publishers_used: Dict[str, int]) -> List[Dict[str, Any]]:
+def _keep_order(members: Sequence[Article], publishers_used: dict[str, int]) -> list[Article]:
     """A full body first, then the newest, then an unused publisher, then the
     URL. Stable sorts, least important first."""
     out = sorted(members, key=lambda a: a.get("publisher_link") or a.get("link") or "")
@@ -204,29 +211,32 @@ def _keep_order(members: Sequence[Dict[str, Any]], publishers_used: Dict[str, in
 
 
 def dedupe_stories(
-    articles: Sequence[Dict[str, Any]],
-    labels: Dict[str, Dict[str, Any]],
+    articles: Sequence[Article],
+    labels: dict[str, dict[str, Any]],
     country_name: str,
     iso2: str,
     *,
     input_mode: str = DEFAULT_INPUT_MODE,
-    meter: Optional[usage.Meter] = None,
+    meter: usage.Meter | None = None,
     **kwargs: Any,
 ) -> StoryCheck:
-    """One article per story among the gate's `relevant` articles.
+    """Keep one article per story among the gate's `relevant` articles, before selection.
 
-    Runs after the gate and before selection, so a slot freed here goes to the
-    next eligible article. The article kept from each story has, in order: a
-    body a previous digest called `full`, the newest date, a publisher no other
-    kept article has, the first URL. The scorer is not told how many outlets
-    carried a story.
+    The kept article has a body a previous digest called `full` (known this early
+    only from the digest cache), then the newest date, an unused publisher, the first URL.
 
-    `body_quality` is known this early only from the digest cache, as it is for
-    the gate, so a story no previous run digested is decided on date.
+    Args:
+        articles: The candidate pool.
+        labels: The gate's verdicts, keyed by `relevance_key`.
+        country_name: The display name put to the model.
+        iso2: The country the verdicts were given for.
+        input_mode: The gate's input mode, needed to rebuild each key.
+        meter: Records real token usage if supplied.
+        **kwargs: Passed to `story_clusters` (model, api_key, seed, spec).
 
     Returns:
-        ``{"same_story_as": {url: kept url}, "method", "problem", "counts":
-        {"eligible", "stories", "multi", "dropped"}}``.
+        `{"same_story_as": {url: kept url}, "method", "problem", "counts":
+        {"eligible", "stories", "multi", "dropped"}}`.
     """
     eligible = []
     for a in articles:
@@ -251,16 +261,16 @@ def dedupe_stories(
     }
 
 
-def _same_story_from_groups(groups: Sequence[Sequence[Dict[str, Any]]]):
+def _same_story_from_groups(groups: Sequence[Sequence[Article]]) -> tuple[dict[str, str], int]:
     """Apply the keep rule to each multi-article group. Returns
-    ``({dropped url: kept url}, number of multi-article groups)``."""
-    publishers_used: Dict[str, int] = {}
+    `({dropped url: kept url}, number of multi-article groups)`."""
+    publishers_used: dict[str, int] = {}
     for g in groups:
         if len(g) == 1:
             pub = (g[0].get("source") or "").strip()
             publishers_used[pub] = publishers_used.get(pub, 0) + 1
 
-    same_story_as: Dict[str, str] = {}
+    same_story_as: dict[str, str] = {}
     multi = sorted((g for g in groups if len(g) > 1),
                    key=lambda g: max(_published_sort_key(a) for a in g), reverse=True)
     for g in multi:
@@ -275,26 +285,32 @@ def _same_story_from_groups(groups: Sequence[Sequence[Dict[str, Any]]]):
 
 
 def dedupe_selected(
-    selected: Sequence[Dict[str, Any]],
+    selected: Sequence[Article],
     country_name: str,
     *,
-    meter: Optional[usage.Meter] = None,
+    meter: usage.Meter | None = None,
     **kwargs: Any,
 ) -> StoryCheck:
-    """The story check again, on the selected articles only (step 5e, Fix 1).
+    """Run the story check again on the selected articles, each shown as title and gate sentence.
 
-    The first pass works from the gate's `what_happened` sentences, which can
-    be wrong for a headline-only article (one read "Kuwait's federal cabinet"
-    when the story was Pakistan's). Here each item is its **title and** the
-    gate's sentence, and the keep rule is the same, now with the digest's
-    `body_quality` known for every article. Returns the same shape as
-    `dedupe_stories`, with ``counts.eligible`` the number of selected articles.
+    The gate's sentence alone can be wrong for a headline-only article; the keep
+    rule is the same, now with every article's `body_quality` known.
+
+    Args:
+        selected: The selected articles, each carrying the gate's `relevance`.
+        country_name: The display name put to the model.
+        meter: Records real token usage if supplied.
+        **kwargs: Passed to `story_clusters` (model, api_key, seed, spec).
+
+    Returns:
+        The shape of `dedupe_stories`, with `counts.eligible` the number selected.
     """
     items = [{**a, "what_happened": (a.get("relevance") or {}).get("what_happened", "")}
              for a in selected]
 
-    def line_of(a: Dict[str, Any]) -> str:
-        title = (a.get("title") or "").strip().rstrip(".")
+    def line_of(a: Article) -> str:
+        """The title and the gate's sentence, joined by one full stop."""
+        title =(a.get("title") or "").strip().rstrip(".")
         what = (a.get("what_happened") or "").strip()
         return f"{title}. {what}".strip(". ") if title and what else (title or what)
 
@@ -317,19 +333,19 @@ def dedupe_selected(
 # --- Reported, not fixed ----------------------------------------------------
 
 
-def duplicate_story_report(selected: Sequence[Dict[str, Any]], *, threshold: float = 0.6):
-    """Report how often the selected set holds one story from several outlets.
+def duplicate_story_report(selected: Sequence[Article], *, threshold: float = 0.6) -> dict[str, Any]:
+    """Report the stories the selected set still holds from several outlets, by title overlap.
 
-    `dedupe_stories` acts before selection. What this still finds afterwards,
-    by title overlap, is what the story model missed.
+    What this finds is what the story model missed.
+
+    Args:
+        selected: The selected articles.
+        threshold: The title-word Jaccard overlap at which two titles are one story.
 
     Returns:
-        ``{"clusters": [[title, ...], ...], "duplicated_slots": int}`` — clusters
+        `{"clusters": [[title, ...], ...], "duplicated_slots": int}`: clusters
         of two or more, and how many budget slots they cost beyond one each.
     """
-    def tokens(a):
-        return {w for w in (a.get("title") or "").lower().split() if len(w) > 3}
-
     items = list(selected)
     seen = set()
     clusters = []
@@ -337,13 +353,13 @@ def duplicate_story_report(selected: Sequence[Dict[str, Any]], *, threshold: flo
         if i in seen:
             continue
         group = [i]
-        ta = tokens(a)
+        ta = _title_words(a)
         if not ta:
             continue
         for j in range(i + 1, len(items)):
             if j in seen:
                 continue
-            tb = tokens(items[j])
+            tb = _title_words(items[j])
             if not tb:
                 continue
             overlap = len(ta & tb) / len(ta | tb)

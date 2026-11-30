@@ -1,18 +1,13 @@
-"""
-Which version of everything produced this.
+"""Which version of everything produced a row: derived at runtime, never remembered.
 
-Versions are derived, never remembered. A prompt version is the hash of the
-prompt text, so it cannot drift from the prompt. The commit is read from git at
-runtime, so it cannot be a string someone forgot to bump. Anything a human has
-to remember to update is a version that will eventually be wrong while looking
-right, which is worse than having none.
+Prompt versions are hashes of the prompt text and the commit is read from git, so neither can go stale.
 """
 
 from __future__ import annotations
 
 import subprocess
 from functools import lru_cache
-from typing import Any, Dict, Optional
+from typing import Any
 
 from backend.util import paths
 
@@ -20,12 +15,11 @@ __all__ = ["git_sha", "run_versions"]
 
 
 @lru_cache(maxsize=1)
-def git_sha() -> Optional[str]:
-    """Return the current commit, or None outside a working tree.
+def git_sha() -> str | None:
+    """Return the current commit, read from git once per process.
 
-    Read rather than recorded. A deployment from a detached checkout with no git
-    directory gets None, which is honest; a hard-coded constant would get a
-    plausible wrong answer.
+    Returns:
+        The 40-character sha, or None outside a git working tree (never a plausible guess).
     """
     try:
         out = subprocess.run(
@@ -51,15 +45,26 @@ def run_versions(
     digest_prompt_version: str,
     relevance_prompt_version: str,
     seed: int,
-    extra: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Return the version block stamped on every census row.
 
-    Everything that could change an answer without the country changing belongs
-    here. A score whose prompt and model are not recorded beside it cannot be
-    compared with next week's.
+    It holds everything that could change an answer without the country changing.
+
+    Args:
+        scoring_model: The scorer's model id.
+        digest_model: The digest's model id.
+        gate_model: The relevance gate's model id.
+        prompt_version: The scorer prompt's version.
+        digest_prompt_version: The digest prompt's version.
+        relevance_prompt_version: The gate prompt's version.
+        seed: The sampling seed sent to the models.
+        extra: Further versions, added after the fixed keys in their own order.
+
+    Returns:
+        The block, ``git_sha`` first, then the fixed keys, then `extra`.
     """
-    block: Dict[str, Any] = {
+    block: dict[str, Any] = {
         "git_sha": git_sha(),
         "scoring_model": scoring_model,
         "digest_model": digest_model,

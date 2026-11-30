@@ -1,32 +1,15 @@
+"""Fetch the next two weeks of economic events from FMP's economic calendar, filtered and normalised.
+
+The weekly run stores them (`feeds.upsert_economic_events`) after the ranker scores them. Any failure
+logs a warning and returns ``[]``, so the run never aborts on the calendar. FMP times are UTC.
 """
-Economic calendar (Financial Modeling Prep).
 
-The front-end "Econ Calendar" pane shows the next few days of major global
-economic decisions/releases (rate decisions, CPI, GDP, …). This module pulls
-that feed from FMP's economic-calendar endpoint and normalizes it into the
-shape ``feeds.upsert_economic_events`` writes to Postgres.
-
-It mirrors the resilience conventions of the rest of the pipeline:
-  • ``tenacity`` retry with exponential backoff on transient HTTP/network errors
-    (same retryable statuses as ``world_bank``);
-  • graceful degradation — any failure (missing key, network, bad JSON) logs a
-    warning and returns ``[]`` so the surrounding run never aborts (mirrors
-    ``political_corruption_fetch._download_owid_df``).
-
-Filtering (both driven by ``constants``):
-  • keep only ``High``/``Medium``/``Low`` impact events (``FMP_CALENDAR_KEEP_IMPACTS``;
-    Low since 2026-11-29, for the outlook's block only — the pane, the ranker
-    and the watch list read High and Medium);
-  • keep only countries in the curated allowlist (``FMP_CALENDAR_COUNTRIES``),
-    which also supplies the display name.
-
-FMP timestamps are UTC; we return timezone-aware UTC datetimes.
-"""
+from __future__ import annotations
 
 import os
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import requests
 from backend.util import env
@@ -44,7 +27,7 @@ env.load()
 
 logger = logging.getLogger(__name__)
 
-# Transient statuses worth retrying (mirrors world_bank._RETRYABLE_STATUS).
+# Transient statuses worth retrying.
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 _DEFAULT_HEADERS = {
     "User-Agent": "AI-Country-Risk/1.0 (+https://github.com/EliFebres/AI-Country-Risk-Dashboard)"
@@ -71,7 +54,7 @@ def _is_retryable_exc(exc: BaseException) -> bool:
     retry=retry_if_exception(_is_retryable_exc),
     reraise=True,
 )
-def _fmp_request(params: Dict[str, str]) -> requests.Response:
+def _fmp_request(params: dict[str, str]) -> requests.Response:
     """Single GET to the FMP economic-calendar endpoint, retrying transient errors."""
     resp = requests.get(
         market_config.FMP_ECON_CALENDAR_ENDPOINT,
@@ -85,7 +68,7 @@ def _fmp_request(params: Dict[str, str]) -> requests.Response:
     return resp
 
 
-def _to_float_or_none(v: Any) -> Optional[float]:
+def _to_float_or_none(v: Any) -> float | None:
     """Coerce FMP's numeric-ish fields (often strings or None) to float or None."""
     if v is None or v == "":
         return None
@@ -95,7 +78,7 @@ def _to_float_or_none(v: Any) -> Optional[float]:
         return None
 
 
-def _parse_fmp_datetime(s: Any) -> Optional[datetime]:
+def _parse_fmp_datetime(s: Any) -> datetime | None:
     """Parse an FMP ``date`` ('YYYY-MM-DD HH:MM:SS', UTC) to an aware UTC datetime."""
     if not isinstance(s, str) or not s.strip():
         return None
@@ -113,8 +96,8 @@ def _parse_fmp_datetime(s: Any) -> Optional[datetime]:
         return None
 
 
-def _normalize_event(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Filter + normalize one raw FMP event. Returns None if it should be dropped."""
+def _normalize_event(raw: dict[str, Any]) -> dict[str, Any] | None:
+    """One raw FMP event as a stored row, or None if its impact, country, time or name rules it out."""
     if not isinstance(raw, dict):
         return None
 
@@ -151,16 +134,19 @@ def _normalize_event(raw: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 def fetch_economic_calendar(
     days_ahead: int = market_config.FMP_CALENDAR_DAYS_AHEAD,
-) -> List[Dict[str, Any]]:
-    """Fetch upcoming major economic events from FMP.
+) -> list[dict[str, Any]]:
+    """Fetch the economic events from today through ``days_ahead`` days on (UTC).
 
-    Pulls a rolling window from today through today + ``days_ahead`` (UTC),
-    keeps only High/Medium-impact events in the curated country allowlist, and
-    returns normalized, de-duplicated event dicts ready for
-    ``feeds.upsert_economic_events``.
+    Kept: the impacts in ``FMP_CALENDAR_KEEP_IMPACTS`` and the countries in
+    ``FMP_CALENDAR_COUNTRIES``, each (time, country, event) once.
 
-    Returns an empty list on any failure (missing key, network, parse) so the
-    caller's run is never interrupted.
+    Args:
+        days_ahead: How many days past today the window reaches.
+
+    Returns:
+        Event dicts (``event_time``, ``country_code``, ``country_name``, ``event``,
+        ``importance``, ``currency``, ``previous``, ``estimate``, ``actual``) in FMP's
+        order; empty on a missing key or any fetch or parse failure.
     """
     api_key = os.getenv("FMP_API_KEY")
     if not api_key:
@@ -186,8 +172,8 @@ def fetch_economic_calendar(
         logger.warning("Unexpected FMP economic-calendar payload type: %s", type(data).__name__)
         return []
 
-    out: List[Dict[str, Any]] = []
-    seen: set = set()
+    out: list[dict[str, Any]] = []
+    seen: set[tuple[datetime, str, str]] = set()
     for raw in data:
         norm = _normalize_event(raw)
         if norm is None:

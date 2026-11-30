@@ -1,35 +1,28 @@
-"""
-The weekly canary: one frozen payload re-scored with the production scorer and
-held against its stored reference.
+"""The weekly canary: one frozen payload re-scored with the production scorer and held
+against its stored reference, because the model has no dated snapshot and could change
+under its id. Run near the end of the weekly run; a drift warns and never stops the run.
 
-The scoring model has no dated snapshot (gpt-6-luna publishes none, and the
-API reports no system fingerprint for it), so the same id can change
-underneath the series without a stamp moving. Each weekly run therefore
-re-scores one payload whose answer is already on record, with the production
-settings, and compares the merged `score_12m` with the reference merges. A
-difference beyond the instrument's measured repeat spread is a warning in the
-run summary and a row in `snapshot_diagnostic` (kind `canary`); it never stops
-the run, because a drifted model is a fact to record, not a reason to skip the
-week.
-
-The reference belongs to the instrument: after a model switch, re-freeze it
-from the new model's `benchmark` report (backend/benchmark/README.md) so the
-canary measures drift of the live model and not the migration delta.
+After a model switch, re-freeze the reference from the new model's `benchmark` report
+(backend/benchmark/README.md), so the canary measures drift and not the migration.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
 import statistics as st
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm import combine, instrument, client, scorer
 from backend.util import paths, usage
+from backend.util.shapes import ScorerCall
 
 __all__ = ["REFERENCES", "run_canary", "KIND"]
+
+logger = logging.getLogger(__name__)
 
 KIND = "canary"
 #: Copies of the measurement files, in their measurement folders' layout.
@@ -37,10 +30,9 @@ _MEASUREMENTS = paths.PROJECT_ROOT / "backend" / "benchmark" / "fixtures"
 
 #: Per production spec tag: the frozen payload, its reference merges, and the
 #: tolerance in composite points. The tolerance is the worst `score_12m` SD
-#: measured over five masked merges per country, rounded up: 0.71 for gpt-4o
-#: (docs/scorer-checklist.md step 5e) and the gpt-6-luna value from
-#: docs/gpt-6-luna-evaluation.md.
-REFERENCES: Dict[str, Dict[str, Any]] = {
+#: measured over five masked merges per country, rounded up (docs/scorer-checklist.md
+#: for gpt-4o, docs/gpt-6-luna-evaluation.md for gpt-6-luna).
+REFERENCES: dict[str, dict[str, Any]] = {
     "gpt-4o-2024-08-06": {
         "payload": _MEASUREMENTS / "step5e" / "payload_KW.json",
         "reference": _MEASUREMENTS / "step5e" / "reference_KW.json",
@@ -51,8 +43,7 @@ REFERENCES: Dict[str, Dict[str, Any]] = {
         "reference": _MEASUREMENTS / "gpt6luna" / "none" / "reference_KW.json",
         "tolerance": 1,
     },
-    # Production from 2026-11-28: re-frozen under the promoted prompt
-    # (f51cb7e7) from step 6's five merges (KW 40 on all five).
+    # Production: frozen under the current prompt (f51cb7e7) from five merges.
     "gpt-6-luna@low": {
         "payload": _MEASUREMENTS / "step5e" / "payload_KW.json",
         "reference": _MEASUREMENTS / "step6" / "scorer_low" / "reference_KW.json",
@@ -61,12 +52,13 @@ REFERENCES: Dict[str, Dict[str, Any]] = {
 }
 
 
-def _load(path: Path) -> Dict[str, Any]:
+def _load(path: Path) -> dict[str, Any]:
+    """Return the JSON file at `path`."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def run_canary(spec: client.ModelSpec, meter: usage.Meter, run_date: dt.date,
-               *, write: bool = True) -> Dict[str, Any]:
+               *, write: bool = True) -> dict[str, Any]:
     """Re-score the reference payload under `spec` and compare with its record.
 
     Args:
@@ -78,15 +70,21 @@ def run_canary(spec: client.ModelSpec, meter: usage.Meter, run_date: dt.date,
     Returns:
         ``{"status": ok | warn | no_reference | reference_prompt_mismatch |
         failed, "line": str, ...}``. `line` is what the run summary prints.
+
+    Raises:
+        RuntimeError: If the frozen payload no longer hashes to its recorded sha256.
     """
     entry = REFERENCES.get(spec.tag())
     if entry is None:
         return {"status": "no_reference", "line": f"[run] canary: no reference for {spec.tag()}; add one to canary.REFERENCES"}
     frozen, reference = _load(entry["payload"]), _load(entry["reference"])
     sent = scorer.sent_bytes(frozen["payload"])
-    assert scorer.sent_sha256(sent) == frozen["payload_sha256"], "the frozen payload has changed"
+    got_sha = scorer.sent_sha256(sent)
+    if got_sha != frozen["payload_sha256"]:
+        raise RuntimeError(f"the frozen payload has changed: {entry['payload']} hashes to {got_sha}, "
+                           f"its record says {frozen['payload_sha256']}")
     iso2 = frozen["iso2"]
-    row: Dict[str, Any] = {
+    row: dict[str, Any] = {
         "spec": spec.params(), "tag": spec.tag(), "iso2": iso2, "payload_sha256": frozen["payload_sha256"],
         "reference_file": str(entry["reference"].relative_to(paths.PROJECT_ROOT)),
         "reference_prompt_version": reference["prompt_version"], "prompt_version": instrument.PROMPT_VERSION,
@@ -104,7 +102,8 @@ def run_canary(spec: client.ModelSpec, meter: usage.Meter, run_date: dt.date,
     spend_before, calls_before = meter.spend_usd, meter.calls
     calls = []
 
-    def call(i: int) -> Dict[str, Any]:
+    def call(i: int) -> ScorerCall:
+        """Make scorer call `i` on the frozen payload and keep its record for the row."""
         got = scorer.score_country(
             iso2=iso2, payload=frozen["payload"], article_ids=ids, spec=spec, meter=meter,
             run_date=as_of, country_label=instrument.MASKED_COUNTRY_LABEL, masked=True,
@@ -144,9 +143,10 @@ def run_canary(spec: client.ModelSpec, meter: usage.Meter, run_date: dt.date,
     return row
 
 
-def _record(row: Dict[str, Any], iso2: str, run_date: dt.date, spec: client.ModelSpec,
+def _record(row: dict[str, Any], iso2: str, run_date: dt.date, spec: client.ModelSpec,
             meter: usage.Meter, write: bool) -> None:
-    print(row["line"])
+    """Log the row's line and, unless a dry run, write it as a diagnostic and a ledger row."""
+    logger.info(row["line"])
     if not write:
         return
     try:
@@ -156,4 +156,4 @@ def _record(row: Dict[str, Any], iso2: str, run_date: dt.date, spec: client.Mode
                            finished_at=dt.datetime.now(dt.timezone.utc), spend_usd=row.get("spend_usd", 0.0),
                            detail={"diff": row.get("diff"), "tolerance": row.get("tolerance")})
     except Exception as exc:
-        print(f"[run] canary {iso2}: not recorded: {exc}")
+        logger.warning(f"[run] canary {iso2}: not recorded: {exc}")

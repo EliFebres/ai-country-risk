@@ -1,16 +1,16 @@
-"""
-Selection: which of the gate's `relevant` articles the scorer reads, and the
+"""Selection: which of the gate's `relevant` articles the scorer reads, and the
 refill that replaces an article dropped after selection.
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from backend.llm import digest
 from backend.llm.gate import ARTICLE_BUDGET, DEFAULT_INPUT_MODE, LEDGERS, relevance_key
 from backend.util.hashing import content_hash
-from backend.util.shapes import GateResult
+from backend.util.shapes import Article, GateLabel, GateResult, Rejection, SameStory
 
 __all__ = [
     "select",
@@ -22,40 +22,39 @@ __all__ = [
 # --- Selection --------------------------------------------------------------
 
 
-def _published_sort_key(article: Dict[str, Any]) -> str:
+def _published_sort_key(article: Article) -> str:
     """Newest first. Missing dates sort last, not first."""
     return (article.get("page_published_at") or article.get("published") or "")
 
 
-#: How many articles admitted under the spillover test (T5) may be selected
-#: for one country. Step 5c read 1,200 citations and found T5 articles went
-#: uncited 76% of the time; in the first production week four of Kuwait's
-#: twenty slots went to other countries' statistics and no question cited any
-#: of them. T5 sorts behind T1–T4 within every ledger and at most this many
-#: enter the selected set (step 5e, Fix 6). A high-impact event keeps its
-#: place at the front whatever its test code.
+#: How many articles admitted under the spillover test (T5) may be selected for
+#: one country: T5 articles mostly went uncited, and filled slots no question
+#: used. A high-impact event keeps its place at the front whatever its test code.
 T5_MAX_SELECTED = 2
 
 
-def _is_t5(article: Dict[str, Any]) -> bool:
+def _is_t5(article: Article) -> bool:
+    """Whether the gate admitted this article under the spillover test."""
     return (article.get("relevance") or {}).get("test") == "T5"
 
 
-def _url_of(article: Dict[str, Any]) -> str:
+def _url_of(article: Article) -> str:
+    """The article's publisher URL, else its feed link, else ""."""
     return article.get("publisher_link") or article.get("link") or ""
 
 
 def _fill(
-    ranked: Sequence[Dict[str, Any]],
+    ranked: Sequence[Article],
     *,
     budget: int,
     exclude: Sequence[str] = (),
     t5_cap: int = T5_MAX_SELECTED,
-) -> List[Dict[str, Any]]:
-    """Walk `ranked` in order and take the first `budget` articles that are
-    not excluded, skipping a T5 article once `t5_cap` are in. A high-impact
-    event is never skipped, but counts toward the cap."""
-    out: List[Dict[str, Any]] = []
+) -> list[Article]:
+    """Take the first `budget` of `ranked` not excluded, with at most `t5_cap` T5 articles.
+
+    A high-impact event is never skipped, but counts toward the cap.
+    """
+    out: list[Article] = []
     skip = set(exclude)
     t5 = 0
     for a in ranked:
@@ -71,12 +70,13 @@ def _fill(
     return out
 
 
-def _tally(selected: Sequence[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
-    per_theme: Dict[str, int] = {}
+def _tally(selected: Sequence[Article]) -> dict[str, Any]:
+    """Count the selection per theme, per ledger, and its T5 articles."""
+    per_theme: dict[str, int] = {}
     for a in selected:
         for t in a.get("themes", []):
             per_theme[t] = per_theme.get(t, 0) + 1
-    per_ledger: Dict[str, int] = {led: 0 for led in LEDGERS}
+    per_ledger: dict[str, int] = {led: 0 for led in LEDGERS}
     for a in selected:
         for led in a["relevance"].get("ledgers") or []:
             if led in per_ledger:
@@ -86,62 +86,83 @@ def _tally(selected: Sequence[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
 
 
 def select(
-    articles: Sequence[Dict[str, Any]],
-    labels: Dict[str, Dict[str, Any]],
+    articles: Sequence[Article],
+    labels: dict[str, dict[str, Any]],
     iso2: str,
     *,
     budget: int = ARTICLE_BUDGET,
     input_mode: str = DEFAULT_INPUT_MODE,
-    same_story_as: Optional[Dict[str, str]] = None,
+    same_story_as: dict[str, str] | None = None,
     t5_cap: int = T5_MAX_SELECTED,
 ) -> GateResult:
-    """Choose what the scorer reads. Only `relevant` articles are eligible.
+    """Choose what the scorer reads, from the gate's `relevant` articles only.
 
-    `same_story_as` is `dedupe_stories`' verdict, ``{url: kept url}``. An
-    eligible article in it is another outlet's telling of a story already in
-    the pool. It is never selected, so its slot goes to the next eligible
-    article. It still counts as eligible, because the gate passed it.
+    Nothing tops up from ineligible articles: if six qualify, six are scored. The
+    whole pool is ranked (`_rank`), so `refill` can fill a freed slot without re-running this.
 
-    **Nothing tops up from ineligible articles.** If six qualify, six are
-    scored. Per-theme counts are reported; they are not floors, and no article
-    is admitted to meet one. A zero means no relevant coverage was found, which
-    is a fact about the week and not a gap to be filled.
-
-    The order:
-
-    1. **High-impact events first, always.** A coup attempt, a military attack
-       on the country's territory, a sovereign default or the killing of a
-       candidate or senior official is read before anything else, and so takes
-       the full-text slots.
-    2. **Then round-robin across the ledgers each article bears on**, newest
-       first within each ledger, until the budget fills. Twenty newest articles
-       on a busy country can be eight versions of one story; interleaving by
-       ledger spreads the budget without ever admitting something ineligible.
-       A ledger with nothing eligible is simply skipped, and its count says zero.
-       Within a ledger, an article admitted under the spillover test (T5)
-       sits behind every T1–T4 article, and at most `t5_cap` T5 articles are
-       selected (step 5e, Fix 6).
-    3. **Prefer a publisher not already selected** when two candidates tie, so
-       one outlet cannot take the whole budget.
-    4. **Tie-break on URL**, so the order is deterministic for a given eligible
-       set.
-
-    Articles that are relevant but bear on no ledger are not discarded; they
-    are taken after the ledgered ones, in the same order.
-
-    The whole pool is ranked, not just the first `budget`: ``"ranked"`` is the
-    full order, so `refill` can replace an article dropped after selection
-    (a headline-only body, a second telling of a selected story) with the
-    next eligible one without re-running selection.
+    Args:
+        articles: The candidate pool.
+        labels: The gate's verdicts, keyed by `relevance_key`.
+        iso2: The country the verdicts were given for.
+        budget: How many articles to select.
+        input_mode: The gate's input mode, needed to rebuild each key.
+        same_story_as: `dedupe_stories`' verdict, `{url: kept url}`; an eligible
+            article in it still counts as eligible but is never selected.
+        t5_cap: At most this many T5 articles are selected.
 
     Returns:
-        ``{"selected", "ranked", "excluded", "eligible", "rejected",
-        "same_story", "gate_labels", "per_theme", "per_ledger", "counts"}``.
+        The selection, the full ranking, the rejections and the gate's label per candidate,
+        with their counts; `excluded` starts empty for `refill`.
     """
-    eligible: List[Dict[str, Any]] = []
-    rejected: List[Dict[str, Any]] = []
-    same_story_as = same_story_as or {}
-    same_story: List[Dict[str, Any]] = []
+    eligible, rejected, same_story = _split_by_verdict(articles, labels, iso2, input_mode,
+                                                       same_story_as or {})
+    ranked = _rank(eligible, same_story)
+
+    selected = _fill(ranked, budget=budget, t5_cap=t5_cap)
+    tally = _tally(selected)
+    per_theme, per_ledger = tally["per_theme"], tally["per_ledger"]
+
+    label_counts: dict[str, int] = {}
+    for r in rejected:
+        label_counts[r["label"]] = label_counts.get(r["label"], 0) + 1
+
+    gate_labels = _gate_labels(articles, labels, iso2, input_mode)
+
+    return {
+        "selected": selected,
+        "ranked": ranked,
+        "excluded": {},
+        "t5_cap": t5_cap,
+        "eligible": eligible,
+        "rejected": rejected,
+        "same_story": same_story,
+        "gate_labels": gate_labels,
+        "per_theme": per_theme,
+        "per_ledger": per_ledger,
+        "counts": {
+            "candidates": len(articles),
+            "classified": len(labels),
+            "eligible": len(eligible),
+            "same_story": len(same_story),
+            "selected": len(selected),
+            "budget": budget,
+            "t5_selected": tally["t5_selected"],
+            "rejected_by_label": label_counts,
+        },
+    }
+
+
+def _split_by_verdict(
+    articles: Sequence[Article],
+    labels: dict[str, dict[str, Any]],
+    iso2: str,
+    input_mode: str,
+    same_story_as: dict[str, str],
+) -> tuple[list[Article], list[Rejection], list[SameStory]]:
+    """Split the pool into eligible articles and rejections, noting second tellings."""
+    eligible: list[Article] = []
+    rejected: list[Rejection] = []
+    same_story: list[SameStory] = []
 
     for article in articles:
         verdict = labels.get(relevance_key(article, iso2, input_mode))
@@ -163,15 +184,34 @@ def select(
                 "label": (verdict or {}).get("label", "unclassified"),
                 "reason": (verdict or {}).get("reason", "no answer from the gate"),
             })
+    return eligible, rejected, same_story
 
-    def order_key(a: Dict[str, Any]):
+
+def _rank(eligible: list[Article], same_story: list[SameStory]) -> list[Article]:
+    """Rank every eligible article that is not a second telling, in the order selection reads.
+
+    High-impact events first, then round-robin across the ledgers, then relevant
+    articles on no ledger; newest first, preferring an unused outlet, ties on URL.
+    """
+    events, buckets = _events_and_buckets(eligible, same_story)
+    return _round_robin(events, buckets)
+
+
+def _events_and_buckets(
+    eligible: list[Article], same_story: list[SameStory],
+) -> tuple[list[Article], dict[str, list[Article]]]:
+    """The high-impact events, newest first, and the rest bucketed by ledger, T5 last in each."""
+    def order_key(a: Article) -> tuple[str, str]:
+        """Date, then URL: sorted in reverse, newest first with a deterministic tie-break."""
         return (_published_sort_key(a), a.get("publisher_link") or a.get("link") or "")
 
-    buckets: Dict[str, List[Dict[str, Any]]] = {led: [] for led in LEDGERS}
+    buckets: dict[str, list[Article]] = {led: [] for led in LEDGERS}
     buckets["(none)"] = []
     dropped = {d["url"] for d in same_story}
     pool = [a for a in eligible
             if (a.get("publisher_link") or a.get("link")) not in dropped]
+    # A coup, an attack on the territory, a default or a killed official is read
+    # before anything else, and so takes the full-text slots.
     events = sorted(
         [a for a in pool if a["relevance"].get("high_impact_event")],
         key=order_key,
@@ -191,14 +231,19 @@ def select(
         for name in led:
             if name in buckets:
                 buckets[name].append(a)
+    return events, buckets
 
+
+def _round_robin(events: list[Article], buckets: dict[str, list[Article]]) -> list[Article]:
+    """The events, then one article per ledger per round, then the articles on no ledger."""
     # The ranking runs over the whole pool. The first `budget` of it are
     # today's selection; the rest is what a freed slot is filled from.
-    ranked: List[Dict[str, Any]] = []
-    taken_urls = set()
-    publishers_used: Dict[str, int] = {}
+    ranked: list[Article] = []
+    taken_urls: set[str] = set()
+    publishers_used: dict[str, int] = {}
 
-    def take(article: Dict[str, Any]) -> bool:
+    def take(article: Article) -> bool:
+        """Append the article to the ranking unless already there; True if it was added."""
         url = _url_of(article)
         if url in taken_urls:
             return False
@@ -211,7 +256,7 @@ def select(
     for article in events:
         take(article)
 
-    def next_from(bucket: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    def next_from(bucket: list[Article]) -> Article | None:
         """First article in `bucket` not already taken, preferring an unused
         publisher so one outlet cannot take the whole budget."""
         fallback = None
@@ -241,18 +286,16 @@ def select(
     # silently dropped; they follow the ledgered ones.
     for article in buckets["(none)"]:
         take(article)
+    return ranked
 
-    selected = _fill(ranked, budget=budget, t5_cap=t5_cap)
-    tally = _tally(selected)
-    per_theme, per_ledger = tally["per_theme"], tally["per_ledger"]
 
-    label_counts: Dict[str, int] = {}
-    for r in rejected:
-        label_counts[r["label"]] = label_counts.get(r["label"], 0) + 1
-
-    # One row per candidate, whatever the gate decided. The census keeps these
-    # so a later session can ask what the classifier said without recomputing a
-    # cache key, and can stratify a sample over its judgements.
+def _gate_labels(
+    articles: Sequence[Article],
+    labels: dict[str, dict[str, Any]],
+    iso2: str,
+    input_mode: str,
+) -> list[GateLabel]:
+    """One row per candidate, whatever the gate decided, for the census to keep."""
     gate_labels = []
     for article in articles:
         verdict = labels.get(relevance_key(article, iso2, input_mode)) or {}
@@ -276,42 +319,22 @@ def select(
             # run, so it is kept here rather than on the article.
             "themes": article.get("themes") or [],
         })
-
-    return {
-        "selected": selected,
-        "ranked": ranked,
-        "excluded": {},
-        "t5_cap": t5_cap,
-        "eligible": eligible,
-        "rejected": rejected,
-        "same_story": same_story,
-        "gate_labels": gate_labels,
-        "per_theme": per_theme,
-        "per_ledger": per_ledger,
-        "counts": {
-            "candidates": len(articles),
-            "classified": len(labels),
-            "eligible": len(eligible),
-            "same_story": len(same_story),
-            "selected": len(selected),
-            "budget": budget,
-            "t5_selected": tally["t5_selected"],
-            "rejected_by_label": label_counts,
-        },
-    }
+    return gate_labels
 
 
-def refill(gate: Dict[str, Any], *, exclude: Dict[str, str]) -> List[Dict[str, Any]]:
-    """Re-cut the selection from the full ranking with `exclude` removed.
+def refill(gate: GateResult, *, exclude: dict[str, str]) -> list[Article]:
+    """Re-cut the selection from the full ranking with `exclude` removed, in place.
 
-    `exclude` is ``{url: reason}`` for every article dropped after selection
-    (``"title-only"``, ``"same_story"``, ``"blocked"``). The survivors keep
-    their relative order and each freed slot goes to the next eligible article
-    in ranking order, under the same T5 cap. The result is written back into
-    ``gate["selected"]`` **in place**, so a caller holding that list sees the
-    change, and the per-theme, per-ledger and selected counts follow it. If
-    the ranking runs out the selection is shorter than the budget, which the
-    caller records as a shortfall; nothing tops up from ineligible articles.
+    Survivors keep their order and each freed slot goes to the next eligible article,
+    under the same T5 cap; a short ranking leaves the selection short.
+
+    Args:
+        gate: The selection from `select`; its `selected` list, tallies and counts are updated.
+        exclude: `{url: reason}` for every article dropped after selection
+            ("title-only", "same_story", "blocked").
+
+    Returns:
+        `gate["selected"]`, the same list object, refilled.
     """
     gate["excluded"] = dict(exclude)
     fresh = _fill(gate["ranked"], budget=gate["counts"]["budget"], exclude=list(exclude),

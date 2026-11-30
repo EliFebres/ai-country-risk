@@ -1,15 +1,13 @@
-"""Run the whole test suite.
+"""Run the whole test suite: no network, no database, no model, no spend.
 
     python backend/test.py             # everything
     python backend/test.py -k invariant # pytest args pass straight through
 
-The one test executable, beside main.py the one runtime executable.
-
-The suite touches no network, no database and no model. It spends nothing, and
-it is meant to stay that way: a test that needs a live service belongs behind an
-explicit opt-in variable, never behind ``DATABASE_URL``, so that a bare run can
-never reach production.
+A test that needs a live service belongs behind an explicit opt-in variable, never behind
+``DATABASE_URL``, so that a bare run can never reach production.
 """
+
+from __future__ import annotations
 
 import pathlib
 import subprocess

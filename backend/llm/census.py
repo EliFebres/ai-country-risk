@@ -1,41 +1,17 @@
-"""
-What the registry promised against what actually reached the model.
-
-This codebase's recurring failure has not been code that crashed. It has been
-code that ran, wrote something plausible, and had no consumer — so every count
-looked right and nobody ever read the number. The census is the countermeasure,
-and it only works if it is stored and compared.
-
-Three things live here, and keeping them apart is the point:
-
-**The census is state.** Per country per run: indicators expected against
-resolved by ledger and by source, every dropped one named with its reason, the
-article funnel with per-theme counts, the body-status mix, digests generated against
-cached, and the versions of everything that could have changed the answer. Taiwan's zeros appear in every single run's table, because state that is
-always the same is still information.
-
-**The alarm is change**, and it lives in `quality_report` rather than here. It
-compares a run against the country's own recent median, not against an absolute
-floor: Taiwan resolving zero is expected because Taiwan always resolved zero,
-while Portugal going from twenty indicators to twelve is a source break. It runs
-at the end of the run so the flags read as one block instead of scrolling past
-one country at a time.
-
-**`evidence_coverage` is computed, never authored.** Asked to self-report it, a
-model returned 80 with twenty articles and 80 with six. It is arithmetic over
-the census — article volume against budget, how much of each article was read,
-indicator resolution per ledger, and freshness — and the components are stored
-beside the value so the number can be argued with.
+"""One country's census per run: what the registry promised against what reached the
+model, stored in the manifest so the quality report can compare it with the country's
+own recent runs. `evidence_coverage` is computed here, never asked of the model.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-from typing import Any, Dict, List, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from backend.util import indicators
 from backend.util.hashing import content_hash
-from backend.util.shapes import Census
+from backend.util.shapes import Article, Census, Economics, GateResult, PoolReport
 
 __all__ = [
     "COVERAGE_WEIGHTS",
@@ -72,16 +48,20 @@ ALARM_DROP = 0.5
 
 
 def payload_fingerprint(
-    economics: Dict[str, Any], selected: Sequence[Dict[str, Any]]
+    economics: Economics | dict[str, Any], selected: Sequence[Article] | Sequence[dict[str, Any]]
 ) -> str:
     """Hash the evidence, so two runs can be compared for having read the same thing.
 
-    Covers the resolved indicator codes with their vintages and the ordered
-    selected article URLs. Two runs with the same fingerprint read the same
-    evidence — which is the only way to tell a score that moved because the
-    country moved from one that moved because the model did.
+    Tells a score that moved because the country moved from one that moved because the model did.
+
+    Args:
+        economics: The economics block (resolved codes, periods and vintages are hashed).
+        selected: The selected articles, in order (their URLs are hashed).
+
+    Returns:
+        The content hash.
     """
-    parts: List[str] = []
+    parts: list[str] = []
     for ledger in indicators.LEDGERS:
         for ind in economics["ledgers"][ledger]["indicators"]:
             parts.append(f"{ind['code']}@{ind['period']}~{ind['as_of']}")
@@ -92,12 +72,23 @@ def payload_fingerprint(
 
 
 def evidence_coverage(
-    economics: Dict[str, Any],
-    selected: Sequence[Dict[str, Any]],
+    economics: Economics | dict[str, Any],
+    selected: Sequence[Article] | Sequence[dict[str, Any]],
     *,
     budget: int,
-) -> Dict[str, Any]:
-    """Compute coverage from the census. Returns the value and its components."""
+) -> dict[str, Any]:
+    """Compute evidence coverage, 0 to 100, from article volume, body depth, resolution and freshness.
+
+    Computed, never authored: a model asked to self-report it gave 80 for twenty articles and for six.
+
+    Args:
+        economics: The economics block.
+        selected: The selected articles.
+        budget: The article budget; 0 gives a volume of 0.
+
+    Returns:
+        `{"evidence_coverage", "components", "weights"}`, so the number can be argued with.
+    """
     res = economics["resolution"]
 
     volume = min(len(selected) / budget, 1.0) if budget else 0.0
@@ -109,9 +100,7 @@ def evidence_coverage(
     else:
         depth = 0.0
 
-    # Averaged per ledger rather than over all indicators, so one empty ledger
-    # costs a quarter of this component however many the others resolved. A
-    # payload can be rich overall and blind in one quarter of the framework.
+    # Per ledger, so one empty ledger costs a quarter of this component however many the others resolved.
     per_ledger = []
     for ledger in indicators.LEDGERS:
         expected = res["expected_by_ledger"].get(ledger, 0)
@@ -150,28 +139,34 @@ def build_census(
     iso2: str,
     as_of: dt.date,
     *,
-    economics: Dict[str, Any],
-    pool_report: Dict[str, Any],
-    gate: Dict[str, Any],
-    digests: Dict[str, int],
-    versions: Dict[str, Any],
+    economics: Economics | dict[str, Any],
+    pool_report: PoolReport | dict[str, Any],
+    gate: GateResult | dict[str, Any],
+    digests: dict[str, int],
+    versions: dict[str, Any],
     budget: int,
     schema_violations: int = 0,
 ) -> Census:
-    """Assemble one country's census row for this run."""
+    """Assemble one country's census row for this run.
+
+    Args:
+        iso2: The country's ISO2 code.
+        as_of: The run date.
+        economics: The economics block.
+        pool_report: The pool report, with the keys assemble adds after selection.
+        gate: The selection.
+        digests: Digest tallies (`generated`, `cached`, `truncated_retry`, `failed`).
+        versions: Every version stamp; pipeline adds to it later.
+        budget: The article budget.
+        schema_violations: How many schema violations to record.
+
+    Returns:
+        The census; its key order reaches the stored manifest.
+    """
     selected = gate["selected"]
     res = economics["resolution"]
 
-    status_mix: Dict[str, int] = {}
-    quality_mix: Dict[str, int] = {}
-    for a in selected:
-        key = a.get("body_status", "title-only")
-        status_mix[key] = status_mix.get(key, 0) + 1
-        # What the digest said each body is. `partial` and `not_article` are
-        # the walls it caught; `unassessed` is a body no digest vouched for.
-        if (a.get("text") or "").strip():
-            q = a.get("body_quality") or "unassessed"
-            quality_mix[q] = quality_mix.get(q, 0) + 1
+    status_mix, quality_mix = _body_mix(selected)
 
     coverage = evidence_coverage(economics, selected, budget=budget)
 
@@ -201,12 +196,7 @@ def build_census(
             "selected": gate["counts"]["selected"],
             "budget": budget,
             "rejected_by_label": gate["counts"]["rejected_by_label"],
-            # What the gate said about EVERY candidate, not just the ones it
-            # turned away, and why. Without it, asking "what did the classifier
-            # decide about this article" means recomputing a content hash by
-            # hand — which misses on any article whose body was not stored
-            # byte-for-byte as the gate read it — and drawing a stratified
-            # sample of its judgements is impossible.
+            # Every candidate's verdict, not just the rejections, so the gate's judgements can be sampled.
             "gate_labels": gate.get("gate_labels", []),
             "per_theme_selected": gate["per_theme"],
             "per_ledger_selected": gate["per_ledger"],
@@ -219,22 +209,38 @@ def build_census(
             "digests_failed": digests.get("failed", 0),
             "duplicate_slots": pool_report.get("duplicate_slots", 0),
             "query_name": pool_report.get("query_name"),
-            # What selection did after the first cut (step 5e): how many
-            # spillover articles were sent, how many headline-only articles
-            # and second tellings were dropped and refilled, and whether the
-            # pool ran out before the budget was met.
+            # What selection did after the first cut: spillover sent, drops and refills, pool exhaustion.
             "selection": pool_report.get("selection", {}),
         },
-        # The masking census: gazetteer hits in the masked digests and full
-        # texts, how many were regenerated, how many replaced by code, and
-        # how many publisher names carry a term (reported, never failed).
+        # Gazetteer hits in the masked text, regenerations and code replacements (reported, never failed).
         "mask": pool_report.get("mask", {}),
         "versions": {**versions, "schema_violations": schema_violations},
     }
 
 
-def format_census(census: Dict[str, Any]) -> str:
-    """Render the census as the lines a run prints."""
+def _body_mix(selected: Sequence[dict[str, Any]]) -> tuple[dict[str, int], dict[str, int]]:
+    """Return the selected articles' body-status counts and their digests' body-quality counts."""
+    status_mix: dict[str, int] = {}
+    quality_mix: dict[str, int] = {}
+    for a in selected:
+        key = a.get("body_status", "title-only")
+        status_mix[key] = status_mix.get(key, 0) + 1
+        # `partial` and `not_article` are walls the digest caught; `unassessed` a body none vouched for.
+        if (a.get("text") or "").strip():
+            q = a.get("body_quality") or "unassessed"
+            quality_mix[q] = quality_mix.get(q, 0) + 1
+    return status_mix, quality_mix
+
+
+def format_census(census: Census | dict[str, Any]) -> str:
+    """Render the census as the lines a run logs.
+
+    Args:
+        census: A census from `build_census`.
+
+    Returns:
+        The lines, joined by newlines.
+    """
     ind = census["indicators"]
     art = census["articles"]
     lines = [

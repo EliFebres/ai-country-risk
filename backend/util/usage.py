@@ -1,25 +1,12 @@
-"""
-What a run costs, projected before it spends and metered while it does.
+"""What model calls cost: `project` prints an estimate before a paid step, `Meter` sums what the provider reported.
 
-Two jobs, deliberately kept apart:
-
-`project` answers "what is this about to cost" from a token estimate, and is
-printed before every paid step so a run that is about to be expensive says so
-first rather than afterwards.
-
-`Meter` answers "what did it actually cost" from the usage the provider
-reported. Estimates drift; a meter does not. The gap between the two is itself
-worth watching, which is why both are printed.
-
-An unknown model id raises rather than costing zero. A price table that silently
-returns nothing for a model nobody added turns a budget cap into decoration, and
-"the run was free" is the one wrong answer a cost meter must never give.
+An unknown model id raises rather than costing zero, so a budget cap can never be silently void.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 __all__ = [
     "PRICES_USD_PER_1M",
@@ -31,12 +18,9 @@ __all__ = [
 ]
 
 
-# USD per 1,000,000 tokens, (input, output). Dated model ids where OpenAI
-# publishes one: an alias moves under you, and a step that silently changes
-# model is a step that silently changes both its cost and its answers.
-# gpt-6-luna has no dated snapshot (verified 2026-11-09 on the model page), so
-# the weekly canary watches it instead. Reasoning tokens are billed as output.
-PRICES_USD_PER_1M: Dict[str, Tuple[float, float]] = {
+# USD per 1,000,000 tokens, (input, output); reasoning tokens bill as output.
+# Dated model ids where one exists, since an alias can change model, cost and answers silently.
+PRICES_USD_PER_1M: dict[str, tuple[float, float]] = {
     "gpt-4o-2024-08-06":       (2.50, 10.00),
     "gpt-4o-mini-2024-07-18":  (0.15,  0.60),
     "gpt-4.1-2025-04-14":      (2.00,  8.00),
@@ -46,23 +30,27 @@ PRICES_USD_PER_1M: Dict[str, Tuple[float, float]] = {
 }
 
 #: USD per 1M cached input tokens, where the provider bills a cache hit apart.
-#: A model missing here bills cached tokens at its full input rate, which can
-#: only overstate the bill. gpt-6-luna: $0.01 (model page, read 2026-11-28).
-CACHED_INPUT_USD_PER_1M: Dict[str, float] = {
+#: A model missing here bills cached tokens at its full input rate, which can only overstate the bill.
+CACHED_INPUT_USD_PER_1M: dict[str, float] = {
     "gpt-6-luna": 0.01,
 }
 
 
 class BudgetExhausted(RuntimeError):
-    """Raised when metered spend passes the cap the caller set."""
+    """Raised when projected or metered spend passes the cap the caller set."""
 
 
-def price_of(model: str) -> Tuple[float, float]:
-    """Return ``(input, output)`` USD per 1M tokens for `model`.
+def price_of(model: str) -> tuple[float, float]:
+    """Return the price of `model` in USD per 1M tokens.
+
+    Args:
+        model: The model id, as in `PRICES_USD_PER_1M`.
+
+    Returns:
+        ``(input, output)`` USD per 1M tokens.
 
     Raises:
-        KeyError: if the model is not in the table. Deliberate — a model with no
-            price must not be assumed free.
+        KeyError: If the model is not in the table, so an unpriced model is never assumed free.
     """
     try:
         return PRICES_USD_PER_1M[model]
@@ -74,11 +62,19 @@ def price_of(model: str) -> Tuple[float, float]:
 
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int, cached_input_tokens: int = 0) -> float:
-    """Return the USD cost of a given number of tokens on `model`.
+    """Return the USD cost of a number of tokens on `model`.
 
-    `cached_input_tokens` are part of `input_tokens` (that is how the API
-    reports them) and are billed at the cached rate where one is known.
-    Reasoning tokens are part of `output_tokens` and billed as output.
+    Args:
+        model: The model id.
+        input_tokens: Prompt tokens, cached ones included (as the API reports them).
+        output_tokens: Completion tokens, reasoning tokens included.
+        cached_input_tokens: The cache hits within `input_tokens`, billed at the cached rate where known.
+
+    Returns:
+        The cost in USD.
+
+    Raises:
+        KeyError: If the model has no price.
     """
     inp, out = price_of(model)
     cached = min(max(cached_input_tokens, 0), input_tokens)
@@ -94,9 +90,9 @@ def project(
     calls: int,
     input_tokens_per_call: int,
     output_tokens_per_call: int,
-    cap_usd: Optional[float] = None,
+    cap_usd: float | None = None,
 ) -> float:
-    """Print and return the projected cost of a paid step.
+    """Print and return the projected cost of a paid step, before it spends.
 
     Args:
         label: What is about to run, in a few words.
@@ -104,11 +100,14 @@ def project(
         calls: How many calls the step will make at most.
         input_tokens_per_call: Estimated prompt tokens per call.
         output_tokens_per_call: Estimated completion tokens per call.
-        cap_usd: If given and the projection exceeds it, this raises rather than
-            printing a warning nobody reads.
+        cap_usd: If given, a projection above it raises instead of only printing.
+
+    Returns:
+        The projected cost in USD.
 
     Raises:
-        BudgetExhausted: if the projection exceeds `cap_usd`.
+        BudgetExhausted: If the projection exceeds `cap_usd`.
+        KeyError: If the model has no price.
     """
     total = cost_usd(model, calls * input_tokens_per_call, calls * output_tokens_per_call)
     print(
@@ -127,29 +126,34 @@ def project(
 class Meter:
     """Accumulates real token usage as reported by the provider.
 
-    `add_response` reads LangChain's `usage_metadata`, which is only present on
-    the raw `AIMessage`. A structured-output call made without `include_raw=True`
-    discards that message, so the meter would report zero on a run that spent
-    money — which is why every metered call site asks for the raw response.
+    Usage lives only on LangChain's raw `AIMessage`, so every metered call site asks
+    for the raw response (`include_raw=True`); without it the meter would read zero.
     """
 
     calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
-    # Reasoning tokens are inside `output_tokens` (that is how they are billed);
-    # they are also counted apart so a reasoning model's bill can be read.
+    # Inside `output_tokens` (billed as output), also counted apart so a reasoning model's bill can be read.
     reasoning_tokens: int = 0
     #: Cache hits, inside `input_tokens`, billed at the cached rate.
     cached_input_tokens: int = 0
-    by_model: Dict[str, Dict[str, int]] = field(default_factory=dict)
+    by_model: dict[str, dict[str, int]] = field(default_factory=dict)
     unmetered_calls: int = 0
     #: What the provider said about the last metered call: tokens, the model id
-    #: it answered as, its system fingerprint. A model with no dated snapshot
-    #: can change under the same id, and this is where that would show.
-    last: Optional[Dict[str, Any]] = None
+    #: it answered as, its system fingerprint, where an undated model changing under its id would show.
+    last: dict[str, Any] | None = None
 
     def add(self, model: str, input_tokens: int, output_tokens: int,
             reasoning_tokens: int = 0, cached_input_tokens: int = 0) -> None:
+        """Count one call's tokens, in total and under its model.
+
+        Args:
+            model: The model id the call was made on.
+            input_tokens: Prompt tokens, cached ones included.
+            output_tokens: Completion tokens, reasoning ones included.
+            reasoning_tokens: The reasoning tokens within `output_tokens`.
+            cached_input_tokens: The cache hits within `input_tokens`.
+        """
         self.calls += 1
         self.input_tokens += input_tokens
         self.output_tokens += output_tokens
@@ -166,13 +170,15 @@ class Meter:
         slot["cached_input_tokens"] = slot.get("cached_input_tokens", 0) + cached_input_tokens
 
     def add_response(self, model: str, response: Any) -> bool:
-        """Meter one LangChain response. Returns whether usage was found.
+        """Meter one LangChain response; one without usage counts as unmetered, not free.
 
-        A response that carries no usage metadata is counted as unmetered rather
-        than as free, so the summary can say how much of the bill it could not
-        see.
+        Args:
+            model: The model id the call was made on.
+            response: An `AIMessage`, or an ``include_raw`` dict whose ``"raw"`` holds one.
+
+        Returns:
+            True if usage metadata was found and counted.
         """
-        usage = None
         raw = response
         if isinstance(response, dict):
             raw = response.get("raw", response)
@@ -196,16 +202,20 @@ class Meter:
 
     @property
     def spend_usd(self) -> float:
+        """The metered spend so far, in USD, summed per model at each model's prices."""
         return sum(
             cost_usd(model, s["input_tokens"], s["output_tokens"], s.get("cached_input_tokens", 0))
             for model, s in self.by_model.items()
         )
 
     def check(self, cap_usd: float) -> None:
-        """Raise if metered spend has passed `cap_usd`.
+        """Raise if metered spend has passed `cap_usd`; every metered loop calls it.
 
-        Worth stating plainly: a budget check that is never called is not a
-        budget. Every metered loop calls this.
+        Args:
+            cap_usd: The spend ceiling in USD.
+
+        Raises:
+            BudgetExhausted: If the metered spend exceeds `cap_usd`.
         """
         if self.spend_usd > cap_usd:
             raise BudgetExhausted(
@@ -213,6 +223,11 @@ class Meter:
             )
 
     def summary(self) -> str:
+        """Return the one-line ``[cost] actual`` summary: total, then each model's calls, tokens and cost.
+
+        Returns:
+            The line, with the count of unmetered calls appended when there were any.
+        """
         parts = [
             f"{m}: {s['calls']} calls, "
             f"{s['input_tokens']}+{s['output_tokens']} tok"

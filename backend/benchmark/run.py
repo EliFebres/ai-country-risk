@@ -1,21 +1,9 @@
-"""The model benchmark: what to run before switching the scorer or the gate.
+"""The model benchmark, run before switching the scorer's or the gate's model: the scorer
+(`scorer_bench`) and the gate (`gate_bench`) against `fixtures/baseline.json`, one report
+under `reports/`, a projection over `--cap-usd` refused before any call, no database.
 
     python -m backend.main benchmark --model <id> [--effort <level>] [--gate-effort <level>]
                                      [--cap-usd 1.0] [--project-only]
-
-Two measurements of a candidate, each against the production instrument's
-stored numbers (`fixtures/baseline.json`), and one report under `reports/`:
-
-* the scorer (`scorer_bench`): five production-mode merges on each of the six
-  frozen masked payloads, against the gpt-6-luna@low references;
-* the gate (`gate_bench`): Eli's 60 labelled articles, against 51/60 and 38/46.
-
-It costs money: the projection is printed first, and a projection above
-`--cap-usd` is refused before any call; the meter enforces the same cap while
-it runs. It never opens a database connection (`no_database`) and never reads
-or writes a model-output cache: the scorer has none, and the gate is asked with
-`use_cache=False`. The measurement code it replaces is at git tag
-`v2-research-archive`.
 """
 
 from __future__ import annotations
@@ -23,10 +11,11 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any
 
 from backend.benchmark import gate_bench, scorer_bench
 from backend.llm import client, models
@@ -44,18 +33,21 @@ class DatabaseForbidden(RuntimeError):
 
 
 @contextmanager
-def no_database() -> Iterator[List[str]]:
+def no_database() -> Iterator[list[str]]:
     """Make every way of connecting raise, and production and diagnostic writes refuse.
 
-    Yields the list of attempts: a caller deep inside may swallow the raise (a
-    gate call that fails is logged and skipped), so the benchmark also refuses
-    to report when the list is not empty.
+    A caller deep inside may swallow the raise (a gate call that fails is logged
+    and skipped), so the benchmark also refuses to report when any attempt was made.
+
+    Yields:
+        The list of connection attempts, empty if none.
     """
     import psycopg2
 
-    attempts: List[str] = []
+    attempts: list[str] = []
 
     def refuse(*args: Any, **kwargs: Any) -> None:
+        """Record the attempt and raise, in place of a connect."""
         attempts.append("connect")
         raise DatabaseForbidden("the benchmark never opens a database connection")
 
@@ -68,8 +60,21 @@ def no_database() -> Iterator[List[str]]:
         db.connect, psycopg2.connect = saved
 
 
-def specs(model: str, effort: Optional[str], gate_effort: Optional[str]) -> Dict[str, client.ModelSpec]:
-    """The production scorer and gate specs with the candidate's model and effort."""
+def specs(model: str, effort: str | None, gate_effort: str | None) -> dict[str, client.ModelSpec]:
+    """Return the production scorer and gate specs with the candidate's model and effort.
+
+    Args:
+        model: The candidate model id.
+        effort: The scorer's reasoning effort, and the gate's unless ``gate_effort`` is given.
+        gate_effort: The gate's reasoning effort, or None to use ``effort``.
+
+    Returns:
+        ``{"scorer": spec, "gate": spec}``.
+
+    Raises:
+        SystemExit: If an effort is not one of ``models.REASONING_EFFORTS``.
+        KeyError: If the model has no price (from `usage.price_of`).
+    """
     for e in (effort, gate_effort):
         if e is not None and e not in models.REASONING_EFFORTS:
             raise SystemExit(f"benchmark: unknown effort {e!r}; one of {', '.join(models.REASONING_EFFORTS)}")
@@ -79,8 +84,16 @@ def specs(model: str, effort: Optional[str], gate_effort: Optional[str]) -> Dict
                             reasoning_effort=effort if gate_effort is None else gate_effort)}
 
 
-def project(model: str, baseline: Dict[str, Any]) -> float:
-    """The projected cost of one benchmark, from the tokens step 6 measured."""
+def project(model: str, baseline: dict[str, Any]) -> float:
+    """Print and return the projected cost of one benchmark.
+
+    Args:
+        model: The candidate model id, which sets the prices.
+        baseline: The baseline file; its scorer tokens per call size the scorer half.
+
+    Returns:
+        The projected spend in USD, scorer and gate together.
+    """
     by_country = baseline["scorer"]["tokens_per_call"]["mean_by_country"]
     n = len(scorer_bench.COUNTRIES)
     scorer = usage.project(
@@ -93,7 +106,8 @@ def project(model: str, baseline: Dict[str, Any]) -> float:
     return scorer + gate
 
 
-def _report_path(model: str, effort: Optional[str], gate_effort: Optional[str], today: dt.date) -> Path:
+def _report_path(model: str, effort: str | None, gate_effort: str | None, today: dt.date) -> Path:
+    """The next free ``reports/<model>_<effort>[_gate-<effort>]_<date>[-n].json``."""
     tag = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{model}_{effort or 'default'}"
                  + (f"_gate-{gate_effort}" if gate_effort is not None else "") + f"_{today.isoformat()}")
     path, n = REPORTS / f"{tag}.json", 2
@@ -102,10 +116,22 @@ def _report_path(model: str, effort: Optional[str], gate_effort: Optional[str], 
     return path
 
 
-def summary_lines(report: Dict[str, Any]) -> List[str]:
+def summary_lines(report: dict[str, Any]) -> list[str]:
+    """Return the report's summary as Markdown lines: a heading, a blank line, then one bullet per measure.
+
+    Args:
+        report: The benchmark report, as `run_benchmark` writes it.
+
+    Returns:
+        The lines, without newlines.
+    """
     s, g = report["scorer"], report["gate"]
     sb, gb = s["baseline"], g["baseline"]
-    verdict = lambda ok: "PASS" if ok else "FAIL"  # noqa: E731
+
+    def verdict(ok: bool) -> str:
+        """PASS or FAIL."""
+        return "PASS" if ok else "FAIL"
+
     return [
         f"# Benchmark: {report['scorer_spec']['model']} (scorer effort {report['scorer_spec']['reasoning_effort']}, "
         f"gate effort {report['gate_spec']['reasoning_effort']}), {report['date']}",
@@ -128,14 +154,25 @@ def summary_lines(report: Dict[str, Any]) -> List[str]:
     ]
 
 
-def run_benchmark(model: str, effort: Optional[str] = None, gate_effort: Optional[str] = None,
+def run_benchmark(model: str, effort: str | None = None, gate_effort: str | None = None,
                   cap_usd: float = 1.0, project_only: bool = False,
-                  today: Optional[dt.date] = None) -> Optional[Path]:
-    """Benchmark `model` and write the report. Returns its path (None with `project_only`).
+                  today: dt.date | None = None) -> Path | None:
+    """Benchmark a candidate model, write its report and print the summary.
+
+    Args:
+        model: The candidate model id.
+        effort: The scorer's reasoning effort, and the gate's unless ``gate_effort`` is given.
+        gate_effort: The gate's reasoning effort.
+        cap_usd: The spend cap, for the projection and the meter.
+        project_only: Print the projection and stop before any call.
+        today: The date stamped on the report and the gate's run date; today if None.
+
+    Returns:
+        The report's path, or None with ``project_only``.
 
     Raises:
-        usage.BudgetExhausted: the projection, or the metered spend, is over `cap_usd`.
-        DatabaseForbidden: something tried to open a database connection.
+        usage.BudgetExhausted: If the projection, or the metered spend, is over ``cap_usd``.
+        DatabaseForbidden: If something tried to open a database connection.
     """
     today = today or dt.date.today()
     spec = specs(model, effort, gate_effort)

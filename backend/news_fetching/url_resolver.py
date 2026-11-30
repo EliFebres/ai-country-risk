@@ -1,12 +1,17 @@
+"""Resolve a Google News wrapper link to the publisher's own article URL.
+
+Called by `fetch_links` for every feed item and by `settle` for the selected ones.
+"""
+
+from __future__ import annotations
+
 import json
+from urllib.parse import parse_qs, urlparse
+
 import requests
-
-from typing import Optional
 from bs4 import BeautifulSoup
-from urllib.parse import urlparse, parse_qs
 
-
-# Keep a realistic UA; some endpoints return different HTML otherwise
+# A realistic UA: some endpoints return different HTML otherwise.
 _UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -16,30 +21,27 @@ _UA = (
 
 def resolve_google_news_url(
     gnews_url: str,
-    session: Optional[requests.Session] = None,
+    session: requests.Session | None = None,
     timeout: float = 8.0,
 ) -> str:
-    """
-    Resolve a Google News RSS link like:
-      https://news.google.com/rss/articles/CBMi...
-    to the publisher's *raw* article URL.
+    """Return the publisher URL behind a ``news.google.com/rss/articles/...`` link.
 
-    Strategy (in order):
-      1) If the link already has ?url=<publisher>, return it.
-      2) Parse the article page and POST to the DotsSplashUi batchexecute
-         endpoint to retrieve the final URL.
-      3) Fallbacks: <meta http-equiv="refresh">, or first external <a href>.
-      4) If all else fails, return the original gnews_url.
+    Tries, in order: a ``url=`` query parameter, the page's batchexecute payload,
+    a meta refresh, the first external link. Never raises.
 
-    Safe to call at scale; returns the original if resolution fails.
+    Args:
+        gnews_url: The link from the feed; a non-Google URL is returned unchanged.
+        session: A session to reuse connections; a new one is made if None.
+        timeout: Seconds per request.
+
+    Returns:
+        The publisher URL, or ``gnews_url`` itself if resolution fails.
     """
     try:
         parsed = urlparse(gnews_url)
         if "news.google.com" not in parsed.netloc:
-            # Already a raw publisher URL
             return gnews_url
 
-        # Case 1: sometimes Google includes the direct URL as a query param
         qs = parse_qs(parsed.query)
         if "url" in qs and qs["url"]:
             return qs["url"][0]
@@ -49,31 +51,10 @@ def resolve_google_news_url(
         r.raise_for_status()
         soup = BeautifulSoup(r.text, "html.parser")
 
-        # Case 2: use the hidden data-p payload to call batchexecute
-        cwiz = soup.select_one("c-wiz[data-p]")
-        if cwiz and cwiz.has_attr("data-p"):
-            data_p = cwiz["data-p"]
-            # Normalize the weird prefix into valid JSON then build f.req payload
-            obj = json.loads(data_p.replace('%.@.', '["garturlreq",'))
-            payload = {
-                "f.req": json.dumps([[["Fbv4je", json.dumps(obj[:-6] + obj[-2:]), "null", "generic"]]])
-            }
-            resp2 = s.post(
-                "https://news.google.com/_/DotsSplashUi/data/batchexecute",
-                headers={
-                    "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
-                    "user-agent": _UA,
-                },
-                data=payload,
-                timeout=timeout,
-            )
-            txt = resp2.text.lstrip(")]}'\n")
-            array_string = json.loads(txt)[0][2]
-            final_url = json.loads(array_string)[1]
-            if isinstance(final_url, str) and final_url.startswith("http"):
-                return final_url
+        final_url = _via_batchexecute(soup, s, timeout)
+        if final_url:
+            return final_url
 
-        # Case 3a: meta refresh fallback
         meta = soup.find("meta", attrs={"http-equiv": "refresh"})
         if meta:
             content = (meta.get("content") or "")
@@ -81,14 +62,40 @@ def resolve_google_news_url(
             if len(parts) == 2 and parts[1].strip().startswith("http"):
                 return parts[1].strip()
 
-        # Case 3b: first external anchor that isn't to news.google.com
         for a in soup.find_all("a", href=True):
             href = a["href"]
             if href.startswith("http") and "news.google.com" not in href:
                 return href
 
     except Exception:
-        # On any error, just return the original URL instead of exploding
+        # Resolution is best effort: the wrapper link still works as a link.
         pass
 
     return gnews_url
+
+
+def _via_batchexecute(soup: BeautifulSoup, s: requests.Session, timeout: float) -> str | None:
+    """Ask Google's batchexecute endpoint for the final URL, from the page's hidden ``data-p`` payload."""
+    cwiz = soup.select_one("c-wiz[data-p]")
+    if cwiz and cwiz.has_attr("data-p"):
+        data_p = cwiz["data-p"]
+        # The payload has a non-JSON prefix; rewritten into JSON, then into the f.req form.
+        obj = json.loads(data_p.replace('%.@.', '["garturlreq",'))
+        payload = {
+            "f.req": json.dumps([[["Fbv4je", json.dumps(obj[:-6] + obj[-2:]), "null", "generic"]]])
+        }
+        resp2 = s.post(
+            "https://news.google.com/_/DotsSplashUi/data/batchexecute",
+            headers={
+                "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
+                "user-agent": _UA,
+            },
+            data=payload,
+            timeout=timeout,
+        )
+        txt = resp2.text.lstrip(")]}'\n")
+        array_string = json.loads(txt)[0][2]
+        final_url = json.loads(array_string)[1]
+        if isinstance(final_url, str) and final_url.startswith("http"):
+            return final_url
+    return None

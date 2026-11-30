@@ -1,34 +1,14 @@
-"""
-Read the hand-acquired series that no API serves.
+"""Read the hand-acquired series no API serves (RSF press freedom, OECD PISA) from `curated.csv`.
 
-Two indicators in the registry have no machine-readable feed anyone can poll:
-RSF's World Press Freedom Index and the OECD's PISA means. Both are published as
-tables on a page, once a year and once every three years. They are the reason
-the `information` and `edge` ledgers are not one-indicator ledgers, so leaving
-them out is not a small omission — it is two of four ledgers scoring on almost
-nothing while the registry claims otherwise.
-
-They live in `backend/data/curated.csv`, one row per (country, indicator,
-period), and **every row carries its own citation**: the URL, the table it came
-from, and the date it was read. Written at the time of acquisition, not
-reconstructed later — a number whose provenance is remembered rather than
-recorded is a number nobody can check.
-
-The contract:
-
-* An absent file is silent. A country with no curated rows still scores; the
-  census says which indicators were missing and why.
-* A malformed row raises. A silently skipped row is how a file that loads
-  "successfully" ends up holding half the data someone thought they put in it.
-* `freq` and `source` are NOT in the file. They come from the registry, so a
-  CSV row cannot quietly disagree with the registry about what it is.
+`news_fetching.gather` loads one country's rows into its economics block; `curated_build` writes the file.
+Every row carries its citation; `freq` and `source` come from the registry, never from the file.
 """
 
 from __future__ import annotations
 
 import csv
 import datetime as dt
-from typing import Any, Dict, Optional
+from typing import Any, NoReturn
 
 from backend.util import indicators, paths
 
@@ -53,29 +33,72 @@ class CuratedFileError(ValueError):
     """The curated file exists but a row in it cannot be trusted."""
 
 
-def _fail(line_no: int, message: str) -> None:
+def _fail(line_no: int, message: str) -> NoReturn:
+    """Raise `CuratedFileError` naming the file and line."""
     raise CuratedFileError(f"{CURATED_CSV.name} line {line_no}: {message}")
 
 
-def load_curated(path: Optional[Any] = None) -> Dict[str, Dict[str, Dict[str, Any]]]:
+def _parse_row(line_no: int, row: dict[str, Any]) -> tuple[str, str, int, float, dt.date]:
+    """A row's (iso2, code, period, value, as_of), raising on anything malformed or uncited."""
+    iso2 = (row["country_iso2"] or "").strip().upper()
+    code = (row["indicator_code"] or "").strip()
+
+    if not iso2:
+        _fail(line_no, "no country_iso2")
+    if code not in indicators.INDICATOR_REGISTRY:
+        _fail(line_no, f"{code!r} is not in INDICATOR_REGISTRY")
+    if code not in indicators.CURATED_CODES:
+        _fail(
+            line_no,
+            f"{code!r} is fetched from {indicators.INDICATOR_REGISTRY[code]['source']}, "
+            f"not curated — a curated row would shadow the real source",
+        )
+
+    try:
+        period = int(str(row["period"]).strip())
+    except (TypeError, ValueError):
+        _fail(line_no, f"period {row['period']!r} is not a year")
+    try:
+        value = float(str(row["value"]).strip())
+    except (TypeError, ValueError):
+        _fail(line_no, f"value {row['value']!r} is not a number")
+    try:
+        as_of = dt.date.fromisoformat(str(row["as_of"]).strip())
+    except (TypeError, ValueError):
+        _fail(line_no, f"as_of {row['as_of']!r} is not an ISO date")
+
+    if not (row["source_url"] or "").strip():
+        _fail(line_no, "no source_url — a curated number without a citation "
+                       "is a number nobody can check")
+    return iso2, code, period, value, as_of
+
+
+def load_curated(path: Any | None = None) -> dict[str, dict[str, dict[str, Any]]]:
     """Load every curated row, keyed by country then indicator code.
+
+    A malformed row raises rather than being skipped: a skipped row leaves a file
+    that loads cleanly and holds less than its author put in it.
+
+    Args:
+        path: The CSV to read, or None for ``CURATED_CSV``.
 
     Returns:
         ``{iso2: {code: {"value", "period", "as_of", "series", "source_url",
-        "source_table", "retrieved_at"}}}``. Empty if the file is absent or
-        holds only a header.
+        "source_table", "retrieved_at"}}}``, the freshest period's value with every
+        period in ``series``. Empty if the file is absent or holds only a header.
 
     Raises:
-        CuratedFileError: on a malformed row, an unknown indicator code, or a
-            code the registry does not mark as curated.
+        CuratedFileError: On a missing column, a malformed row, an unknown indicator
+            code, or a code the registry does not mark as curated.
     """
     path = path or CURATED_CSV
     try:
         handle = open(path, "r", encoding="utf-8", newline="")
     except FileNotFoundError:
+        # A country with no curated rows still scores; the census names what is missing.
         return {}
 
-    out: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    out: dict[str, dict[str, dict[str, Any]]] = {}
     with handle:
         reader = csv.DictReader(handle)
         missing = [c for c in REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
@@ -88,36 +111,7 @@ def load_curated(path: Optional[Any] = None) -> Dict[str, Dict[str, Dict[str, An
             if not any((v or "").strip() for v in row.values()):
                 continue
 
-            iso2 = (row["country_iso2"] or "").strip().upper()
-            code = (row["indicator_code"] or "").strip()
-
-            if not iso2:
-                _fail(line_no, "no country_iso2")
-            if code not in indicators.INDICATOR_REGISTRY:
-                _fail(line_no, f"{code!r} is not in INDICATOR_REGISTRY")
-            if code not in indicators.CURATED_CODES:
-                _fail(
-                    line_no,
-                    f"{code!r} is fetched from {indicators.INDICATOR_REGISTRY[code]['source']}, "
-                    f"not curated — a curated row would shadow the real source",
-                )
-
-            try:
-                period = int(str(row["period"]).strip())
-            except (TypeError, ValueError):
-                _fail(line_no, f"period {row['period']!r} is not a year")
-            try:
-                value = float(str(row["value"]).strip())
-            except (TypeError, ValueError):
-                _fail(line_no, f"value {row['value']!r} is not a number")
-            try:
-                as_of = dt.date.fromisoformat(str(row["as_of"]).strip())
-            except (TypeError, ValueError):
-                _fail(line_no, f"as_of {row['as_of']!r} is not an ISO date")
-
-            if not (row["source_url"] or "").strip():
-                _fail(line_no, "no source_url — a curated number without a citation "
-                               "is a number nobody can check")
+            iso2, code, period, value, as_of = _parse_row(line_no, row)
 
             slot = out.setdefault(iso2, {})
             existing = slot.get(code)
@@ -142,6 +136,17 @@ def load_curated(path: Optional[Any] = None) -> Dict[str, Dict[str, Dict[str, An
     return out
 
 
-def load_for_country(iso2: str, path: Optional[Any] = None) -> Dict[str, Dict[str, Any]]:
-    """Curated rows for one country, in the shape the payload builder wants."""
+def load_for_country(iso2: str, path: Any | None = None) -> dict[str, dict[str, Any]]:
+    """One country's curated rows, in the shape the economics block reads.
+
+    Args:
+        iso2: The country's ISO-2 code, any case.
+        path: The CSV to read, or None for ``CURATED_CSV``.
+
+    Returns:
+        ``{code: row}`` as in `load_curated`; empty if the country has none.
+
+    Raises:
+        CuratedFileError: If the file holds a malformed row.
+    """
     return load_curated(path).get((iso2 or "").upper(), {})

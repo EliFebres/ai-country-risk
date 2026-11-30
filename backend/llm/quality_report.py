@@ -1,44 +1,27 @@
-"""
-The weekly quality report: state, then what changed.
+"""The weekly quality report (`report`, and the end of every `etl`): state, then what changed.
 
-Runs at the end of every `etl` and standalone as `main.py report`. It reads the
-record rather than the run, so it works on a week that finished hours ago and
-cannot be fooled by a variable the run happened to be holding.
-
-**State and flags are separate, and that is the whole design.**
-
-State is what each country looks like: the article funnel, the pass rate, the
-per-ledger counts, the body mix, indicators resolved, coverage. Taiwan's zeros
-appear in every single report, because state that is always the same is still
-information and somebody reading the table should see the gap.
-
-Flags are what *changed*, measured against that country's own recent median
-rather than an absolute floor. Taiwan resolving zero raises nothing, because
-Taiwan always resolved zero. Taiwan resolving zero after resolving five would.
-An absolute threshold cannot tell those apart, and an alarm that fires every
-week stops being read — which is the failure this is built against, so the
-flags print last, in a block that is hard to skip.
-
-The one exception is a schema violation, which is flagged whenever it happens,
-history or not: it is a defect in the answer a score was made from, and a first
-run can have one. Otherwise the first run has no history and reports state only.
+State is every country's funnel, printed every week; flags compare each country with its own
+recent median, except a schema violation, flagged always. It reads the record, not the run.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import logging
+from collections.abc import Sequence
 from statistics import median
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any
 
 from backend.data_upsert import store
 from backend.util import indicators as indicators_mod, roster as roster_mod, db, provenance
 
 __all__ = ["collect", "flags_for", "run_report"]
 
+logger = logging.getLogger(__name__)
 
-# How far a measure may fall against a country's own baseline before it is a
-# break rather than a quiet week.
+
+# How far a measure may fall against a country's own baseline before it is a break, not a quiet week.
 LEDGER_DROP = 1 / 3          # indicators resolved in any one ledger
 POOL_DROP = 1 / 2            # candidates after dedupe
 PASS_RATE_DROP = 1 / 2       # share of the pool clearing the gate
@@ -47,7 +30,7 @@ PASS_RATE_DROP = 1 / 2       # share of the pool clearing the gate
 BASELINE_RUNS = 4
 
 
-def _manifest_state(manifest: Dict[str, Any]) -> Dict[str, Any]:
+def _manifest_state(manifest: dict[str, Any]) -> dict[str, Any]:
     """Pull the comparable measures out of one run's manifest."""
     census = (manifest or {}).get("census") or {}
     articles = census.get("articles") or {}
@@ -73,9 +56,17 @@ def _manifest_state(manifest: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def collect(run_date: dt.date) -> List[Dict[str, Any]]:
-    """State for every country scored on `run_date`, with its own baseline."""
-    rows: List[Dict[str, Any]] = []
+def collect(run_date: dt.date) -> list[dict[str, Any]]:
+    """Return the state of every roster country on `run_date`, with its own baseline.
+
+    Args:
+        run_date: The week reported on.
+
+    Returns:
+        One row per roster country: `scored`, `state`, `coverage`, the prior
+        `BASELINE_RUNS` weeks' states as `history`, and this and last week's instrument.
+    """
+    rows: list[dict[str, Any]] = []
     for entry in roster_mod.COUNTRY_ROSTER:
         iso2 = entry["iso2"]
         snapshot = store.read_snapshot(iso2, run_date)
@@ -101,7 +92,7 @@ def collect(run_date: dt.date) -> List[Dict[str, Any]]:
     return rows
 
 
-def _instrument(iso2: str, snapshot: Dict[str, Any]) -> Dict[str, Any]:
+def _instrument(iso2: str, snapshot: dict[str, Any]) -> dict[str, Any]:
     """What scored a row: the params stamp, the prompt, and the models the API
     said it answered as (from the `scorer-calls` diagnostic, where kept)."""
     calls = store.read_diagnostics(kind="scorer-calls", country_iso2=iso2, run_date=snapshot.get("run_date"))
@@ -112,7 +103,7 @@ def _instrument(iso2: str, snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "response_models": answered}
 
 
-def _baseline(history: Sequence[Dict[str, Any]], path: str, ledger: str = "") -> Optional[float]:
+def _baseline(history: Sequence[dict[str, Any]], path: str, ledger: str = "") -> float | None:
     """Median of a measure across a country's recent runs, or None."""
     values = []
     for h in history:
@@ -124,9 +115,18 @@ def _baseline(history: Sequence[Dict[str, Any]], path: str, ledger: str = "") ->
     return median(values) if values else None
 
 
-def flags_for(row: Dict[str, Any], consecutive_failures: int = 0) -> List[str]:
-    """What changed for one country. Empty on a first run."""
-    out: List[str] = []
+def flags_for(row: dict[str, Any], consecutive_failures: int = 0) -> list[str]:
+    """Return what changed for one country, one printed line per flag.
+
+    Args:
+        row: The country's row from `collect`.
+        consecutive_failures: How many runs in a row the country failed; 2 or more is a flag.
+
+    Returns:
+        The flags: a schema violation and an instrument change always, the drops against
+        the country's own baseline only when it has history.
+    """
+    out: list[str] = []
     iso2 = row["iso2"]
 
     if consecutive_failures >= 2:
@@ -135,17 +135,26 @@ def flags_for(row: Dict[str, Any], consecutive_failures: int = 0) -> List[str]:
     if not row["scored"]:
         return out
 
-    # The one absolute flag. A schema violation is a defect in the answer the
-    # score was made from, not a change against history, so it fires on a first
-    # run too: HK's week one printed "NO FLAGS" with ten articles unscored.
+    # The one absolute flag: a defect in the answer is not a change, so it fires on a first run too.
     state = row["state"]
     violations = state.get("schema_violations") or 0
     if violations > 0:
         out.append(f"{iso2}: {violations} schema violation(s) in the scorer's answer")
 
-    # An instrument change between weeks is a step in the series that is not
-    # the country's. gpt-6-luna has no dated snapshot, so the model the API
-    # says it answered as is the only sign of a change under the same id.
+    out += _instrument_flags(iso2, row)
+
+    history = row["history"]
+    if not history:
+        return out   # first run: nothing else to compare against
+
+    out += _history_flags(iso2, state, history)
+    return out
+
+
+def _instrument_flags(iso2: str, row: dict[str, Any]) -> list[str]:
+    """A change of scorer, prompt or answering model since last week: a step that is not the country's."""
+    out: list[str] = []
+    # The model the API says it answered as is the only sign of a model moving under the same id.
     now_i, prev_i = row.get("instrument") or {}, row.get("previous_instrument") or {}
     if prev_i:
         if now_i.get("scoring_params") != prev_i.get("scoring_params"):
@@ -157,11 +166,12 @@ def flags_for(row: Dict[str, Any], consecutive_failures: int = 0) -> List[str]:
                 and now_i["response_models"] != prev_i["response_models"]):
             out.append(f"{iso2}: the API answered as {now_i['response_models']}, last week "
                        f"{prev_i['response_models']}")
+    return out
 
-    history = row["history"]
-    if not history:
-        return out   # first run: nothing else to compare against
 
+def _history_flags(iso2: str, state: dict[str, Any], history: Sequence[dict[str, Any]]) -> list[str]:
+    """Drops against the country's own recent median: a ledger's indicators, the pool, the pass rate."""
+    out: list[str] = []
     for ledger in indicators_mod.LEDGERS:
         base = _baseline(history, "resolved_by_ledger", ledger)
         now = (state["resolved_by_ledger"] or {}).get(ledger, 0)
@@ -195,7 +205,8 @@ def flags_for(row: Dict[str, Any], consecutive_failures: int = 0) -> List[str]:
     return out
 
 
-def _format(rows: Sequence[Dict[str, Any]], run_date: dt.date) -> List[str]:
+def _format(rows: Sequence[dict[str, Any]], run_date: dt.date) -> list[str]:
+    """The report's title and state table, one line per country."""
     lines = [
         "",
         f"=== Weekly quality report — {run_date} ===",
@@ -224,8 +235,13 @@ def _format(rows: Sequence[Dict[str, Any]], run_date: dt.date) -> List[str]:
     return lines
 
 
-def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
-    """Print the report, record it, and return it.
+def run_report(run_date: dt.date | None = None) -> dict[str, Any]:
+    """Print the report, record it in `run_ledger`, and return it.
+
+    The printed lines are the command's output and, inside `etl`, the end of the run log.
+
+    Args:
+        run_date: The week reported on, default the latest scored.
 
     Returns:
         ``{"run_date", "rows", "flags"}``.
@@ -239,13 +255,30 @@ def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
 
     rows = collect(run_date)
     scored = [r for r in rows if r["scored"]]
-    all_flags: List[str] = []
+    all_flags: list[str] = []
     for row in rows:
         all_flags.extend(flags_for(row))
 
     for line in _format(rows, run_date):
         print(line)
 
+    _print_totals(rows, scored)
+    _print_flags(all_flags, scored)
+
+    try:
+        store.write_ledger(
+            job_type="report", run_date=run_date, status="ok",
+            git_sha=provenance.git_sha(),
+            detail={"countries_scored": len(scored), "flags": all_flags},
+        )
+    except Exception as exc:
+        logger.warning(f"[report] could not record the report: {exc}")
+
+    return {"run_date": run_date, "rows": rows, "flags": all_flags}
+
+
+def _print_totals(rows: Sequence[dict[str, Any]], scored: Sequence[dict[str, Any]]) -> None:
+    """Print the totals under the table: countries scored, coverage, defects, walls caught."""
     print("")
     print(f"[report] {len(scored)}/{len(rows)} countries scored")
     if scored:
@@ -257,8 +290,7 @@ def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
         retries = sum(r["state"]["digests_truncated_retry"] for r in scored)
         print(f"[report] schema violations {violations} | digest failures "
               f"{failures} | truncated retries {retries}")
-        # The walls the digest caught, per country, so a run says how many
-        # bodies were a paywall or a registration form rather than the article.
+        # Per country, how many bodies were a paywall or a registration form rather than the article.
         caught = {
             r["iso2"]: {q: n for q, n in (r["state"]["body_quality"] or {}).items()
                         if q in ("partial", "not_article")}
@@ -269,8 +301,9 @@ def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
         print(f"[report] walls caught by the digest: {total}"
               + (f" — {caught}" if caught else ""))
 
-    # Flags last, and hard to skip. An alarm nobody reads is the failure mode
-    # this whole report is built against.
+
+def _print_flags(all_flags: Sequence[str], scored: Sequence[dict[str, Any]]) -> None:
+    """Print the flags block, or NO FLAGS; last and hard to skip, since an unread alarm is the failure."""
     print("")
     if all_flags:
         print("!" * 72)
@@ -287,23 +320,17 @@ def run_report(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
                                "nothing to compare against" if first_run else ""))
         print("=" * 72)
 
-    try:
-        store.write_ledger(
-            job_type="report", run_date=run_date, status="ok",
-            git_sha=provenance.git_sha(),
-            detail={"countries_scored": len(scored), "flags": all_flags},
-        )
-    except Exception as exc:
-        print(f"[report] could not record the report: {exc}")
-
-    return {"run_date": run_date, "rows": rows, "flags": all_flags}
-
 
 def completeness_line(today: dt.date) -> str:
-    """The report's first line: days since the last week every country was scored.
+    """Return the report's first line: days since the last week every country was scored.
 
-    First because it is the one number that says whether the rest of the report
-    describes the product or a partial run of it.
+    First because it says whether the rest describes the product or a partial run of it.
+
+    Args:
+        today: The date counted from.
+
+    Returns:
+        The line, or one saying no complete week exists or the record was unreadable.
     """
     from backend.data_upsert import feeds
 
@@ -319,14 +346,19 @@ def completeness_line(today: dt.date) -> str:
             f"({last}, {len(roster)}/{len(roster)} scored)")
 
 
-def store_latest_run_date() -> Optional[dt.date]:
-    """The most recent run that produced scores."""
+def store_latest_run_date() -> dt.date | None:
+    """Return the date of the most recent run that produced scores.
+
+    Returns:
+        The latest `risk_snapshot` run date, or None if nothing is scored.
+    """
     from backend.data_upsert import feeds
 
     return feeds.read_latest_snapshot_date()
 
 
 def main() -> None:
+    """The module's own command line: `--date` picks the week."""
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--date", default="", help="run date, default the latest scored")
     args = ap.parse_args()

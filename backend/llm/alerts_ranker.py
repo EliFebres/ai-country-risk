@@ -1,24 +1,14 @@
-"""
-Global news-alert ranking for the front-end "AI Alerts" table.
+"""The frontend's "AI Alerts": after the country loop, every country's Top-3 articles
+are pooled and ranked against each other in one call by importance to the global
+economy, each tagged with a topic and a severity; the top N go to `news_alert`."""
 
-The per-country pipeline already picks each country's Top-3 articles. This module
-pools those across all countries and asks the LLM to rank them **relative to each
-other** by importance to the GLOBAL economy, tagging each with one fixed topic
-(``ALERT_TOPICS``) and one severity label (``ALERT_SEVERITIES``). Only the global
-top-N are returned for storage in the ``news_alert`` table.
+from __future__ import annotations
 
-Mirrors the structured-output conventions of ``calendar_ranker.rank_calendar_events``:
-``ChatOpenAI(...).with_structured_output(schema, strict=True)`` driven by the
-``ALERTS_RANK_PROMPT`` / ``ALERTS_RANK_SCHEMA`` defined below.
-
-Graceful degradation by design: missing key, network, or schema errors log a
-warning and return ``[]`` so the surrounding run is never blocked.
-"""
-
+import json
 import os
 import logging
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from backend.util import env, usage
 env.load()
@@ -36,21 +26,12 @@ MAX_OUTPUT_TOKENS = client.max_tokens_for("alert_ranker")
 # Cap how much summary text reaches the prompt (keeps the single call bounded).
 _SUMMARY_CHARS = 300
 
-# Global news-alert ranking: after the per-country loop pools every country's
-# Top-3 articles, the LLM ranks them by importance to the global economy and
-# only the top-N are persisted to the `news_alert` table each run.
+#: How many ranked alerts are kept and stored in `news_alert` each run.
 ALERTS_TOP_N: int = 30
 
+# The prompt file escapes its literal JSON braces as {{ }} for `.format()`.
 
-# ---------------------------------------------------------------------------
-# Global news-alert ranking
-# Used by ai/alerts_ranker.py to rank each run's pooled Top-3 country articles
-# by importance to the GLOBAL economy, tagging a fixed topic + severity label.
-# NOTE: literal braces inside JSON examples are escaped as {{ }} for .format().
-# ---------------------------------------------------------------------------
-
-# Fixed topic taxonomy. The model MUST pick exactly one of these per alert
-# (enforced as an enum in ALERTS_RANK_SCHEMA). "Macro" covers monetary policy.
+# One topic per alert, enforced as an enum in ALERTS_RANK_SCHEMA. "Macro" covers monetary policy.
 ALERT_TOPICS = [
     "Conflict",
     "Sanctions",
@@ -62,14 +43,14 @@ ALERT_TOPICS = [
     "Markets",
 ]
 
-# Fixed severity labels (enum in ALERTS_RANK_SCHEMA), AI-judged per alert.
+# One severity per alert, enforced as an enum in ALERTS_RANK_SCHEMA; `news_alert` checks the same three.
 ALERT_SEVERITIES = ["Critical", "Caution", "Watch"]
 
 
 ALERTS_RANK_PROMPT = prompt_files.load("alerts_ranker").strip()
 
 
-ALERTS_RANK_SCHEMA: Dict = {
+ALERTS_RANK_SCHEMA: dict[str, Any] = {
     "title": "GlobalNewsAlertRanking",
     "description": "Per-article global-economy importance, fixed topic + severity, and a short rationale.",
     "type": "object",
@@ -105,9 +86,9 @@ def _published_iso(published_at: Any) -> str:
     return ""
 
 
-def _compact(articles: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+def _compact(articles: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Reduce pooled articles to the minimal fields the model needs to rank them."""
-    out: List[Dict[str, str]] = []
+    out: list[dict[str, str]] = []
     for a in articles:
         rid = a.get("_rank_id")
         if not rid:
@@ -124,80 +105,9 @@ def _compact(articles: List[Dict[str, Any]]) -> List[Dict[str, str]]:
     return out
 
 
-def rank_global_alerts(
-    articles: List[Dict[str, Any]],
-    *,
-    top_n: Optional[int] = None,
-    spec: client.ModelSpec = DEFAULT_SPEC,
-    meter: Optional[usage.Meter] = None,
-    api_key: Optional[str] = None,
-) -> List[Dict[str, Any]]:
-    """Rank pooled country articles by importance to the global economy.
-
-    The whole pool is ranked in a SINGLE LLM call so the comparison is truly
-    global (every article scored against every other). Each article is tagged
-    with one ``ALERT_TOPICS`` topic and one ``ALERT_SEVERITIES`` severity.
-
-    Args:
-        articles: pooled article dicts, each carrying at least ``country_iso2`` /
-            ``country_name`` plus ``url`` / ``title`` / ``source`` /
-            ``published_at`` / ``summary`` / ``image``.
-        top_n: how many top-ranked alerts to return; defaults to
-            ``ALERTS_TOP_N``.
-
-    Returns:
-        The global top-``top_n`` alerts, sorted by importance (desc), each enriched
-        with ``topic`` / ``severity`` / ``importance`` / ``rationale`` / ``global_rank``
-        and the originating ``country_iso2`` / ``country_name``. Empty list if there
-        is nothing to score, the key is missing, or the call failed.
-    """
-    if not articles:
-        return []
-
-    top_n = top_n or ALERTS_TOP_N
-
-    api_key = api_key or os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        logger.warning("OPENAI_API_KEY not set; skipping global alert ranking.")
-        return []
-
-    # Mint pool-stable ids (per-country a1..aN collide across countries).
-    pool = [a for a in articles if isinstance(a, dict) and (a.get("url") or "").strip()]
-    if not pool:
-        return []
-    for i, a in enumerate(pool, start=1):
-        a["_rank_id"] = f"g{i}"
-    by_id = {a["_rank_id"]: a for a in pool}
-
-    compact = _compact(pool)
-    if not compact:
-        return []
-
-    structured_llm = client.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
-        schema=ALERTS_RANK_SCHEMA, strict=True, include_raw=True)
-
-    import json
-    today = datetime.now(timezone.utc).date().isoformat()
-    prompt = ALERTS_RANK_PROMPT.format(
-        today=today,
-        articles_json=json.dumps(compact, ensure_ascii=False),
-    )
-
-    try:
-        response = structured_llm.invoke([SystemMessage(content=prompt)])
-    except Exception as exc:  # noqa: BLE001 - graceful degradation by design
-        logger.warning("Global alert ranking failed (%d articles): %s", len(compact), exc)
-        return []
-    if meter is not None:
-        meter.add_response(spec.model, response)
-    data = response.get("parsed") if isinstance(response, dict) else response
-
-    alerts = (data or {}).get("alerts") if isinstance(data, dict) else None
-    if not isinstance(alerts, list):
-        logger.warning("Global alert ranking returned no 'alerts' array: %s", str(data)[:200])
-        return []
-
-    enriched: List[Dict[str, Any]] = []
+def _enrich(alerts: list[Any], by_id: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The model's rankings joined to their pooled articles; a ranking with an unknown id or an illegal label is dropped."""
+    enriched: list[dict[str, Any]] = []
     for r in alerts:
         if not isinstance(r, dict):
             continue
@@ -227,7 +137,82 @@ def rank_global_alerts(
             "importance":   importance,
             "rationale":    (r.get("rationale") or "").strip(),
         })
+    return enriched
 
+
+def rank_global_alerts(
+    articles: list[dict[str, Any]],
+    *,
+    top_n: int | None = None,
+    spec: client.ModelSpec = DEFAULT_SPEC,
+    meter: usage.Meter | None = None,
+    api_key: str | None = None,
+) -> list[dict[str, Any]]:
+    """Rank pooled country articles against each other by importance to the global economy.
+
+    One call for the whole pool, so every article is scored against every
+    other. No key, a failed call or a malformed answer logs a warning and returns ``[]``.
+
+    Args:
+        articles: Pooled article dicts, each with ``country_iso2`` / ``country_name``,
+            ``url``, ``title``, ``source``, ``published_at``, ``summary`` and ``image``;
+            each gains a ``_rank_id`` in place. One without a url is skipped.
+        top_n: How many alerts to return; ``ALERTS_TOP_N`` when None or 0.
+        spec: The model and its request parameters.
+        meter: Where the call's usage is added, if given.
+        api_key: The OpenAI key; ``OPENAI_API_KEY`` when None.
+
+    Returns:
+        The top ``top_n`` alerts by importance, each with its article's fields plus
+        ``topic``, ``severity``, ``importance``, ``rationale`` and ``global_rank``.
+        Empty if there is nothing to rank, no key, or the call failed.
+    """
+    if not articles:
+        return []
+
+    top_n = top_n or ALERTS_TOP_N
+
+    api_key = api_key or os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        logger.warning("OPENAI_API_KEY not set; skipping global alert ranking.")
+        return []
+
+    # Mint pool-stable ids (per-country a1..aN collide across countries).
+    pool = [a for a in articles if isinstance(a, dict) and (a.get("url") or "").strip()]
+    if not pool:
+        return []
+    for i, a in enumerate(pool, start=1):
+        a["_rank_id"] = f"g{i}"
+    by_id = {a["_rank_id"]: a for a in pool}
+
+    compact = _compact(pool)
+    if not compact:
+        return []
+
+    structured_llm = client.make_client(spec, api_key=api_key, max_tokens=MAX_OUTPUT_TOKENS).with_structured_output(
+        schema=ALERTS_RANK_SCHEMA, strict=True, include_raw=True)
+
+    today = datetime.now(timezone.utc).date().isoformat()
+    prompt = ALERTS_RANK_PROMPT.format(
+        today=today,
+        articles_json=json.dumps(compact, ensure_ascii=False),
+    )
+
+    try:
+        response = structured_llm.invoke([SystemMessage(content=prompt)])
+    except Exception as exc:  # noqa: BLE001 - graceful degradation by design
+        logger.warning("Global alert ranking failed (%d articles): %s", len(compact), exc)
+        return []
+    if meter is not None:
+        meter.add_response(spec.model, response)
+    data = response.get("parsed") if isinstance(response, dict) else response
+
+    alerts = (data or {}).get("alerts") if isinstance(data, dict) else None
+    if not isinstance(alerts, list):
+        logger.warning("Global alert ranking returned no 'alerts' array: %s", str(data)[:200])
+        return []
+
+    enriched = _enrich(alerts, by_id)
     enriched.sort(key=lambda a: a["importance"], reverse=True)
     top = enriched[:top_n]
     for rank, a in enumerate(top, start=1):

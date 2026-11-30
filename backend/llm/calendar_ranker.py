@@ -1,24 +1,14 @@
-"""
-AI importance ranking for the economic calendar (US-tilted).
+"""The economic calendar's importance ranking, run before the calendar upsert: each
+upcoming event gets a 0-1 importance to investors, US relevance weighted slightly
+above the rest (the dashboard's audience is mostly US-based), and a rationale."""
 
-Given upcoming economic-calendar events, ask the LLM to score each event's
-importance to investors as a single blended value (0-1) that weighs US-market
-relevance slightly above the rest of the world — the dashboard's audience is
-primarily US-based — plus a one-line rationale.
+from __future__ import annotations
 
-Mirrors the structured-output conventions of ``scorer.score_country``:
-``ChatOpenAI(...).with_structured_output(schema, strict=True)`` driven by the
-``CAL_RANK_PROMPT`` / ``CAL_RANK_SCHEMA`` defined below.
-
-Graceful degradation by design: missing key, network, or schema errors log a
-warning and return ``{}`` so the surrounding calendar upsert is never blocked.
-A single failed batch is skipped without losing the others.
-"""
-
+import json
 import os
 import logging
 from datetime import datetime, date, timezone, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from backend.util import env, usage
 env.load()
@@ -38,16 +28,11 @@ MAX_OUTPUT_TOKENS = client.max_tokens_for("calendar_ranker")
 _BATCH_SIZE = 80
 
 
-# ---------------------------------------------------------------------------
-# Economic-calendar importance ranking (US-tilted)
-# Used by ai/calendar_ranker.py to rank upcoming events for the Econ Calendar.
-# NOTE: literal braces inside JSON examples are escaped as {{ }} for .format().
-# ---------------------------------------------------------------------------
-
+# The prompt file escapes its literal JSON braces as {{ }} for `.format()`.
 CAL_RANK_PROMPT = prompt_files.load("calendar_ranker").strip()
 
 
-CAL_RANK_SCHEMA: Dict = {
+CAL_RANK_SCHEMA: dict[str, Any] = {
     "title": "CalendarImportanceRanking",
     "description": "Per-event investor-importance score (US-tilted) with a short rationale.",
     "type": "object",
@@ -81,7 +66,7 @@ def _event_time_iso(event_time: Any) -> str:
     return ""
 
 
-def _event_date(event_time: Any) -> Optional[date]:
+def _event_date(event_time: Any) -> date | None:
     """Best-effort calendar date for week bucketing (accepts datetime or string)."""
     if isinstance(event_time, datetime):
         return event_time.date()
@@ -93,9 +78,9 @@ def _event_date(event_time: Any) -> Optional[date]:
     return None
 
 
-def _compact(events: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+def _compact(events: list[dict[str, Any]]) -> list[dict[str, str]]:
     """Reduce events to the minimal fields the model needs to rank them."""
-    out: List[Dict[str, str]] = []
+    out: list[dict[str, str]] = []
     for e in events:
         rid = e.get("_rank_id")
         if not rid:
@@ -110,11 +95,9 @@ def _compact(events: List[Dict[str, Any]]) -> List[Dict[str, str]]:
     return out
 
 
-def _rank_batch(structured_llm, today: str, period: str, batch: List[Dict[str, str]], *,
-                spec: client.ModelSpec, meter: Optional[usage.Meter]) -> Dict[str, Dict[str, Any]]:
-    """Rank a single batch; returns {} on any error (logged)."""
-    import json
-
+def _rank_batch(structured_llm: Any, today: str, period: str, batch: list[dict[str, str]], *,
+                spec: client.ModelSpec, meter: usage.Meter | None) -> dict[str, dict[str, Any]]:
+    """Rank a single batch; {} when the call fails or the answer has no rankings (logged)."""
     prompt = CAL_RANK_PROMPT.format(
         today=today,
         period=period,
@@ -134,7 +117,7 @@ def _rank_batch(structured_llm, today: str, period: str, batch: List[Dict[str, s
         logger.warning("Calendar ranking returned no 'rankings' array: %s", str(data)[:200])
         return {}
 
-    out: Dict[str, Dict[str, Any]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for r in rankings:
         if not isinstance(r, dict):
             continue
@@ -154,29 +137,29 @@ def _rank_batch(structured_llm, today: str, period: str, batch: List[Dict[str, s
 
 
 def rank_calendar_events(
-    events: List[Dict[str, Any]],
+    events: list[dict[str, Any]],
     *,
-    week_days: Optional[int] = None,
+    week_days: int | None = None,
     spec: client.ModelSpec = DEFAULT_SPEC,
-    meter: Optional[usage.Meter] = None,
-    api_key: Optional[str] = None,
-) -> Dict[str, Dict[str, Any]]:
+    meter: usage.Meter | None = None,
+    api_key: str | None = None,
+) -> dict[str, dict[str, Any]]:
     """Score each event's investor importance (US-tilted) with a one-line rationale.
 
-    Events are bucketed into weeks of ``week_days`` (default
-    ``market_config.CAL_RANK_WEEK_DAYS``) and each week is ranked **relative to
-    itself**, so a quiet week still uses the full 0-1 range instead of being
-    flattened by a busier adjacent week.
+    Each week is ranked against itself, so a quiet week still uses the full 0-1
+    range. No key logs a warning and returns ``{}``; a failed batch is skipped.
 
     Args:
-        events: event dicts, each carrying an assigned ``_rank_id`` plus
-            ``event_time`` / ``country_name`` / ``event`` / ``importance``.
-        week_days: bucket size in days; defaults to ``CAL_RANK_WEEK_DAYS``.
+        events: Event dicts, each with an assigned ``_rank_id`` plus ``event_time``,
+            ``country_name``, ``event`` and ``importance``; one without a ``_rank_id`` is skipped.
+        week_days: The bucket size in days; ``market_config.CAL_RANK_WEEK_DAYS`` when None or 0.
+        spec: The model and its request parameters.
+        meter: Where each call's usage is added, if given.
+        api_key: The OpenAI key; ``OPENAI_API_KEY`` when None.
 
     Returns:
-        ``{ _rank_id: {"importance": float 0..1, "rationale": str} }``.
-        Empty dict if there is nothing to score, the key is missing, or every
-        batch failed.
+        ``{_rank_id: {"importance": float 0..1, "rationale": str}}``; empty if
+        there is nothing to score, no key, or every batch failed.
     """
     if not events:
         return {}
@@ -195,13 +178,13 @@ def rank_calendar_events(
 
     # Bucket events into weeks measured from today (events without a parseable
     # date, or already in the past, land in week 0).
-    buckets: Dict[int, List[Dict[str, Any]]] = {}
+    buckets: dict[int, list[dict[str, Any]]] = {}
     for e in events:
         d = _event_date(e.get("event_time"))
         wk = max(0, (d - today).days // week_days) if d else 0
         buckets.setdefault(wk, []).append(e)
 
-    scores: Dict[str, Dict[str, Any]] = {}
+    scores: dict[str, dict[str, Any]] = {}
     total = 0
     # Rank each week independently so it sets its own high→low range.
     for wk in sorted(buckets):

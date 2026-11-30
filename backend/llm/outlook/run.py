@@ -1,30 +1,13 @@
-"""
-The outlook: a forecaster beside the scorer.
-
-One model call per country per week, after the scorer has written the
-snapshot. The model is told it is a forecaster and that it is being measured.
-Its input is assembled here, by code, in seven blocks whose order is the order
-an analyst would read them: this week's reading, the trend with the arithmetic
-already done, the data half, the dated items (scheduled events, the open watch
-list, the calendar), its own previous outlook and that outlook's grade, the
-base rates across the roster with the scoring instrument's noise floor, and
-the calibration memo the ledger has written about it.
-
-Every reader filters `run_date <= as_of`, so the same function serves the live
-run and the backfill: an outlook for a past week is assembled from what the
-database knew that week, and the manifest says where each block came from.
-
-Masking is production. The payload is redacted by code before it is sent
-(`gazetteer.redact` on every string, the replacements recorded) and the
-gazetteer tripwire runs on the result, so a term that survives raises rather
-than ships.
-"""
+"""The outlook call: one forecast per country per week, after the scorer has
+written the snapshot, from the masked payload `outlook/assemble.py` builds;
+then the watch list (`watch.run`) and the diagnostic prompt variants."""
 
 from __future__ import annotations
 
 import datetime as dt
 import json
-from typing import Any, Dict, List, Optional
+import logging
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm import client, prompt_files, watch
@@ -33,17 +16,15 @@ from backend.llm.outlook.assemble import _serialize, assemble_outlook_payload, d
 from backend.util.dates import to_date
 from backend.util import provenance, usage
 from backend.util.hashing import content_hash
-from backend.util.shapes import OutlookRow
+from backend.util.shapes import OutlookRow, Violation
 
 __all__ = [
     "OUTLOOK_MODEL", "PRODUCTION_VARIANT", "OUTLOOK_VARIANTS", "run",
 ]
 
+logger = logging.getLogger(__name__)
 
-#: The outlook's model. The scorer's, so the two instruments share one price
-#: and one behaviour; it lives here rather than beside SCORING_MODEL because
-#: pipeline imports this module and an invariant test counts that literal in
-#: pipeline.py alone.
+#: The outlook's model, from `models.MODELS`; the price and behaviour of a call come with it.
 OUTLOOK_SPEC = client.spec_for("outlook")
 OUTLOOK_MODEL = OUTLOOK_SPEC.model
 OUTPUT_TOKENS_PER_CALL = 1500
@@ -53,7 +34,7 @@ OUTPUT_TOKENS_PER_CALL = 1500
 #: the same ledger. Promotion is a one-line change to PRODUCTION_VARIANT after
 #: the numbers have been read; nothing promotes itself.
 PRODUCTION_VARIANT = "memo"
-OUTLOOK_VARIANTS: Dict[str, Dict[str, str]] = {
+OUTLOOK_VARIANTS: dict[str, dict[str, str]] = {
     "memo": {
         "suffix": "",
         "description": "the prompt as written, with the calibration memo in block 7",
@@ -69,14 +50,16 @@ ARM_KIND = "outlook-arm"
 # --- the call ---------------------------------------------------------------
 
 
-def _system_prompt(run_date: dt.date, noise: Dict[str, Any], variant: str) -> str:
+def _system_prompt(run_date: dt.date, noise: dict[str, Any], variant: str) -> str:
+    """The variant's system prompt, with the run date and the noise floor's phrase in it."""
     phrase = noise.get("phrase") or "not yet measured"
     return outlook_instrument.outlook_prompt_for(run_date, phrase) + OUTLOOK_VARIANTS[variant]["suffix"]
 
 
-def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: Dict[str, Any], *,
-               variant: str, violations: List[Dict[str, Any]], counts: Dict[str, int],
-               meta: Optional[Dict[str, Any]] = None) -> OutlookRow:
+def _build_row(iso2: str, run_date: dt.date, answer: dict[str, Any], assembled: dict[str, Any], *,
+               variant: str, violations: list[Violation], counts: dict[str, int],
+               meta: dict[str, Any] | None = None) -> OutlookRow:
+    """The `country_outlook` row: the validated answer, its stamps, and the call's record in the manifest."""
     suffix = OUTLOOK_VARIANTS[variant]["suffix"]
     return {
         "country_iso2": iso2,
@@ -105,8 +88,7 @@ def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: 
             "variant_suffix_hash": content_hash(suffix) if suffix else None,
             "schema_version": outlook_instrument.OUTLOOK_SCHEMA_VERSION,
             "model": OUTLOOK_MODEL,
-            # Added 2026-11-28: the parameters as sent, and what the API said
-            # it answered as (gpt-6-luna has no dated snapshot).
+            # The parameters as sent, and what the API said it answered as: the model has no dated snapshot.
             "params": OUTLOOK_SPEC.stamp(),
             "request": OUTLOOK_SPEC.params(),
             "response_model": (meta or {}).get("response_model"),
@@ -122,65 +104,83 @@ def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: 
     }
 
 
-def _existing(iso2: str, run_date: dt.date, variant: str) -> Optional[Dict[str, Any]]:
+def _existing(iso2: str, run_date: dt.date, variant: str) -> dict[str, Any] | None:
     """The row already written for this week, if any.
 
     A production forecast is immutable, so one written by another model is
-    still the week's row (and says which model wrote it); an arm row is a
-    measurement of one model and is not served to another.
+    still the week's row; an arm row measures one model and is not served to another.
     """
     if variant == PRODUCTION_VARIANT:
         row = store.read_outlook(iso2, run_date)
         if row and row.get("outlook_model") != OUTLOOK_MODEL:
-            print(f"[outlook] {iso2} {run_date}: the stored row was written by {row.get('outlook_model')}, "
-                  f"not {OUTLOOK_MODEL}; kept, a forecast is immutable")
+            logger.info(f"[outlook] {iso2} {run_date}: the stored row was written by {row.get('outlook_model')}, "
+                        f"not {OUTLOOK_MODEL}; kept, a forecast is immutable")
         return row
     rows = store.read_diagnostics(kind=ARM_KIND, variant=variant, country_iso2=iso2, run_date=run_date,
                                   model=OUTLOOK_MODEL)
     return rows[0]["payload"] if rows else None
 
 
-def _print_row(iso2: str, run_date: dt.date, variant: str, row: Dict[str, Any], tokens: int, cost: float, skipped: bool = False) -> None:
+def _print_row(iso2: str, run_date: dt.date, variant: str, row: dict[str, Any], tokens: int, cost: float,
+               skipped: bool = False) -> None:
+    """Log the one progress line of a country's outlook."""
     h4, h12 = row["horizon_4w"], row["horizon_12w"]
     tag = "already written" if skipped else f"{tokens} tok, ${cost:.4f}"
-    print(f"[outlook] {iso2} {run_date} {variant}: 4w {h4['direction']} {h4['score_low']}-{h4['score_high']} | "
-          f"12w {h12['direction']} {h12['score_low']}-{h12['score_high']} | conf {row['confidence']} | "
-          f"violations {(row.get('manifest') or {}).get('schema_violations', 0)} | {tag}")
+    logger.info(f"[outlook] {iso2} {run_date} {variant}: 4w {h4['direction']} {h4['score_low']}-{h4['score_high']} | "
+                f"12w {h12['direction']} {h12['score_low']}-{h12['score_high']} | conf {row['confidence']} | "
+                f"violations {(row.get('manifest') or {}).get('schema_violations', 0)} | {tag}")
+
+
+def _kept(iso2: str, run_date: dt.date, variant: str, existing: dict[str, Any]) -> dict[str, Any]:
+    """The result of `run` for a week whose row already exists: nothing is called or written."""
+    if isinstance(existing.get("run_date"), str):
+        existing["run_date"] = to_date(existing["run_date"])
+    inputs = dated_inputs(iso2, run_date)
+    w = (existing.get("manifest") or {}).get("watch") or {}
+    _print_row(iso2, run_date, variant, existing, 0, 0.0, skipped=True)
+    return {"row": existing, "answer": None, "watch_resolutions": w.get("resolutions") or [],
+            "new_watch": w.get("new_watch") or [], "violations": (existing.get("manifest") or {}).get("violations") or [],
+            "counts": (existing.get("manifest") or {}).get("counts") or {}, "failed": None, "skipped": True,
+            "payload_tokens": existing.get("payload_tokens"), "cost_usd": 0.0, **inputs}
 
 
 def run(
     iso2: str, run_date: dt.date, *,
-    meter: Optional[usage.Meter] = None,
+    meter: usage.Meter | None = None,
     variant: str = PRODUCTION_VARIANT,
     force: bool = False,
     structured: Any = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Assemble, call, validate and write one country's outlook for one date.
 
     The production variant writes `country_outlook`; any other variant writes
     a `snapshot_diagnostic` row of kind `outlook-arm`. An existing row is kept
-    unless `force`: a forecast is immutable, and re-running the week is a new
-    row only when the week is new.
+    unless `force`: a forecast is immutable.
+
+    Args:
+        iso2: The country.
+        run_date: The week's run date; its snapshot must already be stored.
+        meter: The run's spend meter; a fresh one when None.
+        variant: A key of `OUTLOOK_VARIANTS`.
+        force: Call and write even when the week's row exists.
+        structured: A ready structured client for `client.structured_call` (tests pass a fake).
 
     Returns:
         ``{"row", "answer", "watch_resolutions", "new_watch", "violations",
         "counts", "failed", "skipped", "scheduled_events", "calendar_rows",
-        "payload_tokens", "cost_usd"}``.
+        "payload_tokens", "cost_usd"}``; `row` is None when the call failed.
+
+    Raises:
+        ValueError: If `variant` is not a known variant.
+        LookupError: If the country has no snapshot on `run_date`.
+        gazetteer.MaskLeak: If a country term survives redaction.
     """
     if variant not in OUTLOOK_VARIANTS:
         raise ValueError(f"unknown outlook variant {variant!r}; known: {sorted(OUTLOOK_VARIANTS)}")
     meter = meter or usage.Meter()
     existing = None if force else _existing(iso2, run_date, variant)
     if existing:
-        if isinstance(existing.get("run_date"), str):
-            existing["run_date"] = to_date(existing["run_date"])
-        inputs = dated_inputs(iso2, run_date)
-        w = (existing.get("manifest") or {}).get("watch") or {}
-        _print_row(iso2, run_date, variant, existing, 0, 0.0, skipped=True)
-        return {"row": existing, "answer": None, "watch_resolutions": w.get("resolutions") or [],
-                "new_watch": w.get("new_watch") or [], "violations": (existing.get("manifest") or {}).get("violations") or [],
-                "counts": (existing.get("manifest") or {}).get("counts") or {}, "failed": None, "skipped": True,
-                "payload_tokens": existing.get("payload_tokens"), "cost_usd": 0.0, **inputs}
+        return _kept(iso2, run_date, variant, existing)
 
     assembled = assemble_outlook_payload(iso2, run_date)
     spend_before = meter.spend_usd
@@ -193,7 +193,7 @@ def run(
     )
     cost = meter.spend_usd - spend_before
     if result["failed"]:
-        print(f"[outlook] {iso2} {run_date} {variant}: FAILED {result['failed']}")
+        logger.warning(f"[outlook] {iso2} {run_date} {variant}: FAILED {result['failed']}")
         return {"row": None, "answer": None, "watch_resolutions": [], "new_watch": [], "violations": [],
                 "counts": {}, "failed": result["failed"], "skipped": False,
                 "scheduled_events": assembled["scheduled_events"], "calendar_rows": assembled["calendar_rows"],
@@ -226,13 +226,26 @@ def run(
             "payload_tokens": assembled["payload_tokens"], "cost_usd": cost}
 
 
-def run_week(iso2: str, run_date: dt.date, *, meter: Optional[usage.Meter] = None,
-             arms: bool = True, force: bool = False) -> Dict[str, Any]:
-    """The outlook, then the watch list, then the diagnostic arm: one country's
-    outlook week, in the order the pipeline and the backfill both use.
+def run_week(iso2: str, run_date: dt.date, *, meter: usage.Meter | None = None,
+             arms: bool = True, force: bool = False) -> dict[str, Any]:
+    """Run one country's outlook week: the outlook, the watch list, then the diagnostic arms.
 
     A failed outlook still runs the watch list on the scorer's events and the
     calendar, so the list keeps aging while the forecast is missing.
+
+    Args:
+        iso2: The country.
+        run_date: The week's run date.
+        meter: The run's spend meter; each call makes a fresh one when None.
+        arms: Also run every non-production variant.
+        force: Call and write even when a week's row exists.
+
+    Returns:
+        ``{"outlook": run's result, "watch": watch.run's result, "arms": {variant: run's result}}``.
+
+    Raises:
+        LookupError: If the country has no snapshot on `run_date`.
+        gazetteer.MaskLeak: If a country term survives redaction.
     """
     result = run(iso2, run_date, meter=meter, force=force)
     watched = watch.run(
@@ -242,7 +255,7 @@ def run_week(iso2: str, run_date: dt.date, *, meter: Optional[usage.Meter] = Non
         watch_resolutions=result.get("watch_resolutions") or [],
         calendar_rows=result.get("calendar_rows") or [],
     )
-    arm_results = {}
+    arm_results: dict[str, dict[str, Any]] = {}
     if arms:
         for name in OUTLOOK_VARIANTS:
             if name != PRODUCTION_VARIANT:

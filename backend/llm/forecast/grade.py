@@ -1,43 +1,17 @@
-"""
-The forecast ledger: what the outlook said, what happened, and what that says
-about the instrument.
+"""Grade every stored outlook whose 4- or 12-week horizon has matured, and the watch list.
 
-Runs at the end of every `etl` and standalone as `main.py forecast-report`.
-Like the quality report it reads the record, never the run, so it works on a
-week that finished hours ago and cannot be fooled by a variable the run was
-holding.
-
-**An evaluation is a measurement of the instrument, not a fact about the
-country**, so it goes in `snapshot_diagnostic`:
-
-- `kind='outlook-eval'`, `variant='4w'|'12w'`: a production forecast graded
-  against the first snapshot on or after its horizon, at most seven days late.
-- `variant='4w-late'|'12w-late'`: the same grade when the realization arrived
-  eight to forty-five days late. Written so the plumbing can be exercised on a
-  record with a skipped week in it, printed in its own table with the lag on
-  every row, and excluded from the calibration memo, the API's track record
-  and the training export. A 43-day move is not a 4-week outcome, and nothing
-  downstream may learn as if it were.
-- `variant='<arm>|4w'` and so on: the diagnostic prompt variants, graded the
-  same way, printed side by side with production, promoted by nobody.
-- `kind='watch-eval'`: the watch list's own week, per country.
-- `kind='repeat'`: the scoring instrument's repeat runs, the noise floor every
-  direction call is judged against.
-
-**The calibration memo** (`write_lessons`) is computed, not opined: plain
-sentences with numbers from the systematic-errors block, under 1,200
-characters, stored as an `llm_artifact` of kind `lessons` keyed by its own
-hash. The outlook reads the newest one. The memo changes only when a new
-evaluation has matured, so most weeks the hash, and the row's
-`lessons_version`, stays put.
+Runs at the end of every `etl` and inside `forecast-report`. It reads the record, never
+the run, and writes each grade to `snapshot_diagnostic` (a measurement of the instrument).
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import math
 import statistics
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from backend.data_upsert import store
 from backend.llm.forecast.noise import LEDGERS, S, noise_floor
@@ -45,28 +19,34 @@ from backend.util.dates import to_date
 from backend.llm.outlook import instrument as outlook_instrument
 from backend.llm.outlook.validate import band_of
 from backend.util import roster
+from backend.util.shapes import OutlookRow
 
 __all__ = [
     "EVAL_KIND", "ARM_KIND", "WATCH_EVAL_KIND", "PRODUCTION_VARIANTS",
     "matured", "evaluate_one", "run", "watch_eval",
 ]
 
+logger = logging.getLogger(__name__)
 
+#: A forecast's grade. Variant `4w`/`12w` is production; `<arm>|4w` a prompt arm, graded alike.
 EVAL_KIND = "outlook-eval"
+#: A diagnostic prompt arm's forecast, graded beside production and promoted by nobody.
 ARM_KIND = "outlook-arm"
+#: The watch list's week, per country.
 WATCH_EVAL_KIND = "watch-eval"
 PRODUCTION_VARIANTS = tuple(S["horizons_days"])            # ("4w", "12w")
+#: A realization 8 to 45 days late: it proves the plumbing, and a 43-day move is not a
+#: 4-week outcome, so the memo, the API track record and the export leave it out.
 LATE_SUFFIX = "-late"
-#: A grade whose forecast and realization were scored by different scorers
-#: (model and effort): the change it measures includes the switch, not only
-#: the country. Excluded everywhere a `-late` row is (every reader matches
-#: the bare horizon exactly), listed with the measured offset from the step 6
-#: re-score (`snapshot_diagnostic` kind `rescore`).
+#: Forecast and realization scored by different scorers: the change includes the switch,
+#: so it is excluded like `-late` (readers match the bare horizon exactly).
 INSTRUMENT_SUFFIX = "-instrument"
+#: Where the measured offset at a scorer switch is stored.
 RESCORE_KIND = "rescore"
 
 
-def _rate(flags: Sequence[Any]) -> Optional[float]:
+def _rate(flags: Sequence[Any]) -> float | None:
+    """The share of true flags, ignoring None, to 3 places; None when nothing counts."""
     vals = [bool(f) for f in flags if f is not None]
     return round(sum(vals) / len(vals), 3) if vals else None
 
@@ -74,14 +54,25 @@ def _rate(flags: Sequence[Any]) -> Optional[float]:
 # --- maturity and grading ---------------------------------------------------
 
 
-def matured(iso2: str, run_date: dt.date, horizon: str) -> Optional[Dict[str, Any]]:
-    """The snapshot a forecast is graded against, or None when none qualifies.
+def matured(iso2: str, run_date: dt.date, horizon: str) -> dict[str, Any] | None:
+    """Return the snapshot a forecast is graded against, or None when none qualifies.
 
-    Returns ``{"variant", "snapshot", "days_late", "target"}``: the bare
-    horizon when the realization is at most `maturity_tolerance_days` late, the
-    `-late` variant up to `late_tolerance_days`, None beyond that or when no
-    snapshot exists yet.
+    Args:
+        iso2: The country.
+        run_date: The week the forecast was made.
+        horizon: `4w` or `12w`.
+
+    Returns:
+        ``{"variant", "snapshot", "days_late", "target"}``, with the bare horizon as the
+        variant when the first snapshot on or after the target is at most
+        `maturity_tolerance_days` late and the `-late` variant up to `late_tolerance_days`;
+        None beyond that or when no snapshot exists yet.
+
+    Raises:
+        ValueError: If `horizon` is not one of the outlook's horizons.
     """
+    if horizon not in S["horizons_days"]:
+        raise ValueError(f"horizon must be one of {list(S['horizons_days'])}, got {horizon!r}")
     target = run_date + dt.timedelta(days=S["horizons_days"][horizon])
     snap = store.first_snapshot_on_or_after(iso2, target)
     if not snap:
@@ -94,7 +85,8 @@ def matured(iso2: str, run_date: dt.date, horizon: str) -> Optional[Dict[str, An
     return None
 
 
-def _direction(change: Optional[float], floor: Optional[float]) -> Optional[str]:
+def _direction(change: float | None, floor: float | None) -> str | None:
+    """`flat` when the change is within the floor, else `up` or `down`; None without a change."""
     if change is None:
         return None
     if abs(change) <= (floor or 0):
@@ -103,21 +95,36 @@ def _direction(change: Optional[float], floor: Optional[float]) -> Optional[str]
 
 
 def evaluate_one(
-    outlook: Dict[str, Any], horizon: str, realized: Dict[str, Any], origin: Dict[str, Any], *,
-    noise: Dict[str, Any], days_late: int, arm: Optional[str] = None,
-) -> Dict[str, Any]:
+    outlook: OutlookRow, horizon: str, realized: dict[str, Any], origin: dict[str, Any], *,
+    noise: dict[str, Any], days_late: int, arm: str | None = None,
+) -> dict[str, Any]:
     """Grade one horizon of one forecast against the realized snapshot.
 
-    All formulas, so the doc can quote them:
-      change        = realized.score_12m - origin.score_12m
-      realized dir  = flat if |change| <= floor else up/down
-      range_hit     = low <= realized <= high
-      direction_hit = forecast direction == realized direction
-      within_noise  = direction_hit or |change| <= floor
-      abs_error     = |realized - (low + high) / 2|
-      brier         = sum over bands of (p_band - 1[realized band])^2
-      log_loss      = -ln(max(p[realized band], 1e-3))
+    Args:
+        outlook: The forecast (a stored outlook row, or an arm's payload with its keys).
+        horizon: `4w` or `12w`.
+        realized: The snapshot the forecast matured on (`matured(...)["snapshot"]`).
+        origin: The snapshot of the forecast's own week.
+        noise: What `noise_floor()` returns; the floor in use decides `flat`.
+        days_late: How many days after the target the realization arrived.
+        arm: The prompt arm's name, or None for production.
+
+    Returns:
+        The grade as stored in `outlook-eval`, computed as:
+          change        = realized.score_12m - origin.score_12m
+          realized dir  = flat if |change| <= floor else up/down
+          range_hit     = low <= realized <= high
+          direction_hit = forecast direction == realized direction
+          within_noise  = direction_hit or |change| <= floor
+          abs_error     = |realized - (low + high) / 2|
+          brier         = sum over bands of (p_band - 1[realized band])^2
+          log_loss      = -ln(max(p[realized band], 1e-3))
+
+    Raises:
+        ValueError: If `horizon` is not one of the outlook's horizons.
     """
+    if horizon not in S["horizons_days"]:
+        raise ValueError(f"horizon must be one of {list(S['horizons_days'])}, got {horizon!r}")
     h = outlook[f"horizon_{horizon}"]
     floor = noise.get("floor_in_use", noise.get("floor_12m")) or 0
     floors = noise.get("floor_by_ledger_in_use", noise.get("floor_by_ledger")) or {}
@@ -165,19 +172,29 @@ def evaluate_one(
     }
 
 
-def _origin(iso2: str, run_date: dt.date) -> Optional[Dict[str, Any]]:
+def _origin(iso2: str, run_date: dt.date) -> dict[str, Any] | None:
+    """The snapshot of the forecast's own week, or None if that week has none."""
     row = store.first_snapshot_on_or_after(iso2, run_date)
     return row if row and row["run_date"] == run_date else None
 
 
-def _scorer(row: Dict[str, Any]) -> Optional[str]:
+def _scorer(row: dict[str, Any]) -> str | None:
+    """The scorer tag (model and effort) a snapshot row was scored by."""
     from backend.llm import combine
     return combine.scorer_tag(row)
 
 
-def instrument_offset(iso2: str, run_date: dt.date) -> Optional[Dict[str, Any]]:
-    """The measured step at the switch for one stored week: the re-score's
-    `score_12m` minus the stored one (step 6, Part 2f), or None if not measured."""
+def instrument_offset(iso2: str, run_date: dt.date) -> dict[str, Any] | None:
+    """Return the measured step at a scorer switch for one stored week.
+
+    Args:
+        iso2: The country.
+        run_date: The stored week that was re-scored.
+
+    Returns:
+        ``{"model", "variant", "score_12m"}`` from the newest `rescore` row, where
+        `score_12m` is the re-score minus the stored score; None if not measured.
+    """
     rows = store.read_diagnostics(kind=RESCORE_KIND, country_iso2=iso2, run_date=run_date)
     if not rows:
         return None
@@ -187,7 +204,8 @@ def instrument_offset(iso2: str, run_date: dt.date) -> Optional[Dict[str, Any]]:
             "score_12m": (d.get("score_12m") or {}).get("delta")}
 
 
-def _evaluate_rows(rows: Sequence[Dict[str, Any]], *, noise: Dict[str, Any], arm: Optional[str]) -> Dict[str, int]:
+def _evaluate_rows(rows: Sequence[OutlookRow], *, noise: dict[str, Any], arm: str | None) -> dict[str, int]:
+    """Grade and store every matured horizon of `rows`; return the counts by outcome."""
     counts = {"evaluated": 0, "late": 0, "instrument": 0, "pending": 0}
     for o in rows:
         iso2, run_date = o["country_iso2"], to_date(o["run_date"])
@@ -220,13 +238,21 @@ def _evaluate_rows(rows: Sequence[Dict[str, Any]], *, noise: Dict[str, Any], arm
     return counts
 
 
-def run(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
-    """Grade every forecast whose horizon has matured, production and arms,
-    then write each country's watch-eval for `run_date`. Idempotent: the first
-    matured snapshot is deterministic, so re-grading rewrites the same row."""
+def run(run_date: dt.date | None = None) -> dict[str, Any]:
+    """Grade every matured forecast, production and arms, then the watch list for `run_date`.
+
+    Idempotent: the first matured snapshot is deterministic, so re-grading rewrites the same row.
+
+    Args:
+        run_date: The week whose watch-eval rows are written; None writes none.
+
+    Returns:
+        ``{"production", "arms", "watch_evals", "noise_floor"}``: the counts graded,
+        late, across the scorer switch and pending, overall and per arm.
+    """
     noise = noise_floor()
     production = _evaluate_rows(store.read_all_outlooks(), noise=noise, arm=None)
-    arms: Dict[str, Dict[str, int]] = {}
+    arms: dict[str, dict[str, int]] = {}
     for d in store.read_diagnostics(kind=ARM_KIND):
         row = dict(d["payload"] or {})
         row["country_iso2"], row["run_date"] = d["country_iso2"], d["run_date"]
@@ -241,27 +267,36 @@ def run(run_date: Optional[dt.date] = None) -> Dict[str, Any]:
                 watch_eval(entry["iso2"], run_date)
                 watch_rows += 1
     out = {"production": production, "arms": arms, "watch_evals": watch_rows, "noise_floor": noise.get("floor_12m")}
-    print(f"[forecast-eval] production: {production['evaluated']} graded ({production['late']} late, "
-          f"{production['instrument']} across the scorer switch), "
-          f"{production['pending']} pending; arms: "
-          + (", ".join(f"{k} {v['evaluated']} graded" for k, v in arms.items()) or "none")
-          + f"; watch-eval rows {watch_rows}")
+    logger.info(f"[forecast-eval] production: {production['evaluated']} graded ({production['late']} late, "
+                f"{production['instrument']} across the scorer switch), "
+                f"{production['pending']} pending; arms: "
+                + (", ".join(f"{k} {v['evaluated']} graded" for k, v in arms.items()) or "none")
+                + f"; watch-eval rows {watch_rows}")
     return out
 
 
 # --- the watch list's grade -------------------------------------------------
 
 
-def watch_eval(iso2: str, run_date: dt.date) -> Dict[str, Any]:
-    """One country's watch-list week: what resolved, the trailing precision,
-    the lead time, and whether what happened had been shown."""
+def watch_eval(iso2: str, run_date: dt.date) -> dict[str, Any]:
+    """Grade and store one country's watch-list week as a `watch-eval` row.
+
+    Args:
+        iso2: The country.
+        run_date: The week graded; the trailing window is the 84 days up to it.
+
+    Returns:
+        The stored payload: what resolved this week, the trailing-12-week counts and
+        `precision_12w`, the median lead time, and the share of hits that had been shown.
+    """
     items = store.read_watch_items(iso2)
     this_week = [i for i in items if i.get("resolved_run_date") == run_date]
     since = run_date - dt.timedelta(days=84)
     trailing = [i for i in items if i.get("resolved_run_date") and since < i["resolved_run_date"] <= run_date]
     terminal = ("happened", "did_not_happen", "expired", "superseded")
 
-    def by_status(rows: Sequence[Dict[str, Any]]) -> Dict[str, int]:
+    def by_status(rows: Sequence[dict[str, Any]]) -> dict[str, int]:
+        """How many of `rows` ended in each terminal status."""
         return {s: sum(1 for i in rows if i["status"] == s) for s in terminal}
 
     t = by_status(trailing)
@@ -284,18 +319,22 @@ def watch_eval(iso2: str, run_date: dt.date) -> Dict[str, Any]:
     return payload
 
 
-def _scorer_by_week() -> Dict[str, Dict[dt.date, Optional[str]]]:
+def _scorer_by_week() -> dict[str, dict[dt.date, str | None]]:
     """Every stored week's scorer tag, per country."""
-    out: Dict[str, Dict[dt.date, Optional[str]]] = {}
+    out: dict[str, dict[dt.date, str | None]] = {}
     for entry in roster.COUNTRY_ROSTER:
         for row in store.read_recent_snapshots(entry["iso2"], limit=1000):
             out.setdefault(entry["iso2"], {})[to_date(row["run_date"])] = _scorer(row)
     return out
 
 
-def scorer_switches() -> List[Dict[str, Any]]:
-    """The dates the scorer changed, from the stamps: ``[{date, from, to, countries}]``."""
-    found: Dict[tuple, set] = {}
+def scorer_switches() -> list[dict[str, Any]]:
+    """Return the dates the scorer changed, read from the stored weeks' stamps.
+
+    Returns:
+        ``[{"date", "from", "to", "countries"}]``, one per distinct change, by date.
+    """
+    found: dict[tuple[str, str | None, str | None], set[str]] = {}
     for iso2, weeks in _scorer_by_week().items():
         prev = None
         for when in sorted(weeks):
@@ -306,9 +345,19 @@ def scorer_switches() -> List[Dict[str, Any]]:
     return [{"date": d, "from": a, "to": b, "countries": sorted(c)} for (d, a, b), c in sorted(found.items())]
 
 
-def pending_across_switch(outlooks: Sequence[Dict[str, Any]], graded: set) -> Dict[str, Any]:
-    """Pending production horizons whose forecast week was scored by another
-    scorer than the country's latest week: they will grade as `-instrument`."""
+def pending_across_switch(outlooks: Sequence[OutlookRow],
+                          graded: set[tuple[str, dt.date, str]]) -> dict[str, Any]:
+    """Return the pending horizons whose forecast week had another scorer than the latest week.
+
+    They will grade as `-instrument`.
+
+    Args:
+        outlooks: The stored outlooks.
+        graded: ``(iso2, run_date, horizon)`` of every horizon already graded.
+
+    Returns:
+        ``{"count", "items"}``, each item naming the forecast, the horizon and both scorers.
+    """
     weeks = _scorer_by_week()
     items = []
     for o in outlooks:

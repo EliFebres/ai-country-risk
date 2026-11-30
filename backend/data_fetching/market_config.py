@@ -1,7 +1,11 @@
+"""The FMP feeds' settings: endpoints, the economic calendar's window, impacts, allowlist and
+question map, and the Prices pane's assets and polling. Constants only, read by the calendar
+fetch, the prices loop, the outlook and the watch list.
 """
-The FMP feeds: endpoints, the economic calendar's window, impacts, allowlist and
-question map, and the Prices pane's assets and polling.
-"""
+
+from __future__ import annotations
+
+import re
 
 from backend.util.roster import COUNTRY_ROSTER
 
@@ -13,8 +17,8 @@ FMP_ECON_CALENDAR_ENDPOINT: str = "https://financialmodelingprep.com/stable/econ
 # FMP batch quote (Prices feed). The stable `batch-quote` endpoint accepts a
 # comma-separated `symbols` param of MIXED types (indices like ^GSPC, ETFs,
 # crypto *USD pairs, commodity futures) and returns one array, so a single call
-# fetches every non-yield asset per tick. (The legacy v3 `quote` path is 403 on
-# this plan; stable is the one to use — same as the economic-calendar feed.)
+# fetches every non-yield asset per tick. The v3 `quote` path answers 403 on
+# this plan, so the stable one is used, as for the economic-calendar feed.
 FMP_QUOTE_ENDPOINT: str = "https://financialmodelingprep.com/stable/batch-quote"
 
 # FMP daily historical EOD closes (Prices feed). Used at most once/day to read
@@ -49,17 +53,14 @@ CAL_RANK_WEEK_DAYS: int = 7
 # FMP "impact" -> front-end importance code ('h'/'m'/'l').
 FMP_IMPACT_TO_CODE: dict[str, str] = {"High": "h", "Medium": "m", "Low": "l"}
 
-# Only these impacts are stored ("None" is dropped). Low is kept since
-# 2026-11-29 (step 7a) for the outlook's calendar block of countries with no
-# High or Medium row; the frontend pane, the ranker and the watch list read
-# High and Medium only.
+# Only these impacts are stored ("None" is dropped). Low serves the outlook's calendar block of a
+# country with no High or Medium row; the frontend pane, the ranker and the watch list read High and Medium.
 FMP_CALENDAR_KEEP_IMPACTS: frozenset[str] = frozenset({"High", "Medium", "Low"})
 
-# A calendar event's question code, from its FMP event name (step 7a, Eli's
-# call 2026-11-29). First match wins; each keyword matches case-insensitively
-# as a whole word or phrase. An event with a code is no longer capped by
+# A calendar event's question code, from its FMP event name. First match wins; each keyword matches
+# case-insensitively as a whole word or phrase. An event with a code escapes
 # OUTLOOK_SCORING["calendar_no_question_cap"]; anything else has no code.
-FMP_CALENDAR_QUESTION_MAP: tuple = (
+FMP_CALENDAR_QUESTION_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("F2", ("cpi", "inflation", "consumer prices", "consumer price", "pce")),
     ("F3", ("interest rate decision", "policy rate", "central bank", "monetary policy")),
     ("F6", ("budget", "fiscal", "debt auction", "bond auction", "sovereign rating")),
@@ -67,9 +68,15 @@ FMP_CALENDAR_QUESTION_MAP: tuple = (
 )
 
 
-def calendar_question(event: str):
-    """The question code for an FMP event name, or None."""
-    import re
+def calendar_question(event: str | None) -> str | None:
+    """The question code of an FMP event name.
+
+    Args:
+        event: The event's FMP name, e.g. ``"CPI YoY"``; None or empty matches nothing.
+
+    Returns:
+        The first matching code in ``FMP_CALENDAR_QUESTION_MAP``, or None.
+    """
     text = (event or "").lower()
     for code, words in FMP_CALENDAR_QUESTION_MAP:
         if any(re.search(r"\b" + re.escape(w) + r"\b", text) for w in words):
@@ -79,12 +86,8 @@ def calendar_question(event: str):
 
 # Allowlist. Maps the 2-letter country code -> display name and DOUBLES AS THE
 # COUNTRY FILTER: any event whose code is not a key here is dropped. "EU"
-# (Euro Area) is intentionally included so ECB rate decisions survive — it has
-# no entry in COUNTRY_ROSTER. Since 2026-11-28 every roster country is added
-# below the original G20 list (one FMP call returns every country, so this
-# costs no fetch, only ranking tokens; backend/measurements/step6/
-# calendar_coverage.json). FMP writes the United Kingdom as "UK", so
-# FMP_CODE_ALIASES maps it to GB, which before this date matched nothing.
+# (Euro Area) is included so ECB rate decisions survive; it is not in COUNTRY_ROSTER.
+# FMP writes the United Kingdom as "UK"; FMP_CODE_ALIASES maps it to GB.
 FMP_CODE_ALIASES: dict[str, str] = {"UK": "GB"}
 FMP_CALENDAR_COUNTRIES: dict[str, str] = {
     "US": "United States",
@@ -111,7 +114,7 @@ FMP_CALENDAR_COUNTRIES: dict[str, str] = {
     "ZA": "South Africa",
 }
 
-# Every roster country in the calendar allowlist (see FMP_CALENDAR_COUNTRIES).
+# Every roster country joins the allowlist: one FMP call returns every country, so it costs only ranking tokens.
 FMP_CALENDAR_COUNTRIES.update({c["iso2"]: c["name"] for c in COUNTRY_ROSTER
                                if c["iso2"] not in FMP_CALENDAR_COUNTRIES})
 
@@ -147,7 +150,7 @@ GLOBEX_BREAK_END_ET: float = 18.0    # 18:00 ET
 # NOTE: the 3 MSCI indices are MSCI-licensed and not on FMP, so they are tracked
 # via liquid ETF proxies and relabeled to the ETF ticker (ACWI/ACWX/EEM). Swap a
 # source_symbol here if the plan returns a different symbol for any asset.
-PRICE_ASSETS: list[dict] = [
+PRICE_ASSETS: list[dict[str, str | bool]] = [
     # --- Stocks (indices + relabeled MSCI ETF proxies) ---
     {"symbol": "SP500",   "label": "S&P 500",      "asset_class": "stocks",      "source": "fmp",          "source_symbol": "^GSPC",  "is_yield": False},
     {"symbol": "RUS3000", "label": "Russell 3000", "asset_class": "stocks",      "source": "fmp",          "source_symbol": "^RUA",   "is_yield": False},

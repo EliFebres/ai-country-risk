@@ -1,37 +1,15 @@
-"""
-The names that would tell the scorer which country it is reading about.
+"""The names that would tell the scorer which country it reads about: the check in code that masking held.
 
-The scorer reads an anonymous payload (step 5e, Fix 8): the digests and the
-full texts are rewritten in role language by gpt-4o-mini, and this module is
-the check in code that the rewrite held. For every roster country it holds the
-names and aliases, the codes, the demonyms, the capital and largest cities,
-the currency's names, symbols and ISO code, and a few proper nouns that name
-the country as surely as its name does (its parliament, its central bank's
-nickname, its national oil company, the neighbour its news is about). The
-data is here, in the file, so a run can be reproduced from the commit alone.
-
-For a subject country the terms are all of its own, plus the names and
-aliases of the other roster countries, which the masked text writes by their
-relation ("a neighbouring country", "a major power"). Other countries'
-demonyms, cities and currencies are not terms: "American troops" in a Kuwaiti
-digest names a major power, not Kuwait, and the digest prompt handles it.
-
-Matching is on whole words, case-insensitive, except for codes (`US`, `KWD`,
-`Fed`), which are case-sensitive so that "us" and "fed up" pass. Currency
-symbols and short codes that sit flush against digits (`€250m`, `KD602m`,
-`R$1.2bn`) have no trailing boundary. "US dollars" and "USD" are what the
-masked text is told to write for money, so they are exempt unless the subject
-is the United States.
-
-Its known limit, accepted in the brief: this removes names, not events. A coup
-in July 2016 is Turkey whether or not Turkey is written.
+Per roster country: names, codes, demonyms, cities, currency and identifying proper nouns, kept in the file
+so a run reproduces from the commit. It removes names, not events: a July 2016 coup is still Turkey.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from collections.abc import Iterator, Sequence
+from typing import Any
 
 from backend.util.hashing import content_hash
 
@@ -43,17 +21,13 @@ class MaskLeak(RuntimeError):
     """A gazetteer term survived masking in a payload about to be sent."""
 
 
-#: Keys whose string values are never scanned. Publishers are outlets, not
-#: the country; since 2026-11-28 the masked payloads carry none (an outlet
-#: named Hong Kong to the probe), so the key is skipped only in named twins
-#: and stored manifests. The structural facts keep the
-#: income group, region and currency regime as the brief says, and "North
-#: America" or "euro area" would otherwise read as a leak.
-SKIP_KEYS: Tuple[str, ...] = ("publisher", "structural_facts")
+#: Keys whose string values are never scanned: publishers are outlets, not the country (masked payloads
+#: carry none; named twins and manifests do), and the structural facts name a region or currency regime.
+SKIP_KEYS: tuple[str, ...] = ("publisher", "structural_facts")
 
 #: What the masked text is told to write for money in dollars. Removed from
 #: the text before scanning unless the subject is the United States.
-EXEMPT_PHRASES: Tuple[str, ...] = ("US dollars", "US dollar", "U.S. dollars", "U.S. dollar",
+EXEMPT_PHRASES: tuple[str, ...] = ("US dollars", "US dollar", "U.S. dollars", "U.S. dollar",
                                    "US$", "USD")
 
 _EURO = {"currency": ["euro", "euros"], "symbols": ["€", "EUR"]}
@@ -63,7 +37,7 @@ _EURO = {"currency": ["euro", "euros"], "symbols": ["€", "EUR"]}
 #: nouns that identify the country without naming it (its parliament, its
 #: national companies, the neighbour its news is about). Cities are the five
 #: largest (with spelling variants), the capital listed apart.
-GAZETTEER: Dict[str, Dict[str, Any]] = {
+GAZETTEER: dict[str, dict[str, Any]] = {
     "AU": {"names": ["Australia", "Commonwealth of Australia"], "aliases": [],
            "codes": ["AUS"], "demonyms": ["Australian", "Australians", "Aussie", "Aussies"],
            "capital": "Canberra",
@@ -383,12 +357,13 @@ _NEEDS_DIGIT = {"$", "R", "Ft", "Rp", "Rs", "Rs.", "Dh", "Dhs", "DH", "LE", "TL"
 
 
 def _is_code_like(term: str) -> bool:
-    """Case-sensitive: codes and all-caps abbreviations."""
+    """Return whether a term is a code or all-caps abbreviation, matched case-sensitively so "us" passes."""
     letters = [c for c in term if c.isalpha()]
     return bool(letters) and all(c.isupper() for c in letters) and len(term) <= 6
 
 
-def _pattern(term: str, kind: str) -> re.Pattern:
+def _pattern(term: str, kind: str) -> re.Pattern[str]:
+    """Return a term's whole-word pattern; a symbol has no trailing boundary, since `€250m` sits flush."""
     esc = re.escape(term)
     if kind in _SYMBOL_KINDS:
         tail = r"(?=\s?\d)" if term in _NEEDS_DIGIT else ""
@@ -397,13 +372,26 @@ def _pattern(term: str, kind: str) -> re.Pattern:
     return re.compile(r"(?<!\w)" + esc + r"(?!\w)", flags)
 
 
-def terms_for(iso2: str) -> List[Tuple[str, str]]:
-    """``[(term, kind), ...]`` for the subject country, longest terms first."""
+def terms_for(iso2: str) -> list[tuple[str, str]]:
+    """Return the terms that would name the subject country, longest first.
+
+    Its own terms, plus the other roster countries' names and aliases; not their demonyms,
+    cities or currencies, since "American troops" in a Kuwaiti digest does not name Kuwait.
+
+    Args:
+        iso2: The subject country, in any case.
+
+    Returns:
+        ``[(term, kind), ...]``, each pair once.
+
+    Raises:
+        KeyError: If the country has no gazetteer entry.
+    """
     iso2 = iso2.upper()
     g = GAZETTEER.get(iso2)
     if g is None:
         raise KeyError(f"no gazetteer entry for {iso2}")
-    out: List[Tuple[str, str]] = []
+    out: list[tuple[str, str]] = []
     out += [(t, "name") for t in g.get("names", [])]
     out += [(t, "alias") for t in g.get("aliases", [])]
     out += [(t, "code") for t in g.get("codes", [])]
@@ -419,8 +407,8 @@ def terms_for(iso2: str) -> List[Tuple[str, str]]:
         if other == iso2:
             continue
         out += [(t, "other_country") for t in og.get("names", []) + og.get("aliases", [])]
-    seen = set()
-    uniq = []
+    seen: set[tuple[str, str]] = set()
+    uniq: list[tuple[str, str]] = []
     for t, k in out:
         if (t, k) not in seen and t:
             seen.add((t, k))
@@ -429,10 +417,11 @@ def terms_for(iso2: str) -> List[Tuple[str, str]]:
     return uniq
 
 
-_COMPILED: Dict[str, List[Tuple[str, str, re.Pattern]]] = {}
+_COMPILED: dict[str, list[tuple[str, str, re.Pattern[str]]]] = {}
 
 
-def _compiled(iso2: str) -> List[Tuple[str, str, re.Pattern]]:
+def _compiled(iso2: str) -> list[tuple[str, str, re.Pattern[str]]]:
+    """Return the subject's terms with their compiled patterns, compiled once per country."""
     iso2 = iso2.upper()
     if iso2 not in _COMPILED:
         _COMPILED[iso2] = [(t, k, _pattern(t, k)) for t, k in terms_for(iso2)]
@@ -440,6 +429,7 @@ def _compiled(iso2: str) -> List[Tuple[str, str, re.Pattern]]:
 
 
 def _strip_exempt(text: str, iso2: str) -> str:
+    """Return `text` with the exempt dollar phrases blanked to spaces, unless the subject is the US."""
     if iso2.upper() == "US":
         return text
     for phrase in EXEMPT_PHRASES:
@@ -447,37 +437,64 @@ def _strip_exempt(text: str, iso2: str) -> str:
     return text
 
 
-def scan(iso2: str, text: Any) -> List[Tuple[str, str]]:
-    """The gazetteer terms found in `text` for the subject `iso2`, as
-    ``[(term, kind), ...]``, each term once."""
+def scan(iso2: str, text: Any) -> list[tuple[str, str]]:
+    """Return the gazetteer terms found in `text` for the subject country.
+
+    Args:
+        iso2: The subject country, in any case.
+        text: The text to scan; anything but a non-empty string gives no hits.
+
+    Returns:
+        ``[(term, kind), ...]``, each term once, longest first.
+
+    Raises:
+        KeyError: If the country has no gazetteer entry.
+    """
     if not isinstance(text, str) or not text:
         return []
     body = _strip_exempt(text, iso2)
-    hits: List[Tuple[str, str]] = []
+    hits: list[tuple[str, str]] = []
     for term, kind, pat in _compiled(iso2):
         if pat.search(body):
             hits.append((term, kind))
     return hits
 
 
-def redact(iso2: str, text: str) -> Tuple[str, List[Dict[str, str]]]:
-    """Replace every term in `text` by its placeholder. Returns the new text
-    and ``[{"term", "kind", "replacement"}, ...]`` for what was replaced."""
-    if not isinstance(text, str) or not text:
-        return text, []
-    replaced: List[Dict[str, str]] = []
-    exempt_spans: List[Tuple[int, int]] = []
+def _exempt_spans(text: str, iso2: str) -> list[tuple[int, int]]:
+    """Return the spans of the exempt dollar phrases in `text`; none when the subject is the US."""
+    exempt_spans: list[tuple[int, int]] = []
     if iso2.upper() != "US":
         for phrase in EXEMPT_PHRASES:
             for m in re.finditer(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text):
                 exempt_spans.append(m.span())
+    return exempt_spans
+
+
+def redact(iso2: str, text: str) -> tuple[str, list[dict[str, str]]]:
+    """Replace every term in `text` by its kind's placeholder, leaving the exempt dollar phrases.
+
+    Args:
+        iso2: The subject country, in any case.
+        text: The text to redact; a non-string or empty value is returned as it is.
+
+    Returns:
+        The new text, and ``[{"term", "kind", "replacement"}, ...]`` for each term replaced.
+
+    Raises:
+        KeyError: If the country has no gazetteer entry.
+    """
+    if not isinstance(text, str) or not text:
+        return text, []
+    replaced: list[dict[str, str]] = []
+    exempt_spans = _exempt_spans(text, iso2)
 
     def protected(start: int, end: int) -> bool:
+        """Return whether a match lies wholly inside an exempt phrase."""
         return any(s <= start and end <= e for s, e in exempt_spans)
 
     out = text
     for term, kind, pat in _compiled(iso2):
-        pieces = []
+        pieces: list[str] = []
         last = 0
         changed = False
         for m in pat.finditer(out):
@@ -491,15 +508,13 @@ def redact(iso2: str, text: str) -> Tuple[str, List[Dict[str, str]]]:
             pieces.append(out[last:])
             out = "".join(pieces)
             replaced.append({"term": term, "kind": kind, "replacement": REPLACEMENT[kind]})
-            exempt_spans = []
-            if iso2.upper() != "US":
-                for phrase in EXEMPT_PHRASES:
-                    for m in re.finditer(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", out):
-                        exempt_spans.append(m.span())
+            # The text moved, so the exempt spans are found again in the new text.
+            exempt_spans = _exempt_spans(out, iso2)
     return out, replaced
 
 
-def _walk(value: Any, path: str, skip_keys: Sequence[str]) -> Iterable[Tuple[str, str]]:
+def _walk(value: Any, path: str, skip_keys: Sequence[str]) -> Iterator[tuple[str, str]]:
+    """Yield ``(path, string)`` for every string in a nested value, skipping `skip_keys`."""
     if isinstance(value, str):
         yield path, value
     elif isinstance(value, dict):
@@ -512,10 +527,21 @@ def _walk(value: Any, path: str, skip_keys: Sequence[str]) -> Iterable[Tuple[str
             yield from _walk(v, f"{path}[{i}]", skip_keys)
 
 
-def payload_leaks(iso2: str, payload: Any, *, skip_keys: Sequence[str] = SKIP_KEYS) -> List[Dict[str, str]]:
-    """Every gazetteer hit in every string value of `payload`, except under
-    `skip_keys`, as ``[{"path", "term", "kind"}, ...]``."""
-    leaks: List[Dict[str, str]] = []
+def payload_leaks(iso2: str, payload: Any, *, skip_keys: Sequence[str] = SKIP_KEYS) -> list[dict[str, str]]:
+    """Return every gazetteer hit in every string value of `payload`.
+
+    Args:
+        iso2: The subject country, in any case.
+        payload: A nested structure of dicts, lists, tuples and strings.
+        skip_keys: Dict keys whose values are not scanned.
+
+    Returns:
+        ``[{"path", "term", "kind"}, ...]``, the path dotted with list indices, as ``a.b[0]``.
+
+    Raises:
+        KeyError: If the country has no gazetteer entry.
+    """
+    leaks: list[dict[str, str]] = []
     for path, text in _walk(payload, "", skip_keys):
         for term, kind in scan(iso2, text):
             leaks.append({"path": path, "term": term, "kind": kind})
@@ -523,7 +549,18 @@ def payload_leaks(iso2: str, payload: Any, *, skip_keys: Sequence[str] = SKIP_KE
 
 
 def publisher_mentions(iso2: str, payload: Any) -> int:
-    """How many publisher strings carry a term. Reported, never failed."""
+    """Count the publisher strings in `payload` that carry a term; reported, never failed.
+
+    Args:
+        iso2: The subject country, in any case.
+        payload: A nested structure whose ``publisher`` keys are counted.
+
+    Returns:
+        The number of publisher values with at least one hit.
+
+    Raises:
+        KeyError: If the country has no gazetteer entry.
+    """
     n = 0
     for path, text in _walk(payload, "", ()):
         if path.endswith(".publisher") and scan(iso2, text):
@@ -532,7 +569,16 @@ def publisher_mentions(iso2: str, payload: Any) -> int:
 
 
 def assert_clean(iso2: str, payload: Any) -> None:
-    """Raise :class:`MaskLeak` if any term survives in `payload`."""
+    """Raise if any gazetteer term survives in a payload about to be sent.
+
+    Args:
+        iso2: The subject country, in any case.
+        payload: The masked payload, scanned outside `SKIP_KEYS`.
+
+    Raises:
+        MaskLeak: If any term is found, naming the first five.
+        KeyError: If the country has no gazetteer entry.
+    """
     leaks = payload_leaks(iso2, payload)
     if leaks:
         shown = ", ".join(f"{l['term']} ({l['kind']}) at {l['path']}" for l in leaks[:5])

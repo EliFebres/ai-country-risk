@@ -1,16 +1,24 @@
-"""Date helpers shared across folders.
+"""Date helpers that are the same in every folder that uses them.
 
-Only the ones that are the same everywhere live here. Parsers that differ in
-what they accept, in what bad input gives back, or in whether "today" is local
-or UTC stay beside their callers.
+Parsers that differ in what they accept or return on bad input stay beside their callers.
 """
+
+from __future__ import annotations
 
 import datetime as dt
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 
-def to_date(value: Any) -> Optional[dt.date]:
+def to_date(value: Any) -> dt.date | None:
+    """Return the calendar date a value names, or None if it names none.
+
+    Args:
+        value: A datetime, a date, or a string starting with an ISO date; anything else gives None.
+
+    Returns:
+        The date, or None for an unparseable string or an unsupported type.
+    """
     if isinstance(value, dt.datetime):
         return value.date()
     if isinstance(value, dt.date):
@@ -24,6 +32,14 @@ def to_date(value: Any) -> Optional[dt.date]:
 
 
 def utc_minute_stamp(dt: datetime) -> str:
+    """Return a datetime as a UTC stamp to the minute, such as 2026-11-29T14:05Z.
+
+    Args:
+        dt: The moment; a naive datetime is taken to be UTC already.
+
+    Returns:
+        The stamp, formatted ``%Y-%m-%dT%H:%MZ``.
+    """
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")

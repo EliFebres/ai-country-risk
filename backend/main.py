@@ -8,30 +8,23 @@
     python -m backend.main benchmark ...    # a candidate model against the stored references (costs money)
     python -m backend.main backup           # every table to CSV, read-only (also: audit, week-report, readonly-role)
 
-This file is argument parsing and dispatch. It holds no business logic: each
-command is a row in two tables that hand off to a function in the folder that
-owns the work. If a handler here grows past that, it is in the wrong file.
-
-Handlers are named as strings and imported only when their command is chosen,
-so --help pulls in argparse and dotenv alone and one broken import stops nothing else.
-
-Every command first prints what it resolved: the command, the project root and
-the database, password stripped. Two confusable database names cost a day once.
-`benchmark` opens no database, so it resolves and prints none.
+Argument parsing and dispatch only: each command is a row in `COMMANDS` and `FLAGS`, its handler
+imported by name only once chosen. Every command but `benchmark` first prints the command, the
+project root and the database it resolved (password stripped), after loading and checking backend/.env.
 """
+
+from __future__ import annotations
 
 import argparse
 import pathlib
 import sys
+from collections.abc import Callable
 from importlib import import_module
-from typing import Any, Callable, Dict, List, NamedTuple, Tuple
+from typing import Any, NamedTuple
 
 # --- Make "backend/" importable ----------------------------------------------
-# Anchored on this file, never on the working directory. The package has no
-# __init__.py and resolves as a PEP 420 namespace package, so the repo root must
-# be on sys.path before the first backend.* import. This is the only place that
-# duplicates what util/paths.py knows, because it has to run before util/paths.py
-# can be imported; an invariant test asserts the two agree.
+# The repo root must be on sys.path before the first backend.* import (a PEP 420 namespace
+# package), so this duplicates util/paths.py, which an invariant test checks it agrees with.
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
@@ -40,12 +33,14 @@ from backend.util import env, log, paths  # noqa: E402  (must follow the sys.pat
 
 
 class Command(NamedTuple):
+    """One command: the module and function that handle it, and its help line."""
+
     module: str
     function: str
     help: str
 
 
-COMMANDS: Dict[str, Command] = {
+COMMANDS: dict[str, Command] = {
     "etl": Command(
         "backend.util.pipeline", "run_etl",
         "run the weekly ETL once: panels, calendar, IMF, per-country scoring, alerts",
@@ -91,9 +86,8 @@ COMMANDS: Dict[str, Command] = {
 #: Commands that never open a database: no database is resolved or announced.
 NO_DATABASE = {"benchmark"}
 
-# Each command's flags, passed to its handler by name. A command absent here
-# takes none.
-FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
+# Each command's flags, passed to its handler by name. A command absent here takes none.
+FLAGS: dict[str, list[tuple[str, dict[str, Any]]]] = {
     "prices": [("--once", {"action": "store_true", "help": "run a single tick and exit, instead of looping"})],
     "etl": [
         ("--test-set", {"action": "store_true", "help": "run only the test-set countries (roster_mod.TEST_SET)"}),
@@ -141,13 +135,14 @@ FLAGS: Dict[str, List[Tuple[str, Dict[str, Any]]]] = {
 }
 
 
-def _resolve(command: str) -> Callable:
-    """Import a handler only once its command has been chosen."""
+def _resolve(command: str) -> Callable[..., Any]:
+    """Import a handler only once its command has been chosen, so one broken import stops nothing else."""
     spec = COMMANDS[command]
     return getattr(import_module(spec.module), spec.function)
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    """Build the parser: one subcommand per `COMMANDS` row, with its `FLAGS`."""
     parser = argparse.ArgumentParser(
         prog="python -m backend.main",
         description="AI Country Risk backend. One executable, thirteen commands.",
@@ -161,15 +156,20 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Parse the command line, check the environment, and run the chosen command's handler.
+
+    Args:
+        argv: The arguments after the program name; None reads `sys.argv`.
+
+    Raises:
+        SystemExit: On a usage error, a missing required key, or a `run` that exits non-zero.
+    """
     env.utf8_console()
-    # The one logging setup (util/log.py): stdout, bare lines, third-party
-    # request loggers held at WARNING. Nowhere else configures logging.
+    # The one logging setup (util/log.py); nowhere else configures logging.
     log.configure()
     args = _build_parser().parse_args(argv)
 
-    # Environment is loaded and validated once, here, before a handler is
-    # imported, so a missing key is named before anything is reached: load,
-    # validate, announce the database, then import.
+    # Load, validate and announce before the handler is imported, so a missing key is named first.
     env.load()
     env.require(args.command)
     if args.command not in NO_DATABASE:
@@ -187,10 +187,19 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def etl_selection(test_set: bool, countries: list[str] | None) -> list[str] | None:
-    """The `only` list for `etl`, or None for the whole roster.
+    """Return the `only` list for `etl`, or None for the whole roster.
 
-    An unknown code is refused rather than dropped: `run_etl` filters the
-    roster by `only`, so a typo would otherwise run nothing and exit cleanly.
+    An unknown code is refused, since `run_etl` would otherwise run nothing and exit cleanly.
+
+    Args:
+        test_set: `--test-set`: the roster's `TEST_SET`.
+        countries: `--countries`: ISO-2 codes in any case, or None.
+
+    Returns:
+        The upper-cased codes, `TEST_SET`, or None when neither flag was given.
+
+    Raises:
+        SystemExit: If both flags are given, or a code is not in the roster.
     """
     from backend.util import roster as roster_mod
 
@@ -208,8 +217,12 @@ def etl_selection(test_set: bool, countries: list[str] | None) -> list[str] | No
     return wanted
 
 
-def print_bootstrap(present: dict) -> None:
-    """Say what bootstrap verified: each table, and the drift check after it."""
+def print_bootstrap(present: dict[str, bool]) -> None:
+    """Print what bootstrap verified: each table, then the drift check.
+
+    Args:
+        present: Table name to whether it was verified, as `store.ensure_schema` returns it.
+    """
     from backend.data_upsert import store
 
     print(f"[bootstrap] {sum(present.values())}/{len(present)} tables present")

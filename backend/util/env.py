@@ -1,30 +1,21 @@
-"""Environment, read in one place and validated at startup.
+"""The environment: backend/.env read in one place, and each command's required keys checked at launch.
 
-Before v2.0 this happened eight times across six modules, in three different
-styles, all of them at import time. They all in fact resolved backend/.env -
-``find_dotenv()`` walks up from the *calling file's* directory rather than the
-working directory - so centralising it changes which file is read: not at all.
-What changes is when a missing key is noticed.
-
-A missing key used to surface at the first call that needed it, which for the
-ETL meant inside the per-country ``except`` clause, 57 times, as a caught and
-printed error with a successful-looking exit. Now it fails at launch, naming the
-key.
-
-Ordering matters and is the reason this is a function rather than an import side
-effect: ``main`` loads and validates the .env before it imports a handler, so a
-missing key is named before any module that needs it is reached.
+`main` loads and validates before it imports a handler, so a missing key is named at startup;
+modules that read a key at import also call `load()` themselves, which never overrides.
 """
+
+from __future__ import annotations
 
 import os
 import sys
-from typing import Iterable, List
+from collections.abc import Iterable
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 from backend.util import paths
 
-#: The .env the project has always used. Named, not searched for.
+#: The .env the project uses. Named, not searched for.
 ENV_FILE = paths.BACKEND_DIR / ".env"
 
 #: Without these a command cannot do its work at all. `DATABASE_URL` is the
@@ -50,19 +41,30 @@ OPTIONAL = ("CRAWLBASE_JS_TOKEN", "CRAWLBASE_TOKEN")
 
 
 def load() -> None:
-    """Load backend/.env without overriding anything already exported."""
+    """Load backend/.env without overriding anything already exported; safe to call repeatedly."""
     load_dotenv(ENV_FILE, override=False)
 
 
-def missing(names: Iterable[str]) -> List[str]:
+def missing(names: Iterable[str]) -> list[str]:
+    """Return the names whose environment variable is unset or blank.
+
+    Args:
+        names: Environment variable names.
+
+    Returns:
+        The missing names, in the order given.
+    """
     return [n for n in names if not (os.getenv(n) or "").strip()]
 
 
 def require(command: str) -> None:
-    """Fail at launch, naming every missing key at once.
+    """Exit at launch if a key `command` needs is missing, naming every missing key at once.
 
-    Naming all of them matters: discovering three missing keys one run at a time
-    is three failed runs.
+    Args:
+        command: A command name; one absent from `REQUIRED` needs no key.
+
+    Raises:
+        SystemExit: If any key in ``REQUIRED[command]`` is unset or blank.
     """
     absent = missing(REQUIRED.get(command, ()))
     if absent:
@@ -73,39 +75,25 @@ def require(command: str) -> None:
         )
 
 
-def redact_database_url(url: str | None) -> str:
-    """A DSN safe to log: scheme://user@host/dbname, never the password.
-
-    The target is worth printing on every run - two databases with confusable
-    names cost the old branch a day - but the credential is not.
-    """
-    if not url:
-        return "<unset>"
-    try:
-        from urllib.parse import urlsplit
-
-        parts = urlsplit(url)
-        user = f"{parts.username}@" if parts.username else ""
-        host = parts.hostname or "?"
-        port = f":{parts.port}" if parts.port else ""
-        name = parts.path.lstrip("/") or "?"
-        return f"{parts.scheme}://{user}{host}{port}/{name}"
-    except Exception:
-        return "<unparseable>"
-
-
 def describe_optional() -> str:
-    """Which optional tokens are present, for the startup line."""
+    """Return the optional tokens present, for the startup line.
+
+    Returns:
+        Their names, comma-separated, or ``"none"``.
+    """
     present = [n for n in OPTIONAL if (os.getenv(n) or "").strip()]
     return ", ".join(present) if present else "none"
 
 
-def announce(command: str, project_root) -> None:
-    """Say what was resolved, before doing any work.
+def announce(command: str, project_root: Path) -> None:
+    """Print what the command resolved, before it does any work, so the run output names the database.
 
-    The database line names the host and the database, because "which database
-    did this write to" should be answerable from the run output rather than
-    from memory.
+    Args:
+        command: The command chosen.
+        project_root: The resolved repository root.
+
+    Raises:
+        SystemExit: If `DATABASE_URL` is unset or empty.
     """
     from backend.util import db
 
@@ -120,12 +108,10 @@ def announce(command: str, project_root) -> None:
 
 
 def utf8_console() -> None:
-    """Make stdout UTF-8 regardless of the platform's default codepage.
+    """Make stdout and stderr UTF-8 regardless of the platform's codepage.
 
-    A Windows console defaults to cp1252, so a single non-ASCII character in a
-    progress line — an arrow, an accented country name — raises
-    UnicodeEncodeError and takes the whole run down with it. The run should not
-    be able to fail on a print.
+    A Windows console defaults to cp1252, where one non-ASCII character in a
+    progress line would raise UnicodeEncodeError and end the run.
     """
     for stream in (sys.stdout, sys.stderr):
         try:

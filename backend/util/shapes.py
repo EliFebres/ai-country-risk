@@ -1,26 +1,12 @@
-"""The dict shapes that cross folders, defined once.
+"""The dict shapes that cross folders, defined once as `TypedDict`s (plain dicts at runtime), keys in builder order.
 
-Every shape here is a `TypedDict`: at runtime a plain `dict`, so annotating a
-function with one changes nothing that is computed, sent or stored. Keys are
-listed in the order the builder writes them (documentation: the order is the
-builder's, not the type's). `NotRequired` marks a key the builder writes only
-on some paths; `X | None` a value that can be null; `Any` a block whose content
-is genuinely open (model output, a registry spread, a stamp set that grows),
-each with its reason. `backend/testing/test_shapes.py` holds every shape
-against real objects: the live wiring run and the stored fixtures. (Under
-`from __future__ import annotations` the runtime's `__required_keys__` cannot
-see a `NotRequired`; type checkers can, and the test reads the hints.)
+`NotRequired` marks a key written on some paths only, `Any` a block that is open by design; `test_shapes.py` holds
+each shape against the live wiring run and stored fixtures. Imports only `typing` and `datetime`. Builders:
 
-This file imports `typing` and `datetime` and nothing from the product, so any
-module can import it without a cycle.
-
-How to use (the builder of each shape is annotated with it; take the rest
-from here rather than writing a new `Dict[str, Any]`):
-
-    news_fetching/retrieval.fetch_candidates  -> CandidatePool (items: List[Article], report: PoolReport)
+    news_fetching/retrieval.fetch_candidates  -> CandidatePool (items: list[Article], report: PoolReport)
     news_fetching/gather.gather_candidates    -> Gathered  (econ, candidates, pool_report, labels, stories)
     llm/stories.dedupe_stories                -> StoryCheck
-    llm/selection.select                      -> GateResult (selected/ranked/eligible: List[Article])
+    llm/selection.select                      -> GateResult (selected/ranked/eligible: list[Article])
     llm/scorer_payload.build_economics_block  -> Economics
     llm/census.build_census                   -> Census  (pipeline adds keys to Census["versions"])
     llm/scorer_payload.build_scoring_payload  -> ScorerPayload
@@ -28,21 +14,19 @@ from here rather than writing a new `Dict[str, Any]`):
     llm/scorer.score_country                  -> ScorerCall  (its "answer" is a ModelAnswer)
     llm/combine.merge_answers / vote_merge    -> ModelAnswer (with "merge")
     llm/combine.combine                       -> ScoringResult
-    util/pipeline._write_snapshot             builds SnapshotRow and its Manifest inline (not annotated:
-                                              the row is a literal in the call); store.upsert_snapshot reads it
+    util/pipeline._write_snapshot             builds SnapshotRow and its Manifest inline (a literal in the
+                                              call); store.upsert_snapshot reads it
     llm/outlook/run._build_row                -> OutlookRow; store.write_outlook reads it
     llm/watch._row                            -> WatchItem | None; store.upsert_watch_items reads a list of them
 
-Not typed, on purpose: `store.write_ledger` (keyword arguments only, never a
-dict passed around), the model's raw answer before validation (the schema
-in `llm/instrument.py` is its contract), the gate's verdict per article
-(`Article["relevance"]`: model fields plus a few the gate adds), digests.
+Not typed, on purpose: `store.write_ledger` (keyword arguments only), the model's raw answer before
+validation (`llm/instrument.py`'s schema is its contract), the gate's verdict per article, digests.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-from typing import Any, Dict, List, NotRequired, Optional, Tuple, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 __all__ = [
     "Article", "PoolReport", "CandidatePool", "StoryCheck", "Rejection", "SameStory", "GateLabel",
@@ -82,17 +66,17 @@ class Article(TypedDict, total=False):
     summary: str
     summary_word_count: int
     stale_republication: bool
-    themes: List[str]
-    relevance: Dict[str, Any]           # the gate's verdict: model fields plus label, ledgers, input_mode
+    themes: list[str]
+    relevance: dict[str, Any]           # the gate's verdict: model fields plus label, ledgers, input_mode
     _resolved: bool
     wall_override: bool
     body_quality_digest: str
     body_quality: str
-    digest: Dict[str, Any] | None       # the digest model's answer, as decoded
+    digest: dict[str, Any] | None       # the digest model's answer, as decoded
     body_status: str
     body_clipped: bool
     body_chars_original: int
-    masked_digest: Dict[str, Any] | None
+    masked_digest: dict[str, Any] | None
     masked_title: str
     masked_text: str
     content: str
@@ -107,36 +91,36 @@ class PoolReport(TypedDict):
     country_iso2: str
     query_name: str
     query_name_overridden: bool
-    per_theme: Dict[str, int]
+    per_theme: dict[str, int]
     fetched: int
     stale_republications: int
     after_dedupe: int
-    top_publishers: List[Tuple[str, int]]
-    errors: Dict[str, str]
-    digests: NotRequired[Dict[str, int]]
-    body_status: NotRequired[Dict[str, int]]
+    top_publishers: list[tuple[str, int]]
+    errors: dict[str, str]
+    digests: NotRequired[dict[str, int]]
+    body_status: NotRequired[dict[str, int]]
     gate: NotRequired[GateCounts]
-    per_ledger: NotRequired[Dict[str, int]]
-    rejected: NotRequired[List[Rejection]]
+    per_ledger: NotRequired[dict[str, int]]
+    rejected: NotRequired[list[Rejection]]
     duplicate_slots: NotRequired[int]
-    same_story: NotRequired[Dict[str, Any]]     # method, problem and the story counts spread in
-    selection: NotRequired[Dict[str, Any]]      # settle's own tallies, which grow with each selection fix
-    mask: NotRequired[Dict[str, Any]]           # the masking census, likewise
+    same_story: NotRequired[dict[str, Any]]     # method, problem and the story counts spread in
+    selection: NotRequired[dict[str, Any]]      # settle's own tallies, which grow with each selection fix
+    mask: NotRequired[dict[str, Any]]           # the masking census, likewise
 
 
 class CandidatePool(TypedDict):
     """What `retrieval.fetch_candidates` returns; `gather.fetch_candidate_pool` splits it."""
-    items: List[Article]
+    items: list[Article]
     report: PoolReport
 
 
 class StoryCheck(TypedDict):
     """One story, one article. Built by `stories.dedupe_stories` (and
     `dedupe_selected`); read by selection, settle, assemble and the manifest."""
-    same_story_as: Dict[str, str]       # url set aside -> url kept
+    same_story_as: dict[str, str]       # url set aside -> url kept
     method: str
     problem: str | None
-    counts: NotRequired[Dict[str, int]]
+    counts: NotRequired[dict[str, int]]
 
 
 class Rejection(TypedDict):
@@ -144,7 +128,7 @@ class Rejection(TypedDict):
     url: str
     title: str
     publisher: str
-    themes: List[str]
+    themes: list[str]
     label: str
     reason: str
 
@@ -167,17 +151,18 @@ class GateLabel(TypedDict):
     content_sha256: str
     label: str
     reason: str
-    ledgers: List[str]
+    ledgers: list[str]
     what_happened: str
     exclusion: str
     test: str
     high_impact_event: bool
     ledger: str
     input_mode: str
-    themes: List[str]
+    themes: list[str]
 
 
 class GateCounts(TypedDict):
+    """The gate's tallies for one country. Built in `selection.select`; read by census and settle."""
     candidates: int
     classified: int
     eligible: int
@@ -185,31 +170,31 @@ class GateCounts(TypedDict):
     selected: int
     budget: int
     t5_selected: int
-    rejected_by_label: Dict[str, int]
+    rejected_by_label: dict[str, int]
 
 
 class GateResult(TypedDict):
     """The selection. Built by `selection.select`, refilled in place by
     `selection.refill`; read by settle, assemble, census, scorer_payload and pipeline."""
-    selected: List[Article]
-    ranked: List[Article]
-    excluded: Dict[str, str]            # url -> why it was excluded after the first cut
+    selected: list[Article]
+    ranked: list[Article]
+    excluded: dict[str, str]            # url -> why it was excluded after the first cut
     t5_cap: int
-    eligible: List[Article]
-    rejected: List[Rejection]
-    same_story: List[SameStory]
-    gate_labels: List[GateLabel]
-    per_theme: Dict[str, int]
-    per_ledger: Dict[str, int]
+    eligible: list[Article]
+    rejected: list[Rejection]
+    same_story: list[SameStory]
+    gate_labels: list[GateLabel]
+    per_theme: dict[str, int]
+    per_ledger: dict[str, int]
     counts: GateCounts
 
 
 class Gathered(TypedDict):
     """Everything before selection. Built by `gather.gather_candidates`; read by assemble."""
     econ: Economics
-    candidates: List[Article]
+    candidates: list[Article]
     pool_report: PoolReport
-    labels: Dict[str, Dict[str, Any]]   # relevance key -> the gate's verdict
+    labels: dict[str, dict[str, Any]]   # relevance key -> the gate's verdict
     stories: StoryCheck
 
 
@@ -218,6 +203,7 @@ class Gathered(TypedDict):
 # =============================================================================
 
 class HistoryPoint(TypedDict):
+    """One year of an indicator's history, as the payload shows it."""
     year: int
     value: float | int | str            # "unknown" where the year has no observation
 
@@ -235,7 +221,7 @@ class EconomicsIndicator(TypedDict):
     as_of_scheme: str
     staleness_days: int
     stale_for_its_cadence: bool
-    history: List[HistoryPoint]
+    history: list[HistoryPoint]
     direction: str
     accelerating: bool | None
     observed: int
@@ -243,12 +229,14 @@ class EconomicsIndicator(TypedDict):
 
 
 class EconomicsLedger(TypedDict):
+    """One ledger's question and its resolved indicators."""
     question: str
-    indicators: List[EconomicsIndicator]
+    indicators: list[EconomicsIndicator]
     note: NotRequired[str]              # only on a ledger that resolved nothing
 
 
 class DroppedIndicator(TypedDict):
+    """A registry indicator that did not resolve, and why."""
     code: str
     ledger: str
     source: str
@@ -259,18 +247,18 @@ class DroppedIndicator(TypedDict):
 class Resolution(TypedDict):
     """What resolved against what the registry promised. Built by
     `build_economics_block`; copied whole into `Census["indicators"]`."""
-    expected_by_ledger: Dict[str, int]
-    resolved_by_ledger: Dict[str, int]
-    empty_ledgers: List[str]
-    by_source: Dict[str, Dict[str, int]]
-    dropped: List[DroppedIndicator]
-    as_of_schemes: Dict[str, int]
+    expected_by_ledger: dict[str, int]
+    resolved_by_ledger: dict[str, int]
+    empty_ledgers: list[str]
+    by_source: dict[str, dict[str, int]]
+    dropped: list[DroppedIndicator]
+    as_of_schemes: dict[str, int]
 
 
 class Economics(TypedDict):
     """Built by `scorer_payload.build_economics_block`; read by census,
     data_score, panels, assemble and pipeline (the manifest's indicator list)."""
-    ledgers: Dict[str, EconomicsLedger]
+    ledgers: dict[str, EconomicsLedger]
     resolution: Resolution
 
 
@@ -279,24 +267,26 @@ class Economics(TypedDict):
 # =============================================================================
 
 class CoverageComponents(TypedDict):
-    components: Dict[str, float]
-    weights: Dict[str, float]
+    """The evidence-coverage components and their weights."""
+    components: dict[str, float]
+    weights: dict[str, float]
 
 
 class CensusArticles(TypedDict):
+    """The census's article counts, from fetch to digest. Built by `census.build_census`."""
     fetched: int
     stale_republications: int
     after_dedupe: int
-    per_theme_fetched: Dict[str, int]
+    per_theme_fetched: dict[str, int]
     passed_gate: int
     selected: int
     budget: int
-    rejected_by_label: Dict[str, int]
-    gate_labels: List[GateLabel]
-    per_theme_selected: Dict[str, int]
-    per_ledger_selected: Dict[str, int]
-    body_status: Dict[str, int]
-    body_quality: Dict[str, int]
+    rejected_by_label: dict[str, int]
+    gate_labels: list[GateLabel]
+    per_theme_selected: dict[str, int]
+    per_ledger_selected: dict[str, int]
+    body_status: dict[str, int]
+    body_quality: dict[str, int]
     digests_generated: int
     digests_cached: int
     digests_clipped: int
@@ -304,7 +294,7 @@ class CensusArticles(TypedDict):
     digests_failed: int
     duplicate_slots: int
     query_name: str | None
-    selection: Dict[str, Any]           # settle's tallies, as in PoolReport
+    selection: dict[str, Any]           # settle's tallies, as in PoolReport
 
 
 class Census(TypedDict):
@@ -319,8 +309,8 @@ class Census(TypedDict):
     coverage_components: CoverageComponents
     indicators: Resolution
     articles: CensusArticles
-    mask: Dict[str, Any]                # masking tallies; grows with the masking rules
-    versions: Dict[str, Any]            # every version stamp, then the pipeline's additions: open by design
+    mask: dict[str, Any]                # masking tallies; grows with the masking rules
+    versions: dict[str, Any]            # every version stamp, then the pipeline's additions: open by design
 
 
 # =============================================================================
@@ -328,14 +318,16 @@ class Census(TypedDict):
 # =============================================================================
 
 class PayloadCountry(TypedDict):
+    """The country block of a named payload."""
     iso2: str
     name: str
 
 
 class ArticleCoverage(TypedDict):
+    """How much news the payload carries against its budget."""
     note: str
-    selected_per_theme: Dict[str, int]
-    selected_per_ledger: Dict[str, int]
+    selected_per_theme: dict[str, int]
+    selected_per_ledger: dict[str, int]
     candidates_fetched: int
     passed_the_gate: int
     selected: int
@@ -343,24 +335,26 @@ class ArticleCoverage(TypedDict):
 
 
 class PayloadDigest(TypedDict):
+    """An article's digest as the scorer reads it."""
     what_happened: str | None
-    institutions: List[Any]             # as the digest model wrote them
+    institutions: list[Any]             # as the digest model wrote them
     direction: str | None
-    numbers: List[Any]
+    numbers: list[Any]
 
 
 class PayloadArticle(TypedDict):
     id: str
-    publisher: NotRequired[str | None]  # named payloads, and masked ones rebuilt from before 2026-11-28
+    publisher: NotRequired[str | None]  # named payloads, and masked ones rebuilt from older stored weeks
     published: str
     title: str | None
-    themes: List[str]
-    ledgers: List[str]
+    themes: list[str]
+    ledgers: list[str]
     body_status: str
     digest: NotRequired[PayloadDigest]  # only where the article was digested
 
 
 class PayloadFullText(TypedDict):
+    """One article body the scorer reads in full."""
     id: str
     title: str | None
     publisher: NotRequired[str | None]
@@ -374,34 +368,34 @@ class ScorerPayload(TypedDict):
     """The scorer's user turn. Built by `scorer_payload.build_scoring_payload`;
     serialized by `scorer.sent_bytes` and read by `scorer.score_country`, the
     validator (`article_texts`, `title_only_ids`), the gazetteer check, replay,
-    reconstruct and the benchmark. There is no economics block in it since
-    step 5c: the data half is scored in code (`Economics` is in the manifest)."""
+    reconstruct and the benchmark. It has no economics block: the data half is
+    scored in code (`Economics` is in the manifest)."""
     country: NotRequired[PayloadCountry]  # named payloads only
     as_of: str
     window: str
-    structural_facts: Dict[str, Any]    # the country's facts from structural_facts.py, or a note; open
+    structural_facts: dict[str, Any]    # the country's facts from structural_facts.py, or a note; open
     article_coverage: ArticleCoverage
-    articles: List[PayloadArticle]
-    full_texts: List[PayloadFullText]
-    evidence_coverage_components: Dict[str, Any]  # a note, then the coverage components key-sorted
+    articles: list[PayloadArticle]
+    full_texts: list[PayloadFullText]
+    evidence_coverage_components: dict[str, Any]  # a note, then the coverage components key-sorted
 
 
 class AssembledCountry(TypedDict):
     """One country ready to score. Built by `assemble.assemble_country`; read by pipeline."""
-    items: List[Article]
+    items: list[Article]
     gate: GateResult
     stories: StoryCheck
     econ: Economics
     census: Census
     scoring_payload: ScorerPayload
     scoring_payload_named: ScorerPayload
-    article_ids: List[str]
+    article_ids: list[str]
     payload_tokens: int
-    candidates: List[Article]
-    labels: Dict[str, Dict[str, Any]]
-    mask: Dict[str, Any]
-    selection: Dict[str, Any]
-    post_selection_same_story: List[SameStory]
+    candidates: list[Article]
+    labels: dict[str, dict[str, Any]]
+    mask: dict[str, Any]
+    selection: dict[str, Any]
+    post_selection_same_story: list[SameStory]
 
 
 # =============================================================================
@@ -411,12 +405,13 @@ class AssembledCountry(TypedDict):
 class QuestionAnswer(TypedDict):
     """One question's validated answer. Built by `validate.validate` and the merges."""
     level: int | None
-    evidence: List[str]
+    evidence: list[str]
     quote: str
     note: str
 
 
 class ScheduledEvent(TypedDict):
+    """A dated future event the scorer cited, with the question it bears on."""
     article_id: str
     date: str
     event: str
@@ -428,9 +423,9 @@ class MergeRecord(TypedDict):
     """How several calls became one answer. Built by `combine.merge_answers` /
     `vote_merge`; `run_scoring` adds `unanimous`."""
     k: int
-    votes: Dict[str, List[int | None]]
+    votes: dict[str, list[int | None]]
     extended: bool
-    tied: List[str]
+    tied: list[str]
     unanimous: NotRequired[bool]
 
 
@@ -438,14 +433,15 @@ class ModelAnswer(TypedDict):
     """The checklist answer after validation (`validate.validate(...)["answer"]`)
     or after the vote (`merge_answers`, `vote_merge`, which add `merge`). Read
     by `combine.combine`, the canary, replay and the benchmark."""
-    questions: Dict[str, QuestionAnswer]
-    scheduled_events: List[ScheduledEvent]
-    condition_flags: Dict[str, bool]
+    questions: dict[str, QuestionAnswer]
+    scheduled_events: list[ScheduledEvent]
+    condition_flags: dict[str, bool]
     bullet_summary: str
     merge: NotRequired[MergeRecord]
 
 
 class Violation(TypedDict):
+    """One validator finding about a scorer answer."""
     field: str
     problem: str
     raw: Any                            # whatever the model sent in that field
@@ -455,11 +451,11 @@ class ScorerCall(TypedDict):
     """One scorer call. Built by `scorer.score_country`; read by
     `combine.run_scoring`, pipeline (`_vote`, the diagnostics), replay and the benchmark."""
     answer: ModelAnswer | None          # None when the call failed
-    violations: List[Violation]
-    counts: Dict[str, int]
-    badge: Dict[str, Any] | None        # the sanctions badge from legal_restrictions.yaml
+    violations: list[Violation]
+    counts: dict[str, int]
+    badge: dict[str, Any] | None        # the sanctions badge from legal_restrictions.yaml
     raw: Any                            # the decoded model output, before validation
-    meta: Dict[str, Any]                # what the provider reported, plus the request parameters
+    meta: dict[str, Any]                # what the provider reported, plus the request parameters
     sent_sha256: str
     prompt_version: str
     instrument: str
@@ -473,7 +469,7 @@ class ScorerCall(TypedDict):
 class ScoredQuestion(TypedDict):
     """A question as `combine.combine` keeps it: the answer plus carry-forward."""
     level: int | None
-    evidence: List[str]
+    evidence: list[str]
     quote: NotRequired[str]             # absent on a question no answer covered
     note: str
     carried: bool
@@ -482,14 +478,16 @@ class ScoredQuestion(TypedDict):
 
 
 class EventsBlock(TypedDict):
-    valid: List[ScheduledEvent]
+    """The scheduled events' effect on the 3-month score. Built by `combine.combine`."""
+    valid: list[ScheduledEvent]
     delta: int
     sum: int
-    per_event: List[Any]
+    per_event: list[Any]
     score_3m: int
 
 
 class CarryRecord(TypedDict):
+    """What carry-forward saw and carried. Built by `combine._carry`."""
     ran: bool
     history_rows: int
     usable_rows: int
@@ -501,14 +499,15 @@ CarryLogEntry = TypedDict("CarryLogEntry", {
     "question": str,
     "level": int,
     "from": str,
-    "model": Optional[str],
+    "model": str | None,
 })
 
 
 class ArticleWeight(TypedDict):
+    """An article's weight: the sum of the levels of the questions that cited it."""
     id: str
     weight: int
-    questions: List[str]
+    questions: list[str]
 
 
 class ScoringResult(TypedDict):
@@ -517,26 +516,26 @@ class ScoringResult(TypedDict):
     the canary, replay, reconstruct and the quality report."""
     prompt_version: str
     questions_version: str
-    constants: Dict[str, Any]           # instrument.SCORING, whole
-    indicators: Dict[str, Any]          # data_score's per-indicator record
-    unscored_indicators: List[Any]
-    data_scores: Dict[str, Any]
-    n_indicators_by_ledger: Dict[str, int]
-    questions: Dict[str, ScoredQuestion]
-    news_scores: Dict[str, Any]
-    ledgers: Dict[str, Dict[str, Any]]
-    composite: Dict[str, Any]
+    constants: dict[str, Any]           # instrument.SCORING, whole
+    indicators: dict[str, Any]          # data_score's per-indicator record
+    unscored_indicators: list[Any]
+    data_scores: dict[str, Any]
+    n_indicators_by_ledger: dict[str, int]
+    questions: dict[str, ScoredQuestion]
+    news_scores: dict[str, Any]
+    ledgers: dict[str, dict[str, Any]]
+    composite: dict[str, Any]
     events: EventsBlock
     score_12m: int
     score_3m: int
-    ledger_ints: Dict[str, int | None]
-    article_weights: List[ArticleWeight]
-    subscore_text: Dict[str, str]
-    condition_flags: Dict[str, bool]
+    ledger_ints: dict[str, int | None]
+    article_weights: list[ArticleWeight]
+    subscore_text: dict[str, str]
+    condition_flags: dict[str, bool]
     bullet_summary: str
-    validation: Dict[str, Any]          # {"violations", "counts"} when given, else {}
+    validation: dict[str, Any]          # {"violations", "counts"} when given, else {}
     carry: CarryRecord
-    carry_log: List[CarryLogEntry]
+    carry_log: list[CarryLogEntry]
     merge: MergeRecord | None
 
 
@@ -558,22 +557,25 @@ class TopArticle(TypedDict):
 
 
 class ManifestArticle(TypedDict):
+    """A selected article as the manifest keeps it."""
     id: str | None
     url: str | None
     content_sha256: str
     body_status: str | None
     body_quality: str | None
     title: str | None
-    themes: List[str]
+    themes: list[str]
 
 
 class ManifestSameStory(TypedDict):
+    """The same-story check as the manifest keeps it."""
     method: str
     problem: str | None
-    articles: List[SameStory]
+    articles: list[SameStory]
 
 
 class ManifestIndicator(TypedDict):
+    """An indicator's period and vintage as the manifest keeps them."""
     code: str
     period: int | str | None
     as_of: str
@@ -585,10 +587,10 @@ class Manifest(TypedDict):
     stored as `risk_snapshot.manifest`; read by reconstruct, replay, the quality
     report, carry-forward, audit and week-report."""
     census: Census
-    selected: List[ManifestArticle]
-    rejected: List[Rejection]
+    selected: list[ManifestArticle]
+    rejected: list[Rejection]
     same_story: ManifestSameStory
-    indicators: List[ManifestIndicator]
+    indicators: list[ManifestIndicator]
     scoring: ScoringResult
 
 
@@ -602,11 +604,11 @@ class SnapshotRow(TypedDict):
     order_score: int | None
     information_score: int | None
     edge_score: int | None
-    condition_flags: Dict[str, bool]
+    condition_flags: dict[str, bool]
     bullet_summary: str
-    subscore_evidence: Dict[str, str]
-    article_scores: List[ArticleWeight]
-    top_articles: List[TopArticle]
+    subscore_evidence: dict[str, str]
+    article_scores: list[ArticleWeight]
+    top_articles: list[TopArticle]
     evidence_coverage: int
     coverage_components: CoverageComponents
     payload_fingerprint: str
@@ -619,7 +621,7 @@ class SnapshotRow(TypedDict):
     payload_tokens: int
     scorer_input_sha256: str
     scoring_params: str
-    restricted_badge: Dict[str, Any] | None
+    restricted_badge: dict[str, Any] | None
     manifest: Manifest
 
 
@@ -632,7 +634,7 @@ class OutlookHorizon(TypedDict):
     direction: str
     score_low: int
     score_high: int
-    p_band: Dict[str, float]
+    p_band: dict[str, float]
 
 
 class OutlookRow(TypedDict):
@@ -642,14 +644,14 @@ class OutlookRow(TypedDict):
     run_date: dt.date
     horizon_4w: OutlookHorizon
     horizon_12w: OutlookHorizon
-    ledger_direction: Dict[str, str]
-    drivers: List[Dict[str, Any]]       # validated drivers: question, ledger, direction, why, evidence
+    ledger_direction: dict[str, str]
+    drivers: list[dict[str, Any]]       # validated drivers: question, ledger, direction, why, evidence
     base_case: str
     upside_risk: str
     downside_risk: str
     headed_text: str
     confidence: float
-    key_uncertainties: List[str]
+    key_uncertainties: list[str]
     changes_since_last: str
     outlook_prompt_version: str
     outlook_model: str
@@ -658,7 +660,7 @@ class OutlookRow(TypedDict):
     lessons_version: str | None
     inputs_fingerprint: str
     payload_tokens: int
-    manifest: Dict[str, Any]            # the assembled blocks spread in, then the call's record: open
+    manifest: dict[str, Any]            # the assembled blocks spread in, then the call's record: open
 
 
 class WatchItem(TypedDict):
@@ -672,7 +674,7 @@ class WatchItem(TypedDict):
     window_end: dt.date
     question: str | None
     expected_direction: str
-    source: Dict[str, Any]              # which answer or calendar row proposed it
+    source: dict[str, Any]              # which answer or calendar row proposed it
     first_seen_run_date: dt.date
     last_seen_run_date: dt.date
     seen_count: int

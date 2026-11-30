@@ -1,27 +1,14 @@
+"""Fetch the freshest monthly or quarterly IMF print of each `indicators.IMF_RECENT_INDICATORS` entry.
+
+The World Bank's annual values lag a year or two; the weekly run's IMF refresh stores these beside them
+in `indicator_series`. Every failure degrades to "no value", so an IMF outage never aborts the run.
 """
-IMF higher-frequency macro refresh (new IMF Data API, SDMX 2.1).
 
-The World Bank indicators in the main panel are annual and lagged 1–2 years, so a
-country mid-shock shows a badly stale headline (e.g. Argentina inflation reading
-the 2024 annual average of ~220% when the current monthly y/y print is ~32%).
-A few of those indicators exist at monthly/quarterly frequency from the IMF; this
-module fetches the **freshest observation** for each one configured in
-``indicators.IMF_RECENT_INDICATORS`` so the pipeline can store it in
-``indicator_series`` beside the annual values, at its own sub-annual period.
-
-Source: the current IMF Data API (SDMX 2.1) at ``indicators.IMF_DATA_ENDPOINT``.
-The legacy IFS host (``dataservices.imf.org``) was retired. The country dimension
-is ISO-3 (e.g. ``ARG``); for the CPI dataset the IMF already publishes a
-pre-computed year-over-year percent change, so no manual y/y math is required.
-
-Every network/parse failure degrades gracefully to "no value" (``None`` / omitted
-key) so a single country's gap or an IMF outage never aborts the surrounding run
-(mirrors ``political_corruption_fetch`` and ``world_bank`` returning empty).
-"""
+from __future__ import annotations
 
 import logging
 import datetime as _dt
-from typing import Optional, Tuple, Dict, Any
+from typing import Any
 from xml.etree import ElementTree as ET
 
 import requests
@@ -40,7 +27,7 @@ def _localname(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def _period_to_date(time_period: str) -> Optional[_dt.date]:
+def _period_to_date(time_period: str) -> _dt.date | None:
     """Convert an SDMX ``TIME_PERIOD`` to an end-of-period calendar date.
 
     Handles the three frequencies the IMF returns:
@@ -74,13 +61,11 @@ def _period_to_date(time_period: str) -> Optional[_dt.date]:
     return None
 
 
-def _fetch_latest_obs(dataflow: str, key: str, *, start_period: str) -> Optional[Tuple[str, float]]:
+def _fetch_latest_obs(dataflow: str, key: str, *, start_period: str) -> tuple[str, float] | None:
     """Return ``(time_period, value)`` of the latest non-null observation, or ``None``.
 
-    Queries one SDMX series (``dataflow``/``key``) from ``start_period`` onward and
-    scans every ``<Obs>`` for the chronologically-latest numeric value. SDMX period
-    strings are zero-padded (``2026-M03``), so a plain string ``max`` orders them
-    correctly within a single frequency.
+    SDMX period strings are zero-padded (``2026-M03``), so a plain string
+    comparison orders them correctly within one frequency.
     """
     url = f"{indicators.IMF_DATA_ENDPOINT}/{dataflow}/{key}"
     try:
@@ -93,7 +78,7 @@ def _fetch_latest_obs(dataflow: str, key: str, *, start_period: str) -> Optional
         logger.warning("IMF fetch failed for %s/%s: %s", dataflow, key, e)
         return None
 
-    best: Optional[Tuple[str, float]] = None
+    best: tuple[str, float] | None = None
     for el in root.iter():
         if _localname(el.tag) != "Obs":
             continue
@@ -110,23 +95,21 @@ def _fetch_latest_obs(dataflow: str, key: str, *, start_period: str) -> Optional
     return best
 
 
-def fetch_recent_indicators(iso3: str) -> Dict[str, Dict[str, Any]]:
-    """Freshest sub-annual observation per configured indicator for one country.
+def fetch_recent_indicators(iso3: str) -> dict[str, dict[str, Any]]:
+    """The freshest sub-annual observation of each configured indicator for one country.
 
     Args:
         iso3: ISO-3 country code (the IMF country-dimension key, e.g. ``'ARG'``).
 
     Returns:
         ``{indicator_display_name: {value, period (date), freq, unit, source}}``.
-        Indicators with no usable IMF observation are simply omitted, so the
-        result may be empty (callers should treat that as "no refresh available").
+        An indicator with no usable observation is omitted, so the result may be empty.
     """
-    out: Dict[str, Dict[str, Any]] = {}
+    out: dict[str, dict[str, Any]] = {}
     if not iso3:
         return out
 
-    # A short window is enough — we only keep the single latest print. Two full
-    # years back guarantees at least one observation even for laggy reporters.
+    # Two years back is enough for one observation even from a slow reporter.
     start_period = str(_dt.date.today().year - 2)
 
     for name, spec in indicators.IMF_RECENT_INDICATORS.items():
@@ -146,8 +129,3 @@ def fetch_recent_indicators(iso3: str) -> Dict[str, Dict[str, Any]]:
             "source": "IMF",
         }
     return out
-
-
-if __name__ == "__main__":  # pragma: no cover - manual smoke test
-    for code in ("ARG", "NGA", "PAK", "USA", "DEU"):
-        print(code, fetch_recent_indicators(code))

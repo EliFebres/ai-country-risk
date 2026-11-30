@@ -1,30 +1,9 @@
-"""
-Acquire the two curated series, with their citations, into `curated.csv`.
+"""Acquire RSF's press-freedom scores and the OECD's PISA means, with citations, into `curated.csv`.
 
-RSF's World Press Freedom Index and the OECD's PISA means are the reason the
-`information` and `edge` ledgers are not one-indicator ledgers. Neither has a
-feed a pipeline can poll: RSF publishes a CSV per index year, PISA publishes
-tables attached to a report. So they are acquired deliberately, by running this,
-and the result is committed as data.
-
-Run it when a new index lands — RSF each May, PISA every three years:
+Run by hand when a new index lands (RSF each May, PISA every three years); the file is committed as
+data. Each source is checked against its own printed figures, and any failed check stops the write.
 
     python -m backend.data_fetching.curated_build
-
-**Everything is checked against the source's own printed figures**, because the
-failure mode here is not a crash. It is a transcription that looks fine: one
-column copied into another, or a step that silently drops every other row. Both
-leave a file that loads cleanly and is wrong. So:
-
-* the OECD average row is read back out of the same table and compared against
-  the published figures;
-* the three PISA domains are checked against each other, because identical
-  columns mean one was copied over another;
-* row counts are asserted against what the source actually contains;
-* a handful of known values are spot-checked.
-
-Any of those failing stops the write. A half-written curated file is worse than
-no curated file, because the census will report it as coverage.
 """
 
 from __future__ import annotations
@@ -34,7 +13,7 @@ import datetime as dt
 import io
 import sys
 import urllib.request
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 from backend.util import roster as roster_mod, paths
 
@@ -62,42 +41,45 @@ COLUMNS = (
 RSF_CSV_URL = "https://rsf.org/sites/default/files/import_classement/{year}.csv"
 RSF_INDEX_URL = "https://rsf.org/en/index"
 
-# The index years to load. RSF rebuilt its methodology for the 2022 edition, so
-# 2022 is the earliest edition whose score is comparable with today's — an
-# earlier one would look like a trend and be a change of instrument.
+# From 2022, the first edition under RSF's current methodology: an earlier score is a different instrument.
 RSF_YEARS = (2022, 2023, 2024, 2025, 2026)
 
-# An index published in May of year N assesses the calendar year that closed the
-# previous December. Recording the period as the index year would put `as_of`
-# seven months before the period it describes had even ended.
+# The index published in May of year N assesses calendar year N-1.
 RSF_PERIOD_OFFSET = -1
 
 # RSF publishes on World Press Freedom Day.
 RSF_PUBLICATION = (5, 3)
 
 RSF_SPOT_CHECKS = {
-    # Verified against the RSF index page and a second source (Wikipedia's
-    # World Press Freedom Index table, retrieved 2026-09-22). Six countries
-    # agreed exactly; four of them are pinned here.
+    # Checked against the RSF index page and Wikipedia's World Press Freedom
+    # Index table (retrieved 2026-09-22), where all six compared agreed exactly.
     2026: {"NOR": 92.72, "PRT": 83.71, "DEU": 82.17, "USA": 62.61},
 }
 
 
 def _get(url: str) -> bytes:
+    """The body of one GET, with the builder's User-Agent."""
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
 
-def fetch_rsf(years: Tuple[int, ...] = RSF_YEARS) -> Dict[str, Dict[int, float]]:
-    """Return ``{iso3: {period_year: score}}`` for the roster, from RSF's CSVs.
+def fetch_rsf(years: tuple[int, ...] = RSF_YEARS) -> dict[str, dict[int, float]]:
+    """Read every roster country's RSF score from each index year's CSV.
+
+    Args:
+        years: The index years to read.
+
+    Returns:
+        ``{iso3: {period_year: score}}`` for every roster country (empty where RSF has none),
+        the period being the calendar year the index assesses.
 
     Raises:
-        ValueError: if a year's file is missing countries the roster needs, or a
-            spot check fails.
+        ValueError: If a year's file has no rows or no score column, a score is
+            outside 0 to 100, or a spot check fails.
     """
     wanted = {c["iso3"]: c["iso2"] for c in roster_mod.COUNTRY_ROSTER}
-    out: Dict[str, Dict[int, float]] = {iso3: {} for iso3 in wanted}
+    out: dict[str, dict[int, float]] = {iso3: {} for iso3 in wanted}
 
     for year in years:
         raw = _get(RSF_CSV_URL.format(year=year))
@@ -162,9 +144,7 @@ PISA_SOURCE_TABLE = (
 PISA_ROUND = 2022
 PISA_PUBLISHED = dt.date(2023, 12, 5)
 
-# The OECD averages printed in the same table. These are the validation anchor:
-# if the sheet is reshaped, or a column is read into the wrong slot, these stop
-# matching before anything is written.
+# The OECD averages printed in the same table: a reshaped sheet or a misread column stops matching them.
 PISA_OECD_AVERAGE = {
     "mathematics": 472.35765,
     "reading": 475.588199,
@@ -197,34 +177,25 @@ PISA_NAME_TO_ISO2 = {
     "United States": "US",
 }
 
-# China did not sit PISA 2022 — the four-province sample (B-S-J-Z) took part in
-# 2018 and is not the country in any case. Recording it as "China" would be the
-# same error as a roster name that means something else, so it is excluded
-# explicitly as well as being absent from the source.
+# China did not sit PISA 2022, and its four-province sample (B-S-J-Z, 2018) is not the country: excluded explicitly.
 PISA_EXCLUDED = {"CN"}
 
 
-def _clean_pisa_name(value: Any) -> Optional[str]:
+PisaRow = tuple[str, float, float, float]
+
+
+def _clean_pisa_name(value: Any) -> str | None:
+    """A Table I.1 row name without its footnote stars, or None if the cell holds no text."""
     if not isinstance(value, str):
         return None
     name = value.strip().rstrip("*").strip()
     return name or None
 
 
-def fetch_pisa() -> Dict[str, Dict[str, float]]:
-    """Return ``{iso2: {"mean", "mathematics", "reading", "science"}}``.
-
-    Raises:
-        ValueError: if the OECD averages, the row count, the spot checks or the
-            column-distinctness check fail.
-    """
-    import pandas as pd
-
-    raw = _get(PISA_XLSX_URL)
-    frame = pd.read_excel(io.BytesIO(raw), sheet_name=PISA_SHEET, header=None)
-
-    rows: List[Tuple[str, float, float, float]] = []
-    averages: Optional[Tuple[float, float, float]] = None
+def _read_pisa_rows(frame: Any) -> tuple[list[PisaRow], tuple[float, float, float] | None]:
+    """Table I.1's country rows (name, maths, reading, science) and its OECD average row."""
+    rows: list[PisaRow] = []
+    averages: tuple[float, float, float] | None = None
 
     for i in range(len(frame)):
         name = _clean_pisa_name(frame.iloc[i, 0])
@@ -236,17 +207,18 @@ def fetch_pisa() -> Dict[str, Dict[str, float]]:
             science = float(frame.iloc[i, 3])
         except (TypeError, ValueError):
             continue
-        # `float(nan)` succeeds, so a title or footnote row — text in column 0
-        # and empty cells beside it — reads as a data row unless NaN is rejected
-        # explicitly. That was worth eight phantom countries on the first run.
+        # `float(nan)` succeeds: without this a title or footnote row reads as a phantom country.
         if any(v != v for v in (maths, reading, science)):
             continue
         if name == "OECD average":
             averages = (maths, reading, science)
             continue
         rows.append((name, maths, reading, science))
+    return rows, averages
 
-    # --- validation, before anything is written ----------------------------
+
+def _check_pisa(rows: list[PisaRow], averages: tuple[float, float, float] | None) -> None:
+    """Raise unless the averages, the row count, the domains' distinctness and the spot checks hold."""
     if averages is None:
         raise ValueError("PISA: the OECD average row was not found in Table I.1")
     for domain, got, expected in zip(
@@ -283,7 +255,27 @@ def fetch_pisa() -> Dict[str, Dict[str, float]]:
             if e is not None and abs(g - e) > 0.01:
                 raise ValueError(f"PISA {name} {domain}: expected {e}, read {g}")
 
-    out: Dict[str, Dict[str, float]] = {}
+
+def fetch_pisa() -> dict[str, dict[str, float]]:
+    """Read every roster country's PISA 2022 means from Table I.1, after checking the table.
+
+    Returns:
+        ``{iso2: {"mean", "mathematics", "reading", "science"}}``, rounded to 2 places;
+        a roster country that did not sit PISA 2022 is absent.
+
+    Raises:
+        ValueError: If the OECD averages, the row count, the spot checks, the
+            column-distinctness check or a score's plausibility fail.
+    """
+    import pandas as pd
+
+    raw = _get(PISA_XLSX_URL)
+    frame = pd.read_excel(io.BytesIO(raw), sheet_name=PISA_SHEET, header=None)
+
+    rows, averages = _read_pisa_rows(frame)
+    _check_pisa(rows, averages)
+
+    out: dict[str, dict[str, float]] = {}
     for name, maths, reading, science in rows:
         iso2 = PISA_NAME_TO_ISO2.get(name)
         if not iso2 or iso2 in PISA_EXCLUDED:
@@ -309,10 +301,20 @@ def fetch_pisa() -> Dict[str, Dict[str, float]]:
 
 
 def build(out_path: Any = None) -> int:
-    """Acquire both series and write `curated.csv`. Returns the row count."""
+    """Acquire both series and write `curated.csv`; its printed lines are the command's output.
+
+    Args:
+        out_path: The CSV to write, or None for ``OUT_PATH``.
+
+    Returns:
+        The number of rows written.
+
+    Raises:
+        ValueError: If a source fails its checks (nothing is written).
+    """
     out_path = out_path or OUT_PATH
     retrieved = dt.date.today().isoformat()
-    rows: List[Dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
 
     print("Reporters Without Borders — World Press Freedom Index")
     rsf = fetch_rsf()

@@ -1,28 +1,16 @@
-"""
-The country roster, its lookups, and each country's declared monetary regime.
+"""The country roster (the run's universe), its lookups, and each country's declared monetary regime.
 
-Only literals—no runtime imports—to avoid circular dependencies.
+Literals only, no backend imports, so any module can import it without a cycle.
 """
+
+from __future__ import annotations
 
 # ---------------------------------------------------------------------------
-# Monetary regime — declared, because no machine-readable source states it.
+# Monetary regime: declared, since the IMF's AREAER classification exists only as a PDF table.
 # ---------------------------------------------------------------------------
-# A 7% policy rate means something different in a country that sets its own rate
-# than in one that imports Frankfurt's, and a current-account deficit means
-# something different under a currency board than under a float. The scorer is
-# told this before it reads a single number.
-#
-# The IMF publishes its exchange-rate-arrangement classification once a year, as
-# a table in a PDF. There is no endpoint. So this is written down once, with the
-# reasoning in the field itself, rather than scraped badly.
-#
-#   regime       — what the exchange rate actually does
-#   sovereignty  — full | constrained | none. Whether the country can set policy
-#                  for its own conditions. `none` is not a judgement about
-#                  competence; it is a statement that the instrument is not
-#                  theirs to use.
-#
-# Reviewed 2026-09-22 against the IMF AREAER categories.
+# The scorer is told it first, because a policy rate or a deficit reads differently under a peg.
+#   regime       - what the exchange rate actually does
+#   sovereignty  - full | constrained | none: whether the country can set policy for its own conditions
 
 _EURO = {"regime": "shared currency (euro area)", "sovereignty": "none"}
 _FLOAT = {"regime": "own currency, floating", "sovereignty": "full"}
@@ -35,21 +23,15 @@ MONETARY_REGIME: dict[str, dict[str, str]] = {
     "PT": _EURO,
 
     # --- Pegged, to varying degrees of hardness -----------------------------
-    # A currency board: the monetary base is fully backed and the rate is
-    # defended mechanically, so there is no domestic policy rate to speak of.
+    # A currency board: the rate is defended mechanically, so there is no domestic policy rate.
     "HK": {"regime": "currency board (linked to the US dollar)", "sovereignty": "none"},
-    # Conventional dollar pegs. The rate follows the Fed; fiscal policy carries
-    # the adjustment instead.
+    # Conventional dollar pegs: the rate follows the Fed and fiscal policy carries the adjustment.
     "AE": _USD_PEG, "QA": _USD_PEG, "SA": _USD_PEG,
-    # A basket peg whose weights are not published, which is its own kind of
-    # opacity and belongs in the `information` reading as well as this one.
+    # A basket peg with unpublished weights, an opacity the `information` reading also carries.
     "KW": {"regime": "peg to an undisclosed currency basket", "sovereignty": "constrained"},
-    # Denmark holds the krone inside a narrow band against the euro under
-    # ERM II, so it follows ECB decisions without a vote on them.
+    # ERM II's narrow band against the euro: it follows ECB decisions without a vote on them.
     "DK": {"regime": "peg to the euro (ERM II)", "sovereignty": "constrained"},
-    # Singapore's policy instrument IS the exchange rate: MAS targets a band for
-    # the trade-weighted dollar rather than setting an interest rate. Real
-    # sovereignty, exercised through a different lever.
+    # MAS targets a band for the trade-weighted dollar instead of setting an interest rate.
     "SG": {"regime": "managed exchange rate as the policy instrument",
            "sovereignty": "constrained"},
     # A managed float against an undisclosed basket, with capital controls.
@@ -57,8 +39,7 @@ MONETARY_REGIME: dict[str, dict[str, str]] = {
            "sovereignty": "constrained"},
 
     # --- Own currency, own policy rate --------------------------------------
-    # Includes several heavily managed floats (Egypt, India, Türkiye): the
-    # instrument is theirs, whatever they choose to do with it.
+    # Includes heavily managed floats (Egypt, India, Türkiye): the instrument is still theirs.
     "AU": _FLOAT, "BR": _FLOAT, "CA": _FLOAT, "CH": _FLOAT, "CL": _FLOAT,
     "CO": _FLOAT, "CZ": _FLOAT, "EG": _FLOAT, "GB": _FLOAT, "HU": _FLOAT,
     "ID": _FLOAT, "IL": _FLOAT, "IN": _FLOAT, "JP": _FLOAT, "KR": _FLOAT,
@@ -68,31 +49,18 @@ MONETARY_REGIME: dict[str, dict[str, str]] = {
 }
 
 # ---------------------------------------------------------------------------
-# Country roster — the single source of truth for the run universe.
+# Country roster: the only place countries are defined.
 # ---------------------------------------------------------------------------
-# The coverage rule, in one sentence: every country in the MSCI Developed and
-# Emerging Markets indices, plus Russia. Anything outside those indices is out,
-# however newsworthy — the rule decides membership, not case-by-case judgement.
-#
-# MSCI is the arbiter rather than our own judgement: it maintains the
-# investable-universe classification that the dashboard's audience already
-# thinks in, and it reviews membership annually, so "is this country in scope?"
-# has an answer we do not have to defend.
-#
-# This list is the ONLY place countries are defined. It is seeded into the
-# `country` table on every run (feeds.upsert_countries), and the front-end
-# reads countries, names and map positions from there — so adding or removing a
-# country here requires no front-end change whatsoever.
-#
-# Fields:
-#   name  — display name, also written to country.name
-#   iso2  — World Bank query code and the database primary key
-#   iso3  — OWID / IMF join key
-#   tier  — DM | EM | Special; why the entry is here (documentation)
-#   lat/lng — map marker position, seeded to country.lat/country.lng
+# Every country in the MSCI Developed and Emerging Markets indices, plus Russia: MSCI decides scope,
+# not case-by-case judgement. Seeded into `country` every run (feeds.upsert_countries), which the frontend reads.
+#   name    - display name, also written to country.name
+#   iso2    - World Bank query code and the database primary key
+#   iso3    - OWID / IMF join key
+#   tier    - DM | EM | Special: why the entry is here
+#   lat/lng - map marker position, seeded to country.lat/country.lng
 # ---------------------------------------------------------------------------
 
-COUNTRY_ROSTER: list[dict] = [
+COUNTRY_ROSTER: list[dict[str, str | float]] = [
     # --- MSCI Developed Markets (23) ---------------------------------------
     {"name": "Australia",             "iso2": "AU", "iso3": "AUS", "tier": "DM", "lat": -24.6809, "lng": 134.53},
     {"name": "Austria",               "iso2": "AT", "iso3": "AUT", "tier": "DM", "lat": 47.6082,  "lng": 14.3738},
@@ -145,12 +113,8 @@ COUNTRY_ROSTER: list[dict] = [
     {"name": "United Arab Emirates",  "iso2": "AE", "iso3": "ARE", "tier": "EM", "lat": 24.0,     "lng": 54.0},
 
     # --- Outside both indices (1) ------------------------------------------
-    # Russia was removed from MSCI EM in March 2022 and is currently
-    # unclassified. Kept for its weight in energy/commodity markets and its
-    # volume of risk-relevant news. `llm/legal_restrictions.yaml` marks it
-    # non-investable, which renders a RESTRICTED badge and leaves the score
-    # alone — the observe-only rewrite turned that gate into a badge, so the
-    # number stays the model's own and the legal fact sits beside it.
+    # Unclassified by MSCI, kept for its weight in energy and commodity markets and its volume of
+    # risk news; `llm/legal_restrictions.yaml` gives it a RESTRICTED badge beside an untouched score.
     {"name": "Russia",                "iso2": "RU", "iso3": "RUS", "tier": "Special", "lat": 64.7, "lng": 97.7},
 ]
 
@@ -159,6 +123,5 @@ ISO3_BY_ISO2: dict[str, str] = {c["iso2"]: c["iso3"] for c in COUNTRY_ROSTER}
 COUNTRY_NAME_BY_ISO2: dict[str, str] = {c["iso2"]: c["name"] for c in COUNTRY_ROSTER}
 TIER_BY_ISO2: dict[str, str] = {c["iso2"]: c["tier"] for c in COUNTRY_ROSTER}
 
-# The five countries week one was verified on (docs/series-integrity.md). A run
-# over these is `etl --test-set`; the full roster is a separate decision.
+# The five countries `etl --test-set` runs, the ones the series were verified on (docs/series-integrity.md).
 TEST_SET: tuple[str, ...] = ("US", "PT", "KW", "HK", "TW")

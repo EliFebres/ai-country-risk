@@ -1,23 +1,17 @@
 """The outlook's instrument: its arithmetic, prompt, output schema and versions,
-and the identifiability probe it runs on its own payloads."""
+and the identifiability probe. The outlook forecasts score_12m at two horizons
+after the scorer has written the week; it is versioned apart from the scorer."""
+
+from __future__ import annotations
+
 import json
-from typing import Any, Dict, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from backend.util.hashing import content_hash
 from backend.data_fetching.market_config import FMP_CALENDAR_QUESTION_MAP
 from backend.llm import prompt_files
 from backend.llm.instrument import EVENT_DIRECTIONS, LEDGER_FIELDS, QUESTION_IDS
-
-# ---------------------------------------------------------------------------
-# The outlook instrument: a forecaster beside the scorer.
-# ---------------------------------------------------------------------------
-# The scorer reads a week and answers sixteen questions about it. The outlook
-# reads the scorer's answer, the trend, the open watch list and its own record,
-# and says where score_12m is going: a direction, a range and a probability
-# over three bands at two horizons. It is a forecast, so it is graded later
-# against the snapshot that arrives at the horizon, and the grades come back to
-# it as a calibration memo. Nothing here touches CHECKLIST_PROMPT, QUESTIONS,
-# SCORING or PROMPT_VERSION: the two instruments are versioned apart.
 
 OUTLOOK_DIRECTIONS = ("up", "flat", "down")
 WATCH_KINDS = ("scheduled_event", "calendar", "development", "deadline")
@@ -29,7 +23,7 @@ WATCH_DIRECTIONS = EVENT_DIRECTIONS
 
 #: The arithmetic the outlook and the watch list run on. Inside
 #: OUTLOOK_PROMPT_VERSION, so a changed horizon or weight is a new instrument.
-OUTLOOK_SCORING: Dict[str, Any] = {
+OUTLOOK_SCORING: dict[str, Any] = {
     # The two horizons, in days, and how late a realization may arrive and
     # still count as that horizon. Later than that, up to late_tolerance_days,
     # is written as a plumbing check and excluded from every aggregate.
@@ -49,23 +43,18 @@ OUTLOOK_SCORING: Dict[str, Any] = {
     "development_nearness": 0.5,
     "persistence_cap": 4,
     "edge_question_weight": 0.1,
-    # Added 2026-11-28: a calendar item is scaled by the feed's impact, and one
-    # with no question code (every calendar row) is capped, so routine
-    # releases and speeches cannot fill the top five on nearness alone (the
-    # US list had four Fed speakers at 0.65).
+    # A calendar item is scaled by the feed's impact, and one with no question
+    # code is capped, so routine releases cannot fill the top five on nearness.
     "calendar_impact_factor": {"h": 1.0, "m": 0.6, "other": 0.3},
     "calendar_no_question_cap": 0.5,
-    # Added 2026-11-29 (step 7a): a calendar item takes a question code from
-    # its event name (data_fetching.market_config.FMP_CALENDAR_QUESTION_MAP) and is then
-    # not capped; a High-impact item is not capped whatever its code.
+    # A calendar item takes a question code from its event name and is then not
+    # capped; a High-impact item is not capped whatever its code.
     "calendar_question_map": [[code, list(words)] for code, words in FMP_CALENDAR_QUESTION_MAP],
     "calendar_cap_exempt_impacts": ["h"],
-    # Added 2026-11-29 (step 7a): a country with no High or Medium calendar
-    # row in the window gets its Low rows in the outlook's block, labelled.
+    # A country with no High or Medium calendar row gets its Low rows, labelled.
     "calendar_low_fallback": True,
-    # Added 2026-11-29 (step 7a): the forecast ledger's noise floor is the
-    # measured floor, but never under this. Scores are integers, so a floor of
-    # 0 (gpt-6-luna's) makes "flat" reachable only exactly.
+    # The measured noise floor is never used below this: scores are integers,
+    # so a floor of 0 would make "flat" reachable only exactly.
     "noise_floor_min": 1,
     # The three bands p_band is over, as inclusive score_12m ranges.
     "bands": {"low": [0, 33], "elevated": [34, 66], "high": [67, 100]},
@@ -91,12 +80,17 @@ OUTLOOK_PROMPT = prompt_files.load("outlook")
 
 
 def outlook_prompt_for(as_of: Any, noise_floor: Any) -> str:
-    """The outlook system prompt with the date and the measured noise floor in it.
+    """Return the outlook system prompt with the date and the noise floor in it.
 
     Plain `.replace`, as `prompt_for` does, so braces in the text are safe.
-    `noise_floor` is a short phrase written by the caller ("2 points on
-    score_12m" or "not yet measured"), never a bare number the model has to
-    interpret.
+
+    Args:
+        as_of: The run date; written with `str()`.
+        noise_floor: A short phrase ("2 points on score_12m", "not yet measured"),
+            never a bare number the model has to interpret.
+
+    Returns:
+        The system prompt text.
     """
     text = OUTLOOK_PROMPT.replace("{as_of}", str(as_of))
     return text.replace("{noise_floor}", str(noise_floor))
@@ -105,7 +99,7 @@ def outlook_prompt_for(as_of: Any, noise_floor: Any) -> str:
 _SCORE = {"type": "integer", "minimum": 0, "maximum": 100}
 _PROB = {"type": "number", "minimum": 0, "maximum": 1}
 
-_HORIZON_SCHEMA: Dict[str, Any] = {
+_HORIZON_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "properties": {
@@ -122,7 +116,7 @@ _HORIZON_SCHEMA: Dict[str, Any] = {
     "required": ["direction", "score_low", "score_high", "p_band"],
 }
 
-_DRIVER_SCHEMA: Dict[str, Any] = {
+_DRIVER_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "properties": {
@@ -135,7 +129,7 @@ _DRIVER_SCHEMA: Dict[str, Any] = {
     "required": ["question", "ledger", "direction", "why", "evidence"],
 }
 
-_NEW_WATCH_SCHEMA: Dict[str, Any] = {
+_NEW_WATCH_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "properties": {
@@ -153,14 +147,18 @@ _NEW_WATCH_SCHEMA: Dict[str, Any] = {
 NO_OPEN_ITEMS = "<none>"
 
 
-def build_outlook_schema(open_item_ids: Sequence[str] = ()) -> Dict[str, Any]:
-    """The strict output grammar of the outlook, with the open watch items in it.
+def build_outlook_schema(open_item_ids: Sequence[str] = ()) -> dict[str, Any]:
+    """Return the outlook's strict output grammar, with the open watch items in it.
 
-    Property order is generation order, chosen so evidence comes before
-    conclusions: drivers, then ledger directions, then the horizons, then the
-    uncertainties and confidence, then the prose with headed_text last, then
-    the watch-list verdicts and proposals. The open item ids are an enum so a
-    verdict cannot name an item that was not in front of the model.
+    Property order is generation order, so evidence comes before conclusions;
+    the open item ids are an enum so a verdict cannot name an unseen item.
+
+    Args:
+        open_item_ids: The open watch items the model must resolve; blanks and
+            repeats are dropped, and none at all becomes `NO_OPEN_ITEMS`.
+
+    Returns:
+        The `response_format` json_schema block: name, schema, strict.
     """
     ids = list(dict.fromkeys(i for i in open_item_ids if i)) or [NO_OPEN_ITEMS]
     resolution = {
@@ -174,7 +172,7 @@ def build_outlook_schema(open_item_ids: Sequence[str] = ()) -> Dict[str, Any]:
         },
         "required": ["item_id", "outcome", "evidence", "note"],
     }
-    properties: Dict[str, Any] = {
+    properties: dict[str, Any] = {
         "drivers": {"type": "array", "items": _DRIVER_SCHEMA},
         "ledger_direction": {
             "type": "object",
@@ -209,7 +207,7 @@ def build_outlook_schema(open_item_ids: Sequence[str] = ()) -> Dict[str, Any]:
 
 
 #: The schema's shape with a placeholder item id, for the version.
-OUTLOOK_SCHEMA_TEMPLATE: Dict = build_outlook_schema(["<item-id>"])
+OUTLOOK_SCHEMA_TEMPLATE: dict[str, Any] = build_outlook_schema(["<item-id>"])
 OUTLOOK_SCHEMA_VERSION = content_hash(json.dumps(OUTLOOK_SCHEMA_TEMPLATE, sort_keys=True))
 
 #: Prompt text, schema shape and arithmetic together, like PROMPT_VERSION. The
@@ -220,15 +218,11 @@ OUTLOOK_PROMPT_VERSION = content_hash(
 )
 
 
-# ---------------------------------------------------------------------------
-# The identifiability probe: which country is this masked payload about?
-# ---------------------------------------------------------------------------
-# First written for step 5e (backend/llm/step5e.py), reused by the outlook on
-# its own payloads. One definition, so the two measurements ask the same
-# question.
+# --- The identifiability probe: which country is this masked payload about? ---
+# One definition, so every masking measurement asks the same question.
 
 PROBE_PROMPT = prompt_files.load("probe")
-PROBE_SCHEMA: Dict[str, Any] = {
+PROBE_SCHEMA: dict[str, Any] = {
     "name": "country_probe",
     "schema": {
         "type": "object", "additionalProperties": False,

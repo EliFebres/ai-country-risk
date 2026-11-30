@@ -1,30 +1,17 @@
-"""The frontend's read-only role: create it, prove what it cannot do, read as it.
+"""The frontend's read-only role `frontend_ro`: create it, prove what it cannot do, read as it.
+
+The backend never stores the role's login; `prove` and `outlook` act as the role through the
+owner's connection in a transaction that is always rolled back.
 
     python -m backend.main readonly-role create            # idempotent; no password changes
     python -m backend.main readonly-role create --rotate   # a new password, printed once
     python -m backend.main readonly-role prove
     python -m backend.main readonly-role outlook --iso2 PT
-
-The backend never stores or reads the role's login: the frontend keeps it in
-its own environment. `create` makes `frontend_ro` (LOGIN, a generated
-password) if it does not exist and prints its connection string once; if the
-role exists it changes no password and prints no secret, unless `--rotate`
-asks for a new one, which is printed once the same way. Either way it
-(re)applies the grants: CONNECT on the database, USAGE on `public`, SELECT on
-every table, default privileges so a table the owner creates later is
-readable too, no CREATE on `public`, and membership of the owner in the role
-WITH SET, so the owner can act as the role. Then it runs the proof.
-
-`prove` and `outlook` need no password. They connect as the owner, and inside
-one transaction run `SET LOCAL ROLE frontend_ro`, so every statement after it
-is checked against the role's privileges, not the owner's. That transaction
-is always rolled back and neither function calls commit, so nothing either
-runs can be kept, even a write the role was wrongly allowed to make.
 """
 from __future__ import annotations
 
 import secrets
-from typing import List, Tuple
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, urlparse, urlunparse
 
 from backend.util import env
@@ -33,22 +20,32 @@ env.load()
 
 from backend.util import db  # noqa: E402
 
+if TYPE_CHECKING:
+    from psycopg2.extensions import connection as PgConnection
+
 ROLE = "frontend_ro"
 INSTRUCTION = ("put this in the frontend's environment as DATABASE_URL; "
                "it is not stored anywhere, and is not shown again")
 
 
 def _role_url(owner_url: str, password: str) -> str:
-    """The owner's URL with the role's user and password; host, database and query kept."""
+    """Return the owner's URL with the role's user and password; host, database and query kept."""
     p = urlparse(owner_url)
     netloc = f"{ROLE}:{quote(password, safe='')}@{p.hostname}" + (f":{p.port}" if p.port else "")
     return urlunparse(p._replace(netloc=netloc))
 
 
 def create(rotate: bool = False) -> bool:
-    """Make the role if it is missing, apply the grants, print a new login at most once, prove it.
+    """Make the role if it is missing, apply the grants, print a new login at most once, then prove it.
 
-    Returns the proof's result.
+    The grants: CONNECT, USAGE on `public`, SELECT on every table now and later, no CREATE,
+    and the owner a member WITH SET so `prove` and `outlook` can act as the role.
+
+    Args:
+        rotate: Give an existing role a new password and print it once.
+
+    Returns:
+        The proof's result, True if every attempt behaved as expected.
     """
     password = None
     conn = db.connect()
@@ -89,7 +86,7 @@ def create(rotate: bool = False) -> bool:
     return prove()
 
 
-def _as_role(conn) -> str:
+def _as_role(conn: PgConnection) -> str:
     """Open the transaction and act as the role in it; return `current_user` as the server reports it."""
     conn.autocommit = False
     with conn.cursor() as cur:
@@ -98,7 +95,7 @@ def _as_role(conn) -> str:
         return cur.fetchone()[0]
 
 
-ATTEMPTS: List[Tuple[str, str, bool]] = [
+ATTEMPTS: list[tuple[str, str, bool]] = [
     ("SELECT", "SELECT count(*) FROM risk_snapshot", True),
     ("INSERT", "INSERT INTO country (iso2) VALUES ('ZZ')", False),
     ("UPDATE", "UPDATE country SET iso2 = iso2 WHERE false", False),
@@ -108,14 +105,15 @@ ATTEMPTS: List[Tuple[str, str, bool]] = [
 
 
 def prove() -> bool:
-    """As the role, SELECT must work and INSERT, UPDATE, DELETE and CREATE must be refused (42501).
+    """Check that, as the role, SELECT works and INSERT, UPDATE, DELETE and CREATE are refused (42501).
 
-    One transaction on the owner's connection, `SET LOCAL ROLE`, a savepoint per
-    attempt, and a rollback at the end whatever happened. There is no commit in
-    this function, so an attempt that was wrongly allowed cannot leave a change.
+    A savepoint per attempt and a rollback at the end whatever happened; there is no commit
+    here, so an attempt that was wrongly allowed cannot leave a change.
+
+    Returns:
+        True if the role was assumed and every attempt behaved as expected.
     """
     import psycopg2
-
     import psycopg2.errors
 
     conn = db.connect()
@@ -150,9 +148,8 @@ def prove() -> bool:
     return ok
 
 
-# The four queries the frontend's /api/outlook?iso2=XX route makes, copied
-# verbatim from frontend/app/lib/risk-server.ts, fetchOutlook. Keep them
-# identical to that file: they are here to show what the role reads there.
+# The four queries of the frontend's /api/outlook route (frontend/app/lib/risk-server.ts, fetchOutlook):
+# keep them identical to that file, since they show what the role reads there.
 OUTLOOK_SQL = ("SELECT run_date, headed_text, horizon_4w, horizon_12w, confidence, drivers, changes_since_last, "
                "lessons_version FROM country_outlook WHERE country_iso2 = %s ORDER BY run_date DESC LIMIT 1")
 WATCH_SQL = ("SELECT title, kind, due_date, question, expected_direction, importance, first_seen_run_date "
@@ -164,15 +161,21 @@ PRECISION_SQL = ("SELECT payload->>'precision_12w' FROM snapshot_diagnostic WHER
                  "AND country_iso2 = %s ORDER BY run_date DESC LIMIT 1")
 
 
-def _direction(horizon) -> str:
+def _direction(horizon: Any) -> str:
+    """Return a stored horizon's direction, or the value itself when it is not a dict."""
     return (horizon.get("direction") or "?") if isinstance(horizon, dict) else str(horizon)
 
 
 def outlook(iso2: str) -> bool:
-    """Read one country's outlook as the role, with the frontend's SQL; False if there is none.
+    """Read and print one country's outlook as the role, with the frontend's SQL.
 
-    The same transaction shape as `prove`: `SET LOCAL ROLE`, always rolled
-    back, no commit in this function.
+    The same transaction shape as `prove`: `SET LOCAL ROLE`, always rolled back, no commit.
+
+    Args:
+        iso2: The country's ISO2 code, any case, surrounding spaces ignored.
+
+    Returns:
+        True if the outlook was read; False if the role was not assumed or there is no outlook row.
     """
     iso2 = iso2.strip().upper()
     conn = db.connect()
@@ -209,7 +212,16 @@ def outlook(iso2: str) -> bool:
 
 
 def run_readonly_role(action: str, rotate: bool = False, iso2: str = "PT") -> None:
-    """`main.py readonly-role {create,prove,outlook}`; a failed proof or a missing outlook exits 1."""
+    """Run `main.py readonly-role {create,prove,outlook}`.
+
+    Args:
+        action: `create`, `prove` or `outlook`.
+        rotate: With `create`, give an existing role a new password.
+        iso2: With `outlook`, the country to read.
+
+    Raises:
+        SystemExit: If `--rotate` comes without `create`, the proof fails or there is no outlook.
+    """
     if rotate and action != "create":
         raise SystemExit("--rotate goes with `readonly-role create` only")
     db.announce()

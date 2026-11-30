@@ -1,76 +1,54 @@
-"""The supervisor: one process, started once and left alone.
+"""The `run` command: one main-thread loop that ticks the prices poller and runs the ETL when it is due.
 
-This is what a deployment runs. A single loop in the main thread ticks the
-prices poller on its existing cadence and, on every tick, asks whether the ETL
-is due.
-
-Whether it is due is read from the data, not from the clock and not from when
-the process happened to start. Every tick reads the newest ``risk_snapshot``
-date - the table the ETL actually writes - and runs the ETL when it is older
-than ``ETL_MAX_AGE_DAYS`` or missing entirely. Startup is not an event; it is
-just the first tick, asking the same question every other tick asks. That gives,
-without a marker table and without a schema change:
-
-  * a fresh deploy against an empty database runs immediately
-  * a restart after a successful run this week does nothing
-  * a restart after a crash that missed last week's run catches up on the first tick
-  * a machine that was off for a month runs once, not four times
-
-Asking the data rather than recording an attempt also means a failed ETL leaves
-the age growing, so the next tick retries - which is correct, and is why the
-per-day attempt cap exists: a persistently failing ETL must not hammer the
-upstream APIs, and its failure must be visible in the log rather than silent.
-
-The loop is in the main thread because the prices daemon installs its
-SIGINT/SIGTERM handlers there, and signal.signal is a no-op anywhere else. The
-ETL runs inline, so a long ETL is a gap in the price feed - the deliberate
-trade for one loop, one thread, and no shared state to get wrong.
+Due is read from the data (the newest ``risk_snapshot`` older than ``ETL_MAX_AGE_DAYS``, or none), never
+the clock, so a fresh deploy runs at once, a restart does nothing and a month off runs once; the ETL runs inline.
 """
+
+from __future__ import annotations
 
 import logging
 import signal
 import threading
 from datetime import date, datetime, timezone
-from typing import Any, Dict, List, Optional
+from types import FrameType
+from typing import Any
 
 from backend.data_fetching import prices_loop
 from backend.data_upsert import feeds, store
 from backend.util import roster as roster_mod, pipeline
 from backend.data_fetching import market_config
 
-logger = logging.getLogger("supervisor")
+logger = logging.getLogger(__name__)
 
 #: Ratings older than this mean the ETL is due. The ETL is a weekly job.
 ETL_MAX_AGE_DAYS = 7
 
-#: A persistently failing ETL retries, but not without limit: each attempt is a
-#: full pass over the roster against paid APIs.
+#: A failing ETL leaves the ratings stale and so retries every tick; this caps it, since each
+#: attempt is a full pass over the roster against paid APIs.
 MAX_ETL_ATTEMPTS_PER_DAY = 3
 
-#: No snapshot newer than this is an alert: the week was due a day ago and
-#: nothing landed. One day past `ETL_MAX_AGE_DAYS`, so a daily check that ran
-#: the ETL successfully never trips it.
+#: No snapshot newer than this is an alert. One day past `ETL_MAX_AGE_DAYS`, so a daily check
+#: that ran the ETL successfully never trips it.
 ALERT_STALE_DAYS = 8
 
 
 class Supervisor:
-    """Cross-tick state: only the attempt cap, which is a rate limit, not a schedule."""
+    """The `run` loop; its only cross-tick state is the attempt cap, a rate limit rather than a schedule."""
 
     def __init__(self) -> None:
+        """Hold the prices daemon, the stop event and today's attempt count."""
         self.prices = prices_loop.PricesDaemon()
         self._stop = threading.Event()
-        self._attempts_day: Optional[date] = None
+        self._attempts_day: date | None = None
         self._attempts_today = 0
 
     def _install_signals(self) -> None:
-        """Own stop signal, rather than reaching into the daemon's.
+        """Make SIGINT and SIGTERM stop the loop after the tick in flight.
 
-        The same cooperative shutdown the prices command uses: the handler only
-        sets the event, the tick in flight finishes, then the loop exits. Kept
-        here rather than borrowed from PricesDaemon so that the two commands
-        stay independent - `prices` still runs its own loop, untouched.
+        Its own handler rather than the prices daemon's, so `prices` and `run` stay independent.
         """
-        def _handler(signum, _frame):
+        def _handler(signum: int, _frame: FrameType | None) -> None:
+            """Ask the loop to stop once the tick in flight finishes."""
             logger.info("Received signal %s; shutting down after this tick.", signum)
             self._stop.set()
 
@@ -82,16 +60,23 @@ class Supervisor:
 
     # -- the ETL decision ---------------------------------------------------
     def _record_attempt(self, today: date) -> None:
+        """Count one ETL attempt against `today`, resetting the count on a new day."""
         if self._attempts_day != today:
             self._attempts_day = today
             self._attempts_today = 0
         self._attempts_today += 1
 
     def etl_is_due(self, now: datetime) -> bool:
-        """Ask the database how old the ratings are, and say so either way.
+        """Return whether the ETL is due, from the age of the newest stored rating, logging the answer.
 
-        Logged on every check, not only when it acts: a supervisor that silently
-        decides to do nothing is indistinguishable from one that is stuck.
+        Logged either way, since a supervisor that silently does nothing looks stuck.
+
+        Args:
+            now: The tick's UTC instant.
+
+        Returns:
+            True if no rating is stored or the newest is older than `ETL_MAX_AGE_DAYS`;
+            False if not, if today's attempt cap is spent, or if the database cannot be read.
         """
         today = now.date()  # UTC, the same calendar the ETL stamps as_of with
         if self._attempts_day == today and self._attempts_today >= MAX_ETL_ATTEMPTS_PER_DAY:
@@ -120,8 +105,15 @@ class Supervisor:
         )
         return due
 
-    def maybe_run_etl(self, now: datetime) -> Optional[date]:
-        """Run the ETL if it is due. Returns the UTC date it ran on, or None."""
+    def maybe_run_etl(self, now: datetime) -> date | None:
+        """Run the ETL if it is due; a failed ETL is logged, not raised.
+
+        Args:
+            now: The tick's UTC instant.
+
+        Returns:
+            The UTC date the ETL ran on (failed or not), or None if it was not due.
+        """
         if not self.etl_is_due(now):
             return None
         self._record_attempt(now.date())
@@ -140,18 +132,20 @@ class Supervisor:
         return now.date()
 
     # -- the alert ------------------------------------------------------------
-    def alerts(self, now: datetime, ran_on: Optional[date]) -> List[Dict[str, Any]]:
-        """What is wrong after the ETL decision, each recorded and said in one line.
+    def alerts(self, now: datetime, ran_on: date | None) -> list[dict[str, Any]]:
+        """Return what is wrong after the ETL decision, logging each as one ``ALERT:`` line.
 
-        Two conditions, both read from the database:
-          * the week was due and ran, but some roster country has no snapshot
-            for the run's date (`pipeline.run_etl` catches each country's
-            failure, so the run itself finishes 'ok' with countries missing);
-          * no snapshot newer than `ALERT_STALE_DAYS` exists at all - the ETL
-            failed, or never got to run.
-        Each writes a `run_ledger` row with job_type 'alert' and status 'error'.
+        Unscored roster countries on the run's date (a failed country does not fail the run),
+        or no snapshot newer than `ALERT_STALE_DAYS`; each also writes an 'alert' `run_ledger` row.
+
+        Args:
+            now: The tick's UTC instant.
+            ran_on: The date the ETL ran on this tick, or None if it did not run.
+
+        Returns:
+            One dict per alert, keyed by ``kind`` (unscored, stale or unreadable); empty if all is well.
         """
-        found: List[Dict[str, Any]] = []
+        found: list[dict[str, Any]] = []
         today = now.date()
         try:
             if ran_on is not None:
@@ -173,7 +167,6 @@ class Supervisor:
         for a in found:
             line = _alert_line(a)
             logger.warning("ALERT: %s", line)
-            print(f"ALERT: {line}", flush=True)
             try:
                 store.write_ledger(job_type="alert", run_date=today, status="error",
                                    started_at=datetime.now(timezone.utc),
@@ -183,11 +176,14 @@ class Supervisor:
                 logger.error("ALERT: could not write the run_ledger row: %s", e)
         return found
 
-    def run_once(self, now: Optional[datetime] = None) -> int:
-        """One tick and the alert check, then return an exit code (0 = all well).
+    def run_once(self, now: datetime | None = None) -> int:
+        """Run one tick and the alert check: the form the daily scheduled task runs.
 
-        The form a daily scheduled task runs: on the six days the week is not
-        due it reads two dates and exits without spending anything.
+        Args:
+            now: The tick's UTC instant; None reads the clock.
+
+        Returns:
+            The exit code: 0 if all is well, 1 if any alert was raised.
         """
         now = now or datetime.now(timezone.utc)
         self.prices.load_state()
@@ -202,12 +198,13 @@ class Supervisor:
         return 1 if found else 0
 
     # -- the loop -----------------------------------------------------------
-    def tick(self, now: Optional[datetime] = None) -> None:
-        """Prices first, then the ETL question.
+    def tick(self, now: datetime | None = None) -> None:
+        """Run one price tick, then the ETL if it is due, then the alert check if the ETL ran.
 
-        Prices first because it is the cheap half, and because it means every
-        ETL run is preceded by a fresh price tick rather than followed by a
-        stale one.
+        Prices first: the cheap half, and every ETL run then follows a fresh price tick.
+
+        Args:
+            now: The tick's UTC instant; None reads the clock.
         """
         now = now or datetime.now(timezone.utc)
         try:
@@ -219,6 +216,7 @@ class Supervisor:
             self.alerts(now, ran_on)
 
     def run(self) -> None:
+        """Tick every `PRICES_POLL_SECONDS` until a stop signal arrives."""
         self._install_signals()
         self.prices.load_state()
         poll = market_config.PRICES_POLL_SECONDS
@@ -241,7 +239,8 @@ class Supervisor:
         logger.info("Supervisor stopped.")
 
 
-def _alert_line(a: Dict[str, Any]) -> str:
+def _alert_line(a: dict[str, Any]) -> str:
+    """Return the one-line text of an alert dict."""
     if a["kind"] == "unscored":
         return (f"the {a['run_date']} run scored {a['scored']}/{a['roster']}; "
                 f"unscored: {', '.join(a['unscored'])}")
@@ -254,17 +253,23 @@ def _alert_line(a: Dict[str, Any]) -> str:
 
 
 def _stamp(command: str, what: str) -> None:
-    """One line marking where a `run` begins or ends in a log appended to forever.
+    """Print the line that marks where a `run` begins or ends in its appended log.
 
-    ``=== 2026-11-29T22:15:03Z run --once: started ===``: the UTC instant, the
-    command, what happened. The rest of the log is bare lines, so these are what
-    puts a time on them.
+    ``=== 2026-11-29T22:15:03Z run --once: started ===``: the rest of the log is bare lines,
+    so these put a time on them.
     """
     print(f"=== {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} {command}: {what} ===", flush=True)
 
 
 def run_supervisor(once: bool = False) -> int:
-    """The dispatch target for ``python -m backend.main run [--once]``."""
+    """Run the supervisor, stamping its start and end: ``python -m backend.main run [--once]``.
+
+    Args:
+        once: One tick and the alert check, then exit, instead of looping.
+
+    Returns:
+        The exit code: 0 if all is well, 1 if `--once` raised an alert; always 0 for the loop.
+    """
     command = "run --once" if once else "run"
     _stamp(command, "started")
     try:

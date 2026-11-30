@@ -1,33 +1,7 @@
-"""The backend's one logging setup, and a check that a log holds no secret.
+"""The backend's one logging setup (`configure()`, called once by `main.py`), and a check that a log holds no secret.
 
-`configure()` is called once, by `backend/main.py`, before any handler runs. It
-is the only place that configures logging: no module installs a handler or sets
-a level when it is imported (a test imports every module and checks).
-
-What it sets up, and why:
-
-* One handler on the root logger, writing to **stdout** with the bare format
-  ``%(message)s`` at INFO. A logger line then reads exactly like a `print`
-  line: the console looks the same, `week-report` parses the run log as it
-  always has, and a `print(x)` turned into `logger.info(x)` with the same text
-  changes nothing an operator or a parser sees.
-* The stream is the `sys.stdout` of the moment each record is written, not the
-  one that existed when `configure()` ran, so `contextlib.redirect_stdout` and
-  the test runner's capture see logger lines in their place among the prints.
-  Each record is flushed, so a scheduled run's log is complete if it dies.
-* Every formatted record, traceback included, passes through `redact()`, which
-  blanks an ``apikey=``/``token=`` query value, a password inside a URL and an
-  OpenAI-style key. The FMP endpoints take their key as a query parameter, and
-  `requests` puts the full URL into its error messages.
-* The third-party loggers that write request lines or URLs at INFO are held at
-  WARNING (`QUIETED`): httpx alone would log every request (``HTTP Request: POST
-  https://...``), hundreds of lines a run.
-
-Uncaught exceptions are not logging's business: their tracebacks still go to
-stderr, which `scheduled_run.cmd` sends into the same file (``2>&1``).
-
-The secret check, for a real log file, from the repository root (prints counts
-per variable, never a value; exit 1 if any is found)::
+Records go to stdout, bare ``%(message)s`` at INFO, keys redacted, so a logger line reads like a print.
+The secret check prints counts per variable, never a value, and exits 1 if any is found::
 
     python -m backend.util.log backend/data/logs/run-2026-11-29.log
 """
@@ -38,26 +12,26 @@ import logging
 import os
 import re
 import sys
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Dict, Iterable, Mapping, Optional
 
 from backend.util import db
 
-#: Third-party loggers held at a level above INFO, and why. Children inherit
-#: (``langchain_core.x`` follows ``langchain_core``).
-QUIETED: Dict[str, int] = {
+#: Third-party loggers held above INFO, since they log request lines and URLs (httpx: every request).
+#: Children inherit (``langchain_core.x`` follows ``langchain_core``).
+QUIETED: dict[str, int] = {
     "httpx": logging.WARNING,             # "HTTP Request: GET <url>" for every request (Google News, OpenAI)
     "httpcore": logging.WARNING,          # connection and request traces with hosts and URLs
     "openai": logging.WARNING,            # "Retrying request to <url>"; request options at DEBUG
     "urllib3": logging.WARNING,           # "Redirecting <url> -> <url>" under requests (FMP: apikey= in the URL)
-    "requests": logging.WARNING,          # nothing at INFO today; held with the library under it
+    "requests": logging.WARNING,          # held with urllib3, the library under it
     "langchain": logging.WARNING,         # the model client's wrappers
     "langchain_core": logging.WARNING,
     "langchain_openai": logging.WARNING,  # request parameters it drops or rewrites
     "langsmith": logging.WARNING,         # tracing client: endpoints and run payloads
     "htmldate": logging.WARNING,          # trafilatura's date finder: page URLs
     "courlan": logging.WARNING,           # trafilatura's URL cleaner: link counts and URLs
-    "trafilatura": logging.ERROR,         # noisy extraction warnings (fetch_links set this at import before)
+    "trafilatura": logging.ERROR,         # noisy extraction warnings
     "trafilatura.core": logging.ERROR,
 }
 
@@ -75,21 +49,49 @@ _REDACTIONS = (
 
 
 def redact(text: str) -> str:
-    """`text` with every query-string key, URL password and OpenAI key blanked."""
+    """Return `text` with every query-string key, URL password and OpenAI key blanked.
+
+    FMP takes its key as a query parameter and `requests` puts full URLs in its errors.
+
+    Args:
+        text: A formatted log record, traceback included.
+
+    Returns:
+        The text with each secret replaced by ``<redacted>``.
+    """
     for pattern, replacement in _REDACTIONS:
         text = pattern.sub(replacement, text)
     return text
 
 
 class _Formatter(logging.Formatter):
+    """Formats a record as usual, then redacts it."""
+
     def format(self, record: logging.LogRecord) -> str:
+        """Return the formatted record, traceback included, redacted.
+
+        Args:
+            record: The record to format.
+
+        Returns:
+            The line as `redact` leaves it.
+        """
         return redact(super().format(record))
 
 
 class _StdoutHandler(logging.Handler):
-    """Writes each record to the `sys.stdout` current at emit time, and flushes."""
+    """Writes each record to the `sys.stdout` current at emit time, and flushes.
+
+    Resolving stdout per record lets `redirect_stdout` and test capture see logger lines
+    among the prints; flushing keeps a scheduled run's log complete if it dies.
+    """
 
     def emit(self, record: logging.LogRecord) -> None:
+        """Write one formatted record and a newline to the current stdout; never raises.
+
+        Args:
+            record: The record to write.
+        """
         try:
             stream = sys.stdout
             stream.write(self.format(record) + "\n")
@@ -101,7 +103,10 @@ class _StdoutHandler(logging.Handler):
 
 
 def configure() -> None:
-    """Install the one handler and the third-party levels. Calling it again changes nothing."""
+    """Install the one stdout handler and the third-party levels; calling it again changes nothing.
+
+    Uncaught tracebacks still go to stderr, which `scheduled_run.cmd` sends into the same log.
+    """
     root = logging.getLogger()
     if not any(isinstance(h, _StdoutHandler) for h in root.handlers):
         handler = _StdoutHandler(logging.INFO)
@@ -116,11 +121,11 @@ def configure() -> None:
 # Does a log hold a secret?
 # =============================================================================
 
-def _values(env: Mapping[str, Optional[str]]) -> Dict[str, list]:
-    """Each secret variable's searchable values: the value, and a URL's password."""
+def _values(env: Mapping[str, str | None]) -> dict[str, list[str]]:
+    """Return each secret variable's searchable values: the value, and a URL's password."""
     from urllib.parse import urlsplit
 
-    out: Dict[str, list] = {}
+    out: dict[str, list[str]] = {}
     for name in SECRET_VARS:
         value = (env.get(name) or "").strip()
         if not value:
@@ -137,18 +142,22 @@ def _values(env: Mapping[str, Optional[str]]) -> Dict[str, list]:
     return out
 
 
-def find_secrets(text: str, env: Mapping[str, Optional[str]]) -> Dict[str, int]:
-    """How many times each secret variable's value (or its URL password) occurs in `text`.
+def find_secrets(text: str, env: Mapping[str, str | None]) -> dict[str, int]:
+    """Count how many times each secret variable's value (or its URL password) occurs in `text`.
 
-    Returns only counts, keyed by variable name, for every variable that has a
-    value; never a value.
+    Args:
+        text: The log text to search.
+        env: Variable name to value, as the environment resolves them.
+
+    Returns:
+        A count per `SECRET_VARS` name that has a value; never a value.
     """
     return {name: sum(text.count(v) for v in values) for name, values in _values(env).items()}
 
 
-def _environment(env_file: Path) -> Dict[str, Optional[str]]:
-    """The process environment over backend/.env, as `env.load()` resolves it."""
-    merged: Dict[str, Optional[str]] = {}
+def _environment(env_file: Path) -> dict[str, str | None]:
+    """Return the process environment over backend/.env, as `env.load()` resolves it."""
+    merged: dict[str, str | None] = {}
     if env_file.exists():
         from dotenv import dotenv_values
 
@@ -158,6 +167,14 @@ def _environment(env_file: Path) -> Dict[str, Optional[str]]:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
+    """Check log files for secrets and print the counts per variable.
+
+    Args:
+        argv: The command-line arguments; None reads `sys.argv`.
+
+    Returns:
+        1 if any secret's value occurs in any log, else 0.
+    """
     import argparse
 
     ap = argparse.ArgumentParser(description="Count occurrences of each secret's value in log files "

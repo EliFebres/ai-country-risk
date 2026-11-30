@@ -1,17 +1,10 @@
-"""The database audit (step 6, Part 6): does the record say what the code means?
+"""The database audit: does the stored record say what the code means? Read-only, run by hand.
 
-Read-only. Every check reads the twelve tables as they stand and writes one
-JSON report, `backend/data/reports/audit_<label>.json`; nothing is written to
-the database (every connection is read-only). Run it before and after a fix,
-with a label:
+Each check reads the twelve tables and returns its findings; all of them go into one JSON report,
+`backend/data/reports/audit_<label>.json`, and nothing is written to the database.
 
     python -m backend.main audit --label before
     python -m backend.main audit --label after --only stamps,caches
-
-The checks, in order: schema, cadence, stamps, carry, rebuild, caches,
-indicators, watch, ledger, integrity, run_ledger. Each returns a dict with
-its findings; `defects` lists what looks like a code defect rather than a
-fact about the data.
 """
 from __future__ import annotations
 
@@ -20,10 +13,10 @@ import json
 import re
 import subprocess
 from collections import Counter, defaultdict
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from statistics import median
-from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any
 
 from backend.util import env
 
@@ -34,31 +27,54 @@ from backend.llm import instrument  # noqa: E402
 from backend.llm.outlook import instrument as outlook_instrument  # noqa: E402
 from backend.util import indicators, roster, db, paths, vintage  # noqa: E402
 
+if TYPE_CHECKING:
+    from psycopg2.extensions import cursor as PgCursor
+
 OUT_DIR = paths.DATA_DIR / "reports"
+# The first run date whose snapshots carry every stamp `check_stamps` reads.
 SINCE_STAMPS = dt.date(2026, 11, 9)
+# The first run date `check_run_ledger` reads.
 SINCE_LEDGER = dt.date(2026, 9, 25)
 CARRY_DAYS = instrument.SCORING["carry_forward_max_days"]
 
 
-def _q(cur, sql: str, args: tuple = ()) -> List[tuple]:
+def _q(cur: PgCursor, sql: str, args: tuple[Any, ...] = ()) -> list[tuple[Any, ...]]:
+    """Run one query and return all its rows."""
     cur.execute(sql, args)
     return cur.fetchall()
 
 
-def _cols(cur, table: str) -> List[str]:
+def _cols(cur: PgCursor, table: str) -> list[str]:
+    """Return a table's column names in table order."""
     return [r[0] for r in _q(cur, "SELECT column_name FROM information_schema.columns WHERE table_name = %s "
                                   "ORDER BY ordinal_position", (table,))]
 
 
 # --------------------------------------------------------------------------- schema
 
-def check_schema(cur) -> Dict[str, Any]:
-    out: Dict[str, Any] = {"verify": schema.verify(cur), "keys": schema.verify_keys(cur),
-                           "drift": schema.drift(cur), "always_null": {}, "never_written_by_code": {}}
-    code = "\n".join(p.read_text(encoding="utf-8", errors="ignore")
+def _backend_source() -> str:
+    """Return the text of every backend module except schema.py and the tests, for the column grep."""
+    return "\n".join(p.read_text(encoding="utf-8", errors="ignore")
                      for p in paths.BACKEND_DIR.rglob("*.py")
                      if p.name != "schema.py" and "testing" not in p.parts)
-    for table in schema.TABLE_NAMES if hasattr(schema, "TABLE_NAMES") else out["verify"]:
+
+
+def check_schema(cur: PgCursor) -> dict[str, Any]:
+    """Check the tables against schema.py, and find columns always null or named nowhere in the code.
+
+    "Never written by code" is a grep: a column whose name appears in no backend source file
+    outside schema.py and the tests.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        verify, keys and drift from `schema`, always_null and never_written_by_code per table, and ok.
+    """
+    out: dict[str, Any] = {"verify": schema.verify(cur), "keys": schema.verify_keys(cur),
+                           "drift": schema.drift(cur), "always_null": {}, "never_written_by_code": {}}
+    code = _backend_source()
+    for table in out["verify"]:
         cols = _cols(cur, table)
         n = _q(cur, f"SELECT count(*) FROM {table}")[0][0]
         if not n:
@@ -79,16 +95,25 @@ def check_schema(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- cadence
 
-def _gaps(dates: List[dt.date]) -> List[Dict[str, Any]]:
+def _gaps(dates: list[dt.date]) -> list[dict[str, Any]]:
+    """Return the gaps of more than 8 days between consecutive dates."""
     ds = sorted(set(dates))
     return [{"from": a.isoformat(), "to": b.isoformat(), "days": (b - a).days}
             for a, b in zip(ds, ds[1:]) if (b - a).days > 8]
 
 
-def check_cadence(cur) -> Dict[str, Any]:
-    out: Dict[str, Any] = {}
+def check_cadence(cur: PgCursor) -> dict[str, Any]:
+    """List each country's snapshot and outlook dates with the gaps over 8 days.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        Per table and country the dates and gaps, the days since the last snapshot, and a note on the windows.
+    """
+    out: dict[str, Any] = {}
     for table in ("risk_snapshot", "country_outlook"):
-        per: Dict[str, List[dt.date]] = defaultdict(list)
+        per: dict[str, list[dt.date]] = defaultdict(list)
         for iso2, d in _q(cur, f"SELECT country_iso2, run_date FROM {table} ORDER BY 1, 2"):
             per[iso2].append(d)
         out[table] = {iso2: {"dates": [d.isoformat() for d in ds], "gaps_over_8_days": _gaps(ds)}
@@ -105,16 +130,15 @@ def check_cadence(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- stamps
 
-_CODE_AT: Dict[str, Dict[str, Any]] = {}
+# The stamped versions are checked against the code at each row's git_sha, read with `git show`
+# from that commit: the files that define them have moved, so each known layout is listed.
+
+#: `code_at`'s cache, by sha.
+_CODE_AT: dict[str, dict[str, Any]] = {}
 
 
-#: Where the stamped versions (`PROMPT_VERSION`, `QUESTIONS_VERSION`,
-#: `OUTLOOK_PROMPT_VERSION`, `MODELS`) are defined, newest layout first. A layout
-#: is used for a sha when every one of its files exists there. Until 2026-11-29
-#: they were all in llm/constants.py; since then models, the scorer's
-#: instrument and the outlook's instrument are separate files, executed in this
-#: order, and the prompt texts are files under llm/prompts/. Since the outlook
-#: became the llm/outlook/ package its instrument is llm/outlook/instrument.py.
+#: The files that define `PROMPT_VERSION`, `QUESTIONS_VERSION`, `OUTLOOK_PROMPT_VERSION` and
+#: `MODELS`, newest layout first, each executed in order; a sha uses the first whose files all exist.
 CODE_AT_LAYOUTS = (
     ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook/instrument.py"),
     ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook_instrument.py"),
@@ -122,8 +146,18 @@ CODE_AT_LAYOUTS = (
 )
 
 
-def layout_at(exists: Callable[[str], bool]) -> Tuple[str, ...]:
-    """The first of `CODE_AT_LAYOUTS` whose files all exist, by `exists(path)`."""
+def layout_at(exists: Callable[[str], bool]) -> tuple[str, ...]:
+    """Return the first of `CODE_AT_LAYOUTS` whose files all exist.
+
+    Args:
+        exists: Says whether a repository path exists at the sha in question.
+
+    Returns:
+        The layout's file paths.
+
+    Raises:
+        FileNotFoundError: If no known layout exists.
+    """
     for layout in CODE_AT_LAYOUTS:
         if all(exists(p) for p in layout):
             return layout
@@ -132,27 +166,24 @@ def layout_at(exists: Callable[[str], bool]) -> Tuple[str, ...]:
 
 
 def _git_show(sha: str, path: str) -> str:
-    """A file as it was at `sha`, decoded as UTF-8 with no newline translation."""
+    """Return a file as it was at `sha`, decoded as UTF-8 with no newline translation."""
     out = subprocess.run(["git", "show", f"{sha}:{path}"], capture_output=True, cwd=paths.PROJECT_ROOT,
                          check=True).stdout
     return out.decode("utf-8")
 
 
 def _exists_at(sha: str, path: str) -> bool:
+    """Return whether a file exists at `sha`."""
     return subprocess.run(["git", "cat-file", "-e", f"{sha}:{path}"], capture_output=True,
                           cwd=paths.PROJECT_ROOT).returncode == 0
 
 
 @contextmanager
-def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
-    """Execute the layout's files as they were at `sha`, each importing the others
-    (and its prompt files) from that sha rather than from the working tree.
+def _modules_at(sha: str, layout: tuple[str, ...]) -> Iterator[dict[str, Any]]:
+    """Execute the layout's files as they were at `sha`, importing each other and the prompts from that sha.
 
-    While they run, `backend.llm.<name>` (a dotted name for a file in a
-    subfolder, `backend.llm.outlook.instrument`) resolves to the sha's copy,
-    both in `sys.modules` and on its parent package; afterwards both are put
-    back. Yields one namespace with every name the files define, later files
-    winning.
+    While they run, each `backend.llm.<name>` is the sha's copy in `sys.modules` and on its parent
+    package; afterwards the real modules are put back. Yields every name the files define, later winning.
     """
     import importlib
     import sys
@@ -161,24 +192,29 @@ def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
     from backend.llm import prompt_files
 
     missing = object()
-    saved: Dict[str, Any] = {}
+    saved: dict[str, Any] = {}
 
-    def parent_of(name: str) -> Tuple[Any, str]:
-        """The package a module named `backend.llm.<name>` is an attribute of, and that attribute."""
+    def parent_of(name: str) -> tuple[Any, str]:
+        """Return the package `backend.llm.<name>` is an attribute of, and that attribute."""
         parent, _, attr = f"backend.llm.{name}".rpartition(".")
         return importlib.import_module(parent), attr
 
     def install(name: str, mod: Any) -> None:
+        """Put `mod` in place of `backend.llm.<name>`, saving what was there the first time."""
         full = f"backend.llm.{name}"
         package, attr = parent_of(name)
         saved.setdefault(name, (sys.modules.get(full, missing), getattr(package, attr, missing)))
         sys.modules[full] = mod
         setattr(package, attr, mod)
 
+    def load_at(name: str) -> str:
+        """Return one prompt's text as it was at `sha`, checked as `prompt_files` checks the working tree's."""
+        return prompt_files.checked(
+            _git_show(sha, f"backend/llm/prompts/{name}.txt"), f"{sha[:8]}:backend/llm/prompts/{name}.txt")
+
     files_at = types.ModuleType("backend.llm.prompt_files")
-    files_at.load = lambda name: prompt_files.checked(
-        _git_show(sha, f"backend/llm/prompts/{name}.txt"), f"{sha[:8]}:backend/llm/prompts/{name}.txt")
-    ns: Dict[str, Any] = {}
+    files_at.load = load_at
+    ns: dict[str, Any] = {}
     try:
         install("prompt_files", files_at)
         for path in layout:
@@ -203,16 +239,14 @@ def _modules_at(sha: str, layout: Tuple[str, ...]) -> Iterator[Dict[str, Any]]:
                 setattr(package, key, attr)
 
 
-#: Until 2026-11-29 the roster, the indicator registry and the FMP settings
-#: were one file, which the instrument files of a sha from then import the
-#: calendar question map from.
+#: A file older shas have and the working tree does not: their instrument files import the
+#: calendar question map from it.
 UTIL_CONSTANTS = "backend/util/constants.py"
 
 
 @contextmanager
 def _util_constants_at(sha: str) -> Iterator[None]:
-    """While the block runs, `backend.util.constants` is that file as it was at
-    `sha`, when it exists there; afterwards it is gone again."""
+    """Make `backend.util.constants` that file as it was at `sha` while the block runs, if it exists there."""
     import sys
     import types
 
@@ -232,24 +266,55 @@ def _util_constants_at(sha: str) -> Iterator[None]:
         del package.constants
 
 
-def code_at(sha: str) -> Dict[str, Any]:
-    """The versions the code at `sha` computes: the files that define them
-    (`layout_at`) executed alone."""
+def _constants_namespace_at(sha: str) -> dict[str, Any]:
+    """Execute the single llm/constants.py of the oldest layout as it was at `sha`; return its names."""
+    src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
+                         text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
+    import sys
+    import types
+    name = f"constants_at_{sha[:8]}"
+    mod = types.ModuleType(name)
+    sys.modules[name] = mod   # @dataclass looks its module up by name
+    exec(compile(src, f"constants@{sha[:8]}", "exec"), mod.__dict__)
+    return mod.__dict__
+
+
+def _models_from_old_sources(sha: str, got: dict[str, Any]) -> None:
+    """Fill `got`'s scorer and outlook models from a sha with no `MODELS`, by regex over its source text.
+
+    Such a sha named them in `util/pipeline.py` and `llm/outlook.py`; a missing file or name gives None.
+    """
+    pipe = subprocess.run(["git", "show", f"{sha}:backend/util/pipeline.py"], capture_output=True,
+                          text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT).stdout
+    m = re.search(r'SCORING_(?:SPEC|MODEL)\s*=\s*(?:langchain_llm\.ModelSpec\()?"([^"]+)"', pipe)
+    got["scorer_model"] = m.group(1) if m else None
+    out_src = subprocess.run(["git", "show", f"{sha}:backend/llm/outlook.py"], capture_output=True,
+                             text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT).stdout
+    m = re.search(r'OUTLOOK_(?:SPEC|MODEL)\s*=\s*(?:langchain_llm\.ModelSpec\()?"([^"]+)"', out_src)
+    got["outlook_model"] = m.group(1) if m else None
+
+
+def code_at(sha: str) -> dict[str, Any]:
+    """Return the versions and models the code at `sha` computes, by executing that commit's files alone.
+
+    The files come from `git show` at the sha (`layout_at` picks which), never from the working tree;
+    results are cached per sha.
+
+    Args:
+        sha: A git commit, as stamped on a stored row.
+
+    Returns:
+        sha, PROMPT_VERSION, QUESTIONS_VERSION, OUTLOOK_PROMPT_VERSION, scorer_model and outlook_model,
+        or sha and error when the commit cannot be read or executed.
+    """
     if sha in _CODE_AT:
         return _CODE_AT[sha]
-    got: Dict[str, Any] = {"sha": sha}
+    got: dict[str, Any] = {"sha": sha}
     try:
         layout = layout_at(lambda path: _exists_at(sha, path))
         with _util_constants_at(sha):
             if layout == ("backend/llm/constants.py",):
-                src = subprocess.run(["git", "show", f"{sha}:backend/llm/constants.py"], capture_output=True,
-                                     text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT, check=True).stdout
-                import sys, types
-                name = f"constants_at_{sha[:8]}"
-                mod = types.ModuleType(name)
-                sys.modules[name] = mod   # @dataclass looks its module up by name
-                exec(compile(src, f"constants@{sha[:8]}", "exec"), mod.__dict__)
-                ns = mod.__dict__
+                ns = _constants_namespace_at(sha)
             else:
                 with _modules_at(sha, layout) as ns:
                     pass
@@ -258,29 +323,23 @@ def code_at(sha: str) -> Dict[str, Any]:
             got["scorer_model"] = ns["MODELS"]["scorer"]["model"]
             got["outlook_model"] = ns["MODELS"]["outlook"]["model"]
         else:
-            pipe = subprocess.run(["git", "show", f"{sha}:backend/util/pipeline.py"], capture_output=True,
-                                  text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT).stdout
-            m = re.search(r'SCORING_(?:SPEC|MODEL)\s*=\s*(?:langchain_llm\.ModelSpec\()?"([^"]+)"', pipe)
-            got["scorer_model"] = m.group(1) if m else None
-            out_src = subprocess.run(["git", "show", f"{sha}:backend/llm/outlook.py"], capture_output=True,
-                                     text=True, encoding="utf-8", cwd=paths.PROJECT_ROOT).stdout
-            m = re.search(r'OUTLOOK_(?:SPEC|MODEL)\s*=\s*(?:langchain_llm\.ModelSpec\()?"([^"]+)"', out_src)
-            got["outlook_model"] = m.group(1) if m else None
+            _models_from_old_sources(sha, got)
     except Exception as exc:  # an unreachable sha is itself a finding
         got["error"] = str(exc)[:200]
     _CODE_AT[sha] = got
     return got
 
 
-def check_stamps(cur) -> Dict[str, Any]:
+def _snapshot_stamps(cur: PgCursor, missing: list[str], disagree: list[str]) -> list[dict[str, Any]]:
+    """Return each snapshot's stamps since `SINCE_STAMPS`, adding to `missing` and `disagree`."""
     rows = _q(cur, """SELECT country_iso2, run_date, git_sha, prompt_version, scoring_model, scoring_params,
                              manifest->'scoring'->>'questions_version', scorer_input_sha256
                         FROM risk_snapshot WHERE run_date >= %s ORDER BY run_date, country_iso2""", (SINCE_STAMPS,))
-    # The latest attempt per (country, date): since step 7a a retry is its own row.
+    # The latest attempt per (country, date): a retry is its own row.
     costs = {(r[0], r[1]): r[2] for r in _q(cur, "SELECT DISTINCT ON (country_iso2, run_date) country_iso2, run_date, "
                                                  "spend_usd FROM run_ledger WHERE job_type = 'etl' "
                                                  "ORDER BY country_iso2, run_date, started_at DESC")}
-    snaps, disagree, missing = [], [], []
+    snaps = []
     for iso2, d, sha, pv, model, params, qv, input_sha in rows:
         rec = {"iso2": iso2, "run_date": d.isoformat(), "git_sha": (sha or "")[:8], "prompt_version": (pv or "")[:12],
                "questions_version": (qv or "")[:12], "scoring_params": params,
@@ -303,6 +362,11 @@ def check_stamps(cur) -> Dict[str, Any]:
                     disagree.append(f"{iso2} {d}: scoring_model {model} but the code at {sha[:8]} names "
                                     f"{at['scorer_model']}")
         snaps.append(rec)
+    return snaps
+
+
+def _outlook_stamps(cur: PgCursor, missing: list[str], disagree: list[str]) -> list[dict[str, Any]]:
+    """Return each outlook's stamps since `SINCE_STAMPS`, adding to `missing` and `disagree`."""
     outs = _q(cur, """SELECT country_iso2, run_date, git_sha, outlook_prompt_version, outlook_model,
                              manifest->>'params' FROM country_outlook WHERE run_date >= %s""", (SINCE_STAMPS,))
     outlooks = []
@@ -320,13 +384,38 @@ def check_stamps(cur) -> Dict[str, Any]:
                 disagree.append(f"{iso2} {d} outlook: model {model} but the code at {sha[:8]} names "
                                 f"{at['outlook_model']}")
         outlooks.append(rec)
+    return outlooks
+
+
+def check_stamps(cur: PgCursor) -> dict[str, Any]:
+    """Check every snapshot's and outlook's stamps are present and agree with the code at its git_sha.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        The snapshots' and outlooks' stamps, what is missing, what disagrees with `code_at`, and the
+        versions computed per sha.
+    """
+    missing: list[str] = []
+    disagree: list[str] = []
+    snaps = _snapshot_stamps(cur, missing, disagree)
+    outlooks = _outlook_stamps(cur, missing, disagree)
     return {"snapshots": snaps, "outlooks": outlooks, "missing": missing, "disagree_with_code_at_sha": disagree,
             "code_at": {k[:8]: {kk: (str(vv)[:12] if vv else vv) for kk, vv in v.items()} for k, v in _CODE_AT.items()}}
 
 
 # --------------------------------------------------------------------------- carry
 
-def check_carry(cur) -> Dict[str, Any]:
+def check_carry(cur: PgCursor) -> dict[str, Any]:
+    """List the answers each country's latest snapshot carried forward, with their age and model.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        Per country the run date, the carry block, each carried item, and those past `CARRY_DAYS`.
+    """
     out = {}
     for iso2, d, carry, log in _q(cur, """SELECT DISTINCT ON (country_iso2) country_iso2, run_date,
                                                  manifest->'scoring'->'carry', manifest->'scoring'->'carry_log'
@@ -348,10 +437,19 @@ def check_carry(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- rebuild
 
-def check_rebuild(cur, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
+def check_rebuild(cur: PgCursor, run_date: dt.date | None = None) -> dict[str, Any]:
+    """Rebuild each country's scorer input for one run date, from the stored input and from the parts alone.
+
+    Args:
+        cur: A cursor on a read-only connection.
+        run_date: The run date; the newest snapshot date when None.
+
+    Returns:
+        Per country whether each rebuild matches the stored `scorer_input_sha256`, and all_match.
+    """
     from backend.llm import scorer, reconstruct
     run_date = run_date or _q(cur, "SELECT max(run_date) FROM risk_snapshot")[0][0]
-    out: Dict[str, Any] = {"run_date": run_date.isoformat(), "countries": {}}
+    out: dict[str, Any] = {"run_date": run_date.isoformat(), "countries": {}}
     for (iso2,) in _q(cur, "SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s ORDER BY 1", (run_date,)):
         snap = store.read_snapshot(iso2, run_date)
         stored_input = reconstruct.rebuild_payload(iso2, run_date, snapshot=snap)
@@ -374,7 +472,8 @@ def check_rebuild(cur, run_date: Optional[dt.date] = None) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- caches
 
-def _current_versions() -> Dict[str, set]:
+def _current_versions() -> dict[str, set[str]]:
+    """Return the cache versions the working tree's code produces, per artifact kind."""
     from backend.llm import digest, masking
     from backend.llm import gate as gate_mod
     return {
@@ -386,8 +485,16 @@ def _current_versions() -> Dict[str, set]:
     }
 
 
-def check_caches(cur) -> Dict[str, Any]:
-    rows = _q(cur, "SELECT kind, mode, version, model, count(*), min(created_at)::date, max(created_at)::date "
+def check_caches(cur: PgCursor) -> dict[str, Any]:
+    """Count the cached model output by kind, mode, version and model, and find versions no code produces.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        The counts, the dead versions and those no stored row references, and a note.
+    """
+    rows =_q(cur, "SELECT kind, mode, version, model, count(*), min(created_at)::date, max(created_at)::date "
                    "FROM llm_artifact GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 6")
     referenced = set()
     for (versions,) in _q(cur, "SELECT manifest->'census'->'versions' FROM risk_snapshot"):
@@ -417,7 +524,15 @@ def check_caches(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- indicators
 
-def check_indicators(cur) -> Dict[str, Any]:
+def check_indicators(cur: PgCursor) -> dict[str, Any]:
+    """Find scored series older than their cadence, and roster countries lacking a scored series.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        The stale scored series, the missing ones per country, and the number of series.
+    """
     today = dt.date.today()
     rows = _q(cur, """SELECT country_iso2, indicator_code, max(period), max(as_of), max(freq)
                         FROM indicator_series GROUP BY 1, 2 ORDER BY 1, 2""")
@@ -439,10 +554,18 @@ def check_indicators(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- watch
 
-def check_watch(cur) -> Dict[str, Any]:
+def check_watch(cur: PgCursor) -> dict[str, Any]:
+    """Find watch items open past their window, without a question, duplicated, or with masked titles.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        Counts by country and status, and each of the four findings.
+    """
     today = dt.date.today()
     counts = _q(cur, "SELECT country_iso2, status, count(*) FROM watch_item GROUP BY 1, 2 ORDER BY 1, 2")
-    by: Dict[str, Dict[str, int]] = defaultdict(dict)
+    by: dict[str, dict[str, int]] = defaultdict(dict)
     for iso2, status, n in counts:
         by[iso2][status] = n
     past = _q(cur, "SELECT country_iso2, kind, count(*) FROM watch_item WHERE status = 'open' AND window_end < %s "
@@ -450,7 +573,7 @@ def check_watch(cur) -> Dict[str, Any]:
     noq = _q(cur, "SELECT country_iso2, kind, count(*) FROM watch_item WHERE status = 'open' AND question IS NULL "
                   "GROUP BY 1, 2")
     items = _q(cur, "SELECT country_iso2, item_id, kind, title, due_date, status FROM watch_item")
-    groups: Dict[tuple, List[str]] = defaultdict(list)
+    groups: dict[tuple[Any, ...], list[str]] = defaultdict(list)
     for iso2, item_id, kind, title, due, status in items:
         key = (iso2, kind, re.sub(r"\W+", " ", (title or "").lower()).strip(), due)
         groups[key].append(item_id)
@@ -467,7 +590,15 @@ def check_watch(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- forecast ledger
 
-def check_ledger(cur) -> Dict[str, Any]:
+def check_ledger(cur: PgCursor) -> dict[str, Any]:
+    """Summarise the forecast ledger: grades by variant, pending horizons, first maturation, scorer switches.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        The grades by variant and the ledger's pending and switch counts.
+    """
     from backend.llm.forecast import grade as forecast_grade, report as forecast_report
     rows = _q(cur, "SELECT variant, count(*) FROM snapshot_diagnostic WHERE kind = 'outlook-eval' GROUP BY 1 ORDER BY 1")
     outlooks = store.read_all_outlooks()
@@ -486,17 +617,26 @@ def check_ledger(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- integrity
 
-def check_integrity(cur) -> Dict[str, Any]:
+def check_integrity(cur: PgCursor) -> dict[str, Any]:
+    """Find articles no manifest or cache references, rows without their snapshot, and bad costs.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        The orphan counts and lists, articles with many versions, and null or negative costs.
+    """
     referenced_urls, referenced_hashes = set(), set()
     for (m,) in _q(cur, "SELECT manifest FROM risk_snapshot"):
         m = m or {}
         for s in m.get("selected") or []:
-            referenced_urls.add(s.get("url")); referenced_hashes.add(s.get("content_sha256"))
+            referenced_urls.add(s.get("url"))
+            referenced_hashes.add(s.get("content_sha256"))
         for g in ((m.get("census") or {}).get("articles") or {}).get("gate_labels") or []:
-            referenced_urls.add(g.get("url")); referenced_hashes.add(g.get("content_sha256"))
+            referenced_urls.add(g.get("url"))
+            referenced_hashes.add(g.get("content_sha256"))
     cache_hashes = {r[0] for r in _q(cur, "SELECT DISTINCT content_sha256 FROM llm_artifact")}
-    # The empty hash of a body-less article is not a reference (step 7a: it
-    # matched every title-only entry, so 727 body-less articles never counted).
+    # The empty hash of a body-less article is not a reference: it would match every title-only entry.
     referenced_hashes -= {"", None}
     cache_hashes -= {"", None}
     arts = _q(cur, "SELECT url, content_sha256, created_at::date FROM article")
@@ -523,7 +663,15 @@ def check_integrity(cur) -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- run_ledger
 
-def check_run_ledger(cur) -> Dict[str, Any]:
+def check_run_ledger(cur: PgCursor) -> dict[str, Any]:
+    """List the run ledger's failed attempts since `SINCE_LEDGER`, whether each was retried, and repeats.
+
+    Args:
+        cur: A cursor on a read-only connection.
+
+    Returns:
+        Counts by job and status, the attempts not ok, those with several attempts, and the key.
+    """
     rows = _q(cur, """SELECT job_type, country_iso2, run_date, status, error, started_at, finished_at
                         FROM run_ledger WHERE run_date >= %s ORDER BY started_at""", (SINCE_LEDGER,))
     bad = [r for r in rows if r[3] != "ok"]
@@ -541,35 +689,48 @@ def check_run_ledger(cur) -> Dict[str, Any]:
             "note": "since 2026-11-29 the key includes started_at: every attempt is a row, readers take the latest"}
 
 
-CHECKS: Dict[str, Callable] = {
+#: Every check, in the order the report runs them.
+CHECKS: dict[str, Callable[..., dict[str, Any]]] = {
     "schema": check_schema, "cadence": check_cadence, "stamps": check_stamps, "carry": check_carry,
     "rebuild": check_rebuild, "caches": check_caches, "indicators": check_indicators, "watch": check_watch,
     "ledger": check_ledger, "integrity": check_integrity, "run_ledger": check_run_ledger,
 }
 
 
-def run_audit(label: str = "", only: str = "") -> Dict[str, Any]:
-    """`main.py audit`: the checks named in the comma-separated `only`, or all of
-    them, into `audit_<label>.json`; the label defaults to today's UTC date."""
+def run_audit(label: str = "", only: str = "") -> dict[str, Any]:
+    """Run the audit into `audit_<label>.json` (`main.py audit`).
+
+    Args:
+        label: The report's label; today's UTC date when empty.
+        only: A comma-separated list of check names; all of them when empty.
+
+    Returns:
+        The report, as `run` returns it.
+    """
     db.announce()
     label = label or dt.datetime.now(dt.timezone.utc).date().isoformat()
     return run(label, [s.strip() for s in only.split(",") if s.strip()] or None)
 
 
-def run(label: str, only: Optional[List[str]] = None) -> Dict[str, Any]:
-    """Every check, on every connection read-only: the server refuses a write.
+def run(label: str, only: list[str] | None = None) -> dict[str, Any]:
+    """Run the checks with every connection read-only, so the server itself refuses a write.
 
-    Before step 7c it was a bare `assert`, which `python -O` skips; read-only
-    connections are a guarantee the server keeps.
+    Args:
+        label: The report's label, part of its file name.
+        only: The check names to run; all of them when None.
+
+    Returns:
+        The report: label, host, database, time and each check's findings (or its error).
     """
     with db.read_only():
         return _run(label, only)
 
 
-def _run(label: str, only: Optional[List[str]]) -> Dict[str, Any]:
+def _run(label: str, only: list[str] | None) -> dict[str, Any]:
+    """Run the checks on one connection, a failed check recorded as its error, and write the report."""
     host, database = db.where()
     conn = db.connect()
-    out: Dict[str, Any] = {"label": label, "host": host, "database": database,
+    out: dict[str, Any] = {"label": label, "host": host, "database": database,
                            "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                            "checks": {}}
     try:

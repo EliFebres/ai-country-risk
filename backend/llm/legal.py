@@ -1,27 +1,34 @@
 """The sanctions badge: whether a country is non-investable, read from
-`legal_restrictions.yaml` beside this file."""
+`legal_restrictions.yaml` beside this file. Recorded beside each score by the
+scorer; it never alters the score.
+"""
+
+from __future__ import annotations
+
 import logging
 from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# -------------------------
-# The sanctions / investability rules
-# -------------------------
+# --- The sanctions / investability rules ---
 try:
     import yaml  # PyYAML
-except Exception:  # graceful degrade: the badge is simply not rendered
+except Exception:  # without PyYAML the badge is simply not rendered
     yaml = None
 
 LEGAL_RULES_PATH = Path(__file__).with_name("legal_restrictions.yaml")
 
 
 @lru_cache(maxsize=1)
-def _load_legal_rules_index() -> Dict[str, Dict]:
-    """Load YAML and return a dict index by iso2 OR code."""
+def _load_legal_rules_index() -> dict[str, dict[str, Any]]:
+    """Return the YAML's entries indexed by upper-case iso2 (or code).
+
+    Any failure (PyYAML missing, file missing or malformed) logs a warning and
+    returns no rules, so a broken file silently disables the badge for every country.
+    """
     if yaml is None:
         logger.warning("PyYAML not installed; legal gate disabled.")
         return {}
@@ -29,7 +36,7 @@ def _load_legal_rules_index() -> Dict[str, Dict]:
         with open(LEGAL_RULES_PATH, "r", encoding="utf-8") as f:
             y = yaml.safe_load(f) or {}
         entries = y.get("entries") or []
-        idx: Dict[str, Dict] = {}
+        idx: dict[str, dict[str, Any]] = {}
         for e in entries:
             key = (e.get("iso2") or e.get("code") or "").upper()
             if key:
@@ -39,7 +46,9 @@ def _load_legal_rules_index() -> Dict[str, Dict]:
         logger.warning("Failed to load legal_restrictions.yaml: %s", exc)
         return {}
 
-def _parse_iso_date(s: Optional[str]) -> date:
+
+def _parse_iso_date(s: str | None) -> date:
+    """Return the date at the start of `s`, or `date.min` when it is empty or unreadable."""
     if not s:
         return date.min
     try:
@@ -48,17 +57,20 @@ def _parse_iso_date(s: Optional[str]) -> date:
         return date.min
 
 
-def legal_badge(iso2: Optional[str], as_of: Optional[date] = None) -> Optional[Dict]:
+def legal_badge(iso2: str | None, as_of: date | None = None) -> dict[str, Any] | None:
     """Return the non-investability badge for a country, or None.
 
-    **Observation only.** This used to overwrite the model's score with 1.0, so
-    Russia's rating was a constant and carried no information: the same number
-    whether the week held a mobilisation or nothing at all. The legal fact and
-    the risk reading are two different statements, and collapsing them threw the
-    second one away.
+    Observation only: the legal fact and the risk reading are two statements, so
+    the badge is recorded beside the score and alters nothing.
 
-    The badge is now recorded beside the score and alters nothing. The prompt
-    says so explicitly, so the model knows the rating is the whole of its answer.
+    Args:
+        iso2: The country's ISO2 code; None or empty gives None.
+        as_of: The date the badge is read at (the week scored); defaults to today, local time.
+
+    Returns:
+        `{"name", "rule", "sources", "effective_from"}` when a prohibition rule for
+        the country is in effect on `as_of`, else None (also when the rules file
+        failed to load).
     """
     if not iso2:
         return None

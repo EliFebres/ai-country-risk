@@ -1,26 +1,7 @@
-"""
-The durable record: evidence in, model output cached, the week written down.
+"""The durable record's SQL, all of it: articles, the model-output cache, macro series, snapshots,
+outlooks, the watch list, the run ledger and diagnostics (the short-lived feeds are in `feeds`).
 
-This module owns the tables a reader in three years needs — `article`,
-`llm_artifact`, `indicator_series`, `risk_snapshot`, `run_ledger`,
-`snapshot_diagnostic`, `country_outlook` and `watch_item`. `feeds` keeps
-the dashboard-facing feeds (prices, alerts, calendar) and the roster seed,
-because those have a different lifetime: they are overwritten every tick and
-nobody will ever reconstruct one. The calendar is read here all the same,
-because the watch list needs the rows as they stood on a date.
-
-Two rules are enforced here rather than left to convention:
-
-**A snapshot without a manifest is refused.** The manifest is what makes a score
-comparable with another score — the evidence it was built from and the version
-of everything that could have changed the answer. A row without one is a number
-with no provenance, and the write path will not create one.
-
-**Stamps are immutable.** Once a row records which prompt, which models, which
-commit and which payload produced it, a later write cannot change those. It is
-refused and both values are logged. The old branch lost its ability to detect a
-stale reference because a later commit quietly restamped a `git_sha`, and by the
-time anyone noticed there was no way to tell which rows were affected.
+Two rules are enforced here: a snapshot or outlook without a manifest is refused, and stamps are immutable.
 """
 
 from __future__ import annotations
@@ -28,13 +9,20 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import os
 import socket
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING, Any
 
 import psycopg2.extras as extras
 
 from backend.data_upsert import schema
 from backend.util import db
+
+if TYPE_CHECKING:
+    from psycopg2.extensions import cursor as PgCursor
+
+    from backend.util.shapes import OutlookRow, SnapshotRow, WatchItem
 
 logger = logging.getLogger(__name__)
 
@@ -78,13 +66,7 @@ __all__ = [
 
 
 def _json(value: Any) -> extras.Json:
-    """A JSONB parameter that survives dates.
-
-    Manifests and censuses carry `as_of` and `period` as `datetime.date`, and
-    psycopg2's default encoder raises on them. The first week-one run lost every
-    country it reached to exactly that, after the model had been paid. `str` is
-    what the rest of the codebase already uses when it serialises a payload.
-    """
+    """Wrap a value as a JSONB parameter, encoding dates with `str` as psycopg2's default encoder cannot."""
     return extras.Json(value, dumps=lambda v: json.dumps(v, default=str))
 
 
@@ -92,14 +74,26 @@ class StampConflict(RuntimeError):
     """A write would have changed a field that records how a row was produced."""
 
 
-def ensure_schema() -> Dict[str, bool]:
-    """Provision the twelve tables, then confirm they exist."""
+def ensure_schema() -> dict[str, bool]:
+    """Provision the twelve tables with `schema.bootstrap`, then confirm they exist.
+
+    Returns:
+        Each table name mapped to True if it exists.
+
+    Raises:
+        schema.SchemaDrift: If an existing table disagrees with schema.py.
+        RuntimeError: If a table is still absent afterwards.
+    """
     with db.connection() as conn:
         return schema.bootstrap(conn)
 
 
-def schema_drift() -> Dict[str, Any]:
-    """The drift check alone, read-only: {} when every table matches schema.py."""
+def schema_drift() -> dict[str, Any]:
+    """Run the drift check alone, read-only.
+
+    Returns:
+        `schema.drift`'s report: empty when every table matches schema.py.
+    """
     # Not db.connection(): the drift check also rolls back before closing.
     conn = db.connect()
     try:
@@ -120,12 +114,20 @@ def read_artifacts(
     version: str,
     mode: str = "named",
     country_iso2: str = "",
-) -> Dict[str, Any]:
-    """Cached payloads for `hashes`, keyed by hash.
+) -> dict[str, Any]:
+    """Return the cached model output for `hashes`; a miss is an absent key, never a null value.
 
-    A miss is an absent key, never a null value: "we have no answer" and "the
-    model answered null" are different facts, and collapsing them makes a failed
-    call look like a cached one.
+    "No answer" and "the model answered null" are different facts.
+
+    Args:
+        hashes: Content hashes to look up; empty ones and repeats are ignored.
+        kind: The artifact kind, one of `schema.ARTIFACT_KINDS`.
+        version: The prompt version the output was made under.
+        mode: `named` or `masked`.
+        country_iso2: The country for per-country kinds; '' otherwise.
+
+    Returns:
+        Each hash found mapped to its payload.
     """
     wanted = [h for h in dict.fromkeys(hashes) if h]
     if not wanted:
@@ -146,7 +148,7 @@ def read_artifacts(
 
 
 def write_artifacts(
-    rows: Iterable[Tuple[str, Any]],
+    rows: Iterable[tuple[str, Any]],
     *,
     kind: str,
     version: str,
@@ -154,14 +156,20 @@ def write_artifacts(
     mode: str = "named",
     country_iso2: str = "",
 ) -> int:
-    """Cache model output. Returns the number of rows offered.
+    """Cache model output; the first answer for a key wins, so stored evidence never changes under a score.
 
-    `ON CONFLICT DO NOTHING`: the first answer for a given key wins. Two runs
-    racing on one article must not be able to disagree about what the cache
-    holds, and a later overwrite would silently change the evidence behind a
-    score that was already written.
+    Args:
+        rows: (content hash, payload) pairs; a pair with an empty hash is skipped.
+        kind: The artifact kind, one of `schema.ARTIFACT_KINDS`.
+        version: The prompt version the output was made under.
+        model: The model that produced it.
+        mode: `named` or `masked`.
+        country_iso2: The country for per-country kinds; '' otherwise.
+
+    Returns:
+        The number of rows offered, whether or not they were new.
     """
-    batch: List[Tuple] = [
+    batch: list[tuple[Any, ...]] = [
         (h, kind, version, mode, country_iso2, model, _json(payload))
         for h, payload in rows
         if h
@@ -195,17 +203,20 @@ _ARTICLE_COLUMNS = (
 _ARTICLE_WRITTEN = _ARTICLE_COLUMNS[:-2]
 
 
-def upsert_articles(rows: Iterable[Dict[str, Any]]) -> int:
-    """Store articles, keyed by resolved URL and the hash of the body read.
-    Returns the number offered.
+def upsert_articles(rows: Iterable[dict[str, Any]]) -> int:
+    """Store articles keyed by resolved URL and the hash of the body read, never overwriting a body.
 
-    A body is never overwritten. The same URL with a different body is a new
-    row, so the text an earlier manifest points at is still there when that
-    week is reconstructed. On a repeat of the same (url, hash) only the
-    metadata is refreshed, and only where the new row knows something.
+    A changed body is a new row, so the text an earlier manifest points at survives; a repeat
+    refreshes only the metadata the new row knows.
+
+    Args:
+        rows: Article rows keyed by `_ARTICLE_COLUMNS`; a row without a url is skipped.
+
+    Returns:
+        The number of distinct (url, hash) rows offered.
     """
-    batch: List[Tuple] = []
-    seen = set()
+    batch: list[tuple[Any, ...]] = []
+    seen: set[tuple[str, str]] = set()
     for r in rows:
         if not r.get("url"):
             continue
@@ -236,7 +247,8 @@ def upsert_articles(rows: Iterable[Dict[str, Any]]) -> int:
         return len(batch)
 
 
-def _select_articles(where: str, params: Tuple) -> List[Dict[str, Any]]:
+def _select_articles(where: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
+    """Return the article rows matching `where`, as dicts keyed by `_ARTICLE_COLUMNS`."""
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -246,16 +258,19 @@ def _select_articles(where: str, params: Tuple) -> List[Dict[str, Any]]:
             return [dict(zip(_ARTICLE_COLUMNS, r)) for r in cur.fetchall()]
 
 
-def read_articles(urls: Iterable[str]) -> Dict[str, Dict[str, Any]]:
-    """The latest stored version of each URL, preferring one with a body.
+def read_articles(urls: Iterable[str]) -> dict[str, dict[str, Any]]:
+    """Return the latest stored version of each URL, preferring one with a body.
 
-    Keyed by URL. The list of URLs comes from a manifest or a census — the
-    article table no longer knows which country a story was evidence for.
+    Args:
+        urls: Resolved URLs, from a manifest or a census; empty ones are ignored.
+
+    Returns:
+        Each URL found mapped to its article row.
     """
     urls = sorted({u for u in urls if u})
     if not urls:
         return {}
-    out: Dict[str, Dict[str, Any]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for row in _select_articles("url = ANY(%s)", (urls,)):
         have = out.get(row["url"])
         rank = (row["body"] is not None, row["created_at"])
@@ -264,11 +279,14 @@ def read_articles(urls: Iterable[str]) -> Dict[str, Dict[str, Any]]:
     return out
 
 
-def read_articles_by_hash(hashes: Iterable[str]) -> Dict[str, Dict[str, Any]]:
-    """Stored bodies keyed by the hash of the text that was read.
+def read_articles_by_hash(hashes: Iterable[str]) -> dict[str, dict[str, Any]]:
+    """Return stored articles by the hash of the text read, as reconstruction looks a manifest's bodies up.
 
-    What reconstruction uses: a manifest names the hash of each body the model
-    read, and that exact text is what has to still exist.
+    Args:
+        hashes: Content hashes; empty ones are ignored.
+
+    Returns:
+        Each hash found mapped to its article row.
     """
     hashes = sorted({h for h in hashes if h})
     if not hashes:
@@ -282,15 +300,17 @@ def read_articles_by_hash(hashes: Iterable[str]) -> Dict[str, Dict[str, Any]]:
 # --- The macro record -------------------------------------------------------
 
 
-def upsert_indicator_series(rows: Iterable[Dict[str, Any]]) -> int:
-    """Store macro observations. Returns the number offered.
+def upsert_indicator_series(rows: Iterable[dict[str, Any]]) -> int:
+    """Store macro observations; `as_of` is in the key, so a revision is a new row, never an overwrite.
 
-    `ON CONFLICT DO NOTHING`: `as_of` is in the key, so a revision arrives as a
-    new row rather than overwriting the old one. The series keeps its own
-    history, and a score stays re-readable against the data as it stood rather
-    than as it was later corrected.
+    Args:
+        rows: Observations with country_iso2, indicator_code, period, as_of, as_of_scheme, value,
+            source and ledger (unit and freq optional); one without a value or code is skipped.
+
+    Returns:
+        The number of rows offered, whether or not they were new.
     """
-    batch: List[Tuple] = []
+    batch: list[tuple[Any, ...]] = []
     for r in rows:
         if r.get("value") is None or not r.get("indicator_code"):
             continue
@@ -319,8 +339,16 @@ def upsert_indicator_series(rows: Iterable[Dict[str, Any]]) -> int:
         return len(batch)
 
 
-def read_indicator_series(country_iso2: str, code: Optional[str] = None) -> List[Dict[str, Any]]:
-    """Stored observations for a country, newest period first."""
+def read_indicator_series(country_iso2: str, code: str | None = None) -> list[dict[str, Any]]:
+    """Return a country's stored observations by indicator code, newest period and vintage first.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        code: One indicator code, or None for all of them.
+
+    Returns:
+        The observation rows.
+    """
     cols = ("country_iso2", "indicator_code", "period", "as_of", "as_of_scheme",
             "value", "unit", "source", "ledger", "freq")
     with db.connection() as conn:
@@ -336,12 +364,16 @@ def read_indicator_series(country_iso2: str, code: Optional[str] = None) -> List
             return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
-def read_first_seen(country_iso2: str) -> Dict[tuple, dt.date]:
-    """The first day each stored value was held, keyed as `scorer_payload.seen_key`.
+def read_first_seen(country_iso2: str) -> dict[tuple[Any, ...], dt.date]:
+    """Return the first day each stored value was held, which caps a later publication-lag estimate.
 
-    Having fetched a value proves it was published by then, so this caps a
-    publication-lag estimate that would land later. Keyed on the value, so a
-    revision is first seen when it arrived.
+    Keyed on the value, so a revision is first seen when it arrived.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+
+    Returns:
+        Each `scorer_payload.seen_key(code, period, value)` mapped to its first UTC date.
     """
     from backend.llm.scorer_payload import seen_key
 
@@ -377,16 +409,15 @@ _JSON_COLUMNS = {
 
 
 def _check_stamps_on(
-    cur, *, table: str, key: Dict[str, Any], fields: Sequence[str], incoming: Dict[str, Any],
+    cur: PgCursor, *, table: str, key: dict[str, Any], fields: Sequence[str], incoming: dict[str, Any],
 ) -> None:
     """Refuse a write that would change how an existing row of `table` was produced.
 
-    `key` is the row's primary key as column -> value; `fields` the stamped
-    columns. Shared by the snapshot and the outlook, which have different
-    stamps but the same rule.
+    `key` is the row's primary key as column -> value and `fields` the stamped columns; a stored
+    None may be filled in, a stored value may not be altered.
 
     Raises:
-        StampConflict: naming the field and both values.
+        StampConflict: Naming the field and both values.
     """
     where = " AND ".join(f"{c} = %s" for c in key)
     cur.execute(
@@ -415,12 +446,10 @@ def _check_stamps_on(
 
 
 def _assignments(table: str, columns: Sequence[str], stamped: Sequence[str]) -> str:
-    """The `DO UPDATE SET` list for an upsert keyed on (country_iso2, run_date).
+    """Return the `DO UPDATE SET` list for an upsert keyed on (country_iso2, run_date).
 
-    A stamped column keeps the value already stored when the write leaves it
-    empty: `_check_stamps_on` lets a None through (a stamp may be filled in
-    later), and without the COALESCE the upsert would then erase the stamp it
-    had just let past. Every other column takes the new value.
+    A stamped column keeps its stored value when the write leaves it empty, since
+    `_check_stamps_on` lets a None through; every other column takes the new value.
     """
     return ", ".join(
         f"{c} = COALESCE({table}.{c}, EXCLUDED.{c})" if c in stamped else f"{c} = EXCLUDED.{c}"
@@ -428,8 +457,8 @@ def _assignments(table: str, columns: Sequence[str], stamped: Sequence[str]) -> 
     )
 
 
-def _check_stamps(cur, country_iso2: str, run_date: Any, incoming: Dict[str, Any]) -> None:
-    """The snapshot's stamp check. See `_check_stamps_on`."""
+def _check_stamps(cur: PgCursor, country_iso2: str, run_date: Any, incoming: dict[str, Any]) -> None:
+    """Run the snapshot's stamp check (see `_check_stamps_on`)."""
     _check_stamps_on(
         cur, table="risk_snapshot",
         key={"country_iso2": country_iso2, "run_date": run_date},
@@ -437,13 +466,17 @@ def _check_stamps(cur, country_iso2: str, run_date: Any, incoming: Dict[str, Any
     )
 
 
-def upsert_snapshot(row: Dict[str, Any]) -> None:
+def upsert_snapshot(row: SnapshotRow) -> None:
     """Write one country's score for one run.
 
+    The manifest is what makes a score comparable with another, so a row without one is refused.
+
+    Args:
+        row: The snapshot, as `pipeline._write_snapshot` builds it.
+
     Raises:
-        ValueError: if the manifest is missing. A score with no record of the
-            evidence and versions behind it is not a valid row.
-        StampConflict: if the write would alter an existing row's provenance.
+        ValueError: If the manifest, the key or either headline score is missing.
+        StampConflict: If the write would alter an existing row's provenance.
     """
     db.refuse_production_write("risk_snapshot")
     if not row.get("manifest"):
@@ -476,8 +509,16 @@ def upsert_snapshot(row: Dict[str, Any]) -> None:
             )
 
 
-def read_snapshot(country_iso2: str, run_date: Any) -> Optional[Dict[str, Any]]:
-    """One snapshot back, whole. The consumer side of `upsert_snapshot`."""
+def read_snapshot(country_iso2: str, run_date: Any) -> dict[str, Any] | None:
+    """Read one snapshot back, whole: the consumer side of `upsert_snapshot`.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        run_date: The run date.
+
+    Returns:
+        The row keyed by `_SNAPSHOT_COLUMNS`, or None if there is none.
+    """
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -493,13 +534,18 @@ def read_snapshot(country_iso2: str, run_date: Any) -> Optional[Dict[str, Any]]:
 
 def read_recent_snapshots(
     country_iso2: str, *, before: Any = None, limit: int = 4
-) -> List[Dict[str, Any]]:
-    """A country's own recent runs, newest first.
+) -> list[dict[str, Any]]:
+    """Return a country's own recent runs, newest first: the quality report's baseline.
 
-    What the quality report compares against. The baseline is the country's own
-    history rather than an absolute floor: Taiwan resolving zero indicators is
-    expected because Taiwan always resolved zero, while Portugal going from
-    twenty to twelve is a source break, and no fixed threshold tells those apart.
+    A country's own history tells a source break from a country that always resolves little.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        before: Only runs strictly before this date; None for all.
+        limit: The most rows to return.
+
+    Returns:
+        Rows with run_date, evidence_coverage, manifest, scoring_model, scoring_params and prompt_version.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -528,11 +574,16 @@ _SERIES_COLUMNS = (
 
 def read_snapshot_series(
     country_iso2: str, *, since: Any = None, until: Any = None
-) -> List[Dict[str, Any]]:
-    """A country's scores over a window, oldest first, without the manifests.
+) -> list[dict[str, Any]]:
+    """Return a country's scores over a window, oldest first, without the manifests (the outlook's trend).
 
-    What the outlook's trend block is computed from. `until` is inclusive and
-    is how a backfill stays honest: nothing after the as-of date is returned.
+    Args:
+        country_iso2: The country's ISO2 code.
+        since: The first run date included; None for no lower bound.
+        until: The last run date included, so a backfill sees nothing after its as-of date.
+
+    Returns:
+        Rows keyed by `_SERIES_COLUMNS`.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -549,8 +600,15 @@ def read_snapshot_series(
             return [dict(zip(_SERIES_COLUMNS, r)) for r in cur.fetchall()]
 
 
-def read_roster_scores(*, until: Any = None) -> List[Dict[str, Any]]:
-    """Every country's scores up to `until`, for the base rates."""
+def read_roster_scores(*, until: Any = None) -> list[dict[str, Any]]:
+    """Return every country's scores up to `until`, for the base rates.
+
+    Args:
+        until: The last run date included; None for all.
+
+    Returns:
+        Rows keyed by `_SERIES_COLUMNS`, by country then run date.
+    """
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -568,11 +626,17 @@ def read_roster_scores(*, until: Any = None) -> List[Dict[str, Any]]:
 _STAMP_COLUMNS = ("scoring_model", "scoring_params", "prompt_version")
 
 
-def first_snapshot_on_or_after(country_iso2: str, target: Any) -> Optional[Dict[str, Any]]:
-    """The first snapshot at or after `target`, or None. How a forecast matures.
+def first_snapshot_on_or_after(country_iso2: str, target: Any) -> dict[str, Any] | None:
+    """Return the first snapshot on or after `target`, the realization a forecast is graded against.
 
-    Carries the scorer's stamps, so a grade can tell a realization scored by
-    another instrument from one scored by the forecast's own.
+    It carries the scorer's stamps, so a grade can tell a realization scored by another instrument.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        target: The maturity date.
+
+    Returns:
+        The row keyed by `_SERIES_COLUMNS` and `_STAMP_COLUMNS`, or None if there is none yet.
     """
     cols = _SERIES_COLUMNS + _STAMP_COLUMNS
     with db.connection() as conn:
@@ -605,12 +669,15 @@ _OUTLOOK_JSON = {
 }
 
 
-def write_outlook(row: Dict[str, Any]) -> None:
-    """Write one country's forecast for one run date.
+def write_outlook(row: OutlookRow) -> None:
+    """Write one country's forecast for one run date; a forecast without a manifest cannot be graded.
+
+    Args:
+        row: The outlook, as `outlook/run._build_row` builds it.
 
     Raises:
-        ValueError: if the manifest or a scoreable horizon is missing.
-        StampConflict: if the write would alter an existing row's provenance.
+        ValueError: If the manifest, the key or a scoreable part is missing.
+        StampConflict: If the write would alter an existing row's provenance.
     """
     db.refuse_production_write("country_outlook")
     if not row.get("manifest"):
@@ -647,7 +714,9 @@ def write_outlook(row: Dict[str, Any]) -> None:
             )
 
 
-def _select_outlooks(where: str, params: Tuple, order: str = "run_date DESC", limit: Optional[int] = None) -> List[Dict[str, Any]]:
+def _select_outlooks(where: str, params: tuple[Any, ...], order: str = "run_date DESC",
+                     limit: int | None = None) -> list[dict[str, Any]]:
+    """Return the outlook rows matching `where`, as dicts keyed by `_OUTLOOK_COLUMNS`."""
     with db.connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -659,14 +728,30 @@ def _select_outlooks(where: str, params: Tuple, order: str = "run_date DESC", li
             return [dict(zip(_OUTLOOK_COLUMNS, r)) for r in cur.fetchall()]
 
 
-def read_outlook(country_iso2: str, run_date: Any) -> Optional[Dict[str, Any]]:
-    """One forecast back, whole."""
+def read_outlook(country_iso2: str, run_date: Any) -> dict[str, Any] | None:
+    """Read one forecast back, whole.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        run_date: The run date the forecast was made on.
+
+    Returns:
+        The row keyed by `_OUTLOOK_COLUMNS`, or None if there is none.
+    """
     rows = _select_outlooks("country_iso2 = %s AND run_date = %s", (country_iso2, run_date))
     return rows[0] if rows else None
 
 
-def read_latest_outlook(country_iso2: str, *, before: Any = None) -> Optional[Dict[str, Any]]:
-    """The newest forecast strictly before `before` (or the newest at all)."""
+def read_latest_outlook(country_iso2: str, *, before: Any = None) -> dict[str, Any] | None:
+    """Return a country's newest forecast strictly before `before`.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        before: The exclusive upper bound on run date; None for the newest at all.
+
+    Returns:
+        The row keyed by `_OUTLOOK_COLUMNS`, or None if there is none.
+    """
     rows = _select_outlooks(
         "country_iso2 = %s AND (%s::date IS NULL OR run_date < %s::date)",
         (country_iso2, before, before), limit=1,
@@ -674,16 +759,32 @@ def read_latest_outlook(country_iso2: str, *, before: Any = None) -> Optional[Di
     return rows[0] if rows else None
 
 
-def read_recent_outlooks(country_iso2: str, *, before: Any = None, limit: int = 4) -> List[Dict[str, Any]]:
-    """A country's recent forecasts, newest first."""
+def read_recent_outlooks(country_iso2: str, *, before: Any = None, limit: int = 4) -> list[dict[str, Any]]:
+    """Return a country's recent forecasts, newest first.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        before: The exclusive upper bound on run date; None for no bound.
+        limit: The most rows to return; 0 for all.
+
+    Returns:
+        Rows keyed by `_OUTLOOK_COLUMNS`.
+    """
     return _select_outlooks(
         "country_iso2 = %s AND (%s::date IS NULL OR run_date < %s::date)",
         (country_iso2, before, before), limit=limit,
     )
 
 
-def read_all_outlooks(*, until: Any = None) -> List[Dict[str, Any]]:
-    """Every forecast made on or before `until`, oldest first. The ledger's input."""
+def read_all_outlooks(*, until: Any = None) -> list[dict[str, Any]]:
+    """Return every forecast made on or before `until`, oldest first: the forecast ledger's input.
+
+    Args:
+        until: The last run date included; None for all.
+
+    Returns:
+        Rows keyed by `_OUTLOOK_COLUMNS`, by run date then country.
+    """
     return _select_outlooks(
         "(%s::date IS NULL OR run_date <= %s::date)", (until, until),
         order="run_date, country_iso2",
@@ -706,17 +807,21 @@ _WATCH_INSERTED = (
 )
 
 
-def upsert_watch_items(rows: Iterable[Dict[str, Any]]) -> Dict[str, int]:
-    """Insert new items and re-see existing ones. Returns inserted and re-seen counts.
+def upsert_watch_items(rows: Iterable[WatchItem]) -> dict[str, int]:
+    """Insert new watch items and re-see existing ones; a closed item is never reopened.
 
-    On a hit the item's `last_seen_run_date`, `seen_count`, `importance`,
-    `source` and published `title` move, `title_masked` and a missing
-    `question` are filled; nothing else does, and a closed item is left closed. The
-    model proposing an item that already happened does not reopen it.
+    On a hit `last_seen_run_date` and `seen_count` move, an open item also takes the new importance,
+    source and published title, and `title_masked` and a missing `question` are filled.
+
+    Args:
+        rows: Watch items as `watch._row` builds them; a repeated (country, item_id) is skipped.
+
+    Returns:
+        `{"inserted": n, "reseen": n}`.
     """
     db.refuse_production_write("watch_item")
-    batch: List[Tuple] = []
-    seen = set()
+    batch: list[tuple[Any, ...]] = []
+    seen: set[tuple[str, str]] = set()
     for r in rows:
         key = (r["country_iso2"], r["item_id"])
         if key in seen:
@@ -770,12 +875,17 @@ def upsert_watch_items(rows: Iterable[Dict[str, Any]]) -> Dict[str, int]:
 
 
 def read_watch_items(
-    country_iso2: str, *, status: Optional[str] = None, first_seen_until: Any = None,
-) -> List[Dict[str, Any]]:
-    """A country's watch items, most important first.
+    country_iso2: str, *, status: str | None = None, first_seen_until: Any = None,
+) -> list[dict[str, Any]]:
+    """Return a country's watch items, most important first.
 
-    `first_seen_until` keeps a backfill honest: an item first seen after the
-    as-of date did not exist yet.
+    Args:
+        country_iso2: The country's ISO2 code.
+        status: Only items in this status; None for all.
+        first_seen_until: Only items first seen on or before this date, so a backfill sees what existed then.
+
+    Returns:
+        Rows keyed by `_WATCH_COLUMNS`.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -794,12 +904,24 @@ def read_watch_items(
 
 def resolve_watch_item(
     country_iso2: str, item_id: str, *, status: str, resolved_run_date: Any,
-    note: Optional[str] = None, evidence: Any = None, superseded_by: Optional[str] = None,
+    note: str | None = None, evidence: Any = None, superseded_by: str | None = None,
 ) -> bool:
-    """Close an open item. Returns whether a row changed.
+    """Close an open watch item; a second verdict on a closed item is ignored, as terminal states are final.
 
-    Only an open item can be resolved: the terminal states are final, and a
-    second verdict on a closed item is ignored rather than rewriting history.
+    Args:
+        country_iso2: The country's ISO2 code.
+        item_id: The item's id.
+        status: A terminal status from `schema.WATCH_STATUSES`.
+        resolved_run_date: The run date of the verdict.
+        note: The resolver's note.
+        evidence: What the verdict rests on, stored as JSONB.
+        superseded_by: The item that replaces this one, for `superseded`.
+
+    Returns:
+        True if an open row was closed.
+
+    Raises:
+        ValueError: If `status` is not a terminal watch status.
     """
     db.refuse_production_write("watch_item")
     if status not in schema.WATCH_STATUSES or status == "open":
@@ -830,8 +952,13 @@ def resolve_watch_item(
         conn.close()
 
 
-def update_watch_importance(country_iso2: str, scores: Dict[str, float]) -> None:
-    """Store this week's computed importance for a country's open items."""
+def update_watch_importance(country_iso2: str, scores: dict[str, float]) -> None:
+    """Store this week's computed importance for a country's open items.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        scores: Each item id mapped to its importance; closed items are left alone.
+    """
     db.refuse_production_write("watch_item")
     if not scores:
         return
@@ -848,7 +975,12 @@ def update_watch_importance(country_iso2: str, scores: Dict[str, float]) -> None
 
 
 def mark_watch_shown(country_iso2: str, item_ids: Sequence[str]) -> None:
-    """Record that these items made the displayed top five."""
+    """Record that these items made the displayed top five.
+
+    Args:
+        country_iso2: The country's ISO2 code.
+        item_ids: The items shown; empty ids are ignored.
+    """
     db.refuse_production_write("watch_item")
     ids = [i for i in item_ids if i]
     if not ids:
@@ -871,12 +1003,19 @@ _CALENDAR_COLUMNS = (
 def read_calendar_events(
     country_code: str, *, start: Any, end: Any,
     importance: Sequence[str] = ("h", "m"), created_before: Any = None,
-) -> List[Dict[str, Any]]:
-    """Calendar rows for a country inside a window, soonest first.
+) -> list[dict[str, Any]]:
+    """Return a country's calendar rows inside a window, soonest first.
 
-    `created_before` is the as-of filter for a backfill: a row the database
-    first held after the as-of date was not knowable then. The table keeps no
-    history of its own, so this is as far back as it can honestly go.
+    Args:
+        country_code: The country's ISO2 code, as the calendar stores it.
+        start: The first day of the window.
+        end: The last day of the window, inclusive.
+        importance: The importance codes to include (`h`, `m`, `l`).
+        created_before: Only rows first held on or before this date, the most a backfill can know;
+            None for all.
+
+    Returns:
+        Rows keyed by `_CALENDAR_COLUMNS`.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -894,9 +1033,15 @@ def read_calendar_events(
             return [dict(zip(_CALENDAR_COLUMNS, r)) for r in cur.fetchall()]
 
 
-def read_calendar_rows_by_id(event_ids: Sequence[str]) -> Dict[str, Dict[str, Any]]:
-    """Calendar rows by event id, for confirming a watch item's release happened.
-    A pruned row is simply absent."""
+def read_calendar_rows_by_id(event_ids: Sequence[str]) -> dict[str, dict[str, Any]]:
+    """Return calendar rows by event id, for confirming a watch item's release happened.
+
+    Args:
+        event_ids: The event ids; empty ones are ignored.
+
+    Returns:
+        Each id found mapped to its row; a pruned row is absent.
+    """
     ids = [e for e in event_ids if e]
     if not ids:
         return {}
@@ -910,11 +1055,18 @@ def read_calendar_rows_by_id(event_ids: Sequence[str]) -> Dict[str, Dict[str, An
             return {r[0]: dict(zip(_CALENDAR_COLUMNS, r)) for r in cur.fetchall()}
 
 
-def dump_table_csv(table: str, path: Any) -> int:
-    """COPY one table to a CSV file with a header. Returns the row count.
+def dump_table_csv(table: str, path: str | os.PathLike[str]) -> int:
+    """COPY one table to a CSV file with a header, for `backup`.
 
-    The backup taken before a schema change. A table name is interpolated, so
-    it is checked against the schema first.
+    Args:
+        table: A table in `schema.TABLES`; it is interpolated into the SQL, hence the check.
+        path: The file to write.
+
+    Returns:
+        The table's row count.
+
+    Raises:
+        ValueError: If `table` is not in schema.py.
     """
     if table not in schema.TABLES:
         raise ValueError(f"{table!r} is not a table in schema.py")
@@ -935,26 +1087,36 @@ def write_ledger(
     run_date: Any,
     status: str,
     country_iso2: str = "",
-    started_at: Optional[dt.datetime] = None,
-    finished_at: Optional[dt.datetime] = None,
-    git_sha: Optional[str] = None,
+    started_at: dt.datetime | None = None,
+    finished_at: dt.datetime | None = None,
+    git_sha: str | None = None,
     input_tokens: int = 0,
     output_tokens: int = 0,
     spend_usd: float = 0.0,
-    detail: Optional[Dict[str, Any]] = None,
-    error: Optional[str] = None,
+    detail: dict[str, Any] | None = None,
+    error: str | None = None,
 ) -> dt.datetime:
-    """Record one unit of work, with where it ran and what it wrote to.
+    """Record one attempt at a unit of work, with the machine and database it ran against.
 
-    `host` and the database's host and name come from the environment rather
-    than from the caller, because the point of the row is to answer "which
-    machine, against which database" without anyone having to remember.
+    `started_at` is in the key: a caller that opens a row and closes it later passes the
+    returned timestamp back, and a retry gets its own row.
 
-    Since step 7a (2026-11-29) `started_at` is in the key: each attempt is its
-    own row, and a retry on the same day leaves the failure it retried. A
-    caller that opens a row and closes it later passes the same `started_at`
-    both times (the return value is that timestamp); one that writes once may
-    leave it to default to now.
+    Args:
+        job_type: The job, such as `etl` or `outlook`.
+        run_date: The run date.
+        status: The attempt's status.
+        country_iso2: The country; '' for work that is not per-country.
+        started_at: The attempt's start; now when None.
+        finished_at: The attempt's end, or None while it runs.
+        git_sha: The commit that ran.
+        input_tokens: Model input tokens spent.
+        output_tokens: Model output tokens spent.
+        spend_usd: Model spend in US dollars.
+        detail: Anything else worth keeping, stored as JSONB.
+        error: The error, if the attempt failed.
+
+    Returns:
+        The attempt's `started_at`.
     """
     db.refuse_production_write("run_ledger")
     started_at = started_at or dt.datetime.now(dt.timezone.utc)
@@ -985,9 +1147,16 @@ def write_ledger(
     return started_at
 
 
-def read_ledger(run_date: Any, *, every_attempt: bool = False) -> List[Dict[str, Any]]:
-    """The units of work recorded for one run date: the latest attempt of each
-    (job, country), or with `every_attempt` each attempt in start order."""
+def read_ledger(run_date: Any, *, every_attempt: bool = False) -> list[dict[str, Any]]:
+    """Return the units of work recorded for one run date.
+
+    Args:
+        run_date: The run date.
+        every_attempt: Every attempt in start order, instead of the latest per (job, country).
+
+    Returns:
+        The run_ledger rows, as dicts.
+    """
     cols = ("job_type", "country_iso2", "run_date", "started_at", "finished_at",
             "status", "host", "db_host", "db_name", "git_sha", "input_tokens",
             "output_tokens", "spend_usd", "detail", "error")
@@ -1004,8 +1173,16 @@ def read_ledger(run_date: Any, *, every_attempt: bool = False) -> List[Dict[str,
             return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
-def read_latest_ledger(job_type: str, *, country_iso2: str = "") -> Optional[Dict[str, Any]]:
-    """The most recent ledger row of one job type."""
+def read_latest_ledger(job_type: str, *, country_iso2: str = "") -> dict[str, Any] | None:
+    """Return the most recent ledger row of one job type.
+
+    Args:
+        job_type: The job, such as `etl`.
+        country_iso2: The country; '' for work that is not per-country.
+
+    Returns:
+        The row, or None if the job never ran.
+    """
     cols = ("job_type", "country_iso2", "run_date", "started_at", "finished_at",
             "status", "git_sha", "spend_usd", "detail", "error")
     with db.connection() as conn:
@@ -1021,10 +1198,21 @@ def read_latest_ledger(job_type: str, *, country_iso2: str = "") -> Optional[Dic
 
 
 def read_diagnostics(
-    *, kind: str, variant: Optional[str] = None, country_iso2: Optional[str] = None,
-    run_date: Any = None, model: Optional[str] = None,
-) -> List[Dict[str, Any]]:
-    """Measurements of one kind, oldest first. The ledger and the report read these."""
+    *, kind: str, variant: str | None = None, country_iso2: str | None = None,
+    run_date: Any = None, model: str | None = None,
+) -> list[dict[str, Any]]:
+    """Return the diagnostics of one kind, oldest first; each other filter applies only when given.
+
+    Args:
+        kind: The diagnostic kind, such as `scorer-calls` or `outlook-eval`.
+        variant: Only this variant.
+        country_iso2: Only this country.
+        run_date: Only this run date.
+        model: Only this model.
+
+    Returns:
+        Rows with country_iso2, run_date, kind, model, variant, payload and created_at.
+    """
     cols = ("country_iso2", "run_date", "kind", "model", "variant", "payload", "created_at")
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -1045,11 +1233,17 @@ def read_diagnostics(
 
 def read_latest_artifact(
     *, kind: str, mode: str = "named", country_iso2: str = "", created_before: Any = None,
-) -> Optional[Dict[str, Any]]:
-    """The newest artifact of a kind, or None. How the calibration memo is found.
+) -> dict[str, Any] | None:
+    """Return the newest artifact of a kind, which is how the calibration memo is found by recency.
 
-    `read_artifacts` needs the hashes; the memo is looked up by recency, with
-    `created_before` so a backfill sees the memo that existed on its date.
+    Args:
+        kind: The artifact kind, such as `lessons`.
+        mode: `named` or `masked`.
+        country_iso2: The country for per-country kinds; '' otherwise.
+        created_before: Only artifacts created on or before this date, so a backfill sees its own memo.
+
+    Returns:
+        content_sha256, version, model, payload and created_at, or None if there is none.
     """
     with db.connection() as conn:
         with conn.cursor() as cur:
@@ -1072,12 +1266,17 @@ def read_latest_artifact(
 
 def write_diagnostic(
     *, country_iso2: str, run_date: Any, kind: str, model: str,
-    payload: Dict[str, Any], variant: str = "",
+    payload: dict[str, Any], variant: str = "",
 ) -> None:
-    """Record something that measures the instrument rather than the country.
+    """Record a measurement of the instrument rather than the country, replacing one with the same key.
 
-    Repeat runs, benchmark arms, probe results. The product never reads this
-    table; it exists so a measurement has somewhere to go that is not the score.
+    Args:
+        country_iso2: The country measured.
+        run_date: The run date.
+        kind: The diagnostic kind, such as `scorer-calls` or `outlook-eval`.
+        model: The model measured.
+        payload: The measurement, stored as JSONB.
+        variant: The variant within the kind; '' for none.
     """
     db.refuse_diagnostic(kind)
     with db.transaction() as conn:

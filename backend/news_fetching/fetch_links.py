@@ -1,20 +1,24 @@
-import re
-import html
-import httpx
+"""Google News RSS search: one query's items, resolved to publisher links, with each
+article's body text and its page's own publication date. Called by `retrieval`
+once per theme query; denylisted publishers are dropped here, before any fetch.
+"""
+
+from __future__ import annotations
+
 import asyncio
-import feedparser
-import trafilatura
 import datetime as dt
+import html
+import re
+from typing import Any
+from urllib.parse import quote_plus, urlencode, urlparse
 
-from typing import List, Dict
-from urllib.parse import urlencode, quote_plus, urlparse
+import feedparser
+import httpx
+import trafilatura
 
-from backend.news_fetching.url_resolver import resolve_google_news_url
 from backend.news_fetching.source_filter import is_blocked_url
-
-
-# trafilatura's noisy warnings are held at ERROR by the one logging setup
-# (util/log.py QUIETED), not here at import.
+from backend.news_fetching.url_resolver import resolve_google_news_url
+from backend.util.shapes import Article
 
 UA = "Mozilla/5.0 (compatible; ai-country-risk/1.0)"
 
@@ -51,16 +55,13 @@ def _clip_words(s: str, max_words: int) -> str:
 
 # --- The article's own date ------------------------------------------------
 #
-# The feed's date is not the article's date. Google News re-lists republished
-# pieces and dates them to the day they were re-listed, so a "30-day window"
-# built on the feed date quietly admits material that is years old. Where the
-# page states its own publication date, that date wins; where it does not, the
-# feed's date is all there is and the disagreement cannot arise.
+# The feed's date is not the article's date: Google News dates a republished
+# piece to the day it was re-listed, so a window on the feed date admits
+# years-old material. Where the page states its own date, that date wins.
 #
-# The patterns are ordered by how load-bearing the publisher treats them:
-# `article:published_time` is the Open Graph field news sites fill deliberately,
-# JSON-LD `datePublished` is the schema.org equivalent, and a bare `<time
-# datetime=...>` is the weakest because it is often a "last updated" stamp.
+# Ordered by how deliberately publishers fill them: Open Graph
+# `article:published_time`, JSON-LD `datePublished`, a pubdate meta, and last a
+# bare `<time datetime=...>`, which is often a "last updated" stamp.
 
 _PAGE_DATE_PATTERNS = (
     re.compile(
@@ -115,11 +116,14 @@ def _page_published_at(html_text: str) -> str | None:
     return None
 
 
+# --- Fetching the bodies ---------------------------------------------------
+
 async def _fetch_text_async(
     url: str, client: httpx.AsyncClient, max_chars: int = 3000
 ) -> tuple[str, str | None]:
+    """Fetch one article and return ``(body text, page date)``, or ``("", None)`` on any failure."""
     try:
-        # If somehow still a Google News link, resolve it here too
+        # A link still wrapped by Google News is resolved here too.
         if "news.google.com" in urlparse(url).netloc:
             try:
                 url = resolve_google_news_url(url)
@@ -128,7 +132,7 @@ async def _fetch_text_async(
 
         r = await client.get(url, timeout=15)
         r.raise_for_status()
-        # Provide URL context to trafilatura for better extraction heuristics
+        # The final URL helps trafilatura's extraction heuristics.
         text = trafilatura.extract(r.text, url=str(r.url)) or ""
         return text[:max_chars], _page_published_at(r.text)
     except Exception:
@@ -138,6 +142,7 @@ async def _fetch_text_async(
 def _fetch_text_sync(
     url: str, client: httpx.Client, max_chars: int = 3000
 ) -> tuple[str, str | None]:
+    """The synchronous `_fetch_text_async`, for when an event loop is already running."""
     try:
         if "news.google.com" in urlparse(url).netloc:
             try:
@@ -153,7 +158,8 @@ def _fetch_text_sync(
         return "", None
 
 
-async def _expand_items_async(entries: List[Dict], max_articles: int, max_chars: int) -> List[Dict]:
+async def _expand_items_async(entries: list[Article], max_articles: int, max_chars: int) -> list[Article]:
+    """Copy the first ``max_articles`` entries with their body text, word count and page date, fetched concurrently."""
     urls = [
         (e.get("publisher_link") or e.get("link"))
         for e in entries[:max_articles]
@@ -175,7 +181,8 @@ async def _expand_items_async(entries: List[Dict], max_articles: int, max_chars:
     return out + entries[max_articles:]
 
 
-def _expand_items_sync(entries: List[Dict], max_articles: int, max_chars: int) -> List[Dict]:
+def _expand_items_sync(entries: list[Article], max_articles: int, max_chars: int) -> list[Article]:
+    """The synchronous `_expand_items_async`, one fetch at a time."""
     urls = [
         (e.get("publisher_link") or e.get("link"))
         for e in entries[:max_articles]
@@ -193,6 +200,8 @@ def _expand_items_sync(entries: List[Dict], max_articles: int, max_chars: int) -
     return out + entries[max_articles:]
 
 
+# --- The search ------------------------------------------------------------
+
 def gnews_rss(
     query: str,
     *,
@@ -203,34 +212,33 @@ def gnews_rss(
     country: str = "US",
     build_summary: bool = True,
     summary_words: int = 240,
-    max_age_days: int | None = 30,   # limit by age (None = no filter)
+    max_age_days: int | None = 30,
     skip: int = 0,
-) -> List[Dict]:
-    """
-    Return Google News RSS items. If expand=True, also fetch and extract each article's main text.
+) -> list[Article]:
+    """Return one Google News RSS search's items, optionally with each article's body.
 
-    Each item contains:
-      - 'title':          str
-      - 'link':           str (original Google News link)
-      - 'publisher_link': str (resolved publisher URL)
-      - 'published':      ISO8601 str or None
-      - 'source':         str (publisher name if available)
-      - 'snippet':        str (PLAIN TEXT, links removed)
-      - 'snippet_html':   str (original RSS summary with HTML)
-      - ['text','word_count'] present when expand=True and extraction succeeds
-      - ['summary','summary_word_count'] present when build_summary=True
-      - 'page_published_at': ISO8601 str or None — the date the article's own
-        page states, which is not the feed's date for a republished piece
-      - 'stale_republication': bool — the page's own date falls outside the
-        window even though the feed's date did not
+    Every item has ``title``, ``link`` (the Google News link), ``publisher_link``,
+    ``published`` (ISO8601 or None), ``source``, ``snippet`` (plain text) and
+    ``snippet_html``; ``expand`` adds ``text``, ``word_count`` and
+    ``page_published_at``, ``build_summary`` adds ``summary`` and
+    ``summary_word_count``, and ``max_age_days`` adds ``stale_republication``
+    (the page's own date is outside the window although the feed's is not).
 
     Args:
-        max_age_days: If set, discard items older than this many days (items
-                      without a publish date are discarded).
-        skip: Pass over the first `skip` entries that would have been kept, so
-              `skip=10, max_results=10` returns results 11-20 of the same feed.
-              Google News RSS has no paging; this is the thin-pool rule's
-              second page (step 7a). Skipped entries are never expanded.
+        query: The search query.
+        max_results: Items to keep.
+        expand: Fetch each kept item's body text and page date.
+        extract_chars: Body text cap, in characters.
+        lang: Feed language.
+        country: Feed country.
+        build_summary: Add a plain-text summary from the body, else the snippet.
+        summary_words: Summary length, in words.
+        max_age_days: Discard items older than this (and items with no date); None for no filter.
+        skip: Pass over the first ``skip`` items that would have been kept, unexpanded:
+            ``skip=10, max_results=10`` is results 11-20 (the feed has no paging).
+
+    Returns:
+        The kept items, in feed order.
     """
     url = _gnews_url(query, lang=lang, country=country)
     feed = feedparser.parse(url)
@@ -239,15 +247,39 @@ def gnews_rss(
     if max_age_days is not None:
         cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=max_age_days)
 
-    items: List[Dict] = []
+    items = _feed_items(feed, cutoff, max_results, skip)
+
+    # Expand only the kept items.
+    if expand and items:
+        try:
+            _ = asyncio.get_running_loop()  # raises RuntimeError if none
+            # Inside a running event loop, asyncio.run would fail: fetch synchronously.
+            items = _expand_items_sync(items, max_articles=len(items), max_chars=extract_chars)
+        except RuntimeError:
+            items = asyncio.run(_expand_items_async(items, max_articles=len(items), max_chars=extract_chars))
+
+    if build_summary and items:
+        for e in items:
+            base = e.get("text") or e.get("snippet") or ""
+            summary = _clip_words(base, summary_words)
+            e["summary"] = summary
+            e["summary_word_count"] = len(summary.split())
+
+    if max_age_days is not None:
+        _mark_stale(items, max_age_days)
+
+    return items
+
+
+def _feed_items(feed: Any, cutoff: dt.datetime | None, max_results: int, skip: int) -> list[Article]:
+    """The feed's entries inside the window, resolved, denylist-filtered, past ``skip``, up to ``max_results``."""
+    items: list[Article] = []
     skipped = 0
     for e in feed.entries:
-        # Parse published time (UTC-aware)
         published_dt = None
         if getattr(e, "published_parsed", None):
             published_dt = dt.datetime(*e.published_parsed[:6], tzinfo=dt.timezone.utc)
 
-        # Age filter
         if cutoff is not None:
             if (published_dt is None) or (published_dt < cutoff):
                 continue
@@ -268,7 +300,7 @@ def gnews_rss(
         except Exception:
             publisher_link = raw_link
 
-        # Drop denylisted publishers up front — never fetched, scored, or stored.
+        # Denylisted publishers are never fetched, scored or stored.
         if is_blocked_url(publisher_link) or is_blocked_url(raw_link):
             continue
 
@@ -278,52 +310,34 @@ def gnews_rss(
 
         items.append({
             "title": getattr(e, "title", "") or "",
-            "link": raw_link,                     # keep original for reference
-            "publisher_link": publisher_link,     # use this for fetching content
+            "link": raw_link,
+            "publisher_link": publisher_link,
             "published": published_dt.isoformat().replace("+00:00", "Z") if published_dt else None,
             "source": source_title,
             "snippet": plain_summary,
             "snippet_html": raw_summary,
         })
 
-        # Stop once we have enough recent items
         if len(items) >= max_results:
             break
-
-    # Optionally expand with article body text (limit to number of kept items)
-    if expand and items:
-        try:
-            _ = asyncio.get_running_loop()  # raises RuntimeError if none
-            # If we're already in an event loop, use sync fallback to avoid nested loop issues
-            items = _expand_items_sync(items, max_articles=len(items), max_chars=extract_chars)
-        except RuntimeError:
-            items = asyncio.run(_expand_items_async(items, max_articles=len(items), max_chars=extract_chars))
-
-    # Build longer plain-text summaries
-    if build_summary and items:
-        for e in items:
-            base = e.get("text") or e.get("snippet") or ""
-            summary = _clip_words(base, summary_words)
-            e["summary"] = summary
-            e["summary_word_count"] = len(summary.split())
-
-    # Re-apply the window to the article's own date, now that expansion has
-    # found it. The feed dates a republished piece to the day it was re-listed,
-    # so this is the only point at which a years-old article can be caught.
-    # Items are marked rather than dropped: the caller counts them, because a
-    # silent drop makes a retrieval problem look like thin coverage.
-    if max_age_days is not None:
-        cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=max_age_days)
-        for e in items:
-            page_date = e.get("page_published_at")
-            e["stale_republication"] = False
-            if not page_date:
-                continue
-            try:
-                parsed = dt.datetime.fromisoformat(page_date.replace("Z", "+00:00"))
-            except ValueError:
-                continue
-            if parsed < cutoff:
-                e["stale_republication"] = True
-
     return items
+
+
+def _mark_stale(items: list[Article], max_age_days: int) -> None:
+    """Set ``stale_republication`` on each item whose page states a date outside the window.
+
+    Only after expansion is the page's own date known, so this is where a
+    years-old republication is caught. Marked, not dropped: the caller counts them.
+    """
+    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=max_age_days)
+    for e in items:
+        page_date = e.get("page_published_at")
+        e["stale_republication"] = False
+        if not page_date:
+            continue
+        try:
+            parsed = dt.datetime.fromisoformat(page_date.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if parsed < cutoff:
+            e["stale_republication"] = True
