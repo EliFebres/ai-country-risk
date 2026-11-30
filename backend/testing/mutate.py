@@ -301,7 +301,7 @@ def _run(tree: Path) -> tuple[int, list[str], float, str]:
     """
     t0 = time.monotonic()
     proc = subprocess.run([sys.executable, "-m", "pytest", "backend/testing", "-x", "-q", "-p", "no:cacheprovider",
-                           "-rf", "--no-header"], cwd=tree, capture_output=True, text=True)
+                           "-rfE", "--no-header"], cwd=tree, capture_output=True, text=True)
     failed = re.findall(r"^FAILED (\S+)", proc.stdout, flags=re.M)
     errors = re.findall(r"^ERROR (\S+)", proc.stdout, flags=re.M)
     return proc.returncode, failed + errors, time.monotonic() - t0, proc.stdout
@@ -327,17 +327,21 @@ def main(argv: list[str] | None = None) -> int:
         rows = []
         for guard, rel, old, new in chosen:
             path = tree / rel
-            text = path.read_text(encoding="utf-8")
+            raw = path.read_bytes()
+            # Matched on LF and written back in the file's own line endings, so an LF prompt file stays LF.
+            crlf = b"\r\n" in raw
+            text = raw.decode("utf-8").replace("\r\n", "\n")
             n = text.count(old)
             # A mutation that silently stopped applying would report a guard as caught by a suite that never saw it broken.
             if n != 1:
                 print(f"STOP: {guard!r}: the snippet occurs {n} times in {rel}")
                 return 2
-            path.write_text(text.replace(old, new, 1), encoding="utf-8")
+            mutated = text.replace(old, new, 1)
+            path.write_bytes((mutated.replace("\n", "\r\n") if crlf else mutated).encode("utf-8"))
             try:
                 code, failed, secs, _ = _run(tree)
             finally:
-                path.write_text(text, encoding="utf-8")
+                path.write_bytes(raw)
             caught = code != 0 and bool(failed)
             rows.append((guard, rel, caught, failed[:1], secs))
             print(f"{'caught ' if caught else 'MISSED '} {guard:<55} {failed[0] if failed else '-'}")
