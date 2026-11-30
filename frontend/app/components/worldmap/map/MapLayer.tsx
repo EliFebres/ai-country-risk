@@ -22,6 +22,8 @@ type MapLayerProps = {
   onSelect: (iso2: string) => void;
   /** The visitor clicked the empty map or pressed Escape. */
   onDeselect: () => void;
+  /** The map has painted its first frame with tiles. The page's load sequence starts from it. */
+  onReady: () => void;
 };
 
 /**
@@ -32,11 +34,15 @@ type MapLayerProps = {
  * Drag pans and the wheel zooms. Selecting a country moves the camera to it; a double-click or
  * Escape returns to the default framing; Escape or a click on the empty map also deselects.
  */
-export default function MapLayer({ clock, countries, selected, focus, onSelect, onDeselect }: MapLayerProps) {
+export default function MapLayer({ clock, countries, selected, focus, onSelect, onDeselect, onReady }: MapLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { started } = useLoad();
   const { map, ready, panTo, reset } = useMapViewport(containerRef);
   const revealed = started && ready;
+
+  useEffect(() => {
+    if (ready) onReady();
+  }, [ready, onReady]);
 
   // The camera follows the picked country. Skipped on mount: the page opens on the default framing.
   const mounted = useRef(false);
@@ -67,7 +73,7 @@ export default function MapLayer({ clock, countries, selected, focus, onSelect, 
   }, [map, reset, onDeselect]);
 
   return (
-    <div className={styles.layer} data-revealed={revealed}>
+    <div className={styles.layer}>
       <div ref={containerRef} className={styles.map} />
       {map && <Terminator map={map} clock={clock} revealed={revealed} />}
       {map && (

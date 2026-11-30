@@ -22,7 +22,7 @@
 
 .list[data-started='true'] .row {
   opacity: 1;
-  animation: market-fade 300ms linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+  animation: market-fade var(--d-row-fade) linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
 }
 
 @keyframes market-fade {

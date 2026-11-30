@@ -39,7 +39,7 @@
   border-radius: 50%;
   background: var(--band);
   flex: none;
-  transition: background-color 400ms linear;
+  transition: background-color var(--d-color-fade) linear;
 }
 
 .name {
@@ -89,7 +89,7 @@
 
 /* The selected country's row lights up for 1.2 s. */
 .row[data-selected='true'] {
-  animation: row-highlight 1200ms ease-out;
+  animation: row-highlight var(--d-row-highlight) ease-out;
 }
 
 @keyframes row-highlight {

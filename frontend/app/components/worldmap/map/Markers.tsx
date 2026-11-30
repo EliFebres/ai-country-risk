@@ -16,8 +16,8 @@ const WEST_TO_EAST: Record<string, number> = Object.fromEntries(
   [...ISO_CODES].sort((a, b) => COUNTRY_COORDS[a][0] - COUNTRY_COORDS[b][0]).map((iso2, index) => [iso2, index]),
 );
 
-/** How long after the map's reveal the first marker pops. */
-const FIRST_POP = T.markers - T.map;
+/** How long after the live map has drawn the first marker pops. */
+const FIRST_POP = T.markers;
 
 type MarkersProps = {
   map: MapLibreMap;

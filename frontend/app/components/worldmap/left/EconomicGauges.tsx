@@ -1,11 +1,9 @@
 'use client';
 
+import { STAGGER } from '@/app/lib/worldmap/animation';
 import type { Gauge } from '@/app/lib/worldmap/types';
 import { RingGauge } from '../ui/RingGauge';
 import styles from './EconomicGauges.module.css';
-
-/** Gap between the gauges' sweeps, in ms. */
-const GAUGE_STAGGER = 60;
 
 /** The row of economic indicator ring gauges. */
 export function EconomicGauges({ gauges, at }: { gauges: Gauge[]; at: number }) {
@@ -18,7 +16,7 @@ export function EconomicGauges({ gauges, at }: { gauges: Gauge[]; at: number }) 
           value={gauge.value}
           progress={gauge.progress}
           asOf={gauge.as_of}
-          at={at + index * GAUGE_STAGGER}
+          at={at + index * STAGGER.gauge}
         />
       ))}
     </div>

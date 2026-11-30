@@ -11,7 +11,7 @@
 
 .block[data-started='true'] {
   opacity: 1;
-  transition: opacity 200ms linear var(--at);
+  transition: opacity var(--d-fade-in) linear var(--at);
 }
 
 .strip {
@@ -30,12 +30,12 @@
   opacity: 0.75;
   transform: scaleY(0);
   transform-origin: 50% 100%;
-  transition: left var(--d-update) var(--ease-count), background-color 400ms linear;
+  transition: left var(--d-update) var(--ease-count), background-color var(--d-color-fade) linear;
 }
 
 .block[data-started='true'] .tick {
   transform: none;
-  animation: tick-rise 300ms var(--ease-enter) calc(var(--at) + var(--i) * var(--stagger-tick)) backwards;
+  animation: tick-rise var(--d-tick-rise) var(--ease-enter) calc(var(--at) + var(--i) * var(--stagger-tick)) backwards;
 }
 
 @keyframes tick-rise {
@@ -57,7 +57,7 @@
 
 .block[data-started='true'] .mean {
   opacity: 1;
-  animation: mean-drop 350ms var(--ease-enter) calc(var(--at) + 57 * var(--stagger-tick)) backwards;
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + 57 * var(--stagger-tick)) backwards;
 }
 
 @keyframes mean-drop {

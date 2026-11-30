@@ -17,7 +17,7 @@ import { RiskRating } from './RiskRating';
 import styles from './CountryPanel.module.css';
 
 /** When each block of the panel enters: 60 ms apart, top to bottom, after the panel lands. */
-const blockAt = (index: number): number => T.left + 200 + index * STAGGER.block;
+const blockAt = (index: number): number => T.left + STAGGER.panelToBlock + index * STAGGER.block;
 
 type CountryPanelProps = {
   /** The selected country. */

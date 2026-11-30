@@ -40,7 +40,7 @@
   background: var(--white);
   box-shadow: 0 0 8px var(--severity);
   opacity: 0;
-  animation: severity-flash 700ms ease-out 400ms backwards;
+  animation: severity-flash var(--d-severity-flash) ease-out var(--stagger-severity-flash) backwards;
 }
 
 @keyframes severity-flash {

@@ -18,7 +18,7 @@ import styles from './WorldPanel.module.css';
 const STATES: RiskState[] = ['calm', 'active', 'chaotic'];
 
 /** When each block of the panel enters: 60 ms apart, top to bottom, after the panel lands. */
-const blockAt = (index: number): number => T.right + 200 + index * STAGGER.block;
+const blockAt = (index: number): number => T.right + STAGGER.panelToBlock + index * STAGGER.block;
 
 type WorldPanelProps = {
   world: WorldOverview;

@@ -4,6 +4,8 @@
 :root {
   /* Stage scale: viewport width / 1440. Set by the inline script in layout.tsx and by Stage.tsx. */
   --s: 1;
+  /* Width of the stage in design pixels (STAGE_WIDTH in Stage.tsx). */
+  --stage-width: 1440px;
 
   /* Surfaces and text */
   --bg: #060b17;

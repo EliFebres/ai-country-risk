@@ -358,3 +358,38 @@ Open `http://localhost:3000/` (no flags) at a desktop width.
    `design-check/`?
 5. `frontend/README.md` still describes the old terminal dashboard (Tailwind, Recharts, the old components). It was
    left for the wire-up session.
+
+---
+
+## Edits after review
+
+1. **Animations 20 % slower** (Eli: "everything loads in a little too fast"). `TEMPO = 1.2` in `lib/worldmap/animation.ts`
+   multiplies every load and update timing (`T`, `D`, `STAGGER`); the whole load sequence now lands at about 2.9 s
+   instead of 2.4 s. The few timings that were hard-coded in components (block and column lead-ins, gauge stagger,
+   row fades, the severity flash, color crossfades, the row highlight, the selected-ring landing, the sparkline dot,
+   distribution ticks and mean) moved into the timeline so they scale too. Not scaled: hover feedback, idle loop
+   periods, the reduced-motion fade. Settled frame against the review pack: 0.227 % (map antialiasing).
+2. **Layers load in order** (Eli: "everything loads at the same time"). Cause: the UI's clock started when the fonts
+   were ready, while the map waited for its tiles, so on a refresh they arrived together. Now the background is there
+   from the first paint (no fade), and the load sequence starts when the map is ready (`useLoadSequence(gateOpen)`,
+   fed by `MapLayer`'s `onReady`): map sweep at 0, terminator at 0.6 s, scores at 0.72 s behind the sweep, then
+   header 1.56 s, left 1.74 s, right 1.92 s, bottom 2.22 s (times after `TEMPO`). Pages without a map (the Country
+   Detail stub) start on the fonts as before.
+3. **Map starts sooner** (Eli: the pause before the map is too long). The map was revealed on MapLibre's `idle` event,
+   which also waits for label placement to settle and came about 0.6 s after the tiles were drawn. It now reveals on
+   `load` (tiles downloaded and drawn, labels included). On the dev server the sweep now starts about 0.95 s after
+   navigation instead of about 1.4 s; the rest is the page's own scripts and the tile downloads. A `preconnect` to
+   the tile server was tried and removed: no measurable gain.
+4. **Map sweeps in from the first paint** (Eli: the map should start animating instantly). The live map needs its
+   script and tiles first (about 0.9 s on the dev server), so the sweep now runs on a picture of the same map:
+   `public/map/placeholder.webp` (111 KB, the whole world in the page's style without country names, rendered by
+   MapLibre itself with `scripts/design/make-map-placeholder.mjs`; rerun it whenever `map-style.ts` or the framing
+   changes). `map/MapFrame.tsx` is server rendered and sweeps by a CSS animation, so it starts with the first paint
+   (about 0.32 s here, the same moment as the background). When the live map has drawn, it takes over under the
+   picture and the picture fades out over 360 ms, which reads as the country names fading in. The rest of the sequence
+   is now measured from that moment: terminator 0, scores 0.12 s, header 0.96 s, left 1.14 s, right 1.32 s,
+   bottom 1.62 s (`T` in `animation.ts`, after `TEMPO`).
+5. **Header rule spans the full screen width** (Eli). The rule (and the week-change sweep on it) now runs from one
+   screen edge to the other instead of stopping at the page's 18 px side margins: `left` / `right` are
+   `calc(50% - var(--stage-width) / 2)`, with the new `--stage-width` token also used by `Stage.module.css`.
+   Measured: 0 to 1440 px at 1440 x 810, 0 to 1920 px at 1920 x 1080.

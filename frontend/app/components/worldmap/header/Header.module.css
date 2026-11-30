@@ -80,12 +80,13 @@
   flex: none;
 }
 
-/* The bottom rule draws left to right on load. */
+/* The bottom rule runs the full width of the screen (the header is centered on the stage, so
+   half the stage width either side of its middle), and draws left to right on load. */
 .rule,
 .sweep {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: calc(50% - var(--stage-width) / 2);
+  right: calc(50% - var(--stage-width) / 2);
   bottom: -1px;
   height: 1px;
   transform-origin: 0 50%;

@@ -23,7 +23,7 @@
 
 .list[data-started='true'] .row {
   opacity: 1;
-  animation: row-fade 300ms linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+  animation: row-fade var(--d-row-fade) linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
 }
 
 @keyframes row-fade {
@@ -79,8 +79,8 @@
 
 /* Load: the lit dots light up one by one after their row has faded in. */
 .list[data-started='true'] .dot[data-lit='true'] {
-  animation: dot-light 200ms linear
-    calc(var(--at) + var(--i) * var(--stagger-row) + 200ms + var(--d) * var(--stagger-importance-dot)) backwards;
+  animation: dot-light var(--d-dot-light) linear
+    calc(var(--at) + var(--i) * var(--stagger-row) + var(--stagger-row-to-dots) + var(--d) * var(--stagger-importance-dot)) backwards;
 }
 
 @keyframes dot-light {

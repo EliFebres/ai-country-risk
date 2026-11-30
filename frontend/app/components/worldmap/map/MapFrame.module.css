@@ -1,0 +1,44 @@
+/* DESIGN_SPEC section 2, layer 2: the map fills the viewport, unscaled. */
+
+/* Load: the map sweeps in left to right from the first paint (a CSS animation, so it does not
+   wait for any script). */
+.frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: map-sweep var(--d-map-sweep) linear both;
+}
+
+@keyframes map-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The picture of the map, framed exactly like the live map's default view: the "cover" fit of
+   the 2000 x 964 map box (see coverFit in lib/worldmap/projection.ts). */
+.placeholder {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 100%;
+  min-width: 100%;
+  aspect-ratio: 2000 / 964;
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity var(--d-map-swap) linear;
+}
+
+.placeholder[data-live='true'] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    animation: none;
+  }
+}

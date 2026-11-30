@@ -23,7 +23,7 @@
   fill: none;
   stroke-width: 5;
   stroke-linecap: round;
-  transition: stroke-width var(--hover-ms), stroke 400ms linear;
+  transition: stroke-width var(--hover-ms), stroke var(--d-color-fade) linear;
 }
 
 .value {

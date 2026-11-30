@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { D, EASE, sec } from '@/app/lib/worldmap/animation';
+import { D, EASE, STAGGER, sec } from '@/app/lib/worldmap/animation';
 import { useLoad, useLoadDelay } from '../LoadContext';
 import { Code } from '../ui/Code';
 import { Label } from '../ui/Label';
@@ -35,7 +35,7 @@ export function LiveNews({ label, at }: LiveNewsProps) {
         className={styles.play}
         initial={{ scale: 0, opacity: 0 }}
         animate={started ? { scale: 1, opacity: 1 } : undefined}
-        transition={{ duration: sec(D.block), delay: sec(delay + 150), ease: EASE.enter }}
+        transition={{ duration: sec(D.block), delay: sec(delay + STAGGER.playButton), ease: EASE.enter }}
       >
         <div className={styles.playGlow} />
         <div className={styles.triangle} />

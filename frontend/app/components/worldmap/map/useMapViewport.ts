@@ -79,8 +79,10 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     mapRef.current = created;
     setMap(created);
 
+    // Reveal on 'load' (tiles downloaded and drawn), not 'idle': idle also waits for label
+    // placement to settle, about 0.6 s later, and the map would sit hidden for no visible gain.
     const markReady = () => setReady(true);
-    created.once('idle', markReady);
+    created.once('load', markReady);
     const readyTimer = window.setTimeout(markReady, READY_TIMEOUT_MS);
 
     /** Refit to the new viewport: the default framing and the sizes that follow `--s`. */

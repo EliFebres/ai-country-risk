@@ -22,7 +22,7 @@
 
 .root[data-revealed='true'] .line {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--d-terminator) linear calc(var(--t-terminator) - var(--t-map));
+  transition: stroke-dashoffset var(--d-terminator) linear var(--t-terminator);
 }
 
 /* Idle: the line breathes between .55 and .70. */

@@ -44,7 +44,7 @@
   stroke: var(--color);
   stroke-linecap: round;
   /* Update: the band color crossfades. */
-  transition: stroke 400ms linear;
+  transition: stroke var(--d-color-fade) linear;
 }
 
 .disc {
@@ -155,7 +155,7 @@
   border: 1.5px solid #ffffff;
   box-sizing: border-box;
   opacity: 1;
-  animation: selected-land 350ms var(--ease-enter) var(--wait) backwards;
+  animation: selected-land var(--d-marker-select) var(--ease-enter) var(--wait) backwards;
 }
 
 @keyframes selected-land {
@@ -176,7 +176,7 @@
   border: 1px dashed rgba(255, 255, 255, 0.45);
   box-sizing: border-box;
   opacity: 1;
-  animation: selected-fade 350ms linear var(--wait) backwards;
+  animation: selected-fade var(--d-marker-select) linear var(--wait) backwards;
 }
 
 @keyframes selected-fade {

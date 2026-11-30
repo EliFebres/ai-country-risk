@@ -12,6 +12,7 @@ import { Header } from './header/Header';
 import { WeekPicker } from './header/WeekPicker';
 import { CountryPanel } from './left/CountryPanel';
 import { LoadProvider } from './LoadContext';
+import { MapFrame } from './map/MapFrame';
 import { NarrowScreenGate } from './NarrowScreenGate';
 import { WorldPanel } from './right/WorldPanel';
 import { Stage, useFullscreenChanges, useStageScale } from './Stage';
@@ -56,7 +57,13 @@ function useWeek(reduced: boolean) {
  * @param initial - The snapshot the page opens on (the newest week).
  */
 export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
-  const { flags, load } = useLoadSequence();
+  /**
+   * The live map has drawn its first frame. The map's sweep has been running since the first paint
+   * (MapFrame); the rest of the load sequence starts here, so the map always leads.
+   */
+  const [mapReady, setMapReady] = useState(false);
+  const onMapReady = useCallback(() => setMapReady(true), []);
+  const { flags, load } = useLoadSequence(mapReady);
   useStageScale();
   const fullscreenChanges = useFullscreenChanges();
 
@@ -82,14 +89,17 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
           <Stage>
             <Background />
           </Stage>
-          <MapLayer
-            clock={flags.clock}
-            countries={snapshot.countries}
-            selected={selected}
-            focus={picked}
-            onSelect={setPicked}
-            onDeselect={deselect}
-          />
+          <MapFrame liveReady={mapReady}>
+            <MapLayer
+              clock={flags.clock}
+              countries={snapshot.countries}
+              selected={selected}
+              focus={picked}
+              onSelect={setPicked}
+              onDeselect={deselect}
+              onReady={onMapReady}
+            />
+          </MapFrame>
           <Stage overlay breath={fullscreenChanges}>
             <Atmosphere />
             <UiLayer

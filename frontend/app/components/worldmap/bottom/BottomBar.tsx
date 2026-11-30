@@ -14,7 +14,7 @@ import { UpcomingEvents } from './UpcomingEvents';
 import styles from './BottomBar.module.css';
 
 /** When each column enters: 80 ms apart, left to right, after the bar starts rising. */
-const columnAt = (index: number): number => T.bottom + 150 + index * STAGGER.column;
+const columnAt = (index: number): number => T.bottom + STAGGER.barToColumn + index * STAGGER.column;
 
 type ColumnProps = {
   title: string;

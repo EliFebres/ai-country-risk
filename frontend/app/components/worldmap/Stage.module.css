@@ -4,7 +4,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 1440px;
+  width: var(--stage-width);
   height: calc(100vh / var(--s));
   transform: scale(var(--s));
   transform-origin: 0 0;

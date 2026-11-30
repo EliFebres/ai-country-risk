@@ -58,7 +58,7 @@
 
 .spark[data-started='true'] .dot {
   transform: scale(1);
-  animation: spark-dot 250ms var(--ease-enter) calc(var(--at) + var(--d-sparkline)) backwards;
+  animation: spark-dot var(--d-spark-dot) var(--ease-enter) calc(var(--at) + var(--d-sparkline)) backwards;
 }
 
 @keyframes spark-dot {

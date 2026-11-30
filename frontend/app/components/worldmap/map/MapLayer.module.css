@@ -1,16 +1,9 @@
-/* DESIGN_SPEC section 2, layer 2. The map fills the viewport, unscaled. */
+/* The live map, with the terminator and the markers over it. MapFrame sweeps it in. */
 
 .layer {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  /* Load: hidden until the tiles have painted, then revealed left to right. */
-  clip-path: inset(0 100% 0 0);
-}
-
-.layer[data-revealed='true'] {
-  clip-path: inset(0);
-  transition: clip-path var(--d-map-sweep) linear;
 }
 
 /* MapLibre sets position: relative on its container, so size it explicitly. */
