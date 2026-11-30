@@ -2,11 +2,23 @@
 //
 // How big the UI is drawn on a given screen. The page was composed on a 1440 x 810 artboard
 // ("design pixels"). Instead of blowing the whole artboard up or down to the screen, the UI stays
-// close to one real size: the scale follows the smaller of the two screen ratios but is clamped
-// to a narrow band, and any extra screen goes to the map (which always shows the whole world).
+// close to one real size, clamped to a narrow band, and any extra screen goes to the map (which
+// always shows the whole world).
+//
+// The scale follows the screen's height. Width only lowers it once the window is too narrow to
+// hold the two sidebars with room for the map between them (MIN_STAGE_WIDTH). So narrowing a tall
+// window keeps the panels at their size and the bottom bar at its height; the narrower window
+// loses room for tables instead (the bottom bar drops them, see BottomBar.tsx).
 
 /** The artboard the page was composed on, in design pixels. */
 export const ARTBOARD = { width: 1440, height: 810 } as const;
+
+/**
+ * The narrowest the stage may be, in design pixels, before the scale starts shrinking with the
+ * window's width: the two sidebars (420 + 400) and the page's side padding (36) leave 344 px of
+ * map between them. At 1440 x 810 the scale is still exactly 1, as on the artboard.
+ */
+export const MIN_STAGE_WIDTH = 1200;
 
 /** The UI is never drawn smaller than this... */
 export const SCALE_MIN = 0.85;
@@ -20,7 +32,7 @@ export const SCALE_MAX = 1.2;
  * @param height - Viewport height in CSS pixels.
  */
 export function uiScale(width: number, height: number): number {
-  const fit = Math.min(width / ARTBOARD.width, height / ARTBOARD.height);
+  const fit = Math.min(height / ARTBOARD.height, width / MIN_STAGE_WIDTH);
   return Math.min(SCALE_MAX, Math.max(SCALE_MIN, fit));
 }
 
@@ -31,4 +43,4 @@ export function uiScale(width: number, height: number): number {
  */
 export const UI_SCALE_SCRIPT =
   `document.documentElement.style.setProperty('--s', String(Math.min(${SCALE_MAX}, Math.max(${SCALE_MIN}, ` +
-  `Math.min(innerWidth / ${ARTBOARD.width}, innerHeight / ${ARTBOARD.height})))));`;
+  `Math.min(innerHeight / ${ARTBOARD.height}, innerWidth / ${MIN_STAGE_WIDTH})))));`;

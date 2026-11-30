@@ -458,6 +458,14 @@ Trade-off to know: at 1440 x 810 the taller sidebars leave the bottom bar about 
 24. **Upcoming events opens at TODAY** (Eli): the timeline's first view starts at today's header (NOW when today has
     no events).
 
-Open question: below a 1728 px window (at 1270 px tall) the UI scale drops under its 1.2 cap, the sidebars get
-shorter on screen and the bottom bar grows into the freed height. Proposed fix (not made): let the scale follow the
-window height and shrink with width only when the sidebars would crowd the map (around 1440 px).
+25. **Scale follows height; narrow windows rearrange the bottom bar** (Eli: the bar "looks crazy" on skinnier
+    screens). The UI scale is now min(height / 810, width / 1200), clamped 0.85 to 1.2 (`MIN_STAGE_WIDTH` in
+    `scale.ts`): narrowing a tall window keeps the panels and the bar at their size down to 1440 px wide (at 1270 px
+    tall). Below that the scale drops and the bar grows, so the bar adapts:
+    - the video box is always 16:9 and shrinks in both directions (it used to keep the bar's height and turn almost
+      square, letterboxed);
+    - it may take half the bar (was 40 %);
+    - when the video would leave 40 px or more empty under it, Upcoming events moves under the video (its own head row
+      and timeline) and the video gives up height to 56 % of the column; it stays a column otherwise, and is dropped
+      only when there is no room either way. Measured at 1270 px tall: 1440 and wider, columns as before; 1420, 20 px
+      gap; 1345 to 1200, events under the video with 181 to 222 px of timeline.
