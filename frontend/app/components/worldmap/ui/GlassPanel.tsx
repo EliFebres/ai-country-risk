@@ -22,6 +22,8 @@ type GlassPanelProps = {
   /** The screen edge the panel slides off toward in map-only mode. Omitted: it never tucks away. */
   tuckTo?: 'left' | 'right' | 'down';
   className?: string;
+  /** Extra inline style, for example CSS custom properties the panel's content reads. */
+  style?: CSSProperties;
   'aria-label'?: string;
 };
 
@@ -38,6 +40,7 @@ export function GlassPanel({
   from,
   tuckTo,
   className,
+  style,
   'aria-label': ariaLabel,
 }: GlassPanelProps) {
   const { started } = useLoad();
@@ -53,7 +56,7 @@ export function GlassPanel({
       data-tucked={tucked}
       aria-hidden={tucked || undefined}
       inert={tucked || undefined}
-      style={{ '--panel-at': `${at}ms` } as CSSProperties}
+      style={{ ...style, '--panel-at': `${at}ms` } as CSSProperties}
       initial={{ opacity: 0, x: from.x ?? 0, y: from.y ?? 0 }}
       animate={started ? { opacity: 1, x: 0, y: 0 } : undefined}
       transition={{ duration: sec(enterMs), delay: sec(at), ease: EASE.enter }}
