@@ -88,8 +88,16 @@
   transition: background-color var(--hover-ms);
 }
 
-.row:hover {
-  background-color: var(--row-hover);
+/* Zebra stripes on the asset rows: every second row in each group gets a faint grey-blue tint.
+   A group's children are its label then its rows, so odd children from the third on are the
+   group's 2nd, 4th... rows; the label row is never tinted and each group starts plain. */
+.group > .row:nth-child(odd) {
+  background-color: rgba(159, 196, 255, 0.045);
+}
+
+.row:hover,
+.group > .row:nth-child(odd):hover {
+  background-color: rgba(159, 196, 255, 0.1);
 }
 
 .asset {
