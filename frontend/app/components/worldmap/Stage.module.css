@@ -12,3 +12,8 @@
   color: var(--mid);
   font-family: var(--ui);
 }
+
+/* The stage over the map: clicks fall through to the map except on its panels. */
+.overlay {
+  pointer-events: none;
+}

@@ -81,3 +81,19 @@ export const EASE = {
 
 /** Milliseconds to the seconds `motion` works in. */
 export const sec = (ms: number): number => ms / 1000;
+
+/** `some-name` from `someName`. */
+const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
+/**
+ * The timeline as CSS custom properties (`--t-map: 150ms`, `--d-map-sweep: 900ms`,
+ * `--stagger-tick: 8ms`), set on the stage so CSS transitions and keyframes read the same
+ * constants as the `motion` code.
+ */
+export function timelineVars(): Record<string, string> {
+  const vars: Record<string, string> = {};
+  for (const [name, ms] of Object.entries(T)) vars[`--t-${kebab(name)}`] = `${ms}ms`;
+  for (const [name, ms] of Object.entries(D)) vars[`--d-${kebab(name)}`] = `${ms}ms`;
+  for (const [name, ms] of Object.entries(STAGGER)) vars[`--stagger-${kebab(name)}`] = `${ms}ms`;
+  return vars;
+}

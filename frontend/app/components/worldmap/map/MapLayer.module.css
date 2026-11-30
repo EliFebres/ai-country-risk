@@ -1,0 +1,35 @@
+/* DESIGN_SPEC section 2, layer 2. The map fills the viewport, unscaled. */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Load: hidden until the tiles have painted, then revealed left to right. */
+  clip-path: inset(0 100% 0 0);
+}
+
+.layer[data-revealed='true'] {
+  clip-path: inset(0);
+  transition: clip-path var(--d-map-sweep) linear;
+}
+
+/* MapLibre sets position: relative on its container, so size it explicitly. */
+.map {
+  width: 100%;
+  height: 100%;
+}
+
+/* The map canvas keeps the default arrow; it shows a grab hand only while dragging. */
+.map :global(.maplibregl-canvas-container.maplibregl-interactive) {
+  cursor: default;
+}
+
+.map :global(.maplibregl-canvas-container.maplibregl-interactive:active) {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer[data-revealed='true'] {
+    transition: none;
+  }
+}

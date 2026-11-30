@@ -1,11 +1,12 @@
 /* DESIGN_SPEC section 2, layer 1. The reference paints all four layers as one background stack;
-   here each is its own element so it can fade and drift on its own. */
+   here each is its own element so it can fade and drift on its own, and the glows and the grid
+   sit over the (opaque) map. */
 
-.root {
+.atmosphere {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background-color: var(--bg-deep);
+  pointer-events: none;
 }
 
 .color,
@@ -20,14 +21,14 @@
 .color {
   background-color: var(--bg);
   opacity: 0;
-  transition: opacity 400ms linear;
+  transition: opacity var(--d-bg-color) linear;
 }
 
 /* Glows scale .9 to 1 and fade in (900 ms). The outer element enters; the inner one drifts. */
 .glow {
   opacity: 0;
   transform: scale(0.9);
-  transition: opacity 900ms var(--ease-enter), transform 900ms var(--ease-enter);
+  transition: opacity var(--d-bg-glow) var(--ease-enter), transform var(--d-bg-glow) var(--ease-enter);
 }
 
 .glowA .glowFill {
@@ -44,15 +45,15 @@
     linear-gradient(90deg, rgba(120, 160, 230, 0.055) 1px, transparent 1px);
   background-size: 48px 48px, 48px 48px;
   opacity: 0;
-  transition: opacity 600ms linear;
+  transition: opacity var(--d-bg-grid) linear;
 }
 
-.root[data-started='true'] .color,
-.root[data-started='true'] .grid {
+.color[data-started='true'],
+.atmosphere[data-started='true'] .grid {
   opacity: 1;
 }
 
-.root[data-started='true'] .glow {
+.atmosphere[data-started='true'] .glow {
   opacity: 1;
   transform: none;
 }
@@ -90,7 +91,7 @@
   .color,
   .glow,
   .grid {
-    transition-duration: 150ms;
+    transition-duration: var(--d-reduced);
     transform: none;
   }
 }

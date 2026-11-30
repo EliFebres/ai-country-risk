@@ -11,21 +11,23 @@ export function stageScale(): number {
   return window.innerWidth / STAGE_WIDTH;
 }
 
-/**
- * The 1440 px wide stage the whole page is laid out on, scaled to the viewport width.
- * Keeps `--s` on `<html>` current (layout.tsx sets it once before hydration).
- */
-export function Stage({ children, idle }: { children: ReactNode; idle: boolean }) {
+/** Keeps `--s` on `<html>` equal to the stage scale (layout.tsx sets it once before hydration). */
+export function useStageScale(): void {
   useEffect(() => {
     const apply = () => document.documentElement.style.setProperty('--s', String(stageScale()));
     apply();
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);
   }, []);
+}
 
-  return (
-    <div className={styles.stage} data-idle={idle ? 'run' : 'off'}>
-      {children}
-    </div>
-  );
+/**
+ * A 1440 px wide stage scaled to the viewport width. Everything inside is laid out in design
+ * pixels. The page uses two: one under the map (the background) and one over it (the UI).
+ *
+ * @param overlay - The stage sits over the map: it lets pointer events through, and children
+ *                  that take input opt back in.
+ */
+export function Stage({ children, overlay = false }: { children: ReactNode; overlay?: boolean }) {
+  return <div className={overlay ? `${styles.stage} ${styles.overlay}` : styles.stage}>{children}</div>;
 }

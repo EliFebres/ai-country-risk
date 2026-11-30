@@ -1,0 +1,7 @@
+/* The page root: fills the viewport and holds the layers back to front. */
+.page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+}
