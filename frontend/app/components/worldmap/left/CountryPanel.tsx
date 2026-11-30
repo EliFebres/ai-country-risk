@@ -42,7 +42,6 @@ export function CountryPanel({ detail, runDate, ratedCount }: CountryPanelProps)
       aria-label="Country risk details"
       at={T.left}
       from={{ x: -24 }}
-      scanSeconds={9}
     >
       <div className={styles.head}>
         <Block at={blockAt(0)} swapKey={swapKey} index={0} className={styles.identity}>

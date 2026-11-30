@@ -52,7 +52,6 @@ export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date })
       aria-label="Bottom bar"
       at={T.bottom}
       from={{ y: 20 }}
-      scanSeconds={13}
     >
       <Column
         title="Live news"

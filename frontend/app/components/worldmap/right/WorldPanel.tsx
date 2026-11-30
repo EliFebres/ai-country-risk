@@ -47,7 +47,6 @@ export function WorldPanel({ world, countries, runDate, selected, selectedLevels
       aria-label="World overview"
       at={T.right}
       from={{ x: 24 }}
-      scanSeconds={11}
     >
       <Block at={blockAt(0)} className={styles.head}>
         <div className={styles.titles}>

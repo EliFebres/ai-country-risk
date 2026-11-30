@@ -45,7 +45,7 @@ export function CountryDetailStub({ iso2, name, info }: CountryDetailStubProps) 
             <Atmosphere />
             <UiLayer header={<Header info={info} active="detail" detailIso2={iso2} />}>
               <div className={styles.center}>
-                <GlassPanel className={styles.panel} at={T.left} from={{ y: 12 }} scanSeconds={9}>
+                <GlassPanel className={styles.panel} at={T.left} from={{ y: 12 }}>
                   <Label size={11} tone="bright">
                     Country detail // next
                   </Label>
