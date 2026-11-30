@@ -186,6 +186,7 @@ def build_census(
             "by_source": res["by_source"],
             "dropped": res["dropped"],
             "as_of_schemes": res["as_of_schemes"],
+            "series": res.get("series", []),
         },
         "articles": {
             "fetched": pool_report.get("fetched", 0),
@@ -258,6 +259,11 @@ def format_census(census: Census | dict[str, Any]) -> str:
         f"[census]   per-theme selected {art['per_theme_selected']}  "
         f"per-ledger {art['per_ledger_selected']}",
     ]
+    if ind.get("series"):
+        lines.append(
+            "[census]   series period/fetched: "
+            + ", ".join(f"{s['code']} {s['period']}/{s['fetched'] or 'unrecorded'}" for s in ind["series"])
+        )
     if ind["dropped"]:
         lines.append(
             "[census]   dropped: "

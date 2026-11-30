@@ -190,6 +190,7 @@ def _resolve_one(
     curated: dict[str, dict[str, Any]],
     today: dt.date,
     first_seen: dict[tuple, dt.date] | None = None,
+    panel_fetched: dt.date | None = None,
 ) -> tuple[EconomicsIndicator | None, str | None]:
     """Resolve one registry code to ``(entry, None)``, or ``(None, drop_reason)``."""
     panel_col = spec.get("panel_col")
@@ -202,6 +203,7 @@ def _resolve_one(
         latest_year = got.get("latest_year")
         value = got.get("latest")
         published = None
+        fetched = panel_fetched.isoformat() if panel_fetched else None
     else:
         got = curated.get(code)
         if not got:
@@ -210,6 +212,7 @@ def _resolve_one(
         latest_year = got.get("period")
         value = got.get("value")
         published = got.get("as_of")
+        fetched = got.get("retrieved_at") or None
 
     if value is None:
         return None, "no row"
@@ -249,6 +252,7 @@ def _resolve_one(
         "staleness_days": stale,
         # Stated, not left to be worked out: the freshness instruction needs "older than its own rhythm".
         "stale_for_its_cadence": stale > cadence,
+        "fetched": fetched,
         **describe(series, latest_year=latest_year if isinstance(latest_year, int) else None),
     }
     return entry, None
@@ -260,6 +264,7 @@ def build_economics_block(
     *,
     today: dt.date | None = None,
     first_seen: dict[tuple, dt.date] | None = None,
+    panel_fetched: dt.date | None = None,
 ) -> Economics:
     """Assemble the by-ledger economics block, and say what did not resolve.
 
@@ -276,6 +281,8 @@ def build_economics_block(
         first_seen: ``{seen_key(code, period, value): date}`` for values
             already in `indicator_series`, so a value keeps the day it was
             first held rather than being re-seen every week.
+        panel_fetched: The day the World Bank panel was fetched, from its
+            `fetched.json`; None when not recorded.
 
     Returns:
         ``{"ledgers": {...}, "resolution": {...}}``. `resolution` is what the
@@ -299,7 +306,7 @@ def build_economics_block(
         slot = by_source.setdefault(source, {"expected": 0, "resolved": 0})
         slot["expected"] += 1
 
-        entry, reason = _resolve_one(code, spec, panel, curated, today, first_seen)
+        entry, reason = _resolve_one(code, spec, panel, curated, today, first_seen, panel_fetched)
         if entry is None:
             dropped.append({
                 "code": code, "ledger": ledger, "source": source,
@@ -337,6 +344,8 @@ def build_economics_block(
             "by_source": by_source,
             "dropped": dropped,
             "as_of_schemes": schemes,
+            "series": [{"code": e["code"], "period": e["period"], "fetched": e["fetched"]}
+                       for block in ledgers.values() for e in block["indicators"]],
         },
     }
 

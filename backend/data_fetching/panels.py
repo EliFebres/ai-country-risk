@@ -1,11 +1,13 @@
 """The panel stage: every roster country's World Bank panel on disk, and the `indicator_series` rows.
 
-The weekly run calls `ensure_missing_country_panels` once, before the country loop; `series_rows`
-is stored per country as its payload is assembled, and `imf_series_rows` by the IMF refresh.
+The weekly run calls `ensure_missing_country_panels` once, before the country loop: it rebuilds a
+panel that is missing, lacks a registry column, or was fetched more than `PANEL_MAX_AGE_DAYS` ago.
+`series_rows` is stored per country as its payload is assembled, and `imf_series_rows` by the IMF refresh.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import logging
 import pathlib
 from collections.abc import Mapping
@@ -17,20 +19,28 @@ from backend.util.shapes import Economics, IndicatorSeriesRow
 
 logger = logging.getLogger(__name__)
 
+#: A panel fetched longer ago than this is rebuilt, so new WDI, WGI and SPI releases arrive.
+PANEL_MAX_AGE_DAYS = 90
 
-def _has_country_partition(root: pathlib.Path, iso2: str) -> bool:
-    """True if the country's partition holds a parquet file with every registry column.
 
-    The column check makes an indicator added to `INDICATOR_REGISTRY` rebuild the
-    partition; without it the new column would never be fetched.
+def rebuild_reason(root: pathlib.Path, iso2: str, today: dt.date) -> str | None:
+    """Return why the country's panel must be rebuilt, or None when it is complete and fresh.
+
+    A missing registry column rebuilds, so an indicator added to `INDICATOR_REGISTRY` is fetched;
+    a panel with no recorded fetch date counts as due.
+
+    Args:
+        root: The panel directory.
+        iso2: The country's ISO-2 code.
+        today: The run date the panel's age is measured against.
+
+    Returns:
+        A short reason (missing, missing columns, no recorded fetch date, too old), or None.
     """
     part_dir = root / f"country_code={iso2}"
-    if not part_dir.is_dir():
-        return False
+    if not part_dir.is_dir() or not list(part_dir.glob("*.parquet")):
+        return "missing"
     try:
-        files = list(part_dir.glob("*.parquet"))
-        if not files:
-            return False
         import duckdb
 
         glob = (part_dir / "*.parquet").as_posix()
@@ -40,24 +50,29 @@ def _has_country_partition(root: pathlib.Path, iso2: str) -> bool:
                 f"SELECT column_name FROM (DESCRIBE SELECT * FROM read_parquet('{glob}'))"
             ).fetchall()
         }
-        want = set(indicators_mod.ALL_INDICATORS)
-        missing = want - have
-        if missing:
-            logger.info(f"[{iso2}] panel is missing {sorted(missing)} — rebuilding.")
-            return False
-        return True
-    except Exception:
-        return False
+    except Exception as e:
+        return f"unreadable ({e.__class__.__name__})"
+    missing = set(indicators_mod.ALL_INDICATORS) - have
+    if missing:
+        return f"missing {sorted(missing)}"
+    fetched = panel_writer.read_fetched(root, iso2)
+    if fetched is None:
+        return "no recorded fetch date"
+    age = (today - fetched).days
+    if age > PANEL_MAX_AGE_DAYS:
+        return f"fetched {fetched.isoformat()}, {age} days ago (over {PANEL_MAX_AGE_DAYS})"
+    return None
 
 
 def ensure_missing_country_panels(root: pathlib.Path,
                                   indicators: Mapping[str, str],
                                   start: int | None = None,
                                   end: int | None = None,
-                                  roster: list[dict[str, Any]] | None = None) -> None:
-    """Build and write the panel of every roster country whose partition is missing or incomplete.
+                                  roster: list[dict[str, Any]] | None = None,
+                                  today: dt.date | None = None) -> dict[str, str]:
+    """Build and write the panel of every roster country whose panel is missing, incomplete or old.
 
-    A country whose build fails is logged and skipped; the others still run.
+    A country whose build fails is logged and keeps its old panel; the others still run.
 
     Args:
         root: The panel directory (``paths.PANEL_DIR``); created if missing.
@@ -65,26 +80,34 @@ def ensure_missing_country_panels(root: pathlib.Path,
         start: The first year to fetch, inclusive, or None.
         end: The last year to fetch, inclusive, or None.
         roster: The countries to check, or None for ``roster.COUNTRY_ROSTER``.
+        today: The run date, for the panels' age and the fetch date recorded; None is today (UTC).
+
+    Returns:
+        ``{iso2: reason}`` for every country whose panel was due, rebuilt or not.
     """
     root.mkdir(parents=True, exist_ok=True)
+    today = today or dt.datetime.now(dt.timezone.utc).date()
 
     roster = roster or roster_mod.COUNTRY_ROSTER
     iso3_by_iso2 = roster_mod.ISO3_BY_ISO2
 
-    missing = []
+    due: dict[str, str] = {}
     for country in roster:
         iso2 = str(country["iso2"]).strip()
         if not iso2:
             continue
-        if not _has_country_partition(root, iso2):
-            missing.append(iso2)
+        reason = rebuild_reason(root, iso2, today)
+        if reason is not None:
+            due[iso2] = reason
 
-    if not missing:
+    if not due:
         logger.info(f"All {len(roster)} countries already have parquet partitions in {root}.")
-        return
+        return due
 
-    logger.info(f"Backfilling {len(missing)} missing panels → {missing}")
-    for iso2 in missing:
+    logger.info(f"Rebuilding {len(due)} panels → {sorted(due)}")
+    for iso2, reason in due.items():
+        logger.info(f"[{iso2}] panel: {reason} — rebuilding.")
+    for iso2 in due:
         try:
             panel = world_bank.build_country_panel(
                 iso2,
@@ -101,10 +124,11 @@ def ensure_missing_country_panels(root: pathlib.Path,
                 logger.info(f"[{iso2}] No rows for selected indicators — skipping write.")
                 continue
 
-            panel_writer.ingest_panel_wide(panel, iso2, root)
+            panel_writer.ingest_panel_wide(panel, iso2, root, fetched=today)
             logger.info(f"[{iso2}] Wrote panel with {panel.shape[0]} years × {panel.shape[1]} indicators.")
         except Exception as e:
             logger.error(f"[{iso2}] ERROR while backfilling panel: {e}")
+    return due
 
 
 def series_rows(iso2: str, econ: Economics) -> list[IndicatorSeriesRow]:

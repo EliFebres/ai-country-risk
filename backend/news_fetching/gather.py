@@ -9,7 +9,7 @@ import datetime as dt
 import logging
 from typing import Any
 
-from backend.data_fetching import curated_loader, panel_reader
+from backend.data_fetching import curated_loader, panel_reader, panel_writer
 from backend.data_upsert import store
 from backend.llm import digest, gate, scorer_payload
 from backend.llm import stories as stories_mod
@@ -107,6 +107,7 @@ def _economics(iso2: str, run_as_of: dt.date) -> Economics:
         curated_loader.load_for_country(iso2),
         today=run_as_of,
         first_seen=store.read_first_seen(iso2),
+        panel_fetched=panel_writer.read_fetched(panel_reader.DATA_DIR, iso2),
     )
     res = econ["resolution"]
     logger.info(

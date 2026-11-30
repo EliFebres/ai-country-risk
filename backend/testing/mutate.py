@@ -90,6 +90,13 @@ MUTATIONS = [
      "    if as_of > today:", "    if False:"),
     ("as_of: capped at first seen", "backend/util/vintage.py",
      "if seen is not None and seen < estimate:", "if False:"),
+    ("panels: one fetched over 90 days ago is rebuilt", "backend/data_fetching/panels.py",
+     "if age > PANEL_MAX_AGE_DAYS:", "if age > PANEL_MAX_AGE_DAYS * 100:"),
+    ("panels: one with no recorded fetch date is rebuilt", "backend/data_fetching/panels.py",
+     'if fetched is None:\n        return "no recorded fetch date"', 'if False:\n        return "no recorded fetch date"'),
+    ("panels: a rebuild records its fetch date", "backend/data_fetching/panel_writer.py",
+     '"fetched_at": (fetched or dt.datetime.now(dt.timezone.utc).date()).isoformat(),',
+     '"fetched_at": "2000-01-01",'),
 
     # --- the gate and selection -------------------------------------------------
     ("gate label: an exclusion beats any test", "backend/llm/gate.py",

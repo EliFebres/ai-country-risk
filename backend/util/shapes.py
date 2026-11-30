@@ -238,6 +238,7 @@ class EconomicsIndicator(TypedDict):
     as_of_scheme: str
     staleness_days: int
     stale_for_its_cadence: bool
+    fetched: NotRequired[str | None]    # the day the value was fetched (ISO); absent on older stored rows
     history: list[HistoryPoint]
     direction: str
     accelerating: bool | None
@@ -270,6 +271,14 @@ class Resolution(TypedDict):
     by_source: dict[str, dict[str, int]]
     dropped: list[DroppedIndicator]
     as_of_schemes: dict[str, int]
+    series: NotRequired[list[SeriesVintage]]  # absent on older stored rows
+
+
+class SeriesVintage(TypedDict):
+    """One resolved series' period and the day it was fetched, for the census."""
+    code: str
+    period: int | str | None
+    fetched: str | None
 
 
 class Economics(TypedDict):

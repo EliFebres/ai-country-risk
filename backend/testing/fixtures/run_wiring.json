@@ -8,6 +8,10 @@
   {
    "date": "2026-11-29",
    "reason": "logging configured as main.py configures it (util/log.py): the logger lines that were dropped now appear on stdout, bare, among the prints (52 lines added, none changed or moved); stderr recorded, empty"
+  },
+  {
+   "date": "2026-11-29",
+   "reason": "panels are rebuilt when missing, incomplete, undated or fetched over 90 days ago, and the census lists each series' period and fetch date (deferred 2 closed)"
   }
  ],
  "scenarios": [
@@ -4280,8 +4284,8 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "3f37192fa9fd8cc624925e37f11cafbb3ebc2fdd1beaad96e6589dce03790424",
-         "chars": 5073,
+         "sha256": "7ec44885fe4ccb1b406c36ca77c6232329a58eec6176622b7faffd91fb079775",
+         "chars": 2879,
          "keys": [
           "articles",
           "as_of",
@@ -7272,8 +7276,8 @@
        "information_score": 37,
        "manifest": {
         "census": {
-         "sha256": "085034ea833cb421c2e8129e1d5c9c23704d78a037ba5e293179fc661a40800c",
-         "chars": 2801,
+         "sha256": "71f13b69d92ea20145e56e656b553a844ec2100888d72ca8344fff24fe5b1473",
+         "chars": 2810,
          "keys": [
           "articles",
           "as_of",
@@ -8169,7 +8173,10 @@
     "model gpt-6-luna@low for outlook: not sending temperature (refused by the API at this effort)",
     "  models: scorer=gpt-6-luna@low (drops temperature); outlook=gpt-6-luna@low (drops temperature); gate=gpt-6-luna@none; story=gpt-6-luna@none; digest=gpt-6-luna@none; masked_digest=gpt-6-luna@none; rewrite=gpt-6-luna@none; calendar_ranker=gpt-6-luna@none; alert_ranker=gpt-6-luna@none; probe=gpt-6-luna@none",
     "[roster] seeded 48 countries, 48 readable",
-    "Backfilling 3 missing panels → ['PT', 'US', 'KW']",
+    "Rebuilding 3 panels → ['KW', 'PT', 'US']",
+    "[PT] panel: missing — rebuilding.",
+    "[US] panel: missing — rebuilding.",
+    "[KW] panel: missing — rebuilding.",
     "WB 404 for PT/FP.CPI.TOTL.ZG (treating as empty)",
     "WB 404 for PT/SI.POV.GINI (treating as empty)",
     "WB 404 for PT/GC.XPN.INTP.RV.ZS (treating as empty)",
@@ -8237,6 +8244,7 @@
     "[census]   articles fetched=33 deduped=31 passed=30 selected=20/20 rejected={'irrelevant': 1}",
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 22 new / 0 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
+    "[census]   series period/fetched: IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
     "[census]   dropped: FP.CPI.TOTL.ZG (unmapped), SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: friction, order",
     "[score] PT: 3 call(s), unanimous at 3",
@@ -8266,6 +8274,7 @@
     "[census]   articles fetched=13 deduped=13 passed=14 selected=14/20 rejected={'irrelevant': 3}",
     "[census]   bodies {'full': 3, 'digest-only': 11}  quality {'full': 14}  digests 3 new / 11 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'broad': 11}  per-ledger {'friction': 6, 'order': 4, 'information': 4, 'edge': 0}",
+    "[census]   series period/fetched: IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22",
     "[census]   dropped: FP.CPI.TOTL.ZG (unmapped), SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped), OECD.PISA.MEAN (no row)",
     "[census]   LEDGER WITH NO INDICATORS: friction, order, edge",
     "[score] KW: 5 call(s), split vote, extended",
@@ -10413,8 +10422,8 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "dcccd2f0208416faa70b076ab81d04e4a6f3d7afc969972974ba1f6da38f2cce",
-         "chars": 5073,
+         "sha256": "c4818d89236eba4d74bbfb4e73c0253e69763bb8243b8f932e7087a84967a7ec",
+         "chars": 2879,
          "keys": [
           "articles",
           "as_of",
@@ -11276,6 +11285,7 @@
     "[census]   articles fetched=33 deduped=31 passed=30 selected=20/20 rejected={'irrelevant': 1}",
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 0 new / 22 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
+    "[census]   series period/fetched: IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
     "[census]   dropped: FP.CPI.TOTL.ZG (unmapped), SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: friction, order",
     "[score] PT: 3 call(s), unanimous at 3",

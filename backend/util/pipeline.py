@@ -135,6 +135,7 @@ def run_etl(
         start=None,
         end=None,
         roster=roster,
+        today=run_as_of,
     )
     _economic_calendar(run_as_of, run_meter)
     _refresh_imf(roster)

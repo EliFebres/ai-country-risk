@@ -8,11 +8,6 @@ RSF press freedom and OECD PISA are built by hand ([operations.md](operations.md
 
 *Closes when:* the new editions are built and committed. *Prevents a repeat:* the census comparing each curated series' period with the edition the registry expects, and saying so in the run output.
 
-## 2. The World Bank panel is never refreshed
-
-The weekly run (`data_fetching/panels.py`, `ensure_missing_country_panels`) builds a country's World Bank panel only when that country has none on disk, or when its panel lacks a column the indicator registry expects. A complete panel is never fetched again, so new WDI, WGI and SPI years never arrive for a country that already has one. On disk today, Portugal's four WGI series added later reach 2025 while political stability and rule of law stop at 2024, inside the same panel. No code refreshes a panel on a schedule.
-
-*Why it matters:* the data half ages silently, and two series of one source disagree on vintage. *Closes when:* the panels are rebuilt on a stated schedule, either by hand (rename `backend/data/wb_panel_wide/` and let the next run rebuild all 48, per [operations.md](operations.md#refreshing-the-hand-built-inputs)) or by the run itself (a rebuild when a panel's newest year is older than the source's latest release), and the census reports each series' vintage.
 
 ## 3. The IMF monthly inflation is stored but not scored
 

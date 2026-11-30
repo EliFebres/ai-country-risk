@@ -1,11 +1,15 @@
 """Write a country's wide World Bank panel to Parquet, with the non-World-Bank columns merged in.
 
-Called by the panel stage (`panels.ensure_missing_country_panels`) for each panel it rebuilds.
+Called by the panel stage (`panels.ensure_missing_country_panels`) for each panel it rebuilds. Each
+partition carries a `fetched.json` beside its parquet: the day it was fetched and each column's latest year.
 """
 
 from __future__ import annotations
 
+import datetime as dt
+import json
 import pathlib
+import shutil
 from collections.abc import Mapping
 
 import duckdb
@@ -13,17 +17,40 @@ import pandas as pd
 
 import backend.data_fetching.political_corruption_fetch as political_corruption_fetch
 
+#: The sidecar in each partition that records when the panel was fetched.
+FETCHED_FILE = "fetched.json"
 
-def ingest_panel_wide(panel: pd.DataFrame, country_code: str, root: pathlib.Path) -> None:
+
+def read_fetched(root: pathlib.Path, country_code: str) -> dt.date | None:
+    """Return the day the country's panel was fetched, or None when no readable record exists.
+
+    Args:
+        root: The panel directory.
+        country_code: The partition's code.
+
+    Returns:
+        The recorded fetch date, or None.
+    """
+    path = root / f"country_code={country_code}" / FETCHED_FILE
+    try:
+        return dt.date.fromisoformat(json.loads(path.read_text(encoding="utf-8"))["fetched_at"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def ingest_panel_wide(panel: pd.DataFrame, country_code: str, root: pathlib.Path,
+                      fetched: dt.date | None = None) -> None:
     """Write a wide panel (rows are years, columns indicators) as Parquet partitioned by country.
 
-    The index becomes a ``year`` column and ``country_code`` the partition key;
-    an in-memory DuckDB connection `COPY`s the frame under ``root``.
+    The index becomes a ``year`` column and ``country_code`` the partition key; an in-memory
+    DuckDB connection `COPY`s the frame into a staging directory, which replaces the country's
+    partition only once written, so a failed write keeps the old panel.
 
     Args:
         panel: A non-empty wide DataFrame indexed by year.
         country_code: The country's ISO-2 code: a column and the partition key.
         root: The output directory, created if missing.
+        fetched: The fetch date recorded in the partition's `fetched.json`; None is today (UTC).
 
     Raises:
         ValueError: If ``panel`` is not a non-empty DataFrame or ``country_code`` is empty.
@@ -43,13 +70,15 @@ def ingest_panel_wide(panel: pd.DataFrame, country_code: str, root: pathlib.Path
 
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
+    staging = root / f".staging-{country_code}"
+    shutil.rmtree(staging, ignore_errors=True)
 
     con = None
     try:
         con = duckdb.connect(":memory:")
         con.register("df", df)
 
-        target = str(root).replace("'", "''")  # escape single quotes for SQL literal
+        target = str(staging).replace("'", "''")  # escape single quotes for SQL literal
         con.execute(
             f"""
             COPY df
@@ -62,6 +91,21 @@ def ingest_panel_wide(panel: pd.DataFrame, country_code: str, root: pathlib.Path
     finally:
         if con is not None:
             con.close()
+
+    latest = {str(c): int(panel[c].dropna().index.max()) for c in panel.columns if not panel[c].dropna().empty}
+    new_part = staging / f"country_code={country_code}"
+    (new_part / FETCHED_FILE).write_text(json.dumps({
+        "fetched_at": (fetched or dt.datetime.now(dt.timezone.utc).date()).isoformat(),
+        "latest_period": dict(sorted(latest.items())),
+    }, indent=1), encoding="utf-8")
+    part = root / f"country_code={country_code}"
+    old = root / f".old-{country_code}"
+    shutil.rmtree(old, ignore_errors=True)
+    if part.exists():
+        part.rename(old)
+    new_part.rename(part)
+    shutil.rmtree(old, ignore_errors=True)
+    shutil.rmtree(staging, ignore_errors=True)
 
 
 def merge_extra_indicators(

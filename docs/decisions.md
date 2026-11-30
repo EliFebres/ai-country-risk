@@ -81,6 +81,7 @@ One line per decision: the date, the decision, and the evidence it rested on. Th
 - Date not recorded: the IMF refresh reads the IMF Data API (SDMX 2.1, api.imf.org) because the legacy IFS host (dataservices.imf.org) was retired, and its values moved into `indicator_series`.
 - Date not recorded: IMF GDP and unemployment are left out of the sub-annual refresh: the quarterly GDP cube has no pre-computed year-on-year change and patchy emerging-market coverage, and the national-accounts cube has 14 dimensions.
 - Date not recorded: a World Bank panel missing a column the indicator registry expects is rebuilt; a series added to the registry after the panel was written had otherwise never been fetched, and resolved to nothing while the registry said it was expected.
+- 2026-11-30: the weekly run rebuilds a World Bank panel fetched more than 90 days ago, or with no recorded fetch date, and the census lists each series' period and fetch date; a complete panel had never been fetched again, so Portugal's political stability and rule of law stayed on WGI 2024 beside four WGI series on 2025, and its rebuild brought all six to 2025. Every panel had no recorded date, so all 48 rebuild once in the first production week. [deferred.md §2, closed]
 - Date not recorded: `edge` is a stress reading like the other three ledgers (0 is the most vitality) and is never in the composite; evidence not recorded.
 
 ## Outlook and watch list

@@ -7420,8 +7420,8 @@
   },
   "payload.census.KW": {
    "census": {
-    "chars": 2037,
-    "sha256": "928c084282034e8f93c9f3169906312ab7d5c97fe535c10a3b0d2f58ba002b9d"
+    "chars": 2049,
+    "sha256": "902d32a60bca584619eb6638a422e68abb0894aefeb5ec686e0a4b9ef9304abe"
    },
    "coverage_components": {
     "components": {
@@ -7442,8 +7442,8 @@
   },
   "payload.census.PT": {
    "census": {
-    "chars": 1646,
-    "sha256": "71517547c1edf3cf7be9a0daf4608ba16e28efc086fe69dd1ceea3c46810e5a4"
+    "chars": 1658,
+    "sha256": "556973127efea5a1fd0743d024b38afd4e8e994fec18fbb73e89eed201bd8982"
    },
    "coverage_components": {
     "components": {
@@ -11904,6 +11904,15 @@
    ],
    "prefix": "cli",
    "reason": "S2b: forecast_eval became the llm/forecast package; dispatch targets follow"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "payload.census.KW",
+    "payload.census.PT"
+   ],
+   "prefix": "payload.census",
+   "reason": "the census lists each resolved series' period and fetch date (deferred 2 closed)"
   }
  ]
 }
