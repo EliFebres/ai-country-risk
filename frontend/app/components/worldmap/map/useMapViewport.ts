@@ -4,24 +4,13 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import maplibregl, { type Map as MapLibreMap } from 'maplibre-gl';
 import { D } from '@/app/lib/worldmap/animation';
 import { mapStyle } from '@/app/lib/worldmap/map-style';
-import { coverFit, LAT_MAX, LAT_MIN } from '@/app/lib/worldmap/projection';
+import { constrainCenter, defaultView } from '@/app/lib/worldmap/projection';
 import { stageScale } from '../Stage';
 
-/** How far past the default framing the map may zoom, in zoom levels (2 levels is 4x). */
+/** How far past the default view the map may zoom, in zoom levels (2 levels is 4x). */
 const MAX_ZOOM_IN = 2;
 /** Zoom levels added when a country is selected (1 level is 2x). */
 const FOCUS_ZOOM_IN = 1;
-/** Slack around the latitude range, in degrees, so rounding never forces a zoom-in at the default framing. */
-const BOUNDS_SLACK = 0.5;
-/**
- * The map never pans past the design's latitude range or wraps around the world.
- * The longitudes stop just short of 180: MapLibre wraps exactly 180 to -180, which makes the
- * range empty and its constraint math fail.
- */
-const MAX_BOUNDS: [[number, number], [number, number]] = [
-  [-179.99, LAT_MIN - BOUNDS_SLACK],
-  [179.99, LAT_MAX + BOUNDS_SLACK],
-];
 /** If the tiles have not painted by then, reveal the map anyway. */
 const READY_TIMEOUT_MS = 4000;
 
@@ -39,14 +28,17 @@ export type MapViewport = {
   ready: boolean;
   /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels. */
   panTo: (lngLat: [number, number]) => void;
-  /** Return to the default framing (the reference picture). */
+  /** Return to the default view (the whole world). */
   reset: () => void;
 };
 
+/** The default view for the current window. */
+const currentView = () => defaultView(window.innerWidth, window.innerHeight);
+
 /**
- * Creates the MapLibre map in `containerRef` at the design's default framing and keeps it
- * fitted on resize. Drag pans, the wheel zooms about the cursor (default to 4x), and the map
- * never shows anything outside the design's latitude range.
+ * Creates the MapLibre map in `containerRef` showing the whole world, and keeps it fitted on
+ * resize. Drag pans and the wheel zooms about the cursor (up to 4x); the map can not be zoomed out
+ * past the whole world or panned away from it.
  */
 export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): MapViewport {
   const mapRef = useRef<MapLibreMap | null>(null);
@@ -57,16 +49,30 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     const container = containerRef.current;
     if (!container || mapRef.current) return;
 
-    const fit = coverFit(window.innerWidth, window.innerHeight);
+    let view = currentView();
     const created = new maplibregl.Map({
       container,
       style: mapStyle(stageScale()),
-      center: fit.center,
-      zoom: fit.zoom,
-      minZoom: fit.zoom,
-      maxZoom: fit.zoom + MAX_ZOOM_IN,
-      maxBounds: MAX_BOUNDS,
-      renderWorldCopies: false,
+      center: view.center,
+      zoom: view.zoom,
+      minZoom: view.zoom,
+      maxZoom: view.zoom + MAX_ZOOM_IN,
+      // With world copies off, MapLibre zooms in until the world covers the full screen width,
+      // which on an ultrawide hides half the world. With them on it does not; the copies beside
+      // the world are painted over by WorldEdges, and the camera is kept on the world below.
+      renderWorldCopies: true,
+      // MapLibre's maxBounds can not leave space beside the world, so the rule is applied here,
+      // to every camera change (drags, zooms, animations) before it is drawn.
+      transformCameraUpdate: ({ center, zoom }) => {
+        const [lng, lat] = constrainCenter(
+          [center.lng, center.lat],
+          zoom,
+          container.clientWidth,
+          container.clientHeight,
+          view.band,
+        );
+        return { center: new maplibregl.LngLat(lng, lat) };
+      },
       dragRotate: false,
       pitchWithRotate: false,
       touchPitch: false,
@@ -85,13 +91,13 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     created.once('load', markReady);
     const readyTimer = window.setTimeout(markReady, READY_TIMEOUT_MS);
 
-    /** Refit to the new viewport: the default framing and the sizes that follow `--s`. */
+    /** Refit to the new viewport: the whole world again, and the sizes that follow `--s`. */
     const onResize = () => {
-      const next = coverFit(window.innerWidth, window.innerHeight);
+      view = currentView();
       created.resize();
-      created.setMinZoom(next.zoom);
-      created.setMaxZoom(next.zoom + MAX_ZOOM_IN);
-      created.jumpTo(next);
+      created.setMinZoom(view.zoom);
+      created.setMaxZoom(view.zoom + MAX_ZOOM_IN);
+      created.jumpTo({ center: view.center, zoom: view.zoom });
       created.setStyle(mapStyle(stageScale()));
     };
     window.addEventListener('resize', onResize);
@@ -120,11 +126,8 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
   const reset = useCallback(() => {
     const current = mapRef.current;
     if (!current) return;
-    current.easeTo({
-      ...coverFit(window.innerWidth, window.innerHeight),
-      duration: D.pan,
-      essential: true,
-    });
+    const view = currentView();
+    current.easeTo({ center: view.center, zoom: view.zoom, duration: D.pan, essential: true });
   }, []);
 
   return { map, ready, panTo, reset };

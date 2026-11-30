@@ -8,6 +8,7 @@ import { useLoad } from '../LoadContext';
 import { Markers } from './Markers';
 import { Terminator } from './Terminator';
 import { useMapViewport } from './useMapViewport';
+import { WorldEdges } from './WorldEdges';
 import styles from './MapLayer.module.css';
 
 type MapLayerProps = {
@@ -75,6 +76,7 @@ export default function MapLayer({ clock, countries, selected, focus, onSelect, 
   return (
     <div className={styles.layer}>
       <div ref={containerRef} className={styles.map} />
+      {map && <WorldEdges map={map} />}
       {map && <Terminator map={map} clock={clock} revealed={revealed} />}
       {map && (
         <Markers map={map} countries={countries} selected={selected} revealed={revealed} onSelect={onSelect} />
