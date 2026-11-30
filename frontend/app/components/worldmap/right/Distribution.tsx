@@ -23,17 +23,40 @@ type DistributionProps = {
   mean: number;
   /** How many countries are in each band. */
   bands: Record<RiskBand, number>;
+  /** ISO2 of the selected country, marked on the strip and under the band bar. */
+  selected: string;
   /** When the ticks start rising during the load sequence, in ms. */
   at: number;
 };
 
+/** Beyond these scores the selected country's code sits on the inner side of its marker. */
+const LABEL_FLIP = { low: 0.1, high: 0.9 } as const;
+
+/**
+ * Where a score falls in the ranking of all scores, 0..1 from lowest to highest: the share of
+ * countries below it, counting ties as half. The band bar is the same ranking split by band.
+ */
+function rankShare(score: number, countries: Record<string, CountrySummary>): number {
+  const scores = Object.values(countries).map((country) => country.score);
+  const below = scores.filter((s) => s < score).length;
+  const ties = scores.filter((s) => s === score).length;
+  return (below + ties / 2) / scores.length;
+}
+
 /**
  * The distribution of scores: one tick per country on a 0..1 strip with the mean marked, the
- * axis, and a bar split by band with its counts. Ticks glide to their new place on updates.
+ * axis, and a bar split by band with its counts. The selected country is marked on the strip
+ * (a line at its score, with its code) and under the band bar (a caret at its place in the
+ * ranking), and its band's count is lit. Everything glides to its new place on updates.
  */
-export function Distribution({ countries, mean, bands, at }: DistributionProps) {
+export function Distribution({ countries, mean, bands, selected, at }: DistributionProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);
+  const pick = countries[selected];
+  /** The code sits on the side away from the mean (and away from the strip's ends). */
+  const labelOnLeft = pick
+    ? pick.score > LABEL_FLIP.high || (pick.score < mean && pick.score > LABEL_FLIP.low)
+    : false;
   /** Left to right order of the ticks, which staggers their rise. Fixed after the first render. */
   const order = useMemo(() => {
     const sorted = Object.keys(countries).sort((a, b) => countries[a].score - countries[b].score);
@@ -66,6 +89,19 @@ export function Distribution({ countries, mean, bands, at }: DistributionProps) 
             Mean
           </Code>
         </div>
+        {pick && (
+          <div
+            className={styles.selected}
+            style={{ left: `${pick.score * 100}%` }}
+            data-label={labelOnLeft ? 'left' : 'right'}
+            aria-label={`${pick.name}, ${pick.score.toFixed(2)}`}
+          >
+            <div className={styles.selectedLine} />
+            <Code size={8} tone="blue" plain className={styles.selectedLabel}>
+              {selected}
+            </Code>
+          </div>
+        )}
       </div>
       <div className={styles.spread}>
         {AXIS.map((mark) => (
@@ -80,10 +116,11 @@ export function Distribution({ countries, mean, bands, at }: DistributionProps) 
             style={{ flexGrow: bands[band], background: BAND_COLOR[band], '--i': index } as CSSProperties}
           />
         ))}
+        {pick && <div className={styles.caret} style={{ left: `${rankShare(pick.score, countries) * 100}%` }} />}
       </div>
       <div className={styles.spread}>
         {BANDS.map(({ band, label }) => (
-          <Code key={band} tone="mid">
+          <Code key={band} tone={pick?.band === band ? 'bright' : 'mid'} className={styles.count}>
             {`${label} `}
             <CountUp value={bands[band]} format={wholeNumber} delay={at} flash={false} />
           </Code>

@@ -57,6 +57,42 @@
   }
 }
 
+/* The selected country's own level: a light blue mark across the bar (the Distribution's
+   selection color), its code above the first row's mark. Appears after the bars have grown and
+   glides when the selection or the week changes. */
+.pick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--blue);
+  box-shadow: 0 0 6px var(--blue);
+  opacity: 0;
+  transition: left var(--d-update) var(--ease-count);
+}
+
+.rows[data-started='true'] .pick {
+  opacity: 1;
+  animation: pick-in var(--d-mean-drop) var(--ease-enter)
+    calc(var(--at) + var(--i) * var(--stagger-row) + var(--d-bar)) backwards;
+}
+
+@keyframes pick-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+.pickLabel {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  line-height: 1;
+}
+
 .level {
   flex: none;
   width: 22px;

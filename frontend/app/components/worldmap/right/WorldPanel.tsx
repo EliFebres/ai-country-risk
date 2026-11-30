@@ -3,7 +3,7 @@
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
 import { formatWeekShort } from '@/app/lib/worldmap/format';
 import { stateOf } from '@/app/lib/worldmap/tokens';
-import type { CountrySummary, RiskState, WorldOverview } from '@/app/lib/worldmap/types';
+import type { Category, CountrySummary, RiskState, WorldOverview } from '@/app/lib/worldmap/types';
 import { Block } from '../ui/Block';
 import { Code } from '../ui/Code';
 import { GlassPanel } from '../ui/GlassPanel';
@@ -26,8 +26,10 @@ type WorldPanelProps = {
   countries: Record<string, CountrySummary>;
   /** ISO date of the week shown. */
   runDate: string;
-  /** ISO2 of the selected country (its list row is highlighted). */
+  /** ISO2 of the selected country (marked on the distribution, highlighted in the lists). */
   selected: string;
+  /** The selected country's level in each category (marked on the category trends). */
+  selectedLevels: Record<Category, number>;
   onSelect: (iso2: string) => void;
 };
 
@@ -35,7 +37,7 @@ type WorldPanelProps = {
  * The right sidebar: the world's risk state, global score, distribution by band, category
  * trends and the highest / lowest countries.
  */
-export function WorldPanel({ world, countries, runDate, selected, onSelect }: WorldPanelProps) {
+export function WorldPanel({ world, countries, runDate, selected, selectedLevels, onSelect }: WorldPanelProps) {
   const worldState = stateOf(world.mean);
   const rated = Object.keys(countries).length;
   return (
@@ -64,10 +66,14 @@ export function WorldPanel({ world, countries, runDate, selected, onSelect }: Wo
       </Block>
 
       <SectionLabel title="Distribution" meta="By risk band" at={blockAt(2)} />
-      <Distribution countries={countries} mean={world.mean} bands={world.bands} at={blockAt(3)} />
+      <Distribution countries={countries} mean={world.mean} bands={world.bands} selected={selected} at={blockAt(3)} />
 
       <SectionLabel title="Global category trends" meta="Mean level // 4 wk" at={blockAt(4)} />
-      <CategoryTrends trends={world.category_trends} at={blockAt(5)} />
+      <CategoryTrends
+        trends={world.category_trends}
+        selected={{ iso2: selected, levels: selectedLevels }}
+        at={blockAt(5)}
+      />
 
       <SectionLabel title="Countries" meta={`Top ${world.highest.length} each`} at={blockAt(6)} />
       <CountryLists highest={world.highest} lowest={world.lowest} selected={selected} onSelect={onSelect} at={blockAt(7)} />

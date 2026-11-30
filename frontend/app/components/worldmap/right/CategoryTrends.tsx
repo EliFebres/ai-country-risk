@@ -17,12 +17,18 @@ const oneDecimal = (value: number): string => value.toFixed(1);
 
 type CategoryTrendsProps = {
   trends: Record<Category, CategoryTrend>;
+  /** The selected country and its level in each category, marked on every bar. */
+  selected: { iso2: string; levels: Record<Category, number> };
   /** When the first row enters during the load sequence, in ms. */
   at: number;
 };
 
-/** One row per category: its marker and name, a bar for the mean level, the level, and the 4-week move. */
-export function CategoryTrends({ trends, at }: CategoryTrendsProps) {
+/**
+ * One row per category: its marker and name, a bar for the world's mean level, the level, and
+ * the 4-week move. The selected country's own level is marked on each bar (its code above the
+ * first), and the marks glide when the selection or the week changes.
+ */
+export function CategoryTrends({ trends, selected, at }: CategoryTrendsProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);
   return (
@@ -42,6 +48,17 @@ export function CategoryTrends({ trends, at }: CategoryTrendsProps) {
                 className={styles.fill}
                 style={{ background: CATEGORY_COLOR[category], '--level': mean_level / MAX_LEVEL } as CSSProperties}
               />
+              <div
+                className={styles.pick}
+                style={{ left: `${(selected.levels[category] / MAX_LEVEL) * 100}%` }}
+                aria-label={`${selected.iso2} ${category.toLowerCase()} ${oneDecimal(selected.levels[category])}`}
+              >
+                {index === 0 && (
+                  <Code size={8} tone="blue" plain className={styles.pickLabel}>
+                    {selected.iso2}
+                  </Code>
+                )}
+              </div>
             </div>
             <Code size={10} tone="bright" className={styles.level}>
               <CountUp value={mean_level} format={oneDecimal} delay={at} />

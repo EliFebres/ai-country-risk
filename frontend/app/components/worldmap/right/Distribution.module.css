@@ -96,17 +96,83 @@
   transform: translateX(-50%);
 }
 
+/* The selected country on the strip: a light blue line at its score, taller than the ticks and
+   shorter than the mean, with its code beside it on the side away from the mean. It drops in
+   with the mean and glides when the selection or the week changes. */
+.selected {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  opacity: 0;
+  transition: left var(--d-update) var(--ease-count);
+}
+
+.block[data-started='true'] .selected {
+  opacity: 1;
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + 57 * var(--stagger-tick)) backwards;
+}
+
+.selectedLine {
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 2px;
+  height: 20px;
+  background: var(--blue);
+  box-shadow: 0 0 6px var(--blue);
+}
+
+.selectedLabel {
+  position: absolute;
+  top: 4px;
+  line-height: 1;
+}
+
+.selected[data-label='right'] .selectedLabel {
+  left: 4px;
+}
+
+.selected[data-label='left'] .selectedLabel {
+  right: 4px;
+}
+
 .spread {
   display: flex;
   justify-content: space-between;
 }
 
+.count {
+  transition: color var(--d-color-fade) linear;
+}
+
 /* The band bar: three segments sized by their counts. Load: they grow from the left in turn.
    Update: their shares tween from the previous widths. */
 .bandBar {
+  position: relative;
   display: flex;
   height: 8px;
   gap: 2px;
+}
+
+/* Under the band bar, a caret at the selected country's place in the ranking (the band bar is
+   the same ranking, split by band). Sits in the gap above the counts. */
+.caret {
+  position: absolute;
+  top: calc(100% + 1px);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 4px solid var(--blue);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 3px var(--blue));
+  transition: left var(--d-update) var(--ease-count);
+}
+
+.block[data-started='true'] .caret {
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter)
+    calc(var(--at) + 57 * var(--stagger-tick) + 3 * var(--stagger-band-segment)) backwards;
 }
 
 .segment {

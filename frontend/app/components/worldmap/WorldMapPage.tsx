@@ -119,6 +119,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 countries={snapshot.countries}
                 runDate={snapshot.run_date}
                 selected={selected}
+                selectedLevels={detail.categories}
                 onSelect={setPicked}
               />
               <BottomBar data={snapshot.bottom} />
