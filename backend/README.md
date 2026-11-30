@@ -40,7 +40,7 @@ python backend/test.py                      # the test suite: no network, no dat
 | `DATABASE_URL` | The owner connection string of the one database. Every command that uses it prints the host and database name before doing any work. |
 | `OPENAI_API_KEY` | Pays for every model call. A full week costs about $2. |
 | `FMP_API_KEY` | Financial Modeling Prep: the economic calendar and live prices. |
-| `CRAWLBASE_TOKEN`, `CRAWLBASE_JS_TOKEN` | Optional. Used to fetch a few articles that a plain request cannot read. |
+| `CRAWLBASE_TOKEN`, `CRAWLBASE_JS_TOKEN` | Optional. Used to find a missing image or publication date for each country's three top articles. |
 
 `requirements.txt` lists what the code imports. `constraints.txt` holds everything those packages pull in to known versions, so two installs behave the same.
 
@@ -70,7 +70,7 @@ Everything runs through one entry point: `python -m backend.main <command>`.
 Read `docs/how-it-works.md` first. Then read these files in this order. Each one is a stage of the weekly run, and each is short enough to read in one sitting.
 
 1. **`main.py`**: the command table. Every command is one line naming the function it calls, so this is the map of entry points.
-2. **`util/pipeline.py`**: start at `run_etl`. It is about 70 lines and reads as the run's table of contents: open the run, refresh the feeds, score each country, then the canary, alerts, forecast ledger and quality report. Follow `_score_country` for what happens to one country.
+2. **`util/pipeline.py`**: start at `run_etl`. It is under 60 lines and reads as the run's table of contents: open the run, refresh the feeds, score each country, then the canary, alerts, forecast ledger and quality report. Follow `_score_country` for what happens to one country.
 3. **`news_fetching/retrieval.py`** and **`gather.py`**: how a country's pool of candidate articles is built. Look for the six theme queries and why the country's name alone is not enough.
 4. **`llm/gate.py`**: the question that decides whether an article counts as evidence. The prompt is `llm/prompts/gate.txt`; read it beside the code.
 5. **`llm/stories.py`**, **`selection.py`** and **`settle.py`**: one story takes one slot, the budget of 20 is filled across ledgers, and the set is settled once article bodies are read.

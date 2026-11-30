@@ -10,13 +10,13 @@ RSF press freedom and OECD PISA are built by hand ([operations.md](operations.md
 
 ## 2. The World Bank panel is never refreshed
 
-The weekly run builds a country's World Bank panel only when that country has none on disk, so WDI, WGI and SPI values stay at the vintage they were first fetched at. The four WGI series added later carry the 2025 update while political stability and rule of law are still 2024, inside the same panel. The panel builder has a quarterly rebuild, but nothing in the weekly run calls it.
+The weekly run (`data_fetching/panels.py`, `ensure_missing_country_panels`) builds a country's World Bank panel only when that country has none on disk, or when its panel lacks a column the indicator registry expects. A complete panel is never fetched again, so new WDI, WGI and SPI years never arrive for a country that already has one. On disk today, Portugal's four WGI series added later reach 2025 while political stability and rule of law stop at 2024, inside the same panel. No code refreshes a panel on a schedule.
 
-*Why it matters:* the data half ages silently, and two series of one source disagree on vintage. *Closes when:* the panels are rebuilt on a stated schedule (by hand per [operations.md](operations.md#refreshing-the-hand-built-inputs), or by the run), and the census reports each series' vintage.
+*Why it matters:* the data half ages silently, and two series of one source disagree on vintage. *Closes when:* the panels are rebuilt on a stated schedule, either by hand (rename `backend/data/wb_panel_wide/` and let the next run rebuild all 48, per [operations.md](operations.md#refreshing-the-hand-built-inputs)) or by the run itself (a rebuild when a panel's newest year is older than the source's latest release), and the census reports each series' vintage.
 
 ## 3. The IMF monthly inflation is stored but not scored
 
-The weekly run fetches monthly inflation from the IMF and stores it in `indicator_series`, but the data half reads inflation from the annual World Bank panel. The monthly value never reaches the score.
+The weekly run fetches monthly inflation from the IMF and stores it in `indicator_series` (`panels.imf_series_rows`), but the data half reads inflation from the annual World Bank panel (`scorer_payload.build_economics_block` reads only the panel and the curated file). The monthly value never reaches the score.
 
 *Why it matters:* the reason for fetching it, not scoring a fast-moving country on a year-old figure, is not met. *Closes when:* the economics block reads the monthly value where it is fresher (a new `prompt_version`), or the fetch is removed.
 
@@ -34,7 +34,7 @@ Measured 2026-09-22: "Britain" retrieves ×1.15 the articles of "United Kingdom"
 
 ## 6. The exposure cards go stale
 
-The gate's spillover test reads each country's trade partners, exports, neighbours and rivals from `exposure_cards.json`, built from the CIA World Factbook with sea neighbours and rivals written by hand. *Closes each year* when the cards are rebuilt and the hand-written lists re-read ([operations.md](operations.md#refreshing-the-hand-built-inputs)).
+The gate's spillover test reads each country's trade partners, exports, neighbours and rivals from `backend/llm/exposure_cards.json`, built from the CIA World Factbook with sea neighbours and rivals written by hand. *Closes each year* when the cards are rebuilt and the hand-written lists re-read ([operations.md](operations.md#refreshing-the-hand-built-inputs)).
 
 ## 7. The data half's scales are fixed by hand
 
@@ -84,10 +84,29 @@ The outlook makes one call per country a week. A vote, like the scorer's, is wor
 
 ## 15. The frontend reads the old schema
 
-Most of the frontend's risk queries (`frontend/app/lib/risk-server.ts`) read tables and columns that no longer exist: `risk_snapshot.as_of` (now `run_date`) and `score` (now `score_12m`, an integer 0–100 rather than a 0–1 float); the tables `indicator`, `yearly_value`, `recent_indicator` (now `indicator_series`, keyed by indicator code), `risk_snapshot_article` (now `risk_snapshot.top_articles`) and `live_tv_channel`; and `news_alert.as_of` and `.global_rank`. Those queries fail or return empty. The reads that work are the outlook, the watch list, the outlook and watch grades, the forecast report, the economic calendar and market prices. `edge_score` is now a stress reading like the other three, and `article_scores` and `subscore_evidence` changed shape. The root `README.md` still describes the old product. The frontend has no tests.
+Most of the frontend's risk queries (`frontend/app/lib/risk-server.ts`) read tables and columns that no longer exist: `risk_snapshot.as_of` (now `run_date`) and `score` (now `score_12m`, an integer 0–100 rather than a 0–1 float); the tables `indicator`, `yearly_value`, `recent_indicator` (now `indicator_series`, keyed by indicator code), `risk_snapshot_article` (now `risk_snapshot.top_articles`) and `live_tv_channel`; and `news_alert.as_of` and `.global_rank`. Those queries fail or return empty. The reads that work are the outlook, the watch list, the outlook and watch grades, the forecast report, the economic calendar and market prices. `edge_score` is now a stress reading like the other three, and `article_scores` and `subscore_evidence` changed shape. The frontend has no tests. The owner has said the frontend is not touched on this branch until the backend is completely done.
 
 *Closes when:* the frontend is rewritten against the current schema (the indicator labels live in the backend's indicator registry; there is no table to join to), and its README with it.
 
 ## 16. A rebuilt week can never be verified
 
 A week is replayed from the exact bytes stored for it. When those bytes are missing, the replay rebuilds the payload from the manifest's parts and marks it unverified, even when the rebuild is byte-identical. Comparing the rebuilt bytes with the stored hash would let a matching rebuild count as verified. That is a new capability, not a fix, and it matters only if stored inputs are ever pruned.
+
+## 17. Re-running one country replaces the week's global alerts
+
+`etl --countries XX` ends, like a full run, by ranking the global alerts from the top articles of the countries it scored and storing them with `feeds.upsert_news_alerts`, which deletes every `news_alert` row for the run date first. A same-day re-run of one country therefore replaces the week's alerts, ranked across all 48 countries, with that one country's.
+
+*Why it matters:* the dashboard's alerts feed shrinks to one country after a routine recovery ([operations.md](operations.md#running-one-country-again)). *Closes when:* a run limited by `--countries` skips the alert ranking, or the ranking reads the stored top articles of every country scored that date.
+
+## 18. Small oddities found during the cleanup
+
+None of these changes a score; each is small enough to fix in passing.
+
+- **Crawlbase never retries.** `news_fetching/crawlbase.py` sets `MAX_ATTEMPTS = 1`, so its retry and backoff code never runs. Either raise the limit or remove the loop.
+- **Late arm rows print under the wrong heading.** In `forecast-report`'s plumbing block (`llm/forecast/report.py`, `_plumbing_lines`), late rows of outlook arms print after the cross-scorer heading, not under the late one, and the late heading's "none" counts them.
+- **A link that can be None.** `llm/selection.py` keys second tellings (and the rejected articles' URLs) by `publisher_link or link`, which can be `None`, where its sort key and its fallback helper use an empty string.
+- **Two title groupings.** `stories.duplicate_story_report` groups titles differently from the story check's title fallback. It only affects the report.
+- **A bare `ValueError` from the identifiability probe.** `llm/outlook/backfill.py` takes the newest stored snapshot when no date is given, and with none stored, `max()` of an empty list raises a bare `ValueError` rather than a message.
+- **The legal badge can switch itself off.** `llm/legal.py` returns no rules if `legal_restrictions.yaml` (or PyYAML) fails to load, logging only a warning, so the RESTRICTED badge silently disappears for every country. A test checks that the file loads with entries.
+- **History words in stored and printed strings.** The noise floor's `floor_reason` stores "(step 7a)", and the forecast report's cross-scorer heading says "the step 6 re-score". Changing either moves a frozen value or a stored string, so it is a deliberate re-record.
+- **A key the economics block never writes.** `panels.series_rows` reads `ind.get("ledger")`, but the economics block's indicator entries carry no `ledger` key, so every row falls back to the registry's ledger. The result is right; the first branch is dead.

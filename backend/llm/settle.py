@@ -17,7 +17,7 @@ from backend.news_fetching.html_scraper import get_article_assets
 from backend.news_fetching.source_filter import is_blocked_url
 from backend.news_fetching.url_resolver import resolve_google_news_url
 from backend.util import usage
-from backend.util.shapes import Article, GateResult, StoryCheck
+from backend.util.shapes import Article, GateResult, Settled, StoryCheck
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ def settle_selection(
     run_meter: usage.Meter,
     story_rounds: int = STORY_CHECK_ROUNDS,
     digest_mode: str = "both",
-) -> dict[str, Any]:
+) -> Settled:
     """Turn the first cut of the selection into the final one, refilling each dropped slot.
 
     Each pass drops headline-only and denylisted articles until stable, then runs the

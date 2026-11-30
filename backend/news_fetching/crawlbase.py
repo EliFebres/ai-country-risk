@@ -6,7 +6,6 @@ Top-3 Reuters and Bloomberg links when a Crawlbase token is set.
 from __future__ import annotations
 
 import json
-import os
 import random
 import time
 from datetime import datetime, timezone
@@ -20,7 +19,7 @@ from bs4 import BeautifulSoup
 
 from backend.util import env
 
-# The Crawlbase tokens live in backend/.env; `main` reads them from the environment.
+# The Crawlbase tokens live in backend/.env; the caller reads them from the environment.
 env.load()
 
 # -------------------- Tuned constants -------------------- #
@@ -104,10 +103,6 @@ def robots_allowed(url: str, user_agent: str = DEFAULT_UA) -> bool:
 
 
 # -------------------- Crawlbase fetch -------------------- #
-def _resolve_token(explicit_token: str | None) -> str | None:
-    """Prefer explicit token, then JS token, then standard token."""
-    return explicit_token or os.getenv("CRAWLBASE_JS_TOKEN") or os.getenv("CRAWLBASE_TOKEN")
-
 def crawlbase_fetch(url: str, token: str) -> dict[str, Any]:
     """Fetch a page through Crawlbase's JSON format.
 
@@ -293,53 +288,3 @@ def scrape_one(url: str, token: str, respect_robots: bool = True) -> dict[str, A
         "error": f"failed_after_{attempts}_attempts: {last_err}",
         "fetched_at": now_utc_z(),
     }
-
-
-def _normalize_urls(urls: str | list[str]) -> list[str]:
-    """One URL or many, as a list."""
-    if isinstance(urls, str):
-        return [urls]
-    return list(urls)
-
-
-def main(
-    urls: str | list[str],
-    outfile: str | None = None,
-    token: str | None = None,
-    respect_robots: bool = True,
-) -> list[dict[str, Any]]:
-    """Scrape one or many URLs via Crawlbase, by hand, optionally writing JSONL.
-
-    Args:
-        urls: A single URL string or a list of URL strings.
-        outfile: Optional path to write newline-delimited JSON.
-        token: Explicit Crawlbase token; if None, uses env (CRAWLBASE_JS_TOKEN/CRAWLBASE_TOKEN).
-        respect_robots: If True, skip URLs disallowed by robots.txt.
-
-    Returns:
-        One `scrape_one` record per URL.
-
-    Raises:
-        RuntimeError: If no token is passed or set in the environment.
-    """
-    tok = _resolve_token(token)
-    if not tok:
-        raise RuntimeError("Set CRAWLBASE_JS_TOKEN or CRAWLBASE_TOKEN (or pass token=).")
-
-    urls_list = _normalize_urls(urls)
-    results: list[dict[str, Any]] = []
-
-    out_fp = open(outfile, "w", encoding="utf-8") if outfile else None
-    try:
-        for u in urls_list:
-            rec = scrape_one(u, tok, respect_robots=respect_robots)
-            results.append(rec)
-            if out_fp:
-                out_fp.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                out_fp.flush()
-            time.sleep(0.25)  # polite pacing between different hosts
-    finally:
-        if out_fp:
-            out_fp.close()
-
-    return results

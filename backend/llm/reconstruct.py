@@ -427,6 +427,9 @@ def report(iso2: str, run_date: dt.date | None = None) -> dict[str, Any]:
 
 def main() -> None:
     """The module's own command line: `--country` and `--date` pick the week."""
+    from backend.util import log
+
+    log.configure()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--country", default="PT")
     ap.add_argument("--date", default="")

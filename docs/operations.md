@@ -6,7 +6,7 @@ Every command is `python -m backend.main <command>`, run from the repository roo
 
 ## The database and the configuration
 
-There is one database, the production one: its own Neon project, `ai-country-risk-prod`. The backend reaches it through **`DATABASE_URL`** in `backend/.env`, the owner's connection string. Only the weekly run writes to it. The backup, the audit and the week report read it through read-only connections, so the server refuses a write even if their code attempted one.
+There is one database, the production one: its own Neon project, `ai-country-risk-prod`. The backend reaches it through **`DATABASE_URL`** in `backend/.env`, the owner's connection string. The weekly run and the prices poll write the product; `bootstrap` builds the schema, `forecast-report` writes its grades and ledger row, `readonly-role create` changes the role, and `replay` writes only its own diagnostic kinds. The backup, the audit and the week report read it through read-only connections, so the server refuses a write even if their code attempted one.
 
 `backend/.env` also holds:
 
@@ -14,7 +14,7 @@ There is one database, the production one: its own Neon project, `ai-country-ris
 |---|---|
 | `OPENAI_API_KEY` | every model call: `etl`, `run`, `replay`, `benchmark` |
 | `FMP_API_KEY` | the economic calendar and live prices: `etl`, `run`, `prices` |
-| the Crawlbase tokens | images for the top three articles; optional, a run without them just has fewer images |
+| `CRAWLBASE_TOKEN`, `CRAWLBASE_JS_TOKEN` | a missing image or publication date for each country's three top articles; optional, a run without them just has fewer images |
 
 A command stops at launch and names every required variable that is missing. `backend/.env.example` lists them all.
 
@@ -56,7 +56,7 @@ A full week costs about $2 in model calls for 48 countries.
    - Program/script: `D:\Coding\ai-country-risk\backend\scheduled_run.cmd`
    - Start in: `D:\Coding\ai-country-risk`
 
-   The wrapper runs `<repo>\.venv\Scripts\python.exe -m backend.main run --once`. If the repository moves, both paths move with it; the virtual environment's Python is always `<repo>\.venv\Scripts\python.exe`.
+   The wrapper changes to the repository root itself, sets UTF-8, unbuffered output and runs `<repo>\.venv\Scripts\python.exe -m backend.main run --once`. It sets no database target: the database is whatever `DATABASE_URL` in `backend/.env` names. If the repository moves, both paths move with it; the virtual environment's Python is always `<repo>\.venv\Scripts\python.exe`.
 5. **Conditions:**
    - Untick **Start the task only if the computer is on AC power**.
    - Tick **Wake the computer to run this task** if it sleeps.
@@ -71,7 +71,7 @@ Test it once from Task Scheduler with **Run**. On a day the week is not due, the
 
 ## The alert when a week is missed
 
-After every daily check the supervisor raises an alert when either holds:
+After every `run --once` the supervisor raises an alert when either holds (the continuous `run` loop checks only after a tick that ran the ETL):
 
 - the week was due and ran, but a roster country has no snapshot for that date. Each country's failure is caught so the others still run, so a run can finish with countries missing;
 - no snapshot newer than 8 days exists at all: the week was due a day ago and nothing landed.
@@ -106,7 +106,7 @@ The ETL prints the report at the end of every week; `report` prints it again for
 
     python -m backend.main backup --label before-<what>
 
-It writes every one of the twelve tables to its own CSV with a header in `backend\data\backups\`, through read-only connections, with the date and the label in each file name. The folder is gitignored. It refuses to overwrite, so a second backup on the same day needs a different `--label`.
+It writes every one of the twelve tables to its own CSV with a header in `backend\data\backups\`, through read-only connections, named `YYYY-MM-DD-<database>[-<label>]-<table>.csv` (the UTC date and the database's name). The label takes letters, digits, `-` and `_`. The folder is gitignored. It refuses to overwrite, so a second backup on the same day needs a different `--label`.
 
 Take one before anything that changes the database other than the weekly run: a schema change, a hand-written UPDATE or DELETE, a re-run of a country you are unsure of.
 
@@ -116,7 +116,7 @@ Take one before anything that changes the database other than the weekly run: a 
 2. **Fallback: the CSVs**, into a freshly built database (a new Neon branch, never the live one). Point `DATABASE_URL` at the new branch's owner string, then:
 
        python -m backend.main bootstrap
-       psql "<the new branch's owner URL>" -c "\copy country FROM 'backend/data/backups/<file>-country.csv' CSV HEADER"
+       psql "<the new branch's owner URL>" -c "\copy country FROM 'backend/data/backups/<date>-<database>-<label>-country.csv' CSV HEADER"
 
    Repeat the `\copy` for each table, `country` first, since every other table references it. Then run `readonly-role create --rotate`, because roles do not travel in CSV, and copy the string it prints into the frontend's environment as `DATABASE_URL`.
 
@@ -135,8 +135,10 @@ It runs the same ETL for that country alone; an unknown code is refused, not ski
 
        python -m backend.main backup --label before-rerun-XX && psql "%DATABASE_URL%" -c "BEGIN; DELETE FROM snapshot_diagnostic WHERE country_iso2='XX' AND run_date='YYYY-MM-DD' AND kind IN ('scorer-calls','outlook-arm','watch-eval'); DELETE FROM watch_item WHERE country_iso2='XX' AND first_seen_run_date='YYYY-MM-DD'; DELETE FROM country_outlook WHERE country_iso2='XX' AND run_date='YYYY-MM-DD'; DELETE FROM risk_snapshot WHERE country_iso2='XX' AND run_date='YYYY-MM-DD'; COMMIT;"
 
-   Leave `run_ledger` alone: it keeps every attempt by design. Watch items first seen in an earlier week keep the sighting the bad run gave them. If the bad snapshot was also the realization of an earlier outlook, that grade (kind `outlook-eval`, stored under the earlier outlook's date) was made against the wrong score; check for it before re-running.
+   These are the rows a run writes for one country and date: the snapshot, the outlook, the watch items it saw first, and its diagnostics (the raw scorer calls, any outlook arm, the watch list's grade). Leave `run_ledger` alone: it keeps every attempt by design and is the record of what happened. `replay` and `rescore` diagnostics of that date are measurements, not the run's, and stay. Watch items first seen in an earlier week keep the sighting the bad run gave them. If the bad snapshot was also the realization of an earlier outlook, that grade (kind `outlook-eval`, stored under the earlier outlook's date) was made against the wrong score; check for it before re-running.
 3. **Re-run** with `etl --countries XX`, on the same UTC date as the week being replaced. On a later day the re-run is written under the new date and the old week stays missing.
+
+A re-run of some countries also ranks the global alerts again from those countries alone, and that ranking replaces every `news_alert` row of the date ([deferred.md](deferred.md#17-re-running-one-country-replaces-the-weeks-global-alerts)). Until that is fixed, expect the week's alerts feed to show only the re-run countries.
 
 ## What never to run against the production database
 
@@ -155,19 +157,26 @@ When the flag or the canary fires, or before choosing a new model:
 
     python -m backend.main benchmark --model <id> [--effort <level>]
 
-It prints a cost projection first and refuses one above `--cap-usd` (default $1); `--project-only` prints the projection and stops. It makes five production-mode merges on each of six frozen masked payloads (US, PT, KW, HK, TW, RU) and runs the gate on the 60 hand-labelled articles, compares both with the stored production references, and writes a report under `backend/benchmark/reports/`. The lines, and what the production model passed (`gpt-6-luna`, scorer at `low`, gate at `none`):
+The model must be priced first (`PRICES_USD_PER_1M` in `backend/util/usage.py`); an unpriced model is refused before anything else. `--effort` sets the scorer's reasoning effort, and the gate's unless `--gate-effort` is given. The command prints a cost projection (about $0.34 for `gpt-6-luna`) and refuses one above `--cap-usd` (default $1); `--project-only` prints the projection and stops. It makes five production-mode merges on each of six frozen masked payloads (US, PT, KW, HK, TW, RU) and runs the gate on the 60 hand-labelled articles, compares both with the stored production references, and writes `backend/benchmark/reports/<model>_<effort>[_gate-<effort>]_<date>.json` with a Markdown summary beside it ([backend/benchmark/README.md](../backend/benchmark/README.md)). The lines, and what the production model passed (`gpt-6-luna`, scorer at `low`, gate at `none`):
 
 | Line | Pass | `gpt-6-luna` |
 |---|---|---|
 | Worst `score_12m` SD across five merges | ≤ 1.0 | 0.548 (US) |
 | Face validity | RU highest, PT lowest or second lowest | RU 57 > KW 40 > US 26 > HK 25 > TW 21 > PT 19 |
 | Share of levels nulled by the quote rule | ≤ 0.15 | 0.073 |
-| Gate agreement with the labels | no worse than 51 of 60, and 38 of the 46 non-examples | 51 of 60, 38 of 46 |
+| Failed calls and merges | none | none |
+| Gate agreement with the labels | no worse than 51 of 60, and 38 of the 46 non-examples with recall at least 31 of 34 | 51 of 60, 38 of 46, 31 of 34 |
 
 **Making a switch.** If a candidate passes and you decide to switch:
 
-1. Change the role's entry in the `MODELS` block (`llm/models.py`): the model id, its effort and its output caps. If the API refuses a parameter at that effort, add it to `UNSUPPORTED_PARAMS` beside it. Add the model's price to the meter's price table.
-2. Re-freeze the canary's Kuwait reference from the new model's merges, so the canary measures drift of the new model and not the size of the switch.
+1. Change the role's entry in the `MODELS` block (`backend/llm/models.py`): the model id, its effort and its output caps. If the API refuses a parameter at that effort, add it to `UNSUPPORTED_PARAMS` beside it.
+2. Give the canary a reference for the new scorer. No command does this; it is a hand edit from the benchmark report:
+   - In the report's JSON, `scorer.per_country.KW.reference` is already in the canary's reference format: the payload's hash, the prompt version, the first merge's answer and `all_merges_score_12m` (the five merges' scores, whose median the canary compares with).
+   - Save that object as a new file under `backend/benchmark/fixtures/`, for example `<model>/<effort>/reference_KW.json`.
+   - Add an entry to `REFERENCES` in `backend/llm/canary.py`, keyed by the scorer's tag (`<model>@<effort>`, or the bare model id with no effort), with `payload` the existing `step5e/payload_KW.json`, `reference` the new file and `tolerance` in composite points (1 for every reference so far).
+   - Re-record the freeze's `version.canary.references` key with a reason ([testing.md](testing.md#the-behaviour-freeze)).
+
+   The benchmark must have run under the prompt in force: a reference whose `prompt_version` differs from the code's makes the canary report `reference_prompt_mismatch` instead of a score. Without a reference for its tag the canary reports `no_reference` and the run goes on.
 3. Commit before the next weekly run. The switch is a step in the series: the next week's `scoring_params` and model stamps change, and the quality report flags it for every country. Carry-forward continues if the questions did not change, and each carried level names the model that produced it. Forecasts made before the switch and realized after it are graded `-instrument` and kept out of the track record.
 
 Weeks scored by the old model stay in the database, stamped with what produced them.
@@ -184,15 +193,15 @@ Four inputs are not fetched by the weekly run and go stale on their own calendar
 
 **RSF World Press Freedom Index.** Annual, published on World Press Freedom Day (3 May); the 2026 index (assessing 2025) is in use, and the next is due in early May 2027. Add the new index year to `RSF_YEARS` and a set of spot checks for it to `RSF_SPOT_CHECKS` (a year without spot checks loads unchecked), run the builder, review and commit. RSF is an `information` indicator, so it moves the composite.
 
-**The World Bank panel, including the WGI vintage.** The weekly run builds a country's World Bank panel (WDI, WGI and SPI series) in `backend/data/wb_panel_wide/` only when that country has none, and never refreshes one; the folder is not in git. The four WGI series added later carry the 2025 update while political stability and rule of law are still 2024. To take a new vintage (WGI publishes yearly, WDI updates through the year), rename the folder to keep it, and the next weekly run rebuilds all 48 panels from the World Bank API. Expect every country's data half to move.
+**The World Bank panel, including the WGI vintage.** The weekly run builds a country's World Bank panel (WDI, WGI and SPI series) in `backend/data/wb_panel_wide/` only when that country has none or its panel lacks a column the indicator registry expects, and never refreshes a complete one ([deferred.md](deferred.md#2-the-world-bank-panel-is-never-refreshed)); the folder is not in git. The four WGI series added later carry the 2025 update while political stability and rule of law are still 2024. To take a new vintage (WGI publishes yearly, WDI updates through the year), rename the folder to keep it, and the next weekly run rebuilds all 48 panels from the World Bank API. Expect every country's data half to move.
 
-**The exposure cards.** Yearly. The gate's spillover test reads each country's main trade partners, exports, neighbours and security rivals from `exposure_cards.json`, which sits beside the gate's code. Rebuild with `python -m backend.data_fetching.exposure_cards_build` (add `--clone <dir>` to reuse a checkout of the Factbook data), re-read the hand-written sea neighbours and rivals in the builder, review and commit. The cards' hash is part of the gate's cache version, so every gate verdict is re-earned on the next run: one gate call per candidate, a few cents.
+**The exposure cards.** Yearly. The gate's spillover test reads each country's main trade partners, exports, neighbours and security rivals from `backend/llm/exposure_cards.json`, beside the gate's code. Rebuild with `python -m backend.data_fetching.exposure_cards_build`, which clones the Factbook data (`factbook.json` on GitHub) and rewrites that file; add `--clone <dir>` to reuse an existing clone. Re-read the hand-written sea neighbours and rivals in the builder, review the diff and commit. The cards' hash is part of the gate's cache version, so every gate verdict is re-earned on the next run: one gate call per candidate, a few cents.
 
 ## The read-only tools
 
 | Command | What it is for | Writes |
 |---|---|---|
-| `audit [--label <name>] [--only <checks>]` | Does the record say what the code means? Read-only checks of schema, cadence, stamps, carry-forward, rebuilds, caches, indicators, the watch list, ledgers and integrity; `--only` takes a comma-separated list of check names. Run it before and after any fix, with a label. | a JSON report in `backend/data/reports/` |
+| `audit [--label <name>] [--only <checks>]` | Does the record say what the code means? Read-only checks named `schema`, `cadence`, `stamps`, `carry`, `rebuild`, `caches`, `indicators`, `watch`, `ledger`, `integrity` and `run_ledger`; `--only` takes a comma-separated list of them. The report is `audit_<label>.json`, the label defaulting to today's UTC date. Run it before and after any fix, with a label. | a JSON report in `backend/data/reports/` |
 | `week-report <date> [--log <path>]` | One week across all 48 countries, per country: scores, data and news halves, the funnel from candidates to selected, the thin-pool rule, masking, calls and cost. `--log` points at that day's run log, from which it reads the story counts. | JSON and Markdown in `backend/data/reports/` |
 | `readonly-role prove` | Acts as `frontend_ro` through the owner's connection (`SET LOCAL ROLE`, no password needed) and shows SELECT works while INSERT, UPDATE, DELETE and CREATE are refused with a permission error. One transaction, always rolled back, never committed. | nothing |
 | `readonly-role outlook [--iso2 PT]` | Acts as `frontend_ro` the same way and runs the four queries the frontend's outlook route makes for one country: the latest outlook, the open watch items, the grade counts and the watch precision. Exits 1 if the country has no outlook. | nothing |

@@ -359,6 +359,10 @@ def store_latest_run_date() -> dt.date | None:
 
 def main() -> None:
     """The module's own command line: `--date` picks the week."""
+    from backend.util import env, log
+
+    log.configure()
+    env.load()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--date", default="", help="run date, default the latest scored")
     args = ap.parse_args()

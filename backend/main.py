@@ -80,7 +80,7 @@ COMMANDS: dict[str, Command] = {
                              "it cannot do, or read an outlook as it"),
     "benchmark": Command("backend.benchmark.run", "run_benchmark",
                          "a candidate model against the production instrument's stored references: the scorer "
-                         "on six frozen payloads, the gate on Eli's 60 labels; costs money, no database"),
+                         "on six frozen payloads, the gate on 60 hand-labelled articles; costs money, no database"),
 }
 
 #: Commands that never open a database: no database is resolved or announced.
@@ -122,7 +122,7 @@ FLAGS: dict[str, list[tuple[str, dict[str, Any]]]] = {
         ("--role", {"choices": ("scorer", "gate"), "default": "scorer", "help": "which model's role is replayed"}),
         ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
         ("--kind", {"choices": ("replay", "rescore"), "default": "replay",
-                    "help": "the diagnostic kind written; rescore is the step 6 switch measurement"}),
+                    "help": "the diagnostic kind written; rescore: the kind used when measuring a model switch"}),
     ],
     "benchmark": [
         ("--model", {"required": True, "help": "the candidate model id (priced in util/usage.py)"}),

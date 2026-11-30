@@ -45,7 +45,7 @@ def query_macro_panel(country_iso_code: str) -> pd.DataFrame:
             f"No parquet files found for {country_iso_code} at {part_dir}/*.parquet\n"
             f"HINTS:\n"
             f"  • Ensure writes go to {DATA_DIR}\n"
-            f"  • Run backfill or confirm the country exists in your Excel map\n"
+            f"  • Run backfill or confirm the country is in the roster (util/roster.py)\n"
             f"  • Check permissions / paths in your runtime environment"
         )
 

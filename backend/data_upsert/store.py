@@ -22,7 +22,7 @@ from backend.util import db
 if TYPE_CHECKING:
     from psycopg2.extensions import cursor as PgCursor
 
-    from backend.util.shapes import OutlookRow, SnapshotRow, WatchItem
+    from backend.util.shapes import IndicatorSeriesRow, OutlookRow, SnapshotRow, WatchItem
 
 logger = logging.getLogger(__name__)
 
@@ -300,7 +300,7 @@ def read_articles_by_hash(hashes: Iterable[str]) -> dict[str, dict[str, Any]]:
 # --- The macro record -------------------------------------------------------
 
 
-def upsert_indicator_series(rows: Iterable[dict[str, Any]]) -> int:
+def upsert_indicator_series(rows: Iterable[IndicatorSeriesRow]) -> int:
     """Store macro observations; `as_of` is in the key, so a revision is a new row, never an overwrite.
 
     Args:

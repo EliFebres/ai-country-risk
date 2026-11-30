@@ -7,7 +7,12 @@ each shape against the live wiring run and stored fixtures. Imports only `typing
     news_fetching/gather.gather_candidates    -> Gathered  (econ, candidates, pool_report, labels, stories)
     llm/stories.dedupe_stories                -> StoryCheck
     llm/selection.select                      -> GateResult (selected/ranked/eligible: list[Article])
+    llm/settle.settle_selection               -> Settled; assemble reads it
     llm/scorer_payload.build_economics_block  -> Economics
+    data_fetching/panels.series_rows          -> list[IndicatorSeriesRow] (also imf_series_rows);
+                                              store.upsert_indicator_series reads them
+    data_fetching/fmp_calendar_fetch.fetch_economic_calendar -> list[CalendarEvent] (pipeline adds the
+                                              ranker's keys); feeds.upsert_economic_events reads them
     llm/census.build_census                   -> Census  (pipeline adds keys to Census["versions"])
     llm/scorer_payload.build_scoring_payload  -> ScorerPayload
     llm/assemble.assemble_country             -> AssembledCountry
@@ -20,7 +25,9 @@ each shape against the live wiring run and stored fixtures. Imports only `typing
     llm/watch._row                            -> WatchItem | None; store.upsert_watch_items reads a list of them
 
 Not typed, on purpose: `store.write_ledger` (keyword arguments only), the model's raw answer before
-validation (`llm/instrument.py`'s schema is its contract), the gate's verdict per article, digests.
+validation (`llm/instrument.py`'s schema is its contract), the gate's verdict per article, digests;
+and dicts that stay in one folder or change keys by path (the outlook's validated answer, the noise
+floor, `reconstruct.rebuild_payload`'s result).
 """
 
 from __future__ import annotations
@@ -30,8 +37,9 @@ from typing import Any, NotRequired, TypedDict
 
 __all__ = [
     "Article", "PoolReport", "CandidatePool", "StoryCheck", "Rejection", "SameStory", "GateLabel",
-    "GateCounts", "GateResult", "Gathered",
+    "GateCounts", "GateResult", "Gathered", "Settled",
     "HistoryPoint", "EconomicsIndicator", "EconomicsLedger", "DroppedIndicator", "Resolution", "Economics",
+    "IndicatorSeriesRow", "CalendarEvent",
     "CoverageComponents", "CensusArticles", "Census",
     "PayloadCountry", "ArticleCoverage", "PayloadDigest", "PayloadArticle", "PayloadFullText", "ScorerPayload",
     "AssembledCountry",
@@ -125,9 +133,9 @@ class StoryCheck(TypedDict):
 
 class Rejection(TypedDict):
     """An article the gate turned away. Built in `selection.select`; stored in the manifest."""
-    url: str
-    title: str
-    publisher: str
+    url: str | None                     # None when the article has neither a publisher link nor a feed link
+    title: str | None
+    publisher: str | None
     themes: list[str]
     label: str
     reason: str
@@ -147,7 +155,7 @@ SameStory = TypedDict("SameStory", {
 
 class GateLabel(TypedDict):
     """What the gate said about one candidate. Built in `selection.select`; kept in the census."""
-    url: str
+    url: str | None                     # None when the article has neither a publisher link nor a feed link
     content_sha256: str
     label: str
     reason: str
@@ -196,6 +204,15 @@ class Gathered(TypedDict):
     pool_report: PoolReport
     labels: dict[str, dict[str, Any]]   # relevance key -> the gate's verdict
     stories: StoryCheck
+
+
+class Settled(TypedDict):
+    """The final selection with its bodies, digests and masks. Built by `settle.settle_selection`; read by assemble."""
+    items: list[Article]
+    digests: dict[str, int]             # generated, cached, truncated_retry, failed, no_body
+    selection: dict[str, Any]           # settle's tallies, as in PoolReport
+    mask: dict[str, Any]                # the masking census
+    post_selection_same_story: list[SameStory]
 
 
 # =============================================================================
@@ -260,6 +277,43 @@ class Economics(TypedDict):
     data_score, panels, assemble and pipeline (the manifest's indicator list)."""
     ledgers: dict[str, EconomicsLedger]
     resolution: Resolution
+
+
+# =============================================================================
+# Stored feeds: indicator observations and the economic calendar
+# =============================================================================
+
+class IndicatorSeriesRow(TypedDict):
+    """One stored observation. Built by `panels.series_rows` and `panels.imf_series_rows`;
+    written by `store.upsert_indicator_series`."""
+    country_iso2: str
+    indicator_code: str
+    period: int
+    as_of: str | dt.date                # the resolved vintage as text; the IMF's period as a date
+    as_of_scheme: str
+    value: float | int
+    unit: str | None
+    source: str
+    ledger: str
+    freq: str
+
+
+class CalendarEvent(TypedDict):
+    """One economic-calendar event. Built by `fmp_calendar_fetch._normalize_event` (the first nine
+    keys); pipeline adds the ranker's; read by `calendar_ranker` and `feeds.upsert_economic_events`."""
+    event_time: dt.datetime
+    country_code: str
+    country_name: str
+    event: str
+    importance: str                     # FMP's impact as h, m or l
+    currency: str | None
+    previous: float | None
+    estimate: float | None
+    actual: float | None
+    _rank_id: NotRequired[str]          # on the events sent to the ranker
+    ai_importance: NotRequired[float | None]
+    ai_rationale: NotRequired[str | None]
+    ai_scored_at: NotRequired[dt.datetime]
 
 
 # =============================================================================

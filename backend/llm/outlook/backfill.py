@@ -229,8 +229,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     Args:
         argv: The arguments after the module name; `sys.argv[1:]` when None.
     """
-    from backend.util import env
+    from backend.util import env, log
 
+    log.configure()
     env.load()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)

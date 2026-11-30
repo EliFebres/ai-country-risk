@@ -13,7 +13,7 @@ from typing import Any
 
 from backend.data_fetching import panel_writer, world_bank
 from backend.util import indicators as indicators_mod, roster as roster_mod, vintage
-from backend.util.shapes import Economics
+from backend.util.shapes import Economics, IndicatorSeriesRow
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +107,7 @@ def ensure_missing_country_panels(root: pathlib.Path,
             logger.error(f"[{iso2}] ERROR while backfilling panel: {e}")
 
 
-def series_rows(iso2: str, econ: Economics) -> list[dict[str, Any]]:
+def series_rows(iso2: str, econ: Economics) -> list[IndicatorSeriesRow]:
     """Every resolved indicator's full history, as `indicator_series` rows.
 
     The whole window, not only the latest value: a level says little on its own,
@@ -120,7 +120,7 @@ def series_rows(iso2: str, econ: Economics) -> list[dict[str, Any]]:
     Returns:
         One row per (indicator, year) that holds a value, in ledger then indicator order.
     """
-    rows: list[dict[str, Any]] = []
+    rows: list[IndicatorSeriesRow] = []
     for ledger in econ["ledgers"].values():
         for ind in ledger["indicators"]:
             for point in ind.get("history") or []:
@@ -146,7 +146,7 @@ def _ledger_of(code: str) -> str:
     return (indicators_mod.INDICATOR_REGISTRY.get(code) or {}).get("ledger", "")
 
 
-def imf_series_rows(iso2: str, recent: dict[str, dict[str, Any]] | None) -> list[dict[str, Any]]:
+def imf_series_rows(iso2: str, recent: dict[str, dict[str, Any]] | None) -> list[IndicatorSeriesRow]:
     """The IMF's sub-annual observations for one country, as `indicator_series` rows.
 
     Args:
@@ -156,7 +156,7 @@ def imf_series_rows(iso2: str, recent: dict[str, dict[str, Any]] | None) -> list
     Returns:
         One row per label the registry knows that has a value and a period.
     """
-    rows: list[dict[str, Any]] = []
+    rows: list[IndicatorSeriesRow] = []
     for name, d in (recent or {}).items():
         if not isinstance(d, dict) or d.get("value") is None or not d.get("period"):
             continue

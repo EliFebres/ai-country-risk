@@ -85,6 +85,10 @@ def run_export() -> pathlib.Path:
 
 def main() -> None:
     """The module's own command line: print the ledger, or `--export` the training set."""
+    from backend.util import env, log
+
+    log.configure()
+    env.load()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--export", action="store_true")
     args = ap.parse_args()

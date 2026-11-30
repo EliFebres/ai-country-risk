@@ -13,6 +13,7 @@ from typing import Any
 import psycopg2.extras as extras
 
 from backend.util import db, env
+from backend.util.shapes import CalendarEvent
 
 env.load()
 
@@ -157,7 +158,7 @@ def _event_id(event_time: Any, country_code: str, event: str) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
 
-def upsert_economic_events(events: list[dict[str, Any]]) -> None:
+def upsert_economic_events(events: list[CalendarEvent]) -> None:
     """Upsert the rolling calendar window and delete events more than a day past.
 
     A null AI score never overwrites a stored one: only the next 14 days are ranked.

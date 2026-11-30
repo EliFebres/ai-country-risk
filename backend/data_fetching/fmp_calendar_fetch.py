@@ -22,6 +22,7 @@ from tenacity import (
 )
 
 from backend.data_fetching import market_config
+from backend.util.shapes import CalendarEvent
 
 env.load()
 
@@ -96,7 +97,7 @@ def _parse_fmp_datetime(s: Any) -> datetime | None:
         return None
 
 
-def _normalize_event(raw: dict[str, Any]) -> dict[str, Any] | None:
+def _normalize_event(raw: dict[str, Any]) -> CalendarEvent | None:
     """One raw FMP event as a stored row, or None if its impact, country, time or name rules it out."""
     if not isinstance(raw, dict):
         return None
@@ -134,7 +135,7 @@ def _normalize_event(raw: dict[str, Any]) -> dict[str, Any] | None:
 
 def fetch_economic_calendar(
     days_ahead: int = market_config.FMP_CALENDAR_DAYS_AHEAD,
-) -> list[dict[str, Any]]:
+) -> list[CalendarEvent]:
     """Fetch the economic events from today through ``days_ahead`` days on (UTC).
 
     Kept: the impacts in ``FMP_CALENDAR_KEEP_IMPACTS`` and the countries in
@@ -172,7 +173,7 @@ def fetch_economic_calendar(
         logger.warning("Unexpected FMP economic-calendar payload type: %s", type(data).__name__)
         return []
 
-    out: list[dict[str, Any]] = []
+    out: list[CalendarEvent] = []
     seen: set[tuple[datetime, str, str]] = set()
     for raw in data:
         norm = _normalize_event(raw)

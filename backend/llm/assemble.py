@@ -21,7 +21,7 @@ from backend.news_fetching import gather, retrieval
 from backend.util import hashing, provenance, usage
 from backend.util.shapes import (
     Article, AssembledCountry, Census, Economics, GateCounts, GateResult, Gathered, PoolReport,
-    ScorerPayload, StoryCheck,
+    ScorerPayload, Settled, StoryCheck,
 )
 
 logger = logging.getLogger(__name__)
@@ -137,7 +137,7 @@ def _settle_with_thin_pool(
     gate: GateResult, counts: GateCounts, candidates: list[Article], labels: dict[str, dict[str, Any]],
     stories: StoryCheck, sc: dict[str, int], *,
     country_name: str, iso2: str, run_meter: usage.Meter,
-) -> tuple[dict[str, Any], GateResult, GateCounts, list[Article], dict[str, dict[str, Any]], StoryCheck,
+) -> tuple[Settled, GateResult, GateCounts, list[Article], dict[str, dict[str, Any]], StoryCheck,
            dict[str, int]]:
     """Settle the selection; a country left under `THIN_POOL_MIN` fetches the
     second page, gates and dedupes again, selects and settles once more.
