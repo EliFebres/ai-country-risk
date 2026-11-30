@@ -445,3 +445,19 @@ Trade-off to know: at 1440 x 810 the taller sidebars leave the bottom bar about 
 19. **Live news plays Bloomberg** (Eli): the YouTube live embed of Bloomberg Originals (Bloomberg Television's free
     stream moved to paid Bloomberg TV+ in Oct 2025), muted for autoplay, with the referrer policy YouTube requires
     (without it: error 153). `live_news.channels` mirrors the `live_tv_channel` table; the player plays the first.
+20. **Markets rows striped** (Eli): every second asset row in each group has a faint tint; group labels never do.
+21. **Panel scan line removed** (Eli): the idle line that swept down each glass panel is gone, with its timing prop.
+22. **Map-only button** (Eli): right of the fullscreen button, with the standard sidebar icons (Lucide's
+    panel-left-close / panel-left-open, ISC). It slides the left sidebar off to the left, the right one to the right
+    and the bottom bar down (the CSS `translate` property, so it never fights the entrance `transform`); tucked panels
+    are inert. State lives in `MapOnlyContext`.
+23. **Bottom bar tables drop as the window narrows** (Eli): `useFittingColumns` keeps Live news and AI alerts and drops
+    tables from the right: Markets at a 1790 px window and under, Upcoming events at 1344 and under. A content check
+    (measured minimum widths in design px) stays underneath, and the live box gives up width (down to 280 px) before
+    any table is squeezed. Window widths, not layout widths, because the UI scale absorbs resizes.
+24. **Upcoming events opens at TODAY** (Eli): the timeline's first view starts at today's header (NOW when today has
+    no events).
+
+Open question: below a 1728 px window (at 1270 px tall) the UI scale drops under its 1.2 cap, the sidebars get
+shorter on screen and the bottom bar grows into the freed height. Proposed fix (not made): let the scale follow the
+window height and shrink with width only when the sidebars would crowd the map (around 1440 px).
