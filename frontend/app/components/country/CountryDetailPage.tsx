@@ -17,6 +17,7 @@ import { Code } from '../worldmap/ui/Code';
 import { useLoadSequence } from '../worldmap/useLoadSequence';
 import pageStyles from '../worldmap/WorldMapPage.module.css';
 import { Cell } from './Cell';
+import { RiskChart } from './chart/RiskChart';
 import { Enter } from './Enter';
 import styles from './CountryDetailPage.module.css';
 
@@ -70,6 +71,9 @@ export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProp
   const fullscreenChanges = useFullscreenChanges();
   const { pickedWeek, shownWeek, changes, changeWeek } = useWeek(load.reduced);
 
+  /** ISO date of the week hovered on the chart; the feed lights the articles of that week. */
+  const [hoverWeek, setHoverWeek] = useState<string | null>(null);
+
   const snapshot = useMemo(
     () => (shownWeek === LATEST_WEEK_INDEX ? initial : (getCountrySnapshot(iso2, shownWeek) ?? initial)),
     [initial, iso2, shownWeek],
@@ -108,7 +112,9 @@ export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProp
                 {snapshot ? (
                   <>
                     <Cell area="brief" />
-                    <Cell area="chart" />
+                    <Cell area="chart">
+                      <RiskChart snapshot={snapshot} hoverWeek={hoverWeek} onHoverWeek={setHoverWeek} />
+                    </Cell>
                     <Cell area="feed" />
                     <Cell area="pulse" />
                     <Cell area="inputs" />

@@ -1,0 +1,22 @@
+/* DESIGN_SPEC section 4: the legend row under the chart. */
+
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 18px;
+  height: 3px;
+  background: var(--white);
+  flex: none;
+}
