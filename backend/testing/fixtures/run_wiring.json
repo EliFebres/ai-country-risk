@@ -16,6 +16,10 @@
   {
    "date": "2026-11-29",
    "reason": "inflation is scored on the IMF's monthly value where fresher, so the outlook's data block steps periods in their own unit; the snapshot carries data_version, the manifest names each indicator's source"
+  },
+  {
+   "date": "2026-11-30",
+   "reason": "the wiring database stamps indicator_series.created_at from the frozen clock, so the IMF value's fetch date no longer follows the machine's date"
   }
  ],
  "scenarios": [
@@ -4289,7 +4293,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "913751a06e418c8ff7d6e330e0774ef49def91420439804641ba502905c2313f",
+         "sha256": "6562d48d8840c3a956969b635942ec1ca11e7d3780e3bec2a68a513f84f55f3f",
          "chars": 2893,
          "keys": [
           "articles",
@@ -8264,7 +8268,7 @@
     "[census]   articles fetched=33 deduped=31 passed=30 selected=20/20 rejected={'irrelevant': 1}",
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 22 new / 0 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
-    "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-29, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
+    "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-30, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
     "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",
@@ -10443,7 +10447,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "a98d588a89da8a5121f503ff784a80aefed55941cd56177f87aa4ccc9fa564d2",
+         "sha256": "826139cb2453bb4203a0ab3bab3b3747912b291ebc748a0a2ff4672c98171ddd",
          "chars": 2893,
          "keys": [
           "articles",
@@ -11317,7 +11321,7 @@
     "[census]   articles fetched=33 deduped=31 passed=30 selected=20/20 rejected={'irrelevant': 1}",
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 0 new / 22 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
-    "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-29, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
+    "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-30, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
     "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",

@@ -276,6 +276,10 @@ _SQL_SHIMS = (
     ("RETURNING (xmax = 0) AS inserted", "RETURNING true AS inserted"),
 )
 
+#: `indicator_series.created_at` is read back as the day a value was first held, so DuckDB's own clock
+#: must not reach it: the column defaults to this sentinel, which each insert replaces with the frozen clock.
+_UNSTAMPED = "TIMESTAMPTZ '1900-01-01 00:00:00+00'"
+
 
 class _WiringCursor(support.DuckCursor):
     """A DuckDB cursor that records every write statement as the store sent it."""
@@ -293,7 +297,11 @@ class _WiringCursor(support.DuckCursor):
             self.rec.add("sql", op=head, table=m.group(1) if m else "?", params=len(params or ()))
         for old, new in _SQL_SHIMS:
             sql = sql.replace(old, new)
-        return super().execute(sql, params)
+        out = super().execute(sql, params)
+        if head == "INSERT" and "indicator_series" in flat.split("(", 1)[0]:
+            self.con.execute(f"UPDATE indicator_series SET created_at = ? WHERE created_at = {_UNSTAMPED}",
+                             [_Clock.now])
+        return out
 
 
 class _WiringConn(support.DuckConn):
@@ -347,6 +355,8 @@ def _database(mp: pytest.MonkeyPatch, rec: Recorder) -> Any:
     for name in schema.TABLES:
         ddl = "\n".join(line.split("--", 1)[0] for line in schema.TABLES[name].splitlines())
         ddl = re.sub(r"REFERENCES\s+\w+\s*\([^)]*\)(\s+ON DELETE \w+)?", "", ddl.replace("JSONB", "JSON"))
+        if name == "indicator_series":
+            ddl = ddl.replace("DEFAULT now()", f"DEFAULT {_UNSTAMPED}")
         con.execute(ddl)
     mp.setattr(db, "connect", lambda *a, **kw: _WiringConn(con, rec))
     mp.setattr(db, "where", lambda *a, **kw: ("test-host", "test-db"))
