@@ -423,3 +423,25 @@ Open `http://localhost:3000/` (no flags) at a desktop width.
 
 Trade-off to know: at 1440 x 810 the taller sidebars leave the bottom bar about 105 px (one alert, small video). From
 1440 x 900 up everything fits.
+14. **Bottom bar text 5 % bigger** (Eli): `--bottom-bar-text-scale: 1.05`, applied through `--text-scale` like the
+    sidebars; the live box's head-row allowance grows with it so the video stays 16:9.
+15. **AI summary capped at three lines** (Eli): the box is always exactly three lines tall (so the summary no longer
+    moves the panels below it); longer text ends under a "Read more" button that opens the full summary in a modal
+    (`ui/Modal.tsx`, drawn into `ui/ModalRoot.tsx` over the UI stage; Escape closes only the modal). Portugal's
+    sample summary is long, to show it.
+16. **Markets = the original Prices pane** (Eli): Asset, Last, 1D, 1Q, YTD for the backend's 19 assets
+    (`PRICE_ASSETS` in `backend/data_fetching/market_config.py`), grouped by asset class, bonds as yields with point
+    changes, "N/M UP" in the head. The data type is `MarketPrice`, as in `risk-server.ts`. The column head stays put and
+    the body scrolls with soft edge fades (`bottom/useScrollEdges.ts`). Wire-up note: `fetchMarketPrices` selects
+    every row of `market_price`, which is now an observation series; it needs `WHERE role = 'quote'` and the latest row
+    per symbol (`DISTINCT ON (symbol) ... ORDER BY symbol, ts DESC`).
+17. **AI alerts: only the most critical** (Eli): Critical and Caution alerts in rank order, at most 6 (`criticalAlerts`
+    in `AiAlerts.tsx`). On a tall bar each row adds the ranker's rationale and a footer breaks the week's ranked alerts
+    down by severity (container queries on the pane's height). Alerts gained `importance` and `rationale`, both in
+    `news_alert` and the alerts API already.
+18. **Upcoming events as a timeline** (Eli): events grouped by day in the visitor's time zone, one node per event on a
+    rail (sized and colored by importance), a NOW line, past events dimmed, the next one highlighted, flags, opening
+    scrolled to NOW. Events now carry the backend's UTC `event_time`; importance maps from FMP's h / m / l at wire-up.
+19. **Live news plays Bloomberg** (Eli): the YouTube live embed of Bloomberg Originals (Bloomberg Television's free
+    stream moved to paid Bloomberg TV+ in Oct 2025), muted for autoplay, with the referrer policy YouTube requires
+    (without it: error 153). `live_news.channels` mirrors the `live_tv_channel` table; the player plays the first.
