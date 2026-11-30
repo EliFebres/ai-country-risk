@@ -57,7 +57,7 @@ export function BottomBar({ data }: { data: BottomBarData }) {
       <Column title="Live news" meta={<LiveBadge live={data.live_news.live} />} className={styles.live} at={columnAt(0)}>
         <LiveNews label={data.live_news.label} at={columnAt(0)} />
       </Column>
-      <Column title="AI alerts" meta="Ranked by global importance" className={styles.alerts} at={columnAt(1)}>
+      <Column title="AI alerts" meta="Most critical // ranked by global importance" className={styles.alerts} at={columnAt(1)}>
         <AiAlerts alerts={data.alerts} at={columnAt(1)} />
       </Column>
       <Column title="Upcoming events" meta="Local time" className={styles.events} at={columnAt(2)}>

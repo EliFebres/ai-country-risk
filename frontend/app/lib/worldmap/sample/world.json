@@ -704,37 +704,141 @@
     "source": "Wire",
     "age": "6h",
     "title": "Central bank governor replaced after rate dispute",
-    "url": "https://example.org/alerts/1"
+    "url": "https://example.org/alerts/1",
+    "importance": 0.94,
+    "rationale": "Third governor in two years; markets read it as the end of tightening and the lira is the release valve."
    },
    {
     "rank": 2,
+    "severity": "Critical",
+    "topic": "Conflict",
+    "iso2": "IL",
+    "source": "Wire",
+    "age": "8h",
+    "title": "Shipping insurers suspend cover for Red Sea transits",
+    "url": "https://example.org/alerts/2",
+    "importance": 0.91,
+    "rationale": "Suez traffic is the shortest route between Asia and Europe; rerouting adds two weeks and lifts freight costs."
+   },
+   {
+    "rank": 3,
+    "severity": "Critical",
+    "topic": "Energy",
+    "iso2": "NO",
+    "source": "Gov",
+    "age": "11h",
+    "title": "Gas field outage cuts pipeline flows to Europe by a fifth",
+    "url": "https://example.org/alerts/3",
+    "importance": 0.88,
+    "rationale": "Norway is Europe's largest gas supplier going into winter, with storage below its five-year average."
+   },
+   {
+    "rank": 4,
     "severity": "Caution",
     "topic": "FX / Reserves",
     "iso2": "AR",
     "source": "Fin",
     "age": "9h",
     "title": "Peso crawl widened; reserves fall for a sixth week",
-    "url": "https://example.org/alerts/2"
+    "url": "https://example.org/alerts/4",
+    "importance": 0.79,
+    "rationale": "Net reserves near zero make another step devaluation likely before the IMF review."
    },
    {
-    "rank": 3,
+    "rank": 5,
     "severity": "Caution",
     "topic": "Unrest",
     "iso2": "NG",
     "source": "Local",
     "age": "14h",
     "title": "Fuel subsidy protests spread to three states",
-    "url": "https://example.org/alerts/3"
+    "url": "https://example.org/alerts/5",
+    "importance": 0.74,
+    "rationale": "Oil output has been disrupted before during unrest of this scale in the producing states."
    },
    {
-    "rank": 4,
+    "rank": 6,
+    "severity": "Caution",
+    "topic": "Fiscal",
+    "iso2": "BR",
+    "source": "Fin",
+    "age": "16h",
+    "title": "Budget target missed as spending rule is loosened",
+    "url": "https://example.org/alerts/6",
+    "importance": 0.71,
+    "rationale": "A weaker fiscal anchor raises the risk premium on the largest Latin American bond market."
+   },
+   {
+    "rank": 7,
+    "severity": "Caution",
+    "topic": "Trade",
+    "iso2": "CN",
+    "source": "Wire",
+    "age": "1d",
+    "title": "New export licences required for rare-earth magnets",
+    "url": "https://example.org/alerts/7",
+    "importance": 0.68,
+    "rationale": "Licensing slows supply to auto and electronics makers that have no near-term substitute."
+   },
+   {
+    "rank": 8,
     "severity": "Watch",
     "topic": "Trade",
     "iso2": "KR",
     "source": "Wire",
     "age": "1d",
     "title": "Export controls eased on semiconductor inputs",
-    "url": "https://example.org/alerts/4"
+    "url": "https://example.org/alerts/8",
+    "importance": 0.55,
+    "rationale": "Eases a bottleneck for chip fabs; small direct effect on global supply this quarter."
+   },
+   {
+    "rank": 9,
+    "severity": "Watch",
+    "topic": "Politics",
+    "iso2": "FR",
+    "source": "Wire",
+    "age": "1d",
+    "title": "Government survives confidence vote by four votes",
+    "url": "https://example.org/alerts/9",
+    "importance": 0.51,
+    "rationale": "Reduces the near-term risk of a snap election, but the budget still has to pass."
+   },
+   {
+    "rank": 10,
+    "severity": "Watch",
+    "topic": "Monetary",
+    "iso2": "JP",
+    "source": "Fin",
+    "age": "2d",
+    "title": "Bond purchases trimmed at the long end of the curve",
+    "url": "https://example.org/alerts/10",
+    "importance": 0.47,
+    "rationale": "A gradual step; matters mainly if global yields are already rising."
+   },
+   {
+    "rank": 11,
+    "severity": "Watch",
+    "topic": "Energy",
+    "iso2": "SA",
+    "source": "Gov",
+    "age": "2d",
+    "title": "Official selling prices to Asia cut for December",
+    "url": "https://example.org/alerts/11",
+    "importance": 0.44,
+    "rationale": "Signals soft demand; supports cheaper oil for importers in the short run."
+   },
+   {
+    "rank": 12,
+    "severity": "Watch",
+    "topic": "Health",
+    "iso2": "IN",
+    "source": "Local",
+    "age": "3d",
+    "title": "Dengue cases climb across three large cities",
+    "url": "https://example.org/alerts/12",
+    "importance": 0.39,
+    "rationale": "A local public-health strain with limited economic reach so far."
    }
   ],
   "events": [

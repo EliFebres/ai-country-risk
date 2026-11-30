@@ -84,6 +84,7 @@ export type AlertSeverity = 'Critical' | 'Caution' | 'Watch';
 
 /** One AI alert row. */
 export type Alert = {
+  /** 1 is the most important to the global economy this week. */
   rank: number;
   severity: AlertSeverity;
   topic: string;
@@ -92,6 +93,10 @@ export type Alert = {
   age: string;
   title: string;
   url: string;
+  /** Importance to the global economy, 0..1 (the AI ranker's score; `news_alert.importance`). */
+  importance: number;
+  /** The ranker's one-line reason for the rank (`news_alert.rationale`). */
+  rationale: string;
 };
 
 /** Importance of a calendar event. */

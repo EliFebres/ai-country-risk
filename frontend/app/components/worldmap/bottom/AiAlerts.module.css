@@ -1,4 +1,18 @@
-/* DESIGN_SPEC section 7, AI alerts. --severity is the row's severity color. */
+/* DESIGN_SPEC section 7, AI alerts. --severity is the row's severity color, --at the pane's
+   moment in the load sequence.
+
+   The pane is a size container: on a tall bottom bar each row also shows the AI's reason for
+   its rank, and a footer breaks the week's alerts down by severity. On a short bar both stay
+   hidden and the pane is the plain list. */
+
+.pane {
+  container: alerts / size;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
 .list {
   display: flex;
@@ -64,7 +78,7 @@
 
 .severity {
   font-family: var(--ui);
-  font-size: 9px;
+  font-size: calc(9px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -83,10 +97,79 @@
 
 .title {
   font-family: var(--ui);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 500;
   color: var(--mid);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The AI's reason for the rank: a third line, shown only when the bar is tall enough. */
+.why {
+  display: none;
+  font-family: var(--ui);
+  font-size: calc(10px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty {
+  padding: 6px 2px;
+}
+
+/* The week's alerts by severity: a split bar like the Distribution's band bar, with counts.
+   The severities the pane leaves out are dimmed. Shown only when the bar is tall enough. */
+.footer {
+  display: none;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  opacity: 0;
+}
+
+.pane[data-started='true'] .footer {
+  opacity: 1;
+  transition: opacity var(--d-row-fade) linear calc(var(--at) + 3 * var(--stagger-alert-row));
+}
+
+.footerHead,
+.footerCounts {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.severityBar {
+  display: flex;
+  height: 6px;
+  gap: 2px;
+}
+
+.segment {
+  flex-basis: 0;
+  opacity: 0.8;
+  transition: flex-grow var(--d-bar) var(--ease-count);
+}
+
+.segment[data-shown='false'] {
+  opacity: 0.3;
+}
+
+@container alerts (min-height: 190px) {
+  .footer {
+    display: flex;
+  }
+}
+
+@container alerts (min-height: 250px) {
+  .why {
+    display: block;
+  }
 }

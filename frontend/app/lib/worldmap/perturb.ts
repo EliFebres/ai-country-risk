@@ -24,6 +24,8 @@ const MAX_HISTORY_STEP = 0.03;
 const MAX_LEVEL_MOVE = 0.3;
 /** Largest move of a market's daily change between weeks, in percentage points. */
 const MAX_MARKET_MOVE = 1.2;
+/** Largest move of an alert's importance score between weeks. */
+const MAX_IMPORTANCE_MOVE = 0.08;
 /** Largest move of a bond yield's daily change between weeks, in points. */
 const MAX_YIELD_MOVE = 0.06;
 /** Rows in each of the highest / lowest lists. */
@@ -144,11 +146,12 @@ export function perturbSnapshot(latest: WorldSnapshot, weekIndex: number): World
     };
   }
 
-  // Rotate the alerts so the list visibly re-orders, then re-number them.
-  const shift = weekIndex % latest.bottom.alerts.length;
-  const alerts = [...latest.bottom.alerts.slice(shift), ...latest.bottom.alerts.slice(0, shift)].map(
-    (alert, index) => ({ ...alert, rank: index + 1 }),
-  );
+  // Nudge each alert's importance, re-rank by it (as the backend ranker does) and re-number,
+  // so the list visibly re-orders while each article keeps its own severity.
+  const alerts = latest.bottom.alerts
+    .map((alert) => ({ ...alert, importance: round2(clamp(alert.importance + spread(random, MAX_IMPORTANCE_MOVE), 0, 1)) }))
+    .sort((a, b) => b.importance - a.importance)
+    .map((alert, index) => ({ ...alert, rank: index + 1 }));
   const markets = latest.bottom.markets.map((market) => ({
     ...market,
     chg:
