@@ -174,6 +174,31 @@ Decisions and notes:
 
 ## Phase 8: bottom bar
 
+Built: `BottomBar` with `LiveNews`, `AiAlerts`, `UpcomingEvents`, `Markets`, and `useWholeRows` (measures the list and
+its first row, renders only rows that fit whole, follows resizes).
+
+Saw (`phase-8-1440x810-t4500.png`, `phase-8-diff.png`, `crops/phase-8-bottom-bar.png`): the bar's top edge, bottom edge
+(16 px above the viewport bottom), columns, head rows and every row sit on the reference's pixels. Three alerts and
+four events show; the reference's half-cut fourth alert and fifth event are not rendered (known difference).
+
+Mismatch against the reference: **2.862 %** (`phase-8-diff.png`). Every red area is one of:
+
+- the map itself: coastlines, borders and country names come from the MapLibre tiles (Eli's redirect in phase 2), and
+  the reference's line along the bottom edge is its terminator clamped to the SVG's frame;
+- marker digits (`system-ui` differs between machines) and the selected rings on Portugal;
+- `PORTUGAL PT` with flag, `57 / 57`, the three `0.54` values, the world sparkline (JSON series), the GitHub mark;
+- the dropped half rows in the alerts and events lists;
+- the corner brackets on the two sidebars.
+
+The glass panels, header, text and bars outside those areas are grey in the diff (identical).
+
+Decisions:
+
+- Alert cycling (one row every 6 s) and the market ticks run only while the page idles, so `?still=1` and a hidden tab
+  stop them. Market ticks are seeded (`seededRandom('market-ticks')`); `useFakeTicks` in `Markets.tsx` is the single
+  place wire-up replaces with real prices.
+- An alert row's hover widens its severity border with an inset shadow, so the row's content does not shift.
+
 ## Phase 9: map interaction and updates
 
 ## Phase 10: narrow-screen gate

@@ -1,0 +1,98 @@
+/* DESIGN_SPEC section 7, AI alerts. --severity is the row's severity color. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+  padding: 5px 8px;
+  min-width: 0;
+  text-decoration: none;
+  background: rgba(8, 16, 34, 0.5);
+  border: 1px solid rgba(118, 156, 224, 0.14);
+  border-left: 2px solid var(--severity);
+  transition: background-color var(--hover-ms), box-shadow var(--hover-ms);
+}
+
+/* Hover: a tint, and the severity border reads 3 px (an inset shadow, so nothing shifts). */
+.row:hover {
+  background-color: var(--row-hover);
+  box-shadow: inset 1px 0 0 var(--severity);
+}
+
+/* When a row arrives, its severity border flashes bright once, then settles. */
+.flash {
+  position: absolute;
+  left: -2px;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--white);
+  box-shadow: 0 0 8px var(--severity);
+  opacity: 0;
+  animation: severity-flash 700ms ease-out 400ms backwards;
+}
+
+@keyframes severity-flash {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.severity {
+  font-family: var(--ui);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--severity);
+  flex: none;
+}
+
+.fixed {
+  flex: none;
+}
+
+.source {
+  flex: none;
+  margin-left: auto;
+}
+
+.title {
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    animation: none;
+  }
+}

@@ -1,0 +1,37 @@
+/* DESIGN_SPEC section 7. */
+
+.bar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  padding: 10px 14px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.live {
+  flex: 0 0 320px;
+}
+
+.alerts {
+  flex: 3 1 0;
+}
+
+.events,
+.markets {
+  flex: 2 1 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}

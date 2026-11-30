@@ -1,0 +1,92 @@
+/* DESIGN_SPEC section 7, markets. --at is the list's moment in the load sequence, --i the row. */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--rule);
+  min-width: 0;
+  opacity: 0;
+  transition: background-color var(--hover-ms);
+}
+
+.list[data-started='true'] .row {
+  opacity: 1;
+  animation: market-fade 300ms linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+}
+
+@keyframes market-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.row:hover {
+  background-color: var(--row-hover);
+}
+
+.ticker {
+  width: 36px;
+  flex: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.last {
+  flex: none;
+}
+
+.change {
+  position: relative;
+  width: 46px;
+  flex: none;
+  text-align: right;
+}
+
+/* A tick: the cell flashes the direction color at 20 % and fades over 600 ms. */
+.flash {
+  position: absolute;
+  inset: -2px -3px;
+  background: var(--risk-high);
+  opacity: 0;
+  animation: tick-flash 600ms ease-out;
+}
+
+.flash[data-up='true'] {
+  background: var(--teal);
+}
+
+@keyframes tick-flash {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list[data-started='true'] .row {
+    animation: none;
+  }
+}

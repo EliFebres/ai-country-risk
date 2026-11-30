@@ -7,6 +7,7 @@ import { timelineVars } from '@/app/lib/worldmap/animation';
 import { getCountryDetail, getWorldSnapshot, LATEST_WEEK_INDEX } from '@/app/lib/worldmap/data';
 import type { WorldSnapshot } from '@/app/lib/worldmap/types';
 import { Atmosphere, Background } from './Background';
+import { BottomBar } from './bottom/BottomBar';
 import { Header } from './header/Header';
 import { WeekPicker } from './header/WeekPicker';
 import { CountryPanel } from './left/CountryPanel';
@@ -75,6 +76,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 selected={selected}
                 onSelect={setPicked}
               />
+              <BottomBar data={snapshot.bottom} />
             </UiLayer>
           </Stage>
         </div>
