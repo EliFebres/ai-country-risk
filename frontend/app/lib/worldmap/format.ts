@@ -47,3 +47,10 @@ export function formatWeekShort(iso: string): string {
   const { month, day } = parts(iso);
   return `${MONTHS[month - 1]} ${String(day).padStart(2, '0')}`;
 }
+
+/** The ISO date `weeks` weeks before an ISO date. */
+export function weeksBefore(iso: string, weeks: number): string {
+  const { year, month, day } = parts(iso);
+  const date = new Date(Date.UTC(year, month - 1, day - weeks * 7));
+  return date.toISOString().slice(0, 10);
+}

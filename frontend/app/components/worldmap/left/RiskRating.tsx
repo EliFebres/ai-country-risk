@@ -7,7 +7,7 @@ import { Code } from '../ui/Code';
 import { CountUp } from '../ui/CountUp';
 import { Label } from '../ui/Label';
 import { Sparkline } from '../ui/Sparkline';
-import styles from './RiskRating.module.css';
+import styles from '../ui/scoreRow.module.css';
 
 type RiskRatingProps = {
   detail: CountryDetail;

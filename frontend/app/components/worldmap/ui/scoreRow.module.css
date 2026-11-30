@@ -1,4 +1,5 @@
-/* DESIGN_SPEC section 5, risk rating row. Shared with the right sidebar's global score. */
+/* A score row: the 40 px display number with its captions on the left, a sparkline on the right.
+   Used by the left sidebar (risk rating) and the right sidebar (global risk score). */
 
 .row {
   display: flex;

@@ -154,6 +154,24 @@ Decisions:
 
 ## Phase 7: right sidebar
 
+Built: `WorldPanel` with `GlobalScore`, `Distribution`, `CategoryTrends`, `CountryLists` (rows are buttons calling
+`onSelect`), and `ui/CategoryMarker`.
+
+Saw (`crops/phase-7-right-sidebar.png` next to the reference crop): every row on the reference's pixel rows; the 57
+ticks sit on the same x positions; the band bar splits 23 / 17 / 17 at the same pixels; category bars, values and
+moves coincide; both lists match. Differences are the known ones: global score `0.54` with delta `0.00` (dim), the
+MEAN marker at 0.54, the brackets.
+
+Decisions and notes:
+
+- World sparkline: built with the specified 0.38 to 0.60 domain and the JSON's series. The reconciled series starts at
+  0.606, just above the domain, so the line starts at the very top of the chart and sits higher than in the PNG (whose
+  series ran 0.47 to 0.40). The JSON wins, as decided; the domain is worth revisiting (see the end of this log).
+- The score row styles moved to `ui/scoreRow.module.css`, shared by `RiskRating` and `GlobalScore`.
+- Category bars are full-width fills scaled with `transform: scaleX(level / 4)`, so load and update are transforms.
+  Band segments tween `flex-grow` on update (three tiny boxes; the spec asks for widths from the previous width).
+- Country rows show a chevron on hover by sliding the score 10 px left; nothing shifts at rest.
+
 ## Phase 8: bottom bar
 
 ## Phase 9: map interaction and updates

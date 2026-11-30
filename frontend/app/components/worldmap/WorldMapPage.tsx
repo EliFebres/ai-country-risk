@@ -11,6 +11,7 @@ import { Header } from './header/Header';
 import { WeekPicker } from './header/WeekPicker';
 import { CountryPanel } from './left/CountryPanel';
 import { LoadProvider } from './LoadContext';
+import { WorldPanel } from './right/WorldPanel';
 import { Stage, useStageScale } from './Stage';
 import { UiLayer } from './UiLayer';
 import { useLoadSequence } from './useLoadSequence';
@@ -67,6 +68,13 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               }
             >
               <CountryPanel detail={detail} runDate={snapshot.run_date} ratedCount={snapshot.header.coverage.rated} />
+              <WorldPanel
+                world={snapshot.world}
+                countries={snapshot.countries}
+                runDate={snapshot.run_date}
+                selected={selected}
+                onSelect={setPicked}
+              />
             </UiLayer>
           </Stage>
         </div>
