@@ -315,7 +315,7 @@ def test_restricted_code_refuses_to_write_production_tables(monkeypatch: pytest.
 
 def test_restricted_code_may_write_its_listed_diagnostic_kinds_and_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
     cur = support.fake_db(monkeypatch)
-    monkeypatch.setattr(store.extras, "execute_values", lambda cur, sql, batch, **kw: cur.execute(sql))
+    monkeypatch.setattr(store.db, "execute_values", lambda cur, sql, batch, **kw: cur.execute(sql))
     with db.restricted("replay", diagnostics=("replay", "rescore")):
         store.write_artifacts([("h", {"x": 1})], kind="digest", version="v", model="m")
         store.upsert_articles([{"url": "https://x.example/1", "content_sha256": "h"}])
@@ -536,7 +536,6 @@ def _alerts_run(monkeypatch: pytest.MonkeyPatch, only: list[str] | None) -> list
     monkeypatch.setattr(pipeline.forecast_grade, "run", lambda d: {})
     monkeypatch.setattr(pipeline.forecast_report, "write_lessons", lambda d: None)
     monkeypatch.setattr(pipeline.quality_report, "run_report", lambda d: None)
-    monkeypatch.setattr(feeds.extras, "execute_values", _execute_values)
 
     def country_loop(roster: list[dict[str, Any]], *a: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]], None]:
         per_country = [{"iso2": c["iso2"], "seconds": 1.0, "usd": 0.0, "outcome": "ok", "calls": 3,
@@ -567,15 +566,8 @@ def _alerts_run(monkeypatch: pytest.MonkeyPatch, only: list[str] | None) -> list
     return models
 
 
-def _execute_values(cur: Any, sql: str, rows: list[tuple[Any, ...]], **kw: Any) -> None:
-    """psycopg2's `execute_values`, for the DuckDB cursor: one statement holding every row."""
-    one = "(" + ",".join(["%s"] * len(rows[0])) + ")"
-    cur.execute(sql.replace("VALUES %s", "VALUES " + ",".join([one] * len(rows)), 1), [p for r in rows for p in r])
-
-
 def _seed_alerts(con: Any, monkeypatch: pytest.MonkeyPatch) -> list[tuple]:
     """Store an earlier run's two alerts for `RUN` and return them as read back."""
-    monkeypatch.setattr(feeds.extras, "execute_values", _execute_values)
     feeds.upsert_news_alerts([_stored_alert("DE", 1), _stored_alert("US", 2)], RUN)
     rows = _alerts_on_run(con)
     assert len(rows) == 2

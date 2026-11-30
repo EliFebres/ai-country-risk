@@ -156,6 +156,8 @@ One line per decision: the date, the decision, and the evidence it rested on. Th
 - Date not recorded: the prices loop tries each daily reference refresh at most 3 times per US Eastern day, rather than marking the day done even on total failure, which had cost a day of quarter and year-to-date figures on one transient error.
 - Date not recorded: whether the day's price references and yields were refreshed is read from the database each time, not remembered by the process, so a restart cannot lose it.
 
+- 2026-11-30: `etl --dry-run` runs the real week against an in-process DuckDB seeded from production through one read-only connection, with every connection inside the week routed to it (`db.shadow`), and writes one report per country; the stand-in is the shim the suite already ran the store's SQL against, now in `backend/util/shadow.py`, and the store's bulk inserts go through `db.execute_values` so the stand-in needs no patching. Kept as an operations tool. [7e brief, Part 2]
+
 ## Testing
 
 - 2026-11-29: tests are written from the consumer's side; every bad defect so far had passed a test that asserted what the producer did. [testing.md]

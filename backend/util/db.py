@@ -1,7 +1,8 @@
 """The one database: every connection comes through `connect()`, from `DATABASE_URL`.
 
 Every command that touches it names the host and database first (`announce`), and
-`run_ledger` stores `where()`; tools other than the weekly run write under `restricted`.
+`run_ledger` stores `where()`; tools other than the weekly run write under `restricted`. Inside
+`shadow(...)` (the dry run) every connection is a local stand-in and production is never reached.
 """
 
 from __future__ import annotations
@@ -32,6 +33,9 @@ __all__ = [
     "refuse_production_write",
     "refuse_diagnostic",
     "read_only",
+    "shadow",
+    "in_shadow",
+    "execute_values",
     "transaction",
     "connection",
 ]
@@ -218,15 +222,71 @@ def read_only() -> Iterator[None]:
         _READ_ONLY.reset(token)
 
 
+_SHADOW: contextvars.ContextVar[Any] = contextvars.ContextVar("shadow", default=None)
+
+
+@contextmanager
+def shadow(con: Any) -> Iterator[None]:
+    """Route every connection opened inside the block to `con`, a DuckDB stand-in (`util.shadow`).
+
+    The dry run's whole week runs inside it: reads and writes alike reach the stand-in, never production.
+
+    Args:
+        con: A DuckDB connection holding every table.
+
+    Yields:
+        None, for the length of the block.
+    """
+    token = _SHADOW.set(con)
+    try:
+        yield
+    finally:
+        _SHADOW.reset(token)
+
+
+def in_shadow() -> bool:
+    """Return whether connections go to the dry run's stand-in."""
+    return _SHADOW.get() is not None
+
+
+def execute_values(cur: Any, sql: str, argslist: Any, template: str | None = None, page_size: int = 100,
+                   fetch: bool = False) -> Any:
+    """psycopg2's `execute_values`, or the stand-in's for a stand-in cursor; the store's one bulk insert.
+
+    Args:
+        cur: The cursor.
+        sql: The statement, holding one `VALUES %s`.
+        argslist: The rows.
+        template: One row's placeholder template, or None.
+        page_size: Rows per statement.
+        fetch: Whether to return what the statements return.
+
+    Returns:
+        The rows returned, when `fetch`.
+    """
+    from backend.util import shadow as shadow_mod
+
+    if isinstance(cur, shadow_mod.ShadowCursor):
+        return shadow_mod.execute_values(cur, sql, argslist, template=template, page_size=page_size, fetch=fetch)
+    from psycopg2 import extras
+
+    return extras.execute_values(cur, sql, argslist, template=template, page_size=page_size, fetch=fetch)
+
+
 def connect() -> Any:
     """Open a connection to the database; the one place that decides which database it is.
 
     Returns:
-        A psycopg2 connection, read-only inside `read_only()`.
+        The stand-in inside `shadow()`; otherwise a psycopg2 connection, read-only inside `read_only()`.
 
     Raises:
         DatabaseNotConfigured: If `DATABASE_URL` is unset or empty.
     """
+    stand_in = _SHADOW.get()
+    if stand_in is not None:
+        from backend.util import shadow as shadow_mod
+
+        return shadow_mod.ShadowConn(stand_in)
     import psycopg2
 
     conn = psycopg2.connect(database_url())

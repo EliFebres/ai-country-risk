@@ -197,6 +197,18 @@ Three inputs are not fetched by the weekly run and go stale on their own calenda
 
 **The exposure cards.** Yearly. The gate's spillover test reads each country's main trade partners, exports, neighbours and security rivals from `backend/llm/exposure_cards.json`, beside the gate's code. Rebuild with `python -m backend.data_fetching.exposure_cards_build`, which clones the Factbook data (`factbook.json` on GitHub) and rewrites that file; add `--clone <dir>` to reuse an existing clone. Re-read the hand-written sea neighbours and rivals in the builder, review the diff and commit. The cards' hash is part of the gate's cache version, so every gate verdict is re-earned on the next run: one gate call per candidate, a few cents.
 
+## Trying a change before a week: the dry run
+
+    python -m backend.main etl --dry-run [--test-set | --countries XX YY]
+
+It runs everything the weekly run does (panels, calendar, IMF, retrieval, the gate, selection, digests, masking, the scorer, the combine, the outlook, the watch list, the canary, the alerts, the forecast ledger and the quality report) and pays for the model calls the same way, but against a **local stand-in**, never the database:
+
+- Production is read once, through one read-only connection, to seed an in-process DuckDB with its tables (`backend/util/shadow.py`; `article` and `llm_artifact` only for their recent rows, so the caches still hit). The server would refuse a write on that connection, and the week itself never opens one: inside the run every connection is the stand-in.
+- The World Bank panels are rebuilt, if due, in a temporary copy of `backend/data/wb_panel_wide/`, which is left as it was.
+- It writes one JSON per country and a `summary.json` under `backend/data/reports/dry-run/<date>/` (gitignored): `score_12m`, the data-only score, each ledger as score, data and news, the data half and the inflation figure before and after, the panel's rebuild reason, the indicators resolved with their periods and fetch dates, editions behind, articles selected, masking tallies, schema violations, the stamps, the top five watch items, the outlook and the cost. The summary holds the rows seeded, production's schema drift and the edition warnings.
+
+Use it before the first week after any change to the instrument, and to check a fix before re-running a country for real. It costs what the same countries cost in a week (about $0.05 a country); a dry run of the test set is about $0.25. It stops between countries at the weekly cap like a real run.
+
 ## The read-only tools
 
 | Command | What it is for | Writes |

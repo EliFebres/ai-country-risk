@@ -270,11 +270,6 @@ def _norm_line(line: str, rec: Recorder) -> str:
 # The database: the store's own SQL in DuckDB
 # =============================================================================
 
-#: Postgres-only SQL, rewritten for DuckDB. Each is the smallest change that
-#: lets the statement run; the statement as the store sent it is what is recorded.
-_SQL_SHIMS = (
-    ("RETURNING (xmax = 0) AS inserted", "RETURNING true AS inserted"),
-)
 
 #: `indicator_series.created_at` is read back as the day a value was first held, so DuckDB's own clock
 #: must not reach it: the column defaults to this sentinel, which each insert replaces with the frozen clock.
@@ -295,8 +290,6 @@ class _WiringCursor(support.DuckCursor):
         if head in ("INSERT", "UPDATE", "DELETE"):
             m = re.match(r"(?:INSERT INTO|UPDATE|DELETE FROM)\s+(\w+)", flat, re.I)
             self.rec.add("sql", op=head, table=m.group(1) if m else "?", params=len(params or ()))
-        for old, new in _SQL_SHIMS:
-            sql = sql.replace(old, new)
         out = super().execute(sql, params)
         if head == "INSERT" and "indicator_series" in flat.split("(", 1)[0]:
             self.con.execute(f"UPDATE indicator_series SET created_at = ? WHERE created_at = {_UNSTAMPED}",
@@ -316,20 +309,6 @@ class _WiringConn(support.DuckConn):
         return _WiringCursor(self.con, self.rec)
 
 
-def _execute_values(cur: Any, sql: str, argslist: Any, template: str | None = None, page_size: int = 100,
-                    fetch: bool = False) -> list[tuple]:
-    """psycopg2's `execute_values`, for a cursor that is not psycopg2's."""
-    rows = [tuple(r) for r in argslist]
-    got: list[tuple] = []
-    for start in range(0, len(rows), page_size):
-        page = rows[start:start + page_size]
-        tmpl = template or "(" + ",".join(["%s"] * len(page[0])) + ")"
-        cur.execute(sql.replace("VALUES %s", "VALUES " + ",".join([tmpl] * len(page)), 1),
-                    [p for r in page for p in r])
-        if fetch:
-            got += cur.fetchall()
-    return got
-
 
 #: The writers recorded at the function: every `store` and `feeds` function
 #: whose name says it writes.
@@ -345,7 +324,6 @@ def _database(mp: pytest.MonkeyPatch, rec: Recorder) -> Any:
         The DuckDB connection.
     """
     import duckdb
-    from psycopg2 import extras
 
     from backend.data_upsert import feeds, schema, store
     from backend.util import db
@@ -360,7 +338,6 @@ def _database(mp: pytest.MonkeyPatch, rec: Recorder) -> Any:
         con.execute(ddl)
     mp.setattr(db, "connect", lambda *a, **kw: _WiringConn(con, rec))
     mp.setattr(db, "where", lambda *a, **kw: ("test-host", "test-db"))
-    mp.setattr(extras, "execute_values", _execute_values)
 
     for module, prefix in ((store, "store"), (feeds, "feeds")):
         for name, fn in list(vars(module).items()):

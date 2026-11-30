@@ -5522,6 +5522,19 @@
      ],
      "required": false,
      "type": null
+    },
+    {
+     "action": "_StoreTrueAction",
+     "choices": null,
+     "const": true,
+     "default": false,
+     "dest": "dry_run",
+     "nargs": 0,
+     "option_strings": [
+      "--dry-run"
+     ],
+     "required": false,
+     "type": null
     }
    ],
    "target": "backend.util.pipeline:run_etl"
@@ -12153,6 +12166,14 @@
    ],
    "prefix": "payload.census",
    "reason": "the census names a hand-built series behind the registry's latest edition, and the run and the quality report warn once per stale series (deferred 1)"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "cli.command.etl"
+   ],
+   "prefix": "cli.command.etl",
+   "reason": "etl gains --dry-run: the week against a local stand-in seeded read-only from production, one report per country"
   }
  ]
 }

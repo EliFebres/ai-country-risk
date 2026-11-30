@@ -93,6 +93,9 @@ FLAGS: dict[str, list[tuple[str, dict[str, Any]]]] = {
         ("--test-set", {"action": "store_true", "help": "run only the test-set countries (roster_mod.TEST_SET)"}),
         ("--countries", {"nargs": "+", "metavar": "ISO2",
                          "help": "run only these roster countries, e.g. to re-run one after a failure"}),
+        ("--dry-run", {"action": "store_true",
+                       "help": "run the week against a local stand-in seeded read-only from production; write one "
+                               "report per country under backend/data/reports/dry-run/<date>/, never the database"}),
     ],
     "backup": [("--label", {"default": "", "help": "added to the filenames, e.g. before-migration"})],
     "audit": [
@@ -177,8 +180,14 @@ def main(argv: list[str] | None = None) -> None:
 
     options = {k: v for k, v in vars(args).items() if k != "command"}
     if args.command == "etl":
+        dry = options.pop("dry_run")
         options = {"only": etl_selection(options.pop("test_set"), options.pop("countries"))}
         options = {k: v for k, v in options.items() if v}
+        if dry:
+            from backend.util import dry_run
+
+            dry_run.run(**options)
+            return
     result = _resolve(args.command)(**options)
     if args.command == "bootstrap":
         print_bootstrap(result)

@@ -10,7 +10,6 @@ import datetime
 import hashlib
 from typing import Any
 
-import psycopg2.extras as extras
 
 from backend.util import db, env
 from backend.util.shapes import CalendarEvent
@@ -71,7 +70,7 @@ def upsert_countries(roster: list[dict[str, Any]]) -> int:
     )
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 f"""
                 INSERT INTO country ({", ".join(_COUNTRY_COLUMNS)})
@@ -199,7 +198,7 @@ def upsert_economic_events(events: list[CalendarEvent]) -> None:
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 """
                 INSERT INTO economic_calendar_event
@@ -266,7 +265,7 @@ def upsert_market_prices(rows: list[dict[str, Any]]) -> None:
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 """
                 INSERT INTO market_price
@@ -320,7 +319,7 @@ def upsert_price_references(
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 """
                 INSERT INTO market_price (symbol, ts, role, px, created_at)
@@ -464,7 +463,7 @@ def upsert_news_alerts(alerts: list[dict[str, Any]], run_date: datetime.date) ->
     with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM news_alert WHERE run_date = %s", (run_date,))
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 """
                 INSERT INTO news_alert

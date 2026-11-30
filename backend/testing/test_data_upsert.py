@@ -227,9 +227,9 @@ class TestArtifactCache:
         captured = {}
         monkeypatch.setattr(store.db, "connect", lambda: _FakeConn(cur))
         monkeypatch.setattr(
-            store.extras,
+            store.db,
             "execute_values",
-            lambda c, sql, rows: captured.update(sql=" ".join(sql.split()), rows=rows),
+            lambda c, sql, rows, **kw: captured.update(sql=" ".join(sql.split()), rows=rows),
         )
 
         store.write_artifacts(
@@ -266,9 +266,9 @@ class TestArticleStore:
         captured = {}
         monkeypatch.setattr(store.db, "connect", lambda: _FakeConn(cur))
         monkeypatch.setattr(
-            store.extras,
+            store.db,
             "execute_values",
-            lambda c, sql, rows: captured.update(sql=" ".join(sql.split())),
+            lambda c, sql, rows, **kw: captured.update(sql=" ".join(sql.split())),
         )
 
         store.upsert_articles([{"url": "http://x", "content_sha256": "abc", "body": "t"}])

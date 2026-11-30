@@ -97,7 +97,7 @@ Three files are worth knowing about before you change anything:
 | `news_fetching/` | Finding and reading articles. |
 | `llm/` | Every model call and all the arithmetic: the gate, selection, digests, masking, the scorer, the outlook (`outlook/`), the forecast ledger (`forecast/`). Prompts are in `prompts/`. |
 | `data_upsert/` | The database: the schema, every read and write, backup, audit and the week report. |
-| `util/` | The run itself (`pipeline.py`, `supervisor.py`) and what everything shares: the roster, the indicator registry, the database connection, logging, cost metering. |
+| `util/` | The run itself (`pipeline.py`, `supervisor.py`, `dry_run.py` with its stand-in database `shadow.py`) and what everything shares: the roster, the indicator registry, the database connection, logging, cost metering. |
 | `benchmark/` | The model benchmark and its stored reference answers. |
 | `testing/` | The test suite and its fixtures. |
 

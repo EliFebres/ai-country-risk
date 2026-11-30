@@ -77,6 +77,8 @@ class StampConflict(RuntimeError):
 def ensure_schema() -> dict[str, bool]:
     """Provision the twelve tables with `schema.bootstrap`, then confirm they exist.
 
+    Inside the dry run's stand-in the tables already exist, built from `schema.TABLES`, and nothing is run.
+
     Returns:
         Each table name mapped to True if it exists.
 
@@ -84,6 +86,8 @@ def ensure_schema() -> dict[str, bool]:
         schema.SchemaDrift: If an existing table disagrees with schema.py.
         RuntimeError: If a table is still absent afterwards.
     """
+    if db.in_shadow():
+        return {name: True for name in schema.TABLES}
     with db.connection() as conn:
         return schema.bootstrap(conn)
 
@@ -179,7 +183,7 @@ def write_artifacts(
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 """
                 INSERT INTO llm_artifact
@@ -231,7 +235,7 @@ def upsert_articles(rows: Iterable[dict[str, Any]]) -> int:
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 f"""
                 INSERT INTO article ({", ".join(_ARTICLE_WRITTEN)})
@@ -324,7 +328,7 @@ def upsert_indicator_series(rows: Iterable[IndicatorSeriesRow]) -> int:
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            extras.execute_values(
+            db.execute_values(
                 cur,
                 """
                 INSERT INTO indicator_series
@@ -841,7 +845,7 @@ def upsert_watch_items(rows: Iterable[WatchItem]) -> dict[str, int]:
     try:
         conn.autocommit = False
         with conn.cursor() as cur:
-            got = extras.execute_values(
+            got = db.execute_values(
                 cur,
                 f"""
                 INSERT INTO watch_item ({", ".join(_WATCH_INSERTED)})
