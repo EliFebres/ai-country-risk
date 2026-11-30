@@ -13,9 +13,10 @@ import type { LoadState } from './LoadContext';
  *
  * @param gateOpen - Anything else the sequence must wait for. The World Map passes "the map has
  *                   painted its first frame", so the map always leads. Pages without a map omit it.
+ * @param doneAt - When the sequence has landed, in ms from its start. Defaults to the World Map's.
  * @returns The URL flags and the load state to hand to `LoadProvider`.
  */
-export function useLoadSequence(gateOpen: boolean = true): { flags: Flags; load: LoadState } {
+export function useLoadSequence(gateOpen: boolean = true, doneAt: number = T.done): { flags: Flags; load: LoadState } {
   const prefersReduced = useReducedMotion() ?? false;
   const [flags, setFlags] = useState<Flags>(DEFAULT_FLAGS);
   const [fontsReady, setFontsReady] = useState(false);
@@ -39,9 +40,9 @@ export function useLoadSequence(gateOpen: boolean = true): { flags: Flags; load:
 
   useEffect(() => {
     if (!started) return;
-    const timer = window.setTimeout(() => setLanded(true), T.done);
+    const timer = window.setTimeout(() => setLanded(true), doneAt);
     return () => window.clearTimeout(timer);
-  }, [started]);
+  }, [started, doneAt]);
 
   const reduced = prefersReduced || flags.nomotion;
   const idle = landed && visible && !flags.still && !reduced;

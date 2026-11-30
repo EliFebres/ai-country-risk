@@ -1,0 +1,129 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { MotionConfig } from 'motion/react';
+import { D } from '@/app/lib/worldmap/animation';
+import type { WorldSnapshot } from '@/app/lib/worldmap/types';
+import { CT, countryTimelineVars } from '@/app/lib/country/animation';
+import { getCountrySnapshot, LATEST_WEEK_INDEX } from '@/app/lib/country/data';
+import type { CountrySnapshot } from '@/app/lib/country/types';
+import { Atmosphere, Background } from '../worldmap/Background';
+import { Header } from '../worldmap/header/Header';
+import { WeekPicker } from '../worldmap/header/WeekPicker';
+import { LoadProvider } from '../worldmap/LoadContext';
+import { NarrowScreenGate } from '../worldmap/NarrowScreenGate';
+import { Stage, useFullscreenChanges, useStageScale } from '../worldmap/Stage';
+import { Code } from '../worldmap/ui/Code';
+import { useLoadSequence } from '../worldmap/useLoadSequence';
+import pageStyles from '../worldmap/WorldMapPage.module.css';
+import { Cell } from './Cell';
+import { Enter } from './Enter';
+import styles from './CountryDetailPage.module.css';
+
+/** The load timeline as CSS custom properties, for the CSS-driven animations. */
+const TIMELINE_STYLE = countryTimelineVars() as CSSProperties;
+
+/** Weeks the header's picker offers: the same sixteen as the World Map's. */
+const PICKER_WEEKS = 16;
+
+type CountryDetailPageProps = {
+  /** ISO2 from the route, upper case. */
+  iso2: string;
+  /** The snapshot the page opens on (the newest week); null when the country is not rated. */
+  initial: CountrySnapshot | null;
+  /** Title, coverage, model and repository link for the header of a country that is not rated. */
+  info: WorldSnapshot['header'];
+};
+
+/**
+ * The week the picker shows and the week whose data is on screen. The data follows the picker
+ * after the header's sweep has run (ANIMATION_SPEC section 2, week change).
+ */
+function useWeek(reduced: boolean) {
+  const [pickedWeek, setPickedWeek] = useState(LATEST_WEEK_INDEX);
+  const [shownWeek, setShownWeek] = useState(LATEST_WEEK_INDEX);
+  const [changes, setChanges] = useState(0);
+  const timer = useRef<number | undefined>(undefined);
+
+  const changeWeek = useCallback(
+    (weekIndex: number) => {
+      setPickedWeek(weekIndex);
+      setChanges((count) => count + 1);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setShownWeek(weekIndex), reduced ? 0 : D.weekSweep);
+    },
+    [reduced],
+  );
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  return { pickedWeek, shownWeek, changes, changeWeek };
+}
+
+/**
+ * The Country Detail page: the stage, the background, the shared header with the country chip,
+ * and the 12-column grid of five cells (brief, chart, feed, Risk Pulse, key inputs). Holds the
+ * week state and runs the load sequence.
+ */
+export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProps) {
+  const { load } = useLoadSequence(true, CT.done);
+  useStageScale();
+  const fullscreenChanges = useFullscreenChanges();
+  const { pickedWeek, shownWeek, changes, changeWeek } = useWeek(load.reduced);
+
+  const snapshot = useMemo(
+    () => (shownWeek === LATEST_WEEK_INDEX ? initial : (getCountrySnapshot(iso2, shownWeek) ?? initial)),
+    [initial, iso2, shownWeek],
+  );
+  /** The picker's weeks and where they start in the full history. */
+  const pickerStart = initial ? Math.max(0, initial.weeks.length - PICKER_WEEKS) : 0;
+  const pickerWeeks = useMemo(() => initial?.weeks.slice(pickerStart) ?? [], [initial, pickerStart]);
+  const pickWeek = useCallback((index: number) => changeWeek(pickerStart + index), [changeWeek, pickerStart]);
+
+  return (
+    <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
+      <LoadProvider value={load}>
+        <div
+          className={pageStyles.page}
+          style={TIMELINE_STYLE}
+          data-started={load.started}
+          data-idle={load.idle ? 'run' : 'off'}
+          data-reduced={load.reduced}
+        >
+          <Stage breath={fullscreenChanges}>
+            <Background />
+            <Atmosphere />
+            <div className={styles.ui}>
+              <Header
+                info={snapshot?.header ?? info}
+                active="detail"
+                detailIso2={iso2}
+                country={snapshot?.header.country}
+                at={CT.header}
+                weekPicker={
+                  snapshot && <WeekPicker weeks={pickerWeeks} weekIndex={pickedWeek - pickerStart} onChange={pickWeek} />
+                }
+                sweepKey={changes ? String(changes) : undefined}
+              />
+              <div className={styles.grid}>
+                {snapshot ? (
+                  <>
+                    <Cell area="brief" />
+                    <Cell area="chart" />
+                    <Cell area="feed" />
+                    <Cell area="pulse" />
+                    <Cell area="inputs" />
+                  </>
+                ) : (
+                  <Enter className={styles.notRated} at={CT.chartFrame} duration={D.fadeIn}>
+                    <Code size={10} tone="mid">{`NOT RATED // ${iso2}`}</Code>
+                  </Enter>
+                )}
+              </div>
+            </div>
+          </Stage>
+          <NarrowScreenGate />
+        </div>
+      </LoadProvider>
+    </MotionConfig>
+  );
+}

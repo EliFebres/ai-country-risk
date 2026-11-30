@@ -8,6 +8,10 @@
 //   <name>-blend.png       the two blended 50/50: misaligned edges show up as ghosting
 // and prints the mismatch percentage. Expect < 1% once a phase is done. Text antialiasing alone sits around 0.1 to 0.3%.
 // Both images must have the same pixel size (same viewport and deviceScaleFactor in shot.mjs).
+//
+// --ignore "x,y,w,h;x,y,w,h"  rectangles in design pixels (1440 x 810 stage) that are blacked out in both images before
+//                             diffing, for regions that animate continuously (the Risk Pulse sphere on Country Detail).
+//                             They are drawn as grey boxes in the diff so you can see what was skipped.
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
@@ -25,8 +29,19 @@ const out = resolve(args.out ?? dirname(args.got));
 mkdirSync(out, { recursive: true });
 const name = args.name ?? basename(args.got, '.png');
 
+const scale = ref.width / 1440;   // design px -> image px
+const ignored = (args.ignore ?? '').split(';').filter(Boolean).map(s => s.split(',').map(Number));
+function blackout(png, [x, y, w, h], value) {
+  for (let yy = Math.floor(y * scale); yy < Math.min(png.height, Math.ceil((y + h) * scale)); yy++)
+    for (let xx = Math.floor(x * scale); xx < Math.min(png.width, Math.ceil((x + w) * scale)); xx++) {
+      const i = (yy * png.width + xx) * 4; png.data[i] = png.data[i + 1] = png.data[i + 2] = value; png.data[i + 3] = 255;
+    }
+}
+for (const r of ignored) { blackout(ref, r, 0); blackout(got, r, 0); }
+
 const diff = new PNG({ width: ref.width, height: ref.height });
 const bad = pixelmatch(ref.data, got.data, diff.data, ref.width, ref.height, { threshold: 0.12, alpha: 0.35, diffColor: [255, 45, 85] });
+for (const r of ignored) blackout(diff, r, 70);
 writeFileSync(`${out}/${name}-diff.png`, PNG.sync.write(diff));
 const pct = (100 * bad / (ref.width * ref.height));
 console.log(`mismatch ${pct.toFixed(3)}% (${bad} px) -> ${out}/${name}-diff.png`);

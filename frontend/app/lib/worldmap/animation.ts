@@ -11,7 +11,7 @@
 export const TEMPO = 1.2;
 
 /** The same timings, multiplied by `TEMPO` and rounded to whole milliseconds. */
-function paced<K extends string>(times: Record<K, number>): Record<K, number> {
+export function paced<K extends string>(times: Record<K, number>): Record<K, number> {
   const out = {} as Record<K, number>;
   for (const key of Object.keys(times) as K[]) out[key] = Math.round(times[key] * TEMPO);
   return out;
@@ -126,7 +126,7 @@ export const EASE = {
 export const sec = (ms: number): number => ms / 1000;
 
 /** `some-name` from `someName`. */
-const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+export const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /**
  * The timeline as CSS custom properties (`--t-markers: 120ms`, `--d-map-sweep: 1080ms`,

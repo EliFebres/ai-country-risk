@@ -1,0 +1,28 @@
+/* DESIGN_SPEC section 1: the page frame (header, then the 12-column grid). The page root and the
+   stage come from the World Map (WorldMapPage.module.css, Stage). */
+
+.ui {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 14px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+/* An ISO2 that is not a rated country: one line where the chart would be. */
+.notRated {
+  grid-column: 4 / span 6;
+  grid-row: 1;
+  padding: 10px 8px;
+}

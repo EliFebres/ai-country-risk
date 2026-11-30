@@ -1,0 +1,28 @@
+/* Country Detail DESIGN_SPEC section 2: the country chip in the header. */
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  flex: none;
+}
+
+.square {
+  width: 6px;
+  height: 6px;
+  background: var(--blue);
+  flex: none;
+}
+
+.name {
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bright);
+  white-space: nowrap;
+}

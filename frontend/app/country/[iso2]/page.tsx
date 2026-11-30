@@ -1,9 +1,9 @@
-import { CountryDetailStub } from '@/app/components/country/CountryDetailStub';
+import { CountryDetailPage } from '@/app/components/country/CountryDetailPage';
+import { getCountrySnapshot } from '@/app/lib/country/data';
 import { getWorldSnapshot } from '@/app/lib/worldmap/data';
 
-/** The Country Detail route. A stub in this session: the real page is designed later. */
-export default async function CountryDetailPage({ params }: { params: Promise<{ iso2: string }> }) {
+/** The Country Detail route: one country's deep view, on the static sample until wire-up. */
+export default async function CountryDetailRoute({ params }: { params: Promise<{ iso2: string }> }) {
   const iso2 = (await params).iso2.toUpperCase();
-  const snapshot = getWorldSnapshot();
-  return <CountryDetailStub iso2={iso2} name={snapshot.countries[iso2]?.name ?? null} info={snapshot.header} />;
+  return <CountryDetailPage iso2={iso2} initial={getCountrySnapshot(iso2)} info={getWorldSnapshot().header} />;
 }
