@@ -123,3 +123,9 @@
     opacity: 0;
   }
 }
+
+/* The map-only and fullscreen buttons, side by side. */
+.iconButtons {
+  display: flex;
+  gap: 6px;
+}

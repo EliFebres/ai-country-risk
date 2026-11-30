@@ -13,6 +13,7 @@ import { WeekPicker } from './header/WeekPicker';
 import { CountryPanel } from './left/CountryPanel';
 import { LoadProvider } from './LoadContext';
 import { MapFrame } from './map/MapFrame';
+import { MapOnlyProvider } from './MapOnlyContext';
 import { NarrowScreenGate } from './NarrowScreenGate';
 import { ModalRoot } from './ui/ModalRoot';
 import { WorldPanel } from './right/WorldPanel';
@@ -67,6 +68,9 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
   const { flags, load } = useLoadSequence(mapReady);
   useStageScale();
   const fullscreenChanges = useFullscreenChanges();
+  /** Map-only mode: the sidebars and the bottom bar tucked away (the header's map-only button). */
+  const [mapOnly, setMapOnly] = useState(false);
+  const toggleMapOnly = useCallback(() => setMapOnly((on) => !on), []);
 
   const { pickedWeek, shownWeek, changes, changeWeek } = useWeek(load.reduced);
   const snapshot = useMemo(
@@ -86,6 +90,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
   return (
     <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
       <LoadProvider value={load}>
+        <MapOnlyProvider value={mapOnly}>
         <div className={styles.page} style={TIMELINE_STYLE} data-idle={load.idle ? 'run' : 'off'} data-reduced={load.reduced}>
           <Stage>
             <Background />
@@ -111,6 +116,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                   detailIso2={selected}
                   weekPicker={<WeekPicker weeks={snapshot.weeks} weekIndex={pickedWeek} onChange={changeWeek} />}
                   sweepKey={changes ? String(changes) : undefined}
+                  mapOnly={{ active: mapOnly, onToggle: toggleMapOnly }}
                 />
               }
             >
@@ -129,6 +135,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
           </Stage>
           <NarrowScreenGate />
         </div>
+        </MapOnlyProvider>
       </LoadProvider>
     </MotionConfig>
   );

@@ -7,6 +7,7 @@ import type { WorldSnapshot } from '@/app/lib/worldmap/types';
 import { useLoad } from '../LoadContext';
 import { GlobeIcon } from '../ui/GlobeIcon';
 import { FullscreenButton } from './FullscreenButton';
+import { MapOnlyButton } from './MapOnlyButton';
 import { NavTabs, type PageTab } from './NavTabs';
 import { StatusGroup } from './StatusGroup';
 import styles from './Header.module.css';
@@ -22,6 +23,8 @@ type HeaderProps = {
   weekPicker?: ReactNode;
   /** Changes whenever the week changes; restarts the sweep along the bottom rule. */
   sweepKey?: string;
+  /** The map-only toggle (the World Map page passes one; the stub page has no panels to hide). */
+  mapOnly?: { active: boolean; onToggle: () => void };
 };
 
 /** One header child, entering in its turn (40 ms apart, left to right). */
@@ -34,7 +37,7 @@ const item = {
  * The page header: globe, title and week picker on the left, the two page tabs in the middle,
  * fullscreen, coverage, model and the GitHub link on the right. Shared by both pages.
  */
-export function Header({ info, active, detailIso2, weekPicker, sweepKey }: HeaderProps) {
+export function Header({ info, active, detailIso2, weekPicker, sweepKey, mapOnly }: HeaderProps) {
   const { started } = useLoad();
   return (
     <motion.header
@@ -74,7 +77,10 @@ export function Header({ info, active, detailIso2, weekPicker, sweepKey }: Heade
 
       <div className={styles.right}>
         <motion.div variants={item}>
-          <FullscreenButton />
+          <div className={styles.iconButtons}>
+            <FullscreenButton />
+            {mapOnly && <MapOnlyButton active={mapOnly.active} onToggle={mapOnly.onToggle} />}
+          </div>
         </motion.div>
         <StatusGroup coverage={info.coverage} model={info.model} itemVariants={item} />
         <motion.a
