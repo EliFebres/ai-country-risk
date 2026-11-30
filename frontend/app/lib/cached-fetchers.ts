@@ -8,6 +8,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { riskRepository } from "@/app/lib/risk-server";
+import { resolveCoords } from "@/app/lib/country-coords";
 import { CACHE_TTL } from "@/app/lib/cache-ttl";
 import type { CountryRisk } from "@/app/lib/risk-client";
 
@@ -36,12 +37,8 @@ export const getRisks = unstable_cache(
     const out: CountryRisk[] = [];
 
     for (const row of joined) {
-      // Map position comes from the DB (seeded by the backend roster), so a
-      // country added to the backend appears here with no frontend change.
-      const lng = Number(row.lng);
-      const lat = Number(row.lat);
-      if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue; // unseeded; skip
-      const lngLat: [number, number] = [lng, lat];
+      const lngLat = resolveCoords(row.iso2, row.name);
+      if (!lngLat) continue; // no known map position; skip (matches prior behavior)
 
       // Zip prior scores with their snapshot dates so the finite-filter keeps the
       // two arrays parallel (a dropped non-finite score drops its date too).
@@ -71,7 +68,6 @@ export const getRisks = unstable_cache(
         risk: Number(row.score),
         iso2: row.iso2,
       };
-      if (row.non_investable) entry.nonInvestable = true;
       if (row.as_of) entry.asOf = asIsoDate(row.as_of);
       if (list.length > 0) {
         entry.prevRiskSeries = list; // newest→oldest, excluding current
@@ -134,6 +130,23 @@ export const getNewsAlerts = unstable_cache(
   async () => riskRepository.fetchLatestNewsAlerts(),
   ["ai-alerts-latest"],
   { revalidate: CACHE_TTL.AI_ALERTS, tags: ["ai-alerts"] }
+);
+
+/**
+ * One country's latest outlook, top-five open watch items and track record.
+ * The iso2 argument is part of the cache key, so each country is its own entry.
+ */
+export const getOutlook = unstable_cache(
+  async (iso2: string) => riskRepository.fetchOutlook(iso2),
+  ["outlook"],
+  { revalidate: CACHE_TTL.OUTLOOK, tags: ["outlook"] }
+);
+
+/** The latest forecast-report aggregate, for a methodology or status page. */
+export const getForecastReport = unstable_cache(
+  async () => riskRepository.fetchForecastReport(),
+  ["forecast-report"],
+  { revalidate: CACHE_TTL.OUTLOOK, tags: ["outlook"] }
 );
 
 /** Latest market-price snapshot for the Prices pane, in curated display order. */

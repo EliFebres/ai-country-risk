@@ -1,214 +1,182 @@
-# AI Country Risk Dashboard
+<div align="center">
 
-🔗 **[View the live dashboard](https://www.elifebres.com/work/ai-country-risk-dashboard/live)**
+![AI Country Risk Dashboard](assets/ai-country-risk-banner.png)
 
-![AI Risk Dashboard](/assets/ai-dashboard-snapshot.png)
+# Geopolitical Investment Risk Scores for 48 Countries
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![OpenAI](https://img.shields.io/badge/OpenAI-LangChain-412991?logo=openai&logoColor=white)](https://platform.openai.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)](https://neon.tech/)
+
+</div>
+
+> [!NOTE]
+> 🔗 **[View the live dashboard](https://www.elifebres.com/work/ai-country-risk-dashboard/live)**
+
+---
 
 ## Overview
 
-The **AI Country Risk Dashboard** is an open‑source web application that quantifies and visualizes geopolitical investment risk using artificial intelligence. It combines macro‑economic indicators from the World Bank with recent news and produces a **0–1 risk score** and an explanatory bullet summary for each country. Scores and summaries are stored in a PostgreSQL database and rendered on an interactive world map.
+Once a week, a Python backend scores 48 countries for investable risk: how risky it is to hold a country's stocks or bonds, or to run a business exposed to it. Each country gets a score from 0 (no stress) to 100 (breakdown), built from published economic and governance data and from the last 30 days of news. A Next.js dashboard shows the scores on a world map.
 
-### Features
+The language model never writes the score. It reads about 20 selected articles and answers a 16-question checklist, picking a level from 0 to 4 for each question and quoting its evidence. Code checks the quotes and does all the arithmetic, so the same evidence gives the same score.
 
-* **Data ingestion** – Downloads and formats World‑Bank macro‑economic indicators such as inflation, unemployment, political stability and other factors and stores them in per‑country panel datasets. The coverage universe is the MSCI Developed and Emerging Markets indices plus Russia — 48 countries, listed in `backend/utils/constants.py` (`COUNTRY_ROSTER`), which is the single source of truth. Sub‑annual prints (e.g. monthly/quarterly inflation) are refreshed from the **IMF** (SDMX 2.1) so fast‑moving economies aren't stuck on a year‑old annual figure, and the V‑Dem political‑corruption index is pulled from **Our World in Data (OWID)**.
-* **Risk scoring** – Uses a large‑language model (OpenAI `gpt-4o-2024-08-06` via LangChain) to combine macro data and recent headlines into a single 0–1 risk score and a bullet‑point explanation. The AI prompt enforces hard rules around war, political stability and macro floors to ensure consistent scoring, and a YAML‑driven **sanctions / investability gate** pins un‑investable jurisdictions (e.g. Russia, Iran, North Korea, Cuba, occupied Ukrainian oblasts) to maximum risk.
-* **Live market & event feeds** – A standalone prices daemon polls **Financial Modeling Prep (FMP)** for live equity, bond‑yield, crypto and commodity quotes, a global **AI Alerts** feed re‑ranks every country's top headlines by importance to the world economy, and an AI‑ranked **economic calendar** surfaces the next ~14 days of major releases.
-* **Persistence** – Persists macro series, risk snapshots, alerts, calendar events and live prices into a Neon‑hosted PostgreSQL database using a transactional upsert strategy.
-* **Interactive frontend** – A Next.js (App Router) dashboard renders an interactive world map with clickable risk markers, a slide‑in country sidebar, a global "World Risk Index" rail, and a bottom ticker bar (Prices, World Markets, AI Alerts, Econ Calendar and DB‑backed Live TV streams). It also ships a hands‑off **"World Tour" idle auto‑tour** that cycles through countries after inactivity and a fullscreen‑map toggle. All data is served live from Postgres through cached API routes — there is no static JSON file and no weekly refresh job.
-* **Extensible architecture** – The backend is pure Python and uses modular utilities for metric fetching, news scraping and LLM calls. The frontend uses modern React/Next.js and is ready to deploy to Vercel or your own server.
+![The dashboard: the world map](assets/dashboard-world-map.png)
+
+![The dashboard: a country's detail](assets/dashboard-country-detail.png)
+
+**Key Capabilities:**
+
+- **A score you can trace**: every weekly score stores the articles, quotes, indicator values and model versions that produced it
+- **Two halves per score**: published indicators scored on fixed scales in code, blended with the model's reading of the news
+- **Country-blind scoring**: country names, cities, currencies and people are removed from the articles before the model reads them, so it scores the evidence and not the country's reputation
+- **A forecast beside each score**: a range for where the score will be in 4 and in 12 weeks, graded against what happened once that time has passed
+- **A watch list**: the dated events and developing stories that could move each country's score
+- **Live market context**: prices, an economic calendar ranked by importance, and a global alerts feed
+
+## Use Cases
+
+- **Comparing countries**: rank 48 countries on one scale, with four sub-scores (`friction`, `order`, `information`, `edge`) that say where the risk comes from.
+- **Following one country**: see what changed this week, which articles drove it, and what is on the calendar.
+- **Checking the model's work**: read the quote behind every answered question, and the record of how past forecasts turned out.
+- **Studying an LLM pipeline**: the backend is written to be read. It has a reading guide, a plain-language description of the method, and a dated log of every design decision.
+
+## Getting Started
+
+**Prerequisites:**
+- [Python](https://www.python.org/) 3.12
+- [Node.js](https://nodejs.org/) 18+ and npm
+- A PostgreSQL database ([Neon](https://neon.tech/) is what the project uses)
+- An [OpenAI](https://platform.openai.com/) API key and a [Financial Modeling Prep](https://site.financialmodelingprep.com/) API key
+
+```bash
+git clone https://github.com/EliFebres/ai-country-risk.git
+cd ai-country-risk
+
+# Backend
+python -m venv .venv
+.venv\Scripts\activate            # Windows; on macOS or Linux: source .venv/bin/activate
+pip install -r backend/requirements.txt -c backend/constraints.txt
+copy backend\.env.example backend\.env      # then fill it in
+python -m backend.main bootstrap            # builds the twelve tables and verifies them
+python -m backend.main run --once           # runs the week if it is due
+
+# Frontend
+cd frontend
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+> [!TIP]
+> A full week for all 48 countries takes about four hours and costs about $2 in model calls. To try it on five countries first, run `python -m backend.main etl --test-set`.
+
+## How It Works
+
+Each week, for each country:
+
+1. **Retrieve**: six news searches by theme (taxes and inflation, government and courts, security, press freedom, investment, and the economy at large).
+2. **Gate**: a model decides whether each article is evidence, by asking who acted and on whom. Sport, opinion, ordinary crime and company news are excluded.
+3. **Select**: one article per story, up to 20, spread across the four sub-scores.
+4. **Mask**: each article is summarised and every name that would reveal the country is removed.
+5. **Score**: the model answers the 16-question checklist several times, and the answers are merged by vote. A validator drops any answer whose quote is not in the article.
+6. **Combine**: code blends the news answers with the data half and computes the score.
+7. **Forecast**: a second model call gives a 4-week and a 12-week range, and the watch list is updated.
+
+[`docs/how-it-works.md`](docs/how-it-works.md) explains each step in about ten minutes, with one country's score worked out by hand.
+
+## Features
+
+### Backend
+- One command runs everything: `python -m backend.main run --once` checks the database and runs the week only when it is due, so it can be scheduled daily
+- An alert when a week is missed or a country goes unscored
+- Article verdicts, summaries and masked rewrites are cached by content and prompt version, so an unchanged article is not paid for twice
+- A weekly spend cap, and a cost meter that records what each country cost
+- A benchmark command for testing a new model against stored reference answers before switching
+- A test suite of about 1,400 tests that uses no network, database or model, including one that replays a whole weekly run offline
+
+### Dashboard
+- An interactive world map with a risk marker per country
+- A country panel with the score, its trend, the economic indicators and the top articles
+- A bottom bar with live prices, world markets, AI-ranked alerts and the economic calendar
+
+> [!NOTE]
+> The backend was rebuilt in November 2026 and now writes a new database schema. The dashboard's outlook, watch list, forecast report, calendar and prices panels read it. The map and the country panel still read the previous schema and are being updated next.
+
+## Configuration
+
+### Environment Variables
+
+Copy `backend/.env.example` to `backend/.env` and fill in the values:
+
+```bash
+# The owner connection string of the one database
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DBNAME?sslmode=require
+
+# Pays for every model call
+OPENAI_API_KEY=sk-...
+
+# Financial Modeling Prep: the economic calendar and live prices
+FMP_API_KEY=...
+
+# Optional: finds a missing image or date for each country's three top articles
+CRAWLBASE_TOKEN=...
+CRAWLBASE_JS_TOKEN=...
+```
+
+The frontend reads one variable, `DATABASE_URL`, from `frontend/.env`.
+
+> [!TIP]
+> Give the frontend a read-only login, not the owner's. `python -m backend.main readonly-role create --rotate` creates one that can only `SELECT`, and prints its connection string once.
 
 ## Tech Stack
 
 | Layer | Technologies |
-|-------|--------------|
-| **Frontend** | Next.js 15.5.6 (App Router), React 19.1.0, Tailwind CSS 4, MapLibre GL 5.6.2, Recharts 3.3.0, `pg` 8.16.3, TypeScript 5 |
-| **Backend** | Python 3.10+, LangChain + OpenAI `gpt-4o-2024-08-06` |
-| **Database** | Neon‑hosted PostgreSQL (schema created idempotently from the ETL) |
-| **Data sources** | World Bank, IMF (SDMX 2.1), Our World in Data (V‑Dem), Financial Modeling Prep (FMP), Google News RSS, optional Crawlbase |
+|---|---|
+| **Frontend** | Next.js 15 (App Router), React 19, TypeScript 5, Tailwind CSS 4, MapLibre GL 5, Recharts 3 |
+| **Backend** | Python 3.12, LangChain with OpenAI (`gpt-6-luna`), pandas, DuckDB, pytest |
+| **Database** | PostgreSQL on Neon: twelve tables, created and verified by one `bootstrap` command |
+| **Data sources** | World Bank, V-Dem (via Our World in Data), RSF World Press Freedom Index, OECD PISA, Google News, Financial Modeling Prep |
 
-## My Ai Prompt
-```bash
-You are a senior geopolitical risk analyst. Rate investor risk for {country} over the next 12 months using ONLY the evidence provided.
+## Project Structure
 
-EVIDENCE_JSON
-{evidence_json}
-
-ARTICLES_JSON
-# exactly these items only
-# [{{"id":"a1","source":"...","published_at":"YYYY-MM-DD","title":"...","summary":"..."}}]
-{articles_json}
-
-Scoring bands (guidance; use full 0-1 range):
-  • 0.05-0.20 = Low   • 0.20-0.40 = Low-Moderate   • 0.40-0.70 = Moderate
-  • 0.70-0.90 = High  • 0.90-0.98 = Extreme (active war / nationwide shutdowns)
-
-Sub-factors to score (diagnostic only):
-  conflict_war, political_stability, governance_corruption, macroeconomic_volatility, regulatory_uncertainty.
-
-# --- Localization & Materiality ---
-Do NOT raise risk due to indirect foreign tensions or rhetoric. Elevate risk ONLY for {country} when evidence shows kinetic activity on its territory, imminent hostilities, or economically binding policy affecting {country}. Indirect disputes, UN votes, or rhetoric without domestic transmission = low impact.
-
-# --- Hard Rules the model must apply (no post-processing will alter your score) ---
-• War Reality: If a sustained interstate war or regular long-range strikes hit {country}'s cities/critical infrastructure → set conflict_war ≥ 0.90 AND overall score ≥ 0.90.
-• Internal Conflict:
-   - Level A (Severe): recurring mass-casualty attacks (≥20 killed) or mass kidnappings in the last 90 days across ≥3 regions → conflict_war ≥ 0.80 AND overall score ≥ 0.70.
-   - Level B (Very severe): Level A + repeated attacks on critical infrastructure (pipelines/power grid) or major-city attacks → conflict_war ≥ 0.88 AND overall score ≥ 0.80.
-   - Level C (Extreme): Level B + nationwide emergency effects (large displacement, prolonged curfews, export shut-ins) → overall score ≥ 0.90.
-• Parliamentary Guardrail: Cabinet resignations, caretaker phases, coalition talks, or scheduled/snap elections remain **moderate** unless there is unconstitutional dissolution, emergency/martial law, week-long widespread violent unrest disrupting essential services, bank runs, capital controls, or sovereign default. Otherwise **political_stability should not exceed 0.45**.
-• Macro floors (numeric): If CPI inflation ≥ 25% → macroeconomic_volatility ≥ 0.70 AND overall score ≥ 0.55. If ≥ 40% → ≥ 0.80 AND overall ≥ 0.65. If ≥ 80% → overall ≥ 0.80.
-
-# --- Per-article impact labels (for diagnostics; caller won't re-score) ---
-Impact ∈ [0,1]:
-  • 0.85-1.00 Severe - kinetic activity in/against {country}, mass kidnappings, binding economic measures, or major infrastructure sabotage.
-  • 0.60-0.75 Moderate - credible mobilization/preparations, high-probability sanctions.
-  • 0.40-0.55 Mixed/unclear - indirect third-country events with uncertain transmission.
-  • 0.05-0.25 Low/benign - rhetoric/symbolic acts.
-
-Return ONLY valid JSON (no prose) exactly:
-
-{{
-  "subscores": {{
-    "conflict_war": <float 0..1 or null>,
-    "political_stability": <float 0..1 or null>,
-    "governance_corruption": <float 0..1 or null>,
-    "macroeconomic_volatility": <float 0..1 or null>,
-    "regulatory_uncertainty": <float 0..1 or null>
-  }},
-  "news_article_scores": [
-    {{"id": "<id from ARTICLES_JSON>", "impact": <float 0..1>}}
-  ],
-  "score": <float 0..1>,  # your single calibrated investor-risk score AFTER applying the hard rules above
-  "bullet_summary": "<<=120 words explaining primary drivers and meaningful mitigants>"
-}}
+```
+ai-country-risk/
+├── backend/            # The weekly scoring run (Python)
+│   ├── main.py         # The one entry point: every command starts here
+│   ├── data_fetching/  # Published numbers: World Bank, IMF, calendar, prices
+│   ├── news_fetching/  # Finding and reading articles
+│   ├── llm/            # Every model call and all the arithmetic; prompts in llm/prompts/
+│   ├── data_upsert/    # The database: schema, reads and writes, backup, audit
+│   ├── util/           # The run itself, and what everything shares
+│   ├── benchmark/      # The model benchmark and its reference answers
+│   └── testing/        # The test suite
+├── frontend/           # The dashboard (Next.js)
+├── docs/               # How it works, decisions, operations, testing, open items
+└── assets/             # Images for this page
 ```
 
-## Getting Started
+## Documentation
 
-### Prerequisites
+| Document | What it covers |
+|---|---|
+| [`backend/README.md`](backend/README.md) | Setup, the command list, and the order to read the code in |
+| [`docs/how-it-works.md`](docs/how-it-works.md) | The method from news feed to number, in plain language |
+| [`docs/decisions.md`](docs/decisions.md) | Why the design is what it is: one dated line per decision, with its evidence |
+| [`docs/operations.md`](docs/operations.md) | Scheduling the weekly run, backup and restore, re-running a country, changing models |
+| [`docs/testing.md`](docs/testing.md) | Running the tests, and the two tests that guard against unintended changes |
+| [`docs/deferred.md`](docs/deferred.md) | Known gaps and open items |
+| [`frontend/README.md`](frontend/README.md) | The dashboard |
 
-To run the dashboard you will need the following components:
+## License
 
-| Component | Version/Requirement |
-|-------------|---------------------------------------|
-| Python | 3.10 or newer |
-| Node & npm | Node 18+ |
-| PostgreSQL | 15+ (Neon Serverless recommended) |
-| OpenAI key | For LLM risk scoring |
+This project is licensed under the MIT License. See [`LICENSE`](LICENSE) for details.
 
-### Clone the repository
+## Acknowledgements
 
-```bash
-git clone https://github.com/EliFebres/AI-Country-Risk-Dashboard.git
-cd AI-Country-Risk-Dashboard
-```
-
-### Configure environment variables
-
-Create the following `.env` files before running:
-
-| Location | File | Keys & purpose |
-|------------|--------------|---------------------------------------------------------------------|
-| `backend` | `.env` | `DATABASE_URL` – PostgreSQL connection string; `OPENAI_API_KEY` – OpenAI API key; `FMP_API_KEY` – Financial Modeling Prep key (economic calendar + prices); optional `CRAWLBASE_JS_TOKEN` / `CRAWLBASE_TOKEN` for Reuters/Bloomberg enrichment |
-| `frontend` | `.env` | `DATABASE_URL` – Postgres URL with `sslmode=require` |
-
-The `backend/.env` file is read by the ETL pipeline and the database upsert routines. The `frontend/.env` is read by the Next.js server‑side API routes that serve the dashboard data.
-
-### Backend setup
-
-1. **Activate a virtual environment and install dependencies:**
-
- ```bash
- python -m venv venv && source venv/bin/activate
- pip install -r backend/requirements.txt
- ```
-
-2. **Seed macro data:** No separate step is needed — the first run of the ETL automatically downloads World Bank panels for every country that does not already have one, and skips the rest.
-
-3. **Run the backend:** `main.py` is the only process. It runs forever, ticking every 30 minutes and running whatever is overdue.
-
- ```bash
- python backend/main.py          # run forever
- python backend/main.py --once   # one pass over every due job, then exit
- ```
-
- | Job | Cadence | What it does |
- |----------|-------------------|--------------|
- | `prices` | every tick (30 m) | Live FMP quotes for whichever markets are open; a no‑op outside session hours |
- | `etl` | first tick of a new ISO week | Roster, econ calendar, IMF indicators, ledger sources, then a risk score for all 48 countries and the global alerts |
- | `panels` | every 30 days | Rebuilds every `wb_panel_wide` partition so World Bank revisions land |
-
- "When did this last run" lives in the `job_run` table, not in memory, so a restart or redeploy picks up where it left off — a box that was down for ten days comes back and immediately catches up on the week it missed. A job is stamped only when it succeeds, so a failure retries next tick. The weekly run takes several minutes because the news fetcher throttles requests to stay under Google's anonymous quota; prices do not refresh while it runs.
-
-### Frontend setup
-
-1. **Install dependencies:**
- ```bash
-cd frontend
-npm install
- ```
-
-2. **Run the development server:**
- ```bash
-npm run dev
- ```
-
-The app reads live from Postgres through cached API routes — the map loads risk markers from `/api/risk`, and clicking a country opens the sidebar, which loads its details from `/api/dashboard`. There is no static seed file to populate. See `frontend/README.md` for the full route, caching and component breakdown.
-
-### Deployment
-
-There is one process to deploy. On Railway (or any host), point the build at `pip install -r backend/requirements.txt` and the start command at `python backend/main.py`, then set `DATABASE_URL`, `OPENAI_API_KEY` and `FMP_API_KEY`. Nothing else needs a scheduler — `main.py` is the scheduler, and `SIGTERM` shuts it down cleanly between ticks.
-
-### Directory Structure
-```bash
-AI-Country-Risk-Dashboard/
-├── backend/                    # Python ETL, LLM scoring and DB interface
-│   ├── main.py                 # The only process: scheduler loop + job cadences
-│   ├── utils/
-│   │   ├── prices.py           # Live‑prices poller (one tick, called by main.py)
-│   │   ├── ai/                 # LangChain LLM wrapper, prompt constants, alert/calendar rankers, legal_restrictions.yaml (sanctions gate)
-│   │   ├── data_fetching/      # World Bank, IMF, OWID (political corruption), FMP (calendar/prices) fetchers
-│   │   ├── news_fetching/      # Google News RSS, URL resolver, simple/advanced scrapers
-│   │   ├── data_upsert/        # Transactional upserts into PostgreSQL (data_push.py)
-│   │   ├── data_retrieval.py   # Reads panels and builds the LLM payload
-│   │   ├── market_hours.py     # Market‑open gating for the prices tick
-│   │   ├── http.py             # Shared retry policy, User‑Agents, FMP GET wrapper
-│   │   ├── dates.py            # Datetime formats shared across modules
-│   │   └── constants.py        # Indicator definitions, asset universe, LLM prompt
-│   ├── tests/                  # Characterization tests (no network, no DB)
-│   └── README.md               # Detailed backend instructions
-├── frontend/                   # Next.js (App Router) dashboard
-│   ├── app/
-│   │   ├── api/                # Cached DB‑backed API routes
-│   │   ├── components/         # Map, sidebar, rail, bottom‑bar panes, charts
-│   │   └── lib/                # Server queries, cached fetchers, client caches
-│   └── README.md               # Detailed frontend instructions
-├── assets/                     # Screenshots / demo media
-├── LICENSE                     # MIT license
-└── README.md                   # (You are here)
-```
-
-### Database Schema
-The schema is created idempotently by the ETL — there is no separate migration tool. See `backend/README.md` for the full DDL.
-
-| Table | Description |
-|-------|-------------|
-| `country` | Country ISO‑2 code and canonical name |
-| `indicator` | Indicator definitions and units |
-| `yearly_value` | Annual World Bank macro values per country |
-| `recent_indicator` | Freshest sub‑annual (IMF) values, preferred over the annual ones |
-| `risk_snapshot` | 0–1 risk score and LLM bullet summary for a given date |
-| `risk_snapshot_article` | Top‑3 news articles tied to a snapshot |
-| `news_alert` | Globally AI‑ranked alerts feed |
-| `economic_calendar_event` | Upcoming economic events with AI importance |
-| `market_price` | Live prices (stocks/bonds/crypto/commodities) |
-| `price_reference` | Quarter‑/year‑start closes for the 1Q/YTD calc |
-| `live_tv_channel` | DB‑backed Live TV channel list (seed fallback if empty) |
-
-### Contributing
-Contributions, bug reports and feature requests are welcome! Please open an issue or submit a pull request on GitHub. When adding new data sources or indicators, update the `constants.py` mappings and ensure your changes are reflected in both the backend and the frontend.
-
-### License
-This project is licensed under the MIT License. See the `LICENSE` file for details.
-
-### Acknowledgements
-The dashboard relies on open data from the World Bank and the IMF for macro‑economic indicators, Our World in Data (V‑Dem) for the political‑corruption index, Financial Modeling Prep (FMP) for live market prices and the economic calendar, Google News for headline scraping, and OpenAI’s models for risk scoring. Thanks to the maintainers of LangChain, Next.js, MapLibre, Recharts and the open‑source community for their tools and libraries.
+The scores rely on open data from the World Bank, the V-Dem Institute (through Our World in Data), Reporters Without Borders and the OECD, on news found through Google News, and on market data from Financial Modeling Prep.

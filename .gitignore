@@ -1,19 +1,9 @@
-# Repository ignore rules.
-#
-# Grouped by what the files are, not by the tool that made them. Two ordering
-# rules matter and are easy to break by tidying:
-#   * Comments must be on their own line. Git treats a trailing "# ..." as part
-#     of the pattern, so an inline comment silently changes what is ignored.
-#   * Re-includes ("!pattern") only win when they are the LAST matching line in
-#     the file, so the negations live at the bottom. Do not move them up.
-
-
-# --- Python bytecode and build artifacts -----------------------------------
-
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
 *$py.class
 
+# Distribution / packaging
 .Python
 build/
 develop-eggs/
@@ -32,9 +22,7 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-
-# --- Test and coverage output ----------------------------------------------
-
+# Unit test / coverage reports
 htmlcov/
 .tox/
 .nox/
@@ -49,13 +37,13 @@ coverage.xml
 .pytest_cache/
 cover/
 
+# Scrapy stuff:
+.scrapy
 
-# --- Virtualenvs and secrets ------------------------------------------------
-#
-# `.env*` is deliberately broad: every real env file stays out, including
-# `.env.local` and `.env.production`. The committed `.env.example` templates are
-# re-admitted by the negations at the bottom of this file.
+# Jupyter Notebook
+.ipynb_checkpoints
 
+# Environments
 .env*
 .envrc
 .venv
@@ -65,49 +53,31 @@ ENV/
 env.bak/
 venv.bak/
 
-
-# --- Local tooling, not part of the project ---------------------------------
-
-# Local agent/tooling config - never commit.
-.claude/
-
-# Jupyter autosaves of backend/notebooks/*.ipynb and friends.
-.ipynb_checkpoints
-
-# Playwright MCP scratch logs.
-.playwright-mcp/
-
-.scrapy
-
-
-# --- Generated and operator-local data under backend/data -------------------
-
-# Fetched World Bank macro panels, one Parquet partition per country. Rebuilt on
-# demand by the country-rating notebook or by the daily pipeline, so
-# there is nothing here worth versioning.
+# Other
 backend/data/wb_panel_wide
 
-# IMF WEO editions, ~9MB of tab-delimited text each and twenty-one of them.
-# Bulk third-party data, re-fetchable by backend/scripts/fetch_weo_vintages.py,
-# and nothing about them is this project's. The README beside them IS tracked —
-# it is the only part anybody needs to read.
-backend/data/curated/weo_vintages/*.xls
-
-# Pre-migration dumps from vintage/restamp.py. Operator-local by definition:
-# they exist to undo one machine's migration, and a dump from another machine
-# would restore dates that machine had.
+# Table dumps taken before a destructive migration. Kept on disk as the
+# fallback, not in the history: they are reproducible and the largest is a
+# multi-megabyte dump of cached model output.
 backend/data/backups/
 
-# backend/data/curated.csv is TRACKED on purpose: it is public reference data an
-# operator types in by hand, its `as_of` is a column rather than the file mtime,
-# and a clone that reproduces scores is worth more than keeping the drops out of
-# the repo. Do not add it here.
+# The forecast ledger's training export (`forecast-export`). Regenerable from
+# the database on demand, and large.
+backend/data/exports/
 
-# Output of backend/tests/live_country_check.py.
-live_check_*.log
+# Run logs: the scheduled `run --once` and hand-run ETLs (docs/production.md).
+backend/data/logs/
 
+# The output of `audit` and the week report, regenerable from the database.
+backend/data/reports/
 
-# --- Re-includes: must stay last (see the header) ---------------------------
+# Benchmark reports (`benchmark`): one per run, kept on the machine that paid for it.
+backend/benchmark/reports/*
+!backend/benchmark/reports/.gitkeep
 
+# Allow the example env files
 !backend/.env.example
 !frontend/.env.example
+
+# Playwright MCP scratch logs
+.playwright-mcp/

@@ -1,0 +1,38 @@
+{
+ "rows": [
+  [
+   "error",
+   "2026-11-29 15:15:14.051134+00:00"
+  ],
+  [
+   "ok",
+   "2026-11-29 15:15:15.407213+00:00"
+  ]
+ ],
+ "db_audit.check_stamps": 0.2,
+ "step6_week._cost": 0.2,
+ "frontend.fetchForecastReport": "ok",
+ "db_audit.check_run_ledger": [
+  {
+   "job": "step7a-throwaway",
+   "iso2": "ZZ",
+   "run_date": "2026-11-29",
+   "status": "error",
+   "error": "deliberate failure",
+   "retried_ok_later": true
+  }
+ ],
+ "multi_attempt": {
+  "step7a-throwaway/ZZ/2026-11-29": 2
+ },
+ "store.read_ledger": [
+  "ok"
+ ],
+ "store.read_ledger(every_attempt)": [
+  "error",
+  "ok"
+ ],
+ "store.read_latest_ledger": "ok",
+ "pass": true,
+ "deleted": 2
+}

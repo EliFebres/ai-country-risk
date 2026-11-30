@@ -1,179 +1,245 @@
-"""The only process the AI Country Risk backend runs.
+"""The one executable.
 
-A single loop that ticks every ``TICK_SECONDS``, asks Postgres when each job
-last finished, and runs whatever is overdue:
+    python -m backend.main etl              # the weekly ETL
+    python -m backend.main prices           # the live-prices poll loop (--once for a single tick)
+    python -m backend.main run              # the supervisor: both, one process
+    python -m backend.main forecast-report  # the forecast ledger (also: bootstrap, report, forecast-export)
+    python -m backend.main replay ...       # stored weeks through another model (--help for the flags)
+    python -m backend.main benchmark ...    # a candidate model against the stored references (costs money)
+    python -m backend.main backup           # every table to CSV, read-only (also: audit, week-report, readonly-role)
 
-  • prices  — every tick. Live FMP quotes for whichever markets are open right
-              now; a no-op outside session hours.
-  • etl     — the first tick of a new ISO week. The full run: seed the roster,
-              backfill any missing macro panel, refresh the economic calendar,
-              the IMF's fresher-than-annual indicators and the three-ledger
-              sources, then score every country in the roster and publish the
-              global alerts.
-  • panels  — every 30 days. Rebuilds every ``wb_panel_wide`` partition so
-              World Bank revisions and newly published years land, which the
-              incremental backfill alone would never pick up.
-
-Because "when did this last run" lives in the ``job_run`` table rather than in
-memory, the schedule survives a restart or a redeploy: a box that was down for
-ten days comes back up and immediately catches up on the week it missed. A job
-is only stamped when it succeeds, so a failure retries on the next tick instead
-of waiting out its whole interval.
-
-Everything is written to Postgres, which the Next.js frontend reads directly —
-there is no API layer between them. Resilience lives with the phases: each one
-logs failures with a full traceback and returns, so a flaky upstream or one bad
-country costs a single phase rather than the whole run.
-
-Usage:
-    python backend/main.py           # run forever
-    python backend/main.py --once    # one pass over every due job, then exit
+Argument parsing and dispatch only: each command is a row in `COMMANDS` and `FLAGS`, its handler
+imported by name only once chosen. Every command but `benchmark` first prints the command, the
+project root and the database it resolved (password stripped), after loading and checking backend/.env.
 """
 
-import os
-import sys
-import signal
-import logging
+from __future__ import annotations
+
+import argparse
 import pathlib
-import threading
+import sys
+from collections.abc import Callable
+from importlib import import_module
+from typing import Any, NamedTuple
 
-from datetime import datetime, timedelta, timezone
-from typing import Callable, Optional
+# --- Make "backend/" importable ----------------------------------------------
+# The repo root must be on sys.path before the first backend.* import (a PEP 420 namespace
+# package), so this duplicates util/paths.py, which an invariant test checks it agrees with.
+_REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-from dotenv import load_dotenv
-
-# --- Resolve project root so "backend/" is importable ------------------------
-# Must run before the backend.* imports below.
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
-# Single .env load for the whole process (modules read env at call time).
-load_dotenv(PROJECT_ROOT / "backend" / ".env")
-load_dotenv()  # also pick up a repo-root/cwd .env, without overriding
-
-# --- Internal Imports --------------------------------------------------------
-from backend.utils import constants, pipeline, prices
-from backend.utils.dates import utc_minute_iso
-from backend.utils.data_fetching import country_data_fetch
-from backend.utils.data_upsert import data_push
-
-logger = logging.getLogger("main")
-
-TICK_SECONDS = constants.PRICES_POLL_SECONDS  # the shortest cadence we schedule
-STOP = threading.Event()
+from backend.util import env, log, paths  # noqa: E402  (must follow the sys.path insert)
 
 
-# --- Due checks --------------------------------------------------------------
-# Each takes (last_run or None, now) and answers "should this run?". A job that
-# has never run is always due, which is what makes a fresh database bootstrap
-# itself on first boot.
+class Command(NamedTuple):
+    """One command: the module and function that handle it, and its help line."""
 
-def _weekly(last: Optional[datetime], now: datetime) -> bool:
-    """True on the first tick of an ISO week we have not run in yet."""
-    return last is None or last.isocalendar()[:2] != now.isocalendar()[:2]
+    module: str
+    function: str
+    help: str
 
 
-def _every(days: int) -> Callable[[Optional[datetime], datetime], bool]:
-    """Due check for a plain interval: at least ``days`` since the last run."""
-    def due(last: Optional[datetime], now: datetime) -> bool:
-        """True once ``days`` have elapsed (or the job has never run)."""
-        return last is None or now - last >= timedelta(days=days)
-    return due
+COMMANDS: dict[str, Command] = {
+    "etl": Command(
+        "backend.util.pipeline", "run_etl",
+        "run the weekly ETL once: panels, calendar, IMF, per-country scoring, alerts",
+    ),
+    "prices": Command(
+        "backend.data_fetching.prices_loop", "run_daemon",
+        "poll live market prices continuously (--once for a single tick)",
+    ),
+    "run": Command(
+        "backend.util.supervisor", "run_supervisor",
+        "the supervisor: prices continuously, the ETL when the data says it is due",
+    ),
+    "bootstrap": Command(
+        "backend.data_upsert.store", "ensure_schema",
+        "build an empty database into the full twelve-table schema",
+    ),
+    "report": Command(
+        "backend.llm.quality_report", "run_report",
+        "the weekly quality report: state per country, and what changed against its own history",
+    ),
+    "forecast-report": Command("backend.llm.forecast.report", "run_report",
+                               "the forecast ledger: grade matured outlooks, then hit rates, Brier, calibration, systematic errors"),
+    "forecast-export": Command("backend.llm.forecast.export", "run_export",
+                               "the matured outlooks with payloads and grades, as JSONL under backend/data/exports/"),
+    "replay": Command("backend.llm.replay", "run_replay",
+                      "re-score stored weeks through another model from the database alone, into snapshot_diagnostic"),
+    "backup": Command("backend.data_upsert.backup", "run_backup",
+                      "every table of the database to CSV under backend/data/backups/, read-only"),
+    "audit": Command("backend.data_upsert.audit", "run_audit",
+                     "does the record say what the code means: read-only checks, a JSON report under "
+                     "backend/data/reports/"),
+    "week-report": Command("backend.data_upsert.week_report", "run_week_report",
+                           "one week, every country, from the database, read-only: JSON and Markdown under "
+                           "backend/data/reports/"),
+    "readonly-role": Command("backend.data_upsert.readonly_role", "run_readonly_role",
+                             "the frontend's read-only role: create it (or rotate its password), prove what "
+                             "it cannot do, or read an outlook as it"),
+    "benchmark": Command("backend.benchmark.run", "run_benchmark",
+                         "a candidate model against the production instrument's stored references: the scorer "
+                         "on six frozen payloads, the gate on 60 hand-labelled articles; costs money, no database"),
+}
+
+#: Commands that never open a database: no database is resolved or announced.
+NO_DATABASE = {"benchmark"}
+
+# Each command's flags, passed to its handler by name. A command absent here takes none.
+FLAGS: dict[str, list[tuple[str, dict[str, Any]]]] = {
+    "prices": [("--once", {"action": "store_true", "help": "run a single tick and exit, instead of looping"})],
+    "etl": [
+        ("--test-set", {"action": "store_true", "help": "run only the test-set countries (roster_mod.TEST_SET)"}),
+        ("--countries", {"nargs": "+", "metavar": "ISO2",
+                         "help": "run only these roster countries, e.g. to re-run one after a failure"}),
+        ("--dry-run", {"action": "store_true",
+                       "help": "run the week against a local stand-in seeded read-only from production; write one "
+                               "report per country under backend/data/reports/dry-run/<date>/, never the database"}),
+    ],
+    "backup": [("--label", {"default": "", "help": "added to the filenames, e.g. before-migration"})],
+    "audit": [
+        ("--label", {"default": "", "help": "names the report, audit_<label>.json; default today's UTC date"}),
+        ("--only", {"default": "", "help": "comma-separated check names, e.g. stamps,caches; default all"}),
+    ],
+    "week-report": [
+        ("run_date", {"help": "the run_date to report, YYYY-MM-DD"}),
+        ("--log", {"default": "", "help": "that day's run log, from which the story counts are read"}),
+    ],
+    "readonly-role": [
+        ("action", {"choices": ("create", "prove", "outlook"),
+                    "help": "create the role (printing a new login once, never storing it), prove what it "
+                            "cannot do, or read one country's outlook as it"}),
+        ("--rotate", {"action": "store_true", "help": "with create: set a new password and print the login once"}),
+        ("--iso2", {"default": "PT", "help": "with outlook: the country to read"}),
+    ],
+    "run": [("--once", {"action": "store_true",
+                        "help": "one tick, then exit: the form a daily scheduled task runs"})],
+    "replay": [
+        ("--model", {"required": True, "help": "the model id to replay through"}),
+        ("--params", {"default": "none", "help": "reasoning effort, or gpt4o for the legacy request shape"}),
+        ("--countries", {"nargs": "+", "required": True, "help": "ISO-2 codes"}),
+        ("--from", {"dest": "from_date", "required": True, "help": "first run_date, inclusive"}),
+        ("--to", {"dest": "to_date", "required": True, "help": "last run_date, inclusive"}),
+        ("--cap-usd", {"type": float, "default": 1.0, "help": "metered spend ceiling for the whole replay"}),
+        ("--role", {"choices": ("scorer", "gate"), "default": "scorer", "help": "which model's role is replayed"}),
+        ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
+        ("--kind", {"choices": ("replay", "rescore"), "default": "replay",
+                    "help": "the diagnostic kind written; rescore: the kind used when measuring a model switch"}),
+    ],
+    "benchmark": [
+        ("--model", {"required": True, "help": "the candidate model id (priced in util/usage.py)"}),
+        ("--effort", {"default": None, "help": "the scorer's reasoning effort (none, low, medium, high, xhigh, "
+                                               "max); unset sends no effort parameter"}),
+        ("--gate-effort", {"default": None, "help": "the gate's reasoning effort, if not --effort"}),
+        ("--cap-usd", {"type": float, "default": 1.0, "help": "refuse a projection above this; the meter holds it too"}),
+        ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
+    ],
+}
 
 
-# --- Jobs --------------------------------------------------------------------
-
-def _run_etl() -> None:
-    """The full weekly run, in order."""
-    data_push.upsert_countries(constants.COUNTRY_ROSTER)    # 0)  seed the roster
-    country_data_fetch.backfill_missing_panels()            # 0a) macro panels (incremental)
-    pipeline.refresh_calendar()                             # 0b) econ calendar + AI ranking
-    pipeline.refresh_imf_indicators()                       # 0c) fresher-than-annual indicators
-    pipeline.refresh_ledger_sources()                       # 0d) WB extras, BIS, curated.csv
-    pool = pipeline.process_all_countries()                 # 1-7) per-country risk snapshots
-    pipeline.publish_global_alerts(pool)                    # 8)  global news alerts
+def _resolve(command: str) -> Callable[..., Any]:
+    """Import a handler only once its command has been chosen, so one broken import stops nothing else."""
+    spec = COMMANDS[command]
+    return getattr(import_module(spec.module), spec.function)
 
 
-def _refresh_panels() -> None:
-    """Rebuild every macro panel so World Bank revisions land."""
-    country_data_fetch.backfill_missing_panels(force=True)
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the parser: one subcommand per `COMMANDS` row, with its `FLAGS`."""
+    parser = argparse.ArgumentParser(
+        prog="python -m backend.main",
+        description="AI Country Risk backend. One executable, thirteen commands.",
+    )
+    subparsers = parser.add_subparsers(dest="command", metavar="command", required=True)
+    for name, spec in COMMANDS.items():
+        sub = subparsers.add_parser(name, help=spec.help, description=spec.help)
+        for flag, options in FLAGS.get(name, ()):
+            sub.add_argument(flag, **options)
+    return parser
 
 
-JOBS = (
-    ("etl",    _weekly,    _run_etl),
-    ("panels", _every(30), _refresh_panels),
-)
+def main(argv: list[str] | None = None) -> None:
+    """Parse the command line, check the environment, and run the chosen command's handler.
+
+    Args:
+        argv: The arguments after the program name; None reads `sys.argv`.
+
+    Raises:
+        SystemExit: On a usage error, a missing required key, or a `run` that exits non-zero.
+    """
+    env.utf8_console()
+    # The one logging setup (util/log.py); nowhere else configures logging.
+    log.configure()
+    args = _build_parser().parse_args(argv)
+
+    # Load, validate and announce before the handler is imported, so a missing key is named first.
+    env.load()
+    env.require(args.command)
+    if args.command not in NO_DATABASE:
+        env.announce(args.command, paths.PROJECT_ROOT)
+
+    options = {k: v for k, v in vars(args).items() if k != "command"}
+    if args.command == "etl":
+        dry = options.pop("dry_run")
+        options = {"only": etl_selection(options.pop("test_set"), options.pop("countries"))}
+        options = {k: v for k, v in options.items() if v}
+        if dry:
+            from backend.util import dry_run
+
+            dry_run.run(**options)
+            return
+    result = _resolve(args.command)(**options)
+    if args.command == "bootstrap":
+        print_bootstrap(result)
+    if args.command == "run" and isinstance(result, int) and result:
+        sys.exit(result)
 
 
-def run_pass(daemon: prices.PricesDaemon, now: datetime) -> None:
-    """One tick: refresh prices, then run every job whose interval has passed."""
-    try:
-        daemon.tick(now)
-    except Exception:  # noqa: BLE001 - a bad tick must not skip the scheduled jobs
-        logger.exception("Prices tick failed")
+def etl_selection(test_set: bool, countries: list[str] | None) -> list[str] | None:
+    """Return the `only` list for `etl`, or None for the whole roster.
 
-    last_runs = data_push.read_job_runs()
-    for name, is_due, run in JOBS:
-        last = last_runs.get(name)
-        if not is_due(last, now):
-            continue
-        logger.info("=== %s started at %s UTC (last run: %s) ===", name, utc_minute_iso(now), last or "never")
-        try:
-            run()
-            data_push.mark_job_run(name)  # only on success, so a failure retries next tick
-            logger.info("=== %s finished at %s UTC ===", name, utc_minute_iso(datetime.now(timezone.utc)))
-        except Exception:  # noqa: BLE001 - one bad job must not kill the loop
-            logger.exception("%s failed; will retry next tick", name)
+    An unknown code is refused, since `run_etl` would otherwise run nothing and exit cleanly.
 
+    Args:
+        test_set: `--test-set`: the roster's `TEST_SET`.
+        countries: `--countries`: ISO-2 codes in any case, or None.
 
-def _install_signals() -> None:
-    """Trap SIGINT/SIGTERM so a stop request ends the loop cleanly."""
-    def _handler(signum: int, _frame: object) -> None:
-        """Signal the loop to finish its current pass and exit."""
-        logger.info("Received signal %s; shutting down.", signum)
-        STOP.set()
+    Returns:
+        The upper-cased codes, `TEST_SET`, or None when neither flag was given.
 
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        try:
-            signal.signal(sig, _handler)
-        except (ValueError, OSError):
-            pass  # not in main thread / unsupported on this platform
+    Raises:
+        SystemExit: If both flags are given, or a code is not in the roster.
+    """
+    from backend.util import roster as roster_mod
+
+    if test_set and countries:
+        raise SystemExit("etl: --test-set and --countries are exclusive")
+    if test_set:
+        return list(roster_mod.TEST_SET)
+    if not countries:
+        return None
+    roster = {c["iso2"] for c in roster_mod.COUNTRY_ROSTER}
+    wanted = [c.upper() for c in countries]
+    unknown = [c for c in wanted if c not in roster]
+    if unknown:
+        raise SystemExit(f"etl: not in the roster: {', '.join(unknown)}")
+    return wanted
 
 
-def main() -> None:
-    """Run the scheduler loop until stopped, or a single pass with ``--once``."""
-    if not os.getenv("DATABASE_URL"):
-        logger.error("DATABASE_URL is not set; every job writes, so there is nothing to do.")
-        sys.exit(1)
+def print_bootstrap(present: dict[str, bool]) -> None:
+    """Print what bootstrap verified: each table, then the drift check.
 
-    daemon = prices.PricesDaemon()
-    daemon.load_state()
+    Args:
+        present: Table name to whether it was verified, as `store.ensure_schema` returns it.
+    """
+    from backend.data_upsert import store
 
-    if "--once" in sys.argv[1:]:
-        run_pass(daemon, datetime.now(timezone.utc))
-        return
-
-    _install_signals()
-    logger.info("Scheduler started (tick=%ss). Running until stopped - press Ctrl-C to quit.", TICK_SECONDS)
-    while not STOP.is_set():
-        started = datetime.now(timezone.utc)
-        try:
-            run_pass(daemon, started)
-        except Exception:  # noqa: BLE001 - a dropped DB connection must not end the process
-            logger.exception("Pass failed; retrying next tick")
-        # Sleep to the next tick boundary; a long ETL just shortens the wait.
-        elapsed = (datetime.now(timezone.utc) - started).total_seconds()
-        sleep_s = max(1.0, TICK_SECONDS - elapsed)
-        if not STOP.is_set():
-            logger.info("Idle - next tick in %ds (Ctrl-C to stop).", round(sleep_s))
-        STOP.wait(sleep_s)
-    logger.info("Scheduler stopped.")
+    print(f"[bootstrap] {sum(present.values())}/{len(present)} tables present")
+    for name, ok in present.items():
+        print(f"  {name:<26} verify={ok}")
+    drifted = store.schema_drift()
+    print("[bootstrap] drift: clean" if not drifted else f"[bootstrap] drift: {drifted}")
 
 
 if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [etl] %(levelname)s %(message)s",
-    )
     main()

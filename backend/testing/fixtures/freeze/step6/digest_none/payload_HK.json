@@ -1,0 +1,1346 @@
+{
+ "iso2": "HK",
+ "country": "Hong Kong SAR, China",
+ "mode": "masked",
+ "run_date": "2026-11-09",
+ "payload_fingerprint": "0dc71e9b229b38a7da35d814b7b22068fe12b91775b75d9d9b5d79fa189dc4fc",
+ "payload_sha256": "3f1852186a85e0b7a759d45f67ad3fa8b4aa595facda403e3a60927b8b72a447",
+ "payload_tokens": 6789,
+ "versions": {
+  "git_sha": "7d1a78759c533edece487572582798320a50baea",
+  "scoring_model": "gpt-4o-2024-08-06",
+  "digest_model": "gpt-4o-mini-2024-07-18",
+  "gate_model": "gpt-4o-mini-2024-07-18",
+  "prompt_version": "77c7868787e3c842ad4e27a1b045476f37c3185d69946ff630eb855cda570307",
+  "digest_prompt_version": "c54e4046d2613330d830ce98d98738385f81ae9b9854068d7b54afbb43f213fd",
+  "relevance_prompt_version": "acd3855cf823ac2aa2fd1a11ff2b451221251de558398b1e2c46cad26a7de7d3",
+  "seed": 42,
+  "gate_input_mode": "body",
+  "exposure_cards_version": "b464281727c9c0700f72c79609d61b28ca77080d02b7c2e978548213b9e67cfa",
+  "gate_cache_version": "bd05b6ad0ea85c18255abfbb705efdcba915c831fd969b5019fe7dadcba1e678",
+  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
+  "masked_digest_prompt_version": "41e2b4abe2d92e7478c9e60806cdaa1d47119e82704197363b0ee68410a87268",
+  "rewrite_prompt_version": "146eb6b73913458a374ded9c000d1df2d7a877de86eb4fdb05dc805b2d17fbae",
+  "gazetteer_version": "58588569283f1d6cc1e3a1150686bf20a5073ccaf9cf2b7ec67a988dbe6328db",
+  "scorer_input": "masked",
+  "schema_violations": 0,
+  "payload_tokens": 5721
+ },
+ "article_ids": [
+  "a1",
+  "a2",
+  "a3",
+  "a4",
+  "a5",
+  "a6",
+  "a7",
+  "a8",
+  "a9",
+  "a10",
+  "a11",
+  "a12",
+  "a13",
+  "a14",
+  "a15",
+  "a16"
+ ],
+ "articles_meta": [
+  {
+   "id": "a1",
+   "url": "https://www.scmp.com/opinion/comment/article/3373535/real-test-begins-hong-kongs-new-drug-regulator",
+   "title": "Editorial | The real test begins for Hong Kong’s new drug regulator - South China Morning Post",
+   "masked_title": "Editorial | The real test begins for the new drug regulator",
+   "publisher": "South China Morning Post",
+   "published": "2026-11-08",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong's new drug regulator, under its chief, aims to leverage local strengths and mainland pharmaceutical power to enhance its regulatory framework.",
+   "body_quality": "full",
+   "body_status": "full"
+  },
+  {
+   "id": "a2",
+   "url": "https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "title": "Hong Kong Fintech Week Wraps Up: Mainland Chinese AI Solutions Go Global via Hong Kong, Cross-Border Connectivity Accelerates - BigGo Finance",
+   "masked_title": "Fintech Week Wraps Up: AI Solutions Go Global via the Country, Cross-Border Connectivity Accelerates",
+   "publisher": "BigGo Finance",
+   "published": "2026-11-07",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong Fintech Week concluded, showcasing mainland Chinese fintech companies using Hong Kong for global expansion and AI solutions.",
+   "body_quality": "full",
+   "body_status": "full"
+  },
+  {
+   "id": "a3",
+   "url": "https://www.tokenpost.com/news/regulation/51251",
+   "title": "Hong Kong Forms Team to Support Crypto-Asset Reporting Rules - TOKENPOST",
+   "masked_title": "Country Forms Team to Support Crypto-Asset Reporting Rules",
+   "publisher": "TOKENPOST",
+   "published": "2026-11-08",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong formed a team to provide technical support for crypto-asset reporting rules set to take effect in 2027.",
+   "body_quality": "full",
+   "body_status": "full"
+  },
+  {
+   "id": "a4",
+   "url": "https://www.crowdfundinsider.com/2026/11/321177-hong-kong-steps-up-ai-investment-push-targets-3-8bn-in-private-capital/",
+   "title": "Hong Kong Steps Up AI Investment Push, Targets $3.8bn In Private Capital - Crowdfund Insider",
+   "masked_title": "Government Steps Up AI Investment Push, Targets $3.8bn In Private Capital",
+   "publisher": "Crowdfund Insider",
+   "published": "2026-11-07",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "The Hong Kong government is launching a HK$10 billion fund to attract private capital into artificial intelligence and other emerging technologies.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a5",
+   "url": "https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+   "title": "Is Hong Kong back? - The Straits Times",
+   "masked_title": "Is the city back?",
+   "publisher": "The Straits Times",
+   "published": "2026-11-06",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong's commercial landscape has transformed as mainland Chinese businesses and residents increasingly dominate the economy, reshaping the city after years of unrest and pandemic disruptions.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a6",
+   "url": "https://fortune.com/press-releases/globevisa-hong-kong-conference-investment-migration-shifts-2026-11-05/",
+   "title": "Globevisa Conference in Hong Kong Examines Shifts in Investment Migration - Fortune",
+   "masked_title": "Globevisa Conference Examines Shifts in Investment Migration",
+   "publisher": "Fortune",
+   "published": "2026-11-05",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "The Globevisa Global Citizen Conference was held in Hong Kong, focusing on investment migration and regulatory developments in global mobility.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a7",
+   "url": "https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+   "title": "Hong Kong shoppers to spend one third of wallet across border: Euromonitor - Asian Business Review",
+   "masked_title": "Shoppers to spend one third of wallet across border: Euromonitor",
+   "publisher": "Asian Business Review",
+   "published": "2026-11-06",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Euromonitor forecasts that Hong Kong shoppers will spend about 31% of their spending across the border in 2026, with a projected increase to 35% by 2028, impacting local retailers.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a8",
+   "url": "https://www.bloomberg.com/news/articles/2026-11-04/hk-jewelry-sales-soar-as-china-s-rich-seek-wealth-haven-in-gold",
+   "title": "China Crackdown Pushes Wealthy to Gold, Lifting Hong Kong Jewelry Sales - Bloomberg.com",
+   "masked_title": "Crackdown Pushes Wealthy to Gold, Lifting Jewelry Sales",
+   "publisher": "Bloomberg.com",
+   "published": "2026-11-05",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "Wealthy individuals are turning to gold and gemstones to preserve wealth amid China's tightening grip over offshore investments, leading to a surge in Hong Kong's jewelry and watch sales.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a9",
+   "url": "https://sg.finance.yahoo.com/news/dbs-earnings-malaysia-investment-hong-095948192.html",
+   "title": "DBS Earnings, Malaysia Investment, and Hong Kong Corporate Moves Lead Asia News - Yahoo Finance Singapore",
+   "masked_title": "DBS Earnings, Major Investment, and Corporate Moves Lead Asia News",
+   "publisher": "Yahoo Finance Singapore",
+   "published": "2026-11-05",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "DBS reported its third-quarter earnings and Google announced a $15 billion investment in Malaysia, with implications for the regional economy including Hong Kong.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a10",
+   "url": "https://www.scmp.com/business/money/wealth/article/3373542/financial-leaders-tiptoe-around-beijings-asset-scrutiny-hail-hong-kongs-wealth-boom",
+   "title": "Why wealth managers see opportunity in Hong Kong despite Beijing’s tax crackdown - South China Morning Post",
+   "masked_title": "Why wealth managers see opportunity in the city despite major power’s tax crackdown",
+   "publisher": "South China Morning Post",
+   "published": "2026-11-07",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "Global financial leaders discussed Hong Kong's wealth management industry and its appeal as a safe haven, while largely avoiding the topic of Beijing's tax crackdown on offshore assets.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a11",
+   "url": "https://news.brgbuildingsolutions.com/post/hong-kong-economy-grows-5-2-in-q3-2026-supported-by-strong-exports-and-domestic-demand",
+   "title": "Hong Kong Economy Grows 5.2% in Q3 2026, Supported by Strong Exports and Domestic Demand - https://news.brgbuildingsolutions.com/",
+   "masked_title": "Economy Grows 5.2% in Q3 2026, Supported by Strong Exports and Domestic Demand",
+   "publisher": "https://news.brgbuildingsolutions.com/",
+   "published": "2026-11-05",
+   "test": "T2",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong's economy grew by 5.2% year-on-year in Q3 2026, driven by strong exports and domestic demand.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a12",
+   "url": "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3373664/hong-kong-makes-further-roads-ai-aviation-mainland-chinese-expo",
+   "title": "Hong Kong makes further inroads in AI, aviation at mainland Chinese expo - South China Morning Post",
+   "masked_title": "City makes further inroads in AI, aviation at regional expo",
+   "publisher": "South China Morning Post",
+   "published": "2026-11-08",
+   "test": "T5",
+   "exclusion": "none",
+   "ledger": "friction",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong is deepening its integration with mainland China in sectors like AI and aviation, as discussed by industry insiders at a global import expo.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a13",
+   "url": "https://www.scmp.com/news/hong-kong/politics/article/3373677/hong-kong-must-build-reassuring-environment-amid-political-criticism-paul-lam",
+   "title": "Hong Kong must build ‘reassuring’ environment amid political criticism: Paul Lam - South China Morning Post",
+   "masked_title": "City must build ‘reassuring’ environment amid political criticism: Justice Minister",
+   "publisher": "South China Morning Post",
+   "published": "2026-11-08",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong's Secretary for Justice Paul Lam emphasizes the need to build a reassuring environment amid international criticism of the city's legal system following the sentencing of opposition activist Joshua Wong.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a14",
+   "url": "https://www.info.gov.hk/gia/general/202611/06/P2026110600321.htm",
+   "title": "CE meets Mayor of Shanghai (with photos/video) - www.info.gov.hk",
+   "masked_title": "Head of Government meets Mayor of Major City (with photos/video)",
+   "publisher": "www.info.gov.hk",
+   "published": "2026-11-06",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "The Chief Executive of Hong Kong met with the Mayor of Shanghai to discuss cooperation in various sectors including economy and trade.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a15",
+   "url": "https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3373377/hong-kong-needs-forward-looking-plans-amid-changes-industrial-chains-john-lee",
+   "title": "Hong Kong needs ‘forward-looking’ plans amid industrial chain shifts: John Lee - South China Morning Post",
+   "masked_title": "City needs ‘forward-looking’ plans amid industrial chain shifts: Leader",
+   "publisher": "South China Morning Post",
+   "published": "2026-11-05",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "order_security",
+   "high_impact_event": false,
+   "what_happened": "Hong Kong's Chief Executive John Lee stated the need for proactive planning amid changes in global industrial chains and technology development at an economic forum in Shanghai.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  },
+  {
+   "id": "a16",
+   "url": "https://www.dezeen.com/2026/11/01/new-huanggang-port-development-aedas-shenzhen-hong-kong/",
+   "title": "Tiered immigration hub by Aedas opens at Shenzhen-Hong Kong border - Dezeen",
+   "masked_title": "Tiered immigration hub by Aedas opens at border",
+   "publisher": "Dezeen",
+   "published": "2026-11-01",
+   "test": "T1",
+   "exclusion": "none",
+   "ledger": "none",
+   "high_impact_event": false,
+   "what_happened": "Aedas completed a new immigration hub at the Shenzhen-Hong Kong border, designed to enhance border control and transport networks between the two cities.",
+   "body_quality": "full",
+   "body_status": "digest-only"
+  }
+ ],
+ "economics_resolution": {
+  "expected_by_ledger": {
+   "friction": 6,
+   "order": 5,
+   "information": 3,
+   "edge": 3
+  },
+  "resolved_by_ledger": {
+   "friction": 4,
+   "order": 5,
+   "information": 2,
+   "edge": 3
+  },
+  "empty_ledgers": [],
+  "by_source": {
+   "World Bank WDI": {
+    "expected": 7,
+    "resolved": 5
+   },
+   "V-Dem via OWID": {
+    "expected": 1,
+    "resolved": 1
+   },
+   "World Bank WGI": {
+    "expected": 6,
+    "resolved": 6
+   },
+   "World Bank SPI": {
+    "expected": 1,
+    "resolved": 0
+   },
+   "RSF World Press Freedom Index": {
+    "expected": 1,
+    "resolved": 1
+   },
+   "OECD PISA": {
+    "expected": 1,
+    "resolved": 1
+   }
+  },
+  "dropped": [
+   {
+    "code": "SI.POV.GINI",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Income inequality (Gini)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "GC.XPN.INTP.RV.ZS",
+    "ledger": "friction",
+    "source": "World Bank WDI",
+    "label": "Interest payments (% revenue)",
+    "reason": "unmapped"
+   },
+   {
+    "code": "IQ.SPI.OVRL",
+    "ledger": "information",
+    "source": "World Bank SPI",
+    "label": "Statistical performance (0-100)",
+    "reason": "unmapped"
+   }
+  ],
+  "as_of_schemes": {
+   "first-seen": 8,
+   "publication-lag-estimate": 4,
+   "source-published": 2
+  }
+ },
+ "dedup": {
+  "method": "llm",
+  "problem": null,
+  "eligible": 36,
+  "stories": 22,
+  "multi": 5,
+  "dropped": 14,
+  "same_story_as": {
+   "https://www.scmp.com/news/hong-kong/politics/article/3373638/hypocritical-hong-kong-hits-back-criticism-joshua-wongs-sentence": "https://www.scmp.com/news/hong-kong/politics/article/3373677/hong-kong-must-build-reassuring-environment-amid-political-criticism-paul-lam",
+   "https://en.bloomingbit.io/feed/news/123806": "https://www.tokenpost.com/news/regulation/51251",
+   "https://www.hrw.org/news/2026/11/05/hong-kong-joshua-wong-gets-nearly-10-more-years-in-prison": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.bloomberg.com/news/articles/2026-11-05/hong-kong-sentences-activist-joshua-wong-to-10-years-in-prison": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.afp.com/en/hong-kong-activist-joshua-wong-given-10-more-years-collusion": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.reuters.com/world/china/hong-kongs-joshua-wong-teenage-protest-leader-decade-behind-bars-2026-11-05/": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.aljazeera.com/news/2026/11/5/hong-kong-democracy-activist-joshua-wong-sentenced-to-10-years-in-jail": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.upi.com/Top_News/World-News/2026/11/05/Joshua-wong-sentenced/3641793851325/": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.npr.org/2026/11/05/g-s1-152032/hong-kong-activist-wong-sentenced": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.nytimes.com/2026/11/04/world/asia/joshua-wong-hong-kong-sentenced.html": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.bbc.com/news/articles/cwp9g3rlp8jlo": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://www.cnn.com/2026/11/04/china/hong-kong-china-joshua-wong-sentence-hnk-intl": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+   "https://biz.chosun.com/en/en-international/2026/11/06/MLZMHNJHGZDFPPMPN3AWEAENRY/": "https://www.bloomberg.com/news/articles/2026-11-04/hk-jewelry-sales-soar-as-china-s-rich-seek-wealth-haven-in-gold",
+   "https://www.bloomberg.com/news/articles/2026-11-03/hong-kong-gdp-q3-economic-growth-exports-surge-electronics-ai": "https://news.brgbuildingsolutions.com/post/hong-kong-economy-grows-5-2-in-q3-2026-supported-by-strong-exports-and-domestic-demand"
+  },
+  "post_selection": [
+   {
+    "url": "https://www.voanews.com/a/us-condemns-hong-kong-courts-sentencing-of-pro-democracy-activist-joshua-wong-20261106/8219799.html",
+    "same_story_as": "https://www.scmp.com/news/hong-kong/politics/article/3373677/hong-kong-must-build-reassuring-environment-amid-political-criticism-paul-lam",
+    "pass": "post_selection",
+    "round": 1,
+    "method": "llm"
+   },
+   {
+    "url": "https://vietnamnews.vn/media-outreach/1803726/unionpay-international-and-tencent-s-tenpay-global-sign-memorandum-of-understanding-to-collaborate-on-cross-border-remittances.html",
+    "same_story_as": "https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+    "pass": "post_selection",
+    "round": 1,
+    "method": "llm"
+   },
+   {
+    "url": "https://www.info.gov.hk/gia/general/202611/06/P2026110600377.htm",
+    "same_story_as": "https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+    "pass": "post_selection",
+    "round": 1,
+    "method": "llm"
+   }
+  ]
+ },
+ "selection": {
+  "passes": 2,
+  "story_checks": 2,
+  "final_story_check_clean": true,
+  "t5_selected": 1,
+  "title_only_dropped": 3,
+  "title_only_dropped_articles": [
+   {
+    "url": "https://research.hktdc.com/en/article/MjQ1NDk1NjQ4Mg",
+    "title": "Additional Hong Kong and Chinese Mainland Companies Face U.S. Sanctions for Iran Ties - HKTDC Research",
+    "pass": 1
+   },
+   {
+    "url": "https://www.britannica.com/place/Hong-Kong/Manufacturing",
+    "title": "Hong Kong - Manufacturing, Trade, Economy - Britannica",
+    "pass": 1
+   },
+   {
+    "url": "https://www.reuters.com/commentary/breakingviews/hong-kong-summit-exposes-wall-street-ai-confusion-2026-11-04/",
+    "title": "Breakingviews - COMMENTARY: Hong Kong summit exposes Wall Street AI confusion - Reuters",
+    "pass": 1
+   }
+  ],
+  "post_selection_same_story": 3,
+  "blocked_after_selection": 0,
+  "refill_digests": 0,
+  "shortfall": 4,
+  "selected": 16
+ },
+ "mask": {
+  "hits": 39,
+  "regenerated": 10,
+  "replaced_by_code": 19
+ },
+ "mask_terms": [
+  {
+   "where": "digest:https://www.scmp.com/opinion/comment/article/3373535/real-test-begins-hong-kongs-new-drug-regulator",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.scmp.com/opinion/comment/article/3373535/real-test-begins-hong-kongs-new-drug-regulator",
+   "term": "Mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "Mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "Chinese",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "Hong Kong",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "Hong Kong",
+   "kind": "capital"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "HK$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "HK",
+   "kind": "code"
+  },
+  {
+   "where": "digest:https://www.crowdfundinsider.com/2026/11/321177-hong-kong-steps-up-ai-investment-push-targets-3-8bn-in-private-capital/",
+   "term": "Hong Kong",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.crowdfundinsider.com/2026/11/321177-hong-kong-steps-up-ai-investment-push-targets-3-8bn-in-private-capital/",
+   "term": "Hong Kong",
+   "kind": "capital"
+  },
+  {
+   "where": "digest:https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+   "term": "Mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.straitstimes.com/multimedia/graphics/2026/11/insider-hong-kong/index.html",
+   "term": "Chinese",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+   "term": "Mainland China",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+   "term": "Mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://asianbusinessreview.com/event-news/hong-kong-shoppers-spend-one-third-wallet-across-border-euromonitor",
+   "term": "China",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://www.bloomberg.com/news/articles/2026-11-04/hk-jewelry-sales-soar-as-china-s-rich-seek-wealth-haven-in-gold",
+   "term": "HK$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://www.bloomberg.com/news/articles/2026-11-04/hk-jewelry-sales-soar-as-china-s-rich-seek-wealth-haven-in-gold",
+   "term": "HK",
+   "kind": "code"
+  },
+  {
+   "where": "digest:https://sg.finance.yahoo.com/news/dbs-earnings-malaysia-investment-hong-095948192.html",
+   "term": "Malaysia",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://sg.finance.yahoo.com/news/dbs-earnings-malaysia-investment-hong-095948192.html",
+   "term": "HK$",
+   "kind": "symbol"
+  },
+  {
+   "where": "digest:https://sg.finance.yahoo.com/news/dbs-earnings-malaysia-investment-hong-095948192.html",
+   "term": "HK",
+   "kind": "code"
+  },
+  {
+   "where": "digest:https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3373664/hong-kong-makes-further-roads-ai-aviation-mainland-chinese-expo",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3373664/hong-kong-makes-further-roads-ai-aviation-mainland-chinese-expo",
+   "term": "Mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.info.gov.hk/gia/general/202611/06/P2026110600321.htm",
+   "term": "Hong Kong",
+   "kind": "name"
+  },
+  {
+   "where": "digest:https://www.info.gov.hk/gia/general/202611/06/P2026110600321.htm",
+   "term": "Hong Kong",
+   "kind": "capital"
+  },
+  {
+   "where": "digest:https://www.info.gov.hk/gia/general/202611/06/P2026110600321.htm",
+   "term": "China",
+   "kind": "other_country"
+  },
+  {
+   "where": "digest:https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3373377/hong-kong-needs-forward-looking-plans-amid-changes-industrial-chains-john-lee",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3373377/hong-kong-needs-forward-looking-plans-amid-changes-industrial-chains-john-lee",
+   "term": "Mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "digest:https://www.scmp.com/news/hong-kong/hong-kong-economy/article/3373377/hong-kong-needs-forward-looking-plans-amid-changes-industrial-chains-john-lee",
+   "term": "Chinese",
+   "kind": "rival"
+  },
+  {
+   "where": "rewrite:https://www.scmp.com/opinion/comment/article/3373535/real-test-begins-hong-kongs-new-drug-regulator",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "rewrite:https://www.scmp.com/opinion/comment/article/3373535/real-test-begins-hong-kongs-new-drug-regulator",
+   "term": "Mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "rewrite:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "Chief Executive",
+   "kind": "extra"
+  },
+  {
+   "where": "rewrite:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "mainland",
+   "kind": "rival"
+  },
+  {
+   "where": "rewrite:https://finance.biggo.com/news/a2b3b7e7-1c52-4d5c-a7b1-5b067e09e3fa",
+   "term": "Mainland",
+   "kind": "rival"
+  }
+ ],
+ "data": {
+  "indicators": {
+   "FP.CPI.TOTL.ZG": {
+    "code": "FP.CPI.TOTL.ZG",
+    "ledger": "friction",
+    "period": 2025,
+    "value": 1.4363,
+    "scaled_input": 0.5637,
+    "score": 0.0,
+    "clamped": true
+   },
+   "GOV_WGI_RQ.EST": {
+    "code": "GOV_WGI_RQ.EST",
+    "ledger": "friction",
+    "period": 2025,
+    "value": 1.6167,
+    "scaled_input": 1.6167,
+    "score": 9.58,
+    "clamped": false
+   },
+   "GOV_WGI_CC.EST": {
+    "code": "GOV_WGI_CC.EST",
+    "ledger": "friction",
+    "period": 2025,
+    "value": 1.6364,
+    "scaled_input": 1.6364,
+    "score": 9.09,
+    "clamped": false
+   },
+   "GOV_WGI_PV.EST": {
+    "code": "GOV_WGI_PV.EST",
+    "ledger": "order",
+    "period": 2024,
+    "value": 0.6311,
+    "scaled_input": 0.6311,
+    "score": 21.72,
+    "clamped": false
+   },
+   "GOV_WGI_RL.EST": {
+    "code": "GOV_WGI_RL.EST",
+    "ledger": "order",
+    "period": 2024,
+    "value": 0.921,
+    "scaled_input": 0.921,
+    "score": 26.97,
+    "clamped": false
+   },
+   "GOV_WGI_GE.EST": {
+    "code": "GOV_WGI_GE.EST",
+    "ledger": "order",
+    "period": 2025,
+    "value": 1.5387,
+    "scaled_input": 1.5387,
+    "score": 11.53,
+    "clamped": false
+   },
+   "RSF.PRESS.SCORE": {
+    "code": "RSF.PRESS.SCORE",
+    "ledger": "information",
+    "period": 2025,
+    "value": 39.49,
+    "scaled_input": 39.49,
+    "score": 75.85,
+    "clamped": false
+   },
+   "GOV_WGI_VA.EST": {
+    "code": "GOV_WGI_VA.EST",
+    "ledger": "information",
+    "period": 2025,
+    "value": -0.5229,
+    "scaled_input": -0.5229,
+    "score": 57.8,
+    "clamped": false
+   },
+   "BX.KLT.DINV.WD.GD.ZS": {
+    "code": "BX.KLT.DINV.WD.GD.ZS",
+    "ledger": "edge",
+    "period": 2024,
+    "value": 30.8106,
+    "scaled_input": 30.8106,
+    "score": 0.0,
+    "clamped": true
+   },
+   "SE.XPD.TOTL.GD.ZS": {
+    "code": "SE.XPD.TOTL.GD.ZS",
+    "ledger": "edge",
+    "period": 2024,
+    "value": 3.8055,
+    "scaled_input": 3.8055,
+    "score": 54.86,
+    "clamped": false
+   },
+   "OECD.PISA.MEAN": {
+    "code": "OECD.PISA.MEAN",
+    "ledger": "edge",
+    "period": 2022,
+    "value": 520.16,
+    "scaled_input": 520.16,
+    "score": 3.87,
+    "clamped": false
+   }
+  },
+  "data_scores": {
+   "friction": 6.22,
+   "order": 20.07,
+   "information": 66.82,
+   "edge": 19.58
+  },
+  "n_by_ledger": {
+   "friction": 3,
+   "order": 3,
+   "information": 2,
+   "edge": 3
+  },
+  "unscored": [
+   "OWID.VDEM.CORRUPTION",
+   "SL.UEM.TOTL.ZS",
+   "NY.GDP.PCAP.KD.ZG"
+  ]
+ },
+ "check": {
+  "old": {
+   "multi_article_stories": 1,
+   "same_story_dropped_if_checked": 1,
+   "title_only_sent": 3,
+   "t5_sent": 1,
+   "articles_sent": 20,
+   "story_method": "llm"
+  },
+  "new": {
+   "multi_article_stories": 0,
+   "title_only_sent": 0,
+   "t5_sent": 1,
+   "articles_sent": 16,
+   "shortfall": 4,
+   "refill_digests": 0,
+   "passes": 2,
+   "story_checks": 2,
+   "post_selection_same_story": 3,
+   "title_only_dropped": 3,
+   "blocked_after_selection": 0,
+   "final_story_check_clean": true,
+   "confirmation_check_method": "llm"
+  },
+  "mask": {
+   "hits": 36,
+   "regenerated": 10,
+   "replaced_by_code": 28,
+   "fallback_digests": 0,
+   "fallback_texts": 0,
+   "publisher_mentions": 7,
+   "digests_generated": 16,
+   "digests_cached": 0,
+   "rewrites_generated": 3,
+   "rewrites_cached": 0,
+   "payload_leaks": []
+  },
+  "eligible": 36,
+  "candidates": 48
+ },
+ "digest_model": "gpt-6-luna@none",
+ "payload": {
+  "as_of": "2026-11-09",
+  "window": "articles published in the 30 days before as_of",
+  "structural_facts": {
+   "classification_source": "World Bank country classification",
+   "income_group": "High income",
+   "regime": "currency board (linked to the US dollar)",
+   "region": "East Asia & Pacific",
+   "sovereignty": "none",
+   "tier": "DM"
+  },
+  "article_coverage": {
+   "note": "Counts are of articles that passed the relevance gate. A zero means no relevant coverage was found for that theme this week — it does not mean nothing happened, and it is not a good sign.",
+   "selected_per_theme": {
+    "friction": 5,
+    "order": 0,
+    "security": 5,
+    "information": 0,
+    "edge": 3,
+    "broad": 5
+   },
+   "selected_per_ledger": {
+    "friction": 7,
+    "order": 8,
+    "information": 0,
+    "edge": 0
+   },
+   "candidates_fetched": 53,
+   "passed_the_gate": 36,
+   "selected": 16,
+   "budget": 20
+  },
+  "articles": [
+   {
+    "id": "a1",
+    "publisher": "South China Morning Post",
+    "published": "2026-11-08",
+    "title": "Editorial | The real test begins for the country’s new drug regulator",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "full",
+    "digest": {
+     "what_happened": "The country’s new Centre for Medical Products Regulation, under its new chief, must quickly build the expertise needed to connect local strengths with a major power’s pharmaceutical industry. A former senior official of a major power’s drug regulator said the country’s governing principle and the neighbouring pharmaceutical industry could give the new regulator a competitive advantage.",
+     "institutions": [
+      "Centre for Medical Products Regulation",
+      "US Food and Drug Authority"
+     ],
+     "direction": "unclear",
+     "numbers": []
+    }
+   },
+   {
+    "id": "a2",
+    "publisher": "BigGo Finance",
+    "published": "2026-11-07",
+    "title": "Fintech Week Wraps Up: Domestic AI Solutions Go Global via the Country, Cross-Border Connectivity Accelerates - BigGo Finance",
+    "themes": [
+     "security"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "full",
+    "digest": {
+     "what_happened": "A five-day fintech event concluded, featuring AI deployment, cross-border payments and the use of the country as a base for product testing and international expansion. Companies and institutions announced new AI services, payment partnerships and data-verification initiatives, while the article says cross-border data rules and differing compliance requirements remain challenges.",
+     "institutions": [
+      "Invest [the country]",
+      "[the country] Monetary Authority",
+      "[the country] University of Science and Technology",
+      "[the country] Generative AI Research and Development Center (HKGAI)",
+      "[the country] Police Force",
+      "[the country] Cyberport",
+      "Shenzhen Fintech Association"
+     ],
+     "direction": "improving",
+     "numbers": [
+      "event lasted five days and concluded on November 6, 2026",
+      "participants from more than 120 economies",
+      "over 45,000 attendees",
+      "more than 800 institutions and startups exhibiting",
+      "WorldFirst serves more than 2 million businesses worldwide",
+      "companies served in going global via the country grew more than 70% year on year",
+      "TenPay Global cooperates with more than 60 banks and remittance institutions",
+      "remittances supported from more than 150 countries and regions",
+      "financial model improvement of 30% in core financial scenarios",
+      "model cost at 10% of general-purpose models",
+      "WeBank served more than 450 million individual customers",
+      "more than 8.4 million corporate customers applying for loans",
+      "peak of more than 1.47 billion financial transactions per day",
+      "product availability exceeding 99.999%",
+      "more than 100 vertical AI applications",
+      "over 90 digital employees",
+      "data platform covers 24 institutions and 13 application scenarios",
+      "more than 50,000 verifications completed",
+      "[local currency]2.4 billion in cross-border credit financing",
+      "more than 10,000 residents received cross-border medical imaging verification services",
+      "Ryt Bank gained 1.2 million users and processed more than 25 million transactions in less than a year",
+      "OneConnect contract renewed for three years",
+      "WeBank Technology cooperated with more than 35 enterprises in over ten countries and regions",
+      "signed contracts worth over US$100 million",
+      "anti-fraud recognition accuracy exceeding 99%",
+      "eight startups selected for the 2026 program",
+      "delegation of 20 companies",
+      "emerging-market financial-sector IT spending expected to grow at a compound annual rate of more than 12% through 2030"
+     ]
+    }
+   },
+   {
+    "id": "a3",
+    "publisher": "TOKENPOST",
+    "published": "2026-11-08",
+    "title": "The Country Forms Team to Support Crypto-Asset Reporting Rules",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "full",
+    "digest": {
+     "what_happened": "The country formed a team to provide technical support and answer industry questions about crypto-asset reporting rules. Providers with a reporting connection to the country will have to register with the tax department and keep due-diligence records under requirements scheduled to begin in 2027.",
+     "institutions": [
+      "tax department"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "reporting requirements scheduled to start in 2027",
+      "transaction data access for partner jurisdictions after 2028"
+     ]
+    }
+   },
+   {
+    "id": "a4",
+    "publisher": "Crowdfund Insider",
+    "published": "2026-11-07",
+    "title": "The Government Steps Up AI Investment Push, Targets $3.8bn In Private Capital",
+    "themes": [
+     "edge"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The government is launching a fund to attract private investment into AI and other emerging technologies, and plans to add funding to an AI computing subsidy scheme. Computing capacity is expected to expand, and an AI research institute is expected to begin operations by the end of the year.",
+     "institutions": [
+      "the government",
+      "Innovation and Technology Industry-Oriented Fund",
+      "[the country] AI R&D Institute"
+     ],
+     "direction": "improving",
+     "numbers": [
+      "[local currency]10 billion fund ($1.3 billion)",
+      "more than [local currency]30 billion in private-market investments",
+      "around 20 fund managers preliminarily selected",
+      "additional [local currency]1 billion for the AI subsidy scheme",
+      "about 5,000 petaflops of current computing capacity",
+      "180,000 petaflops of computing capacity by 2032",
+      "36-fold increase in computing capacity"
+     ]
+    }
+   },
+   {
+    "id": "a5",
+    "publisher": "The Straits Times",
+    "published": "2026-11-06",
+    "title": "Is the country back? - The Straits Times",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The article describes how the country’s economy and society have been reshaped after years of disruption, with businesses, consumers and professional talent from a major neighbouring country playing a larger role. It reports a return of professionals and an increase in talent arrivals, while noting that imported talent is now less Western and that Mandarin speakers with regional networks have an advantage in some jobs.",
+     "institutions": [
+      "Cambridge Associates",
+      "City University of the country",
+      "HSBC",
+      "Randstad"
+     ],
+     "direction": "mixed",
+     "numbers": [
+      "about 120,000 professionals moved to the country in 2025",
+      "population about 7.5 million",
+      "corporate expansions increased 9% year on year in the first half of 2026",
+      "94% of roughly 31,500 visas granted under the Top Talent Pass Scheme in 2025 went to applicants from a major neighbouring country",
+      "about 23,800 visas granted to applicants from a major neighbouring country under two schemes in 2019",
+      "over 53,000 visas granted to applicants from a major neighbouring country by 2025"
+     ]
+    }
+   },
+   {
+    "id": "a6",
+    "publisher": "Fortune",
+    "published": "2026-11-05",
+    "title": "Globevisa Conference in the capital Examines Shifts in Investment Migration - Fortune",
+    "themes": [
+     "security",
+     "edge"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The second Globevisa Global Citizen Conference was held over two days, bringing together government representatives, investment program officials, industry professionals, regional partners and international clients. Sessions discussed investment migration rules, cross-border capital and business mobility, including the country’s role in regional wealth management and international business.",
+     "institutions": [
+      "Globevisa Group",
+      "Global CBI Leaders Roundtable",
+      "Globevisa's Global Partner Roundtable"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "conference held October 26–27, 2026",
+      "participants from more than 40 countries and regions",
+      "inaugural conference held in 2025",
+      "Globevisa Group established in 2002",
+      "more than 50 offices worldwide",
+      "over 800 professionals",
+      "more than 120,000 clients",
+      "clients from over 120 countries and regions"
+     ]
+    }
+   },
+   {
+    "id": "a7",
+    "publisher": "Asian Business Review",
+    "published": "2026-11-06",
+    "title": "Shoppers to spend one third of wallet across border: Euromonitor",
+    "themes": [
+     "security"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The article reports that residents are projected to spend a growing share of their money across the border, while spending at home and retail sales remain below earlier levels. It also describes forecasts for retail, tourism and consumer spending, and recommendations from a retail consultant on attracting shoppers.",
+     "institutions": [
+      "Euromonitor International",
+      "Retail Asia Summit 2026",
+      "the tourism board"
+     ],
+     "direction": "mixed",
+     "numbers": [
+      "cross-border spending share 31% in 2026",
+      "cross-border spending share about 35% by 2028",
+      "real GDP growth about 2.1% a year through 2040",
+      "Asia-Pacific real GDP growth 3.9% a year through 2040",
+      "global real GDP growth 3.0% a year through 2040",
+      "consumer expenditure growth 2.4% a year",
+      "Asia-Pacific consumer expenditure growth 3.6% a year",
+      "population aged 65 or over 38% by 2040, up from 25% today",
+      "retail sales about US$61.0 billion in 2019",
+      "retail sales about US$53.5 billion in 2025",
+      "organic retail growth about 3% a year from 2026",
+      "retail sales about US$58.5 billion in 2028",
+      "visitor shopping spending about US$5.8 billion in 2026",
+      "visitor shopping spending about US$9.0 billion by 2031",
+      "shopping share of visitor spending 42% in 2018",
+      "shopping share of visitor spending about 25% in 2026",
+      "shopping share of visitor spending 28% by 2031",
+      "inbound spending from a neighbouring country 73% by 2031",
+      "consumers planning to increase wellness spending 29% in 2026",
+      "consumers planning to increase entertainment spending 18% in 2026",
+      "e-commerce share of retail sales about 10% in 2019",
+      "e-commerce share of retail sales projected 20% in 2026",
+      "Gen Z respondents following or liking brands on social media 42%",
+      "all respondents following or liking brands on social media 36%",
+      "APAC survey respondents naming AI as the technology with the greatest business impact over five years 58%"
+     ]
+    }
+   },
+   {
+    "id": "a8",
+    "publisher": "Bloomberg.com",
+    "published": "2026-11-05",
+    "title": "Crackdown Pushes Wealthy to Gold, Lifting Jewelry Sales in the country",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "Jewelry, watch, clock and valuable-gift sales in the country rose to their highest level since 2019, as wealthy people turned to gold and gemstones to preserve wealth amid tighter controls on offshore investments. The sector’s sales grew faster than overall retail sales.",
+     "institutions": [
+      "Bloomberg AI"
+     ],
+     "direction": "improving",
+     "numbers": [
+      "sales rose 22% year-on-year to local currency 45.8 billion (US dollars 5.8 billion) in the first nine months",
+      "the sector accounted for about 15% of total retail sales"
+     ]
+    }
+   },
+   {
+    "id": "a9",
+    "publisher": "Yahoo Finance Singapore",
+    "published": "2026-11-05",
+    "title": "Bank Earnings, Neighbouring Country Investment, and Corporate Moves Lead Asia News - Yahoo Finance",
+    "themes": [
+     "edge"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "A major bank reported lower third-quarter net profit, while its net interest and fee income increased and it declared a dividend. A major technology company announced a large investment in a neighbouring country; separately, a pharmaceutical company postponed its planned offering and listing, and a technology group decided to retain a business unit after reviewing strategic options.",
+     "institutions": [
+      "DBS",
+      "Google",
+      "Alphabet",
+      "[the country] stock exchange"
+     ],
+     "direction": "mixed",
+     "numbers": [
+      "bank net profit SG$2.81 billion for the third quarter, compared with SG$2.95 billion a year earlier",
+      "net interest income SG$3.71 billion, compared with SG$3.58 billion",
+      "net fee and commission income SG$1.43 billion, compared with SG$1.36 billion",
+      "third-quarter dividend SG$0.81 per share, comprising SG$0.66 interim dividend and SG$0.15 capital return dividend",
+      "investment of $15 billion, with spending scheduled for 2027 and 2028",
+      "construction expected to contribute $1.1 billion to the neighbouring country's economy and support more than 37,000 local jobs annually over the next two years",
+      "operational facilities expected to sustain more than 9,000 jobs a year",
+      "planned offering sought to raise about [local currency]1.04 billion at a maximum offer price of [local currency]18.90 per share",
+      "expected net proceeds of about [local currency]879.3 million",
+      "shares fell nearly 11% in late-morning trading",
+      "business unit revenue expected to reach about $1.6 billion by 2027, double its 2025 level",
+      "gross margin expected to reach about 40% and segment profit margin 20%"
+     ]
+    }
+   },
+   {
+    "id": "a10",
+    "publisher": "South China Morning Post",
+    "published": "2026-11-07",
+    "title": "Why wealth managers see opportunity in the country despite a major power’s tax crackdown",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "Financial leaders at industry events largely avoided discussing the central government’s increased scrutiny of wealthy families’ overseas assets, described as a near-term hurdle for the country’s wealth management industry. They instead highlighted the country’s safe-haven appeal and growing role as a cross-border wealth hub.",
+     "institutions": [
+      "Global Financial Leaders’ Investment Summit",
+      "PWMA Wealth Management Industry Summit 2026"
+     ],
+     "direction": "mixed",
+     "numbers": []
+    }
+   },
+   {
+    "id": "a11",
+    "publisher": "https://news.brgbuildingsolutions.com/",
+    "published": "2026-11-05",
+    "title": "The Country’s Economy Grows 5.2% in Q3 2026, Supported by Strong Exports and Domestic Demand",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The country’s economy grew 5.2% year-on-year in the third quarter of 2026, with goods exports and private consumption also increasing. The government expects momentum to remain positive, while citing geopolitical tensions and tighter monetary policies by major central banks as potential risks.",
+     "institutions": [],
+     "direction": "improving",
+     "numbers": [
+      "GDP growth 5.2% year-on-year in Q3 2026",
+      "economists’ average forecast 3.6%",
+      "GDP growth 4.2% in Q2 2026",
+      "GDP growth 5.9% in Q1 2026",
+      "GDP increased 1.9% on a seasonally adjusted quarterly basis",
+      "total goods exports rose 30.4%",
+      "total goods exports rose 28.9% in Q2",
+      "imports increased 29.9%",
+      "private consumption expenditure grew 2.8%",
+      "GDP expanded 5.1% in the first three quarters of 2026"
+     ]
+    }
+   },
+   {
+    "id": "a12",
+    "publisher": "South China Morning Post",
+    "published": "2026-11-08",
+    "title": "The country makes further inroads in AI, aviation at a [another country] expo",
+    "themes": [
+     "security",
+     "broad"
+    ],
+    "ledgers": [
+     "friction"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "Industry insiders said the country is deepening ties with the [another country] in artificial intelligence, aviation and professional services. A flag carrier introduced a refrigerated sea-logistics link to a [another country] city, while technology executives described cross-border operations as becoming more seamless.",
+     "institutions": [],
+     "direction": "improving",
+     "numbers": []
+    }
+   },
+   {
+    "id": "a13",
+    "publisher": "South China Morning Post",
+    "published": "2026-11-08",
+    "title": "The country must build ‘reassuring’ environment amid political criticism: justice minister",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The justice minister said the country should focus on practical work to build a safe, convenient environment and reassure the international community amid criticism of its legal system. He said criticism over national security cases would continue but should not distract from that work.",
+     "institutions": [
+      "Secretary for Justice"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "10 countries issued a joint statement"
+     ]
+    }
+   },
+   {
+    "id": "a14",
+    "publisher": "www.info.gov.hk",
+    "published": "2026-11-06",
+    "title": "Head of government meets mayor of a major city (with photos/video) - official government website",
+    "themes": [
+     "friction"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The head of government met the mayor of a major city and discussed cooperation in trade, finance, technology, education, culture and youth exchanges. They also discussed connecting gold markets; a clearing company and a gold exchange had launched the initial phase of a delivery link, and a gold clearing and settlement system is scheduled to launch next year.",
+     "institutions": [
+      "[the country]/Shanghai Co-operation Conference mechanism",
+      "Shanghai Municipal Government",
+      "Hongqiao International Economic Forum",
+      "[the country] Special Administrative Region Government",
+      "Task Force on Supporting [another country] Enterprises in Going Global",
+      "Shanghai Gold Exchange",
+      "[the country] Precious Metals Central Clearing Company Limited"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "co-operation mechanism established in 2003",
+      "more than 400 enterprises participated in the ninth import expo this year",
+      "gold clearing and settlement system scheduled to launch in the first quarter of next year"
+     ]
+    }
+   },
+   {
+    "id": "a15",
+    "publisher": "South China Morning Post",
+    "published": "2026-11-05",
+    "title": "The country needs ‘forward-looking’ plans amid industrial chain shifts: the head of government",
+    "themes": [
+     "broad"
+    ],
+    "ledgers": [
+     "order"
+    ],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "The head of government said the country should make forward-looking plans in response to changes in global industrial chains and advances in technology and artificial intelligence. He said a government task force had helped more than 360 firms from a major trading partner establish or expand businesses in the country, with about a third setting up regional or international headquarters or corporate treasury centres.",
+     "institutions": [
+      "the government’s GoGlobal task force",
+      "Hongqiao International Economic Forum",
+      "[another country] International Import Expo (CIIE)"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "more than 360 firms helped since last year",
+      "about a third set up regional or international headquarters or corporate treasury centres"
+     ]
+    }
+   },
+   {
+    "id": "a16",
+    "publisher": "Dezeen",
+    "published": "2026-11-01",
+    "title": "Tiered immigration hub by Aedas opens at border between the country and a neighbouring country",
+    "themes": [
+     "security"
+    ],
+    "ledgers": [],
+    "body_status": "digest-only",
+    "digest": {
+     "what_happened": "Aedas completed and opened a nine-storey immigration and transport hub at a border between the country and a neighbouring country, replacing the original port. The facility combines border control, transport connections and public space, and is designed to accommodate an expected average of 200,000 passengers per day.",
+     "institutions": [
+      "Aedas"
+     ],
+     "direction": "unclear",
+     "numbers": [
+      "nine-storey facility",
+      "25,000 square metres of public space",
+      "original port opened in 1989",
+      "expected average of 200,000 passengers per day",
+      "four rail and metro lines",
+      "73 roof skylights"
+     ]
+    }
+   }
+  ],
+  "full_texts": [
+   {
+    "id": "a1",
+    "title": "Editorial | The real test begins for the new drug regulator",
+    "publisher": "South China Morning Post",
+    "body_status": "full",
+    "chars_read": 950,
+    "chars_original": 950,
+    "text": "The real test begins for the country’s new drug regulator\nUnder its new chief, the Centre for Medical Products Regulation must quickly assemble the expertise needed to bridge local strengths with a major power’s pharmaceutical strength\nLi, a [another country]-born former senior official of a major power’s Food and Drug Authority, considers the country’s “one country, two systems” governing principle to be a key part of the winning prescription for the new pharmaceutical regulation authority. The other part of the prescription is the strong pharmaceutical industry in a major power.\n“The regulatory body in a major power is strong because of its pharmaceutical industry, with both sides pushing each other forward,” he said, noting that the industry in a major power could have a similar symbiotic relationship with the country’s regulator. As a result, while other places in a region such as a neighbouring country and a major power had established regulatory agencies long ago, the country has a distinct competitive edge."
+   },
+   {
+    "id": "a2",
+    "title": "Fintech Week Wraps Up: AI Solutions Go Global via the Country, Cross-Border Connectivity Accelerates",
+    "publisher": "BigGo Finance",
+    "body_status": "full",
+    "chars_read": 8060,
+    "chars_original": 8060,
+    "text": "The five-day fintech week and startup event concluded on November 6. The event, themed \"Fintech Hub: Connecting the World, Building the Future Together,\" attracted participants from more than 120 economies and over 45,000 attendees, with more than 800 institutions and startups exhibiting. Unlike previous years, the most frequently heard keywords on this year's show floor were \"AI deployment\" and \"going global via the country\"—companies from a neighbouring country are using the country as a dual springboard for product validation and global expansion.\nThe head of investment promotion at the country's government said the event fostered meaningful connections, partnerships and business opportunities, and that the results will continue beyond the conclusion of the main forum.\nAI Agents and Cross-Border Payments Emerge as Two Main Themes\nA major technology company presented its \"AI Agent Super Factory\" solution and announced an upgrade to its security brand, launching KYA (Know Your Agent), an identity trust governance solution for the agentic AI era. The company's CEO said, \"AI to B is becoming our core focus.\" The solution currently covers industries including finance, energy, healthcare and consumer goods. According to an IDC report, the company ranks first among non-cloud vendors and fourth overall in a neighbouring country's agent development platform private deployment market.\nThe global general manager of a major international payments company said it now serves more than 2 million businesses worldwide. Since joining the country's government \"[another country] Enterprises Going Global Task Force\" professional service platform in June this year, the number of companies it serves in going global via the country has grown more than 70% year on year. The company also launched a global account service built on AI and blockchain technology, offering one-stop payment, account management, treasury and credit services for large enterprises and cross-border small and medium-sized enterprises based on multi-currency accounts and scenario-based financial solutions.\nA major technology company focused on progress in global payment network connectivity. During the event, its global payments subsidiary signed memoranda of cooperation with a major international card network and a major regional payments network respectively, having previously reached a partnership with another major international card network. The subsidiary's cross-border remittance platform now cooperates with more than 60 banks and remittance institutions worldwide, supporting remittances to a neighbouring country from more than 150 countries and regions. The company's cloud division was also named to the central bank's newly established \"Agentic Finance Expert Group,\" where it will focus on interoperability standards. A vice president of the cloud division said unified standards and protocols can reduce redundant integration and lower interaction risks.\nSelf-Evolving Financial Large Model and Cross-Border Data Verification Deployed\nA major financial technology company, together with a major university and the country's generative AI research and development center, jointly released a finance-enhanced large model. Built on RSI technology, the model achieves a 30% improvement in core financial scenarios such as customer acquisition, risk control and customer management, at only 10% of the cost of general-purpose models. The company's CEO said the country is its international headquarters, and the three parties will jointly promote in-depth AI applications in finance. The university's provost called it the industry's first self-evolving finance-enhanced large model and expressed hope that its deployment in the country will enhance the capital's competitiveness as an international financial center.\nA digital bank and its technology affiliate focused on exporting digital financial infrastructure. As a neighbouring country's first digital bank, it has served more than 450 million individual customers and more than 8.4 million corporate customers applying for loans. Its self-developed fully distributed core system handles a peak of more than 1.47 billion financial transactions per day, with product availability exceeding 99.999%, and has deployed more than 100 vertical AI applications and over 90 digital employees.\nThe cross-border data verification platform showcased by the bank's technology affiliate now covers 24 institutions and 13 application scenarios, completing more than 50,000 verifications, facilitating 2.4 billion local currency (approximately 306.1 million US dollars) in cross-border credit financing, and providing cross-border medical imaging verification services to more than 10,000 residents of the country. In September this year, the platform was included as a key initiative in the country's first Five-Year Development Plan and the head of government's 2026 Policy Address.\nGoing-Global Paths Gradually Take Shape\nThe country's value as a hub is particularly evident in the going-global chain. An AI-native digital bank empowered by a major technology company in a neighbouring country gained 1.2 million users and processed more than 25 million transactions within less than a year of launch. A financial technology company helped a consumer credit institution in a neighbouring country build and upgrade its intelligent credit system and renewed the contract for three years this year. By the first half of 2026, the digital bank's technology affiliate had cooperated with more than 35 enterprises in over ten countries and regions along a major international infrastructure initiative, with signed contracts worth over 100 million US dollars.\nThe financial technology company also showcased its intelligent visual anti-fraud strategy platform, which, backed by a million-level Deepfake sample library, achieves end-to-end recognition accuracy exceeding 99%. It has been admitted to the central bank's GenA.I. regulatory sandbox and signed a related construction project with the country's police force.\nEcosystem-level cooperation is also expanding in parallel. A global consulting firm and the country's technology park held the annual results day of the Asia-Pacific Fintech Innovation Lab, showcasing solutions from eight startups selected for the 2026 program. A major index provider and the country's technology park launched a one-stop index design solution under the \"Thematic Index Exploration Program,\" using generative AI to improve the efficiency of thematic index development. A fintech association from a major city in a neighbouring country led a delegation of 20 companies to exhibit in the country for the fourth consecutive year.\nMarket Impact\nJudging from the signals sent by this year's fintech week, the going-global path of companies from a neighbouring country is shifting from single-product exports to a parallel approach of \"standards participation plus localized operations.\" The cloud division's entry into the central bank's agentic finance expert group and the inclusion of the digital bank's technology affiliate's cross-border data verification platform in the country's top-level design mean that companies from a neighbouring country are no longer merely technology suppliers in the country, but participants in regional rule-making.\nFor investors, what is worth watching is the change in the revenue structure of such businesses: overseas contracts and localized service revenue at entities such as major technology companies and digital bank technology affiliates are reaching scale, while the country's validation costs as a \"sandbox\" remain relatively manageable. IT spending in the financial sectors of emerging markets such as a neighbouring region is expected to maintain a compound annual growth rate of more than 12% through 2030, offering predictable incremental space for companies going global via the country. However, regulatory coordination on cross-border data flows and differing compliance requirements across jurisdictions remain the main variables affecting the pace of deployment."
+   },
+   {
+    "id": "a3",
+    "title": "Country Forms Team to Support Crypto-Asset Reporting Rules",
+    "publisher": "TOKENPOST",
+    "body_status": "full",
+    "chars_read": 973,
+    "chars_original": 973,
+    "text": "The country formed a team to provide technical support and answer industry questions on crypto-asset reporting rules taking effect in 2027.\nThe team will provide technical support and answer industry questions as registration and recordkeeping requirements approach their 2027 start.\nThe country formed a team to provide technical support and answer industry questions on crypto-asset reporting rules taking effect in 2027.\nProviders with a reporting connection to the country will have to register with the tax department and keep due-diligence records under the framework. These requirements are scheduled to start in 2027.\nBitcoin (BTC), Ether (ETH) and Solana are generally understood to fall within the rules.\nThe first list of partner jurisdictions will determine which foreign tax authorities can access transaction data from platforms in the country after 2028. The team is one of several arrangements planned to support the framework’s implementation. The development adds an update to the country’s crypto reporting law, which starts collection in 2027."
+   }
+  ],
+  "evidence_coverage_components": {
+   "note": "Computed from what you were sent. Do not return a coverage figure of your own.",
+   "components": {
+    "article_volume": 0.8,
+    "body_depth": 0.5938,
+    "indicator_resolution": 0.8333,
+    "freshness": 0.9286
+   },
+   "weights": {
+    "article_volume": 0.3,
+    "body_depth": 0.2,
+    "indicator_resolution": 0.35,
+    "freshness": 0.15
+   }
+  }
+ }
+}

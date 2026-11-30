@@ -1,0 +1,5 @@
+{
+  "source_url": "https://news.google.com/rss/search?q=%22Portugal%22+economy&hl=en-US&gl=US&ceid=US%3Aen",
+  "fetched": "2026-11-29",
+  "trimmed": "kept the first 5 of 100 <item>s; item 2: <pubDate> removed; item 3: <link> replaced with a publisher URL"
+}
