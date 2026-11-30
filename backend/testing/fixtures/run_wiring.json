@@ -20,6 +20,10 @@
   {
    "date": "2026-11-30",
    "reason": "the wiring database stamps indicator_series.created_at from the frozen clock, so the IMF value's fetch date no longer follows the machine's date"
+  },
+  {
+   "date": "2026-11-30",
+   "reason": "the masked digest prompt tells the model to open what_happened with the relation when the article is mainly about another country (deferred 9, first bullet)"
   }
  ],
  "scenarios": [
@@ -2644,7 +2648,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "0e3f9c64cd8ebf14c11695475f55cae5c8302f03e40eb7b068b21c0b95ef7862",
+     "messages": "11b5a9f82cb1d902a2a67bf88341e79a32cca63ea78ad1f61f56b4fa583ee930",
      "nth": 1
     },
     {
@@ -2653,7 +2657,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "78843c834f5bd1322955869e1d1a76dab118ce93f8431a58484afd3c26b545ad",
+     "messages": "dea06b33bdccf24b8ad50bf712031ed77726d8cc3e2334fb7aec7111cec3fc1b",
      "nth": 1
     },
     {
@@ -2662,7 +2666,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "19cf9f976731f1d4a04bb5c8a416b7f226657e6e0f1f7a11a2627d1ddd8ff0b8",
+     "messages": "457437d1672015ff7fb35e5216178dee4409039630259c067bd8e841786f0fca",
      "nth": 1
     },
     {
@@ -2671,7 +2675,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "f75b1277ad1b5252e605a6e4d8744fac89c4a3c3c0da1926150a4ccae5d5aab4",
+     "messages": "87ae1a0877c131d0d067f679bc876ba59bdf2a281ca39b8dee29d54c6f533efa",
      "nth": 1
     },
     {
@@ -2680,7 +2684,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "84abc92c6c1403ba813fa260e5f9a4c3317a667d2152bb8b38e2f892f553e169",
+     "messages": "ecc3430129c4e118062d5222d60e221e6c150c4f0882f3bce507f77ed6630657",
      "nth": 1
     },
     {
@@ -2689,7 +2693,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "e1ea5f2437fb7d3b8c24f936111b709ac024f90b35c0902f8002fb9ee59f8ba3",
+     "messages": "59cc2678520e2db5f016fb8b4764a8dc2240e1361c599430ecf370bca60653b4",
      "nth": 1
     },
     {
@@ -2698,7 +2702,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "be5d5f5f0b86fd956fb69a8017315d0afb623ddc71e430fa84aba1bf524e574d",
+     "messages": "08a1f6d2e4389d658030428d178d0c9fea1eb6af996129c5c185cefa9d2f977e",
      "nth": 1
     },
     {
@@ -2707,7 +2711,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "1b9f8adeac83d600bc71d86b8bee37baa16e412627a4f0b6446cae8b01e5cd68",
+     "messages": "200cb296a229c2c93b51c12a05b61cf8a0f23cd6c7dd1c254830b75f29237143",
      "nth": 1
     },
     {
@@ -2716,7 +2720,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "a06e4efa68f20c1e36540647406033014a50630c64e00d52326e5efee0766ba2",
+     "messages": "767c7be24231f4e2f3f9d88d38e3a5d370b3f280dc7105bbfddc38e9c9f1626b",
      "nth": 1
     },
     {
@@ -2725,7 +2729,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "d38391bd57b834f15dc1f0645f0202ae743d4300468565f231c976330c5fffb8",
+     "messages": "681198558ba89c6712f7de7ae94877cd5fc120f9969d5d10f7030eb1a2707f24",
      "nth": 1
     },
     {
@@ -2734,7 +2738,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "a5c4a80abeda8916cddb9e7f853c9fd5508a5d2fdc634756512253e3e525a14a",
+     "messages": "f5930c5578186179cf384d2b81d12ae88c08d25e485f83b54f6188afccfa0595",
      "nth": 1
     },
     {
@@ -2743,7 +2747,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "daebf8df62048c836936e7f51585097ebd496c13e8afaf2aad6574d8bdce876b",
+     "messages": "b810534ff67e6969816b5b3af2efe3d8cf1a2ce56bbba25ff524153a645d7b9b",
      "nth": 1
     },
     {
@@ -2752,7 +2756,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "d9c09b797962fab822d1fef3b2bfdc8e0f0653bc0ca1a29e8e231f3fe12bbcdf",
+     "messages": "f92c90609da00ae563303d24e77ae68ce47f1d4d32154fd06e67c253218e8ca4",
      "nth": 1
     },
     {
@@ -2761,7 +2765,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "a284faab3f867d9594807a04c5e2092e8514180b97c5e9939d37e991e65cdf04",
+     "messages": "ad2ed6254c1e8c3dd5c9b6694fad87909fe048da9dc35fe5bfaac7953710f62f",
      "nth": 1
     },
     {
@@ -2770,7 +2774,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "e4dfe30c1ee4bfb5d3a74cc163471ecddde8cf1d601aabf3effb330af262e33d",
+     "messages": "065eb1a340a304bd65889adf1428548544708224ddb2bbe2dcdb6c142a6ba99a",
      "nth": 1
     },
     {
@@ -2779,7 +2783,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "7bbf42c6ce0df9902a7ecd1457a68ffb1ad0c219786844290bd93b3b56fbe998",
+     "messages": "bf8f14b16ed823f9c4f78e9004401bf361bfc4501577e5ea0862fcf9aca2593e",
      "nth": 1
     },
     {
@@ -2788,7 +2792,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "2bb009fe934cf73d44f76c2c979c2c85686025fe2ee9a5e7c5103492fa9e01b0",
+     "messages": "a2972b7b3efc63c110942e39e02d220459accc500c33e5b7ff49e87d2c12de87",
      "nth": 1
     },
     {
@@ -2797,7 +2801,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "c1e45ea59be5bd58e4ec5b78e96a071b3435f8b582950979c2e93345fbfcd47b",
+     "messages": "191a5884ecf3bc1c0e76cbf7cf1dd261037cda6539fda3bc8ea252076e861140",
      "nth": 1
     },
     {
@@ -2806,7 +2810,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "89a8de68faafbf325f417bf4b3f3cc843c17def0898eb7a230cb10f59a42ed5f",
+     "messages": "cac25fe985f8d827f39f23ef62e68f87c82e9cd6d44963f81ee3bd788ca363b4",
      "nth": 1
     },
     {
@@ -2815,7 +2819,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "d400f26bddb121b3f5dc179041a2732c345e3b73dd3a0545308bbfb525d4187e",
+     "messages": "334ef2e931a2371b9bc3ad23366912ff331d9e3436b87e5dfa2e57f506c11568",
      "nth": 1
     },
     {
@@ -2831,11 +2835,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 31a725",
+         "masked_title": "Officials approve measure bf91ec",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 31a725 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure bf91ec after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2846,11 +2850,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure f4c483",
+         "masked_title": "Officials approve measure 6c36fd",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure f4c483 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 6c36fd after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2861,11 +2865,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 3b1150",
+         "masked_title": "Officials approve measure e948ac",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 3b1150 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure e948ac after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2876,11 +2880,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 2b2647",
+         "masked_title": "Officials approve measure cbd74c",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 2b2647 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure cbd74c after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2891,11 +2895,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure cb4a17",
+         "masked_title": "Officials approve measure 226500",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure cb4a17 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 226500 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2906,11 +2910,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 14bc13",
+         "masked_title": "Officials approve measure d25edb",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 14bc13 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure d25edb after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2921,11 +2925,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 1f2a16",
+         "masked_title": "Officials approve measure 913815",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 1f2a16 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 913815 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2936,11 +2940,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure f52593",
+         "masked_title": "Officials approve measure 5021c1",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure f52593 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 5021c1 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2951,11 +2955,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 6d7d6c",
+         "masked_title": "Officials approve measure 6d7194",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 6d7d6c after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 6d7194 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2966,11 +2970,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 0dc865",
+         "masked_title": "Officials approve measure 66962d",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 0dc865 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 66962d after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2981,11 +2985,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 9ea615",
+         "masked_title": "Officials approve measure 52c569",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 9ea615 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 52c569 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -2996,11 +3000,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 8eb3dc",
+         "masked_title": "Officials approve measure 36662f",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 8eb3dc after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 36662f after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3011,11 +3015,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure e36c59",
+         "masked_title": "Officials approve measure b7b858",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure e36c59 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure b7b858 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3026,11 +3030,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 62cd07",
+         "masked_title": "Officials approve measure 754207",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 62cd07 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 754207 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3041,11 +3045,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure afe541",
+         "masked_title": "Officials approve measure 9b144f",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure afe541 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 9b144f after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3056,11 +3060,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure ee8222",
+         "masked_title": "Officials approve measure f97926",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure ee8222 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure f97926 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3071,11 +3075,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure eaca03",
+         "masked_title": "Officials approve measure f68d5d",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure eaca03 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure f68d5d after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3086,11 +3090,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure e85f1e",
+         "masked_title": "Officials approve measure f301ce",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure e85f1e after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure f301ce after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3101,11 +3105,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure a74972",
+         "masked_title": "Officials approve measure e6aade",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure a74972 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure e6aade after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -3116,11 +3120,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure e464ab",
+         "masked_title": "Officials approve measure c5dcb3",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure e464ab after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure c5dcb3 after a long debate and set a vote for 14 December 2026."
         }
        ]
       ]
@@ -3130,7 +3134,7 @@
       "kind": "digest",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "392ceb02f660888d334e3f87f694fb3c593290b1367e1655efa5cf8247ce96b3"
+      "version": "3acd0446a9f2932fe002d60172b5ef14d7a638a536788fb320043763e4a18606"
      }
     },
     {
@@ -4038,14 +4042,14 @@
      "args": [
       [
        [
-        "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca",
+        "8c0fa3848bb49ff21d4417cb34382d65c02b43b403c4acd07c8ba6ecb6f259c6",
         {
          "country_label": "the country",
          "mode": "masked",
          "payload_fingerprint": "dd2ee8eebd3dd7bef62fa8a4e8e6190bfa9fac9809642b4a95b222c5867be6a0",
          "run_date": "2026-11-30",
          "sent": {
-          "sha256": "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca",
+          "sha256": "8c0fa3848bb49ff21d4417cb34382d65c02b43b403c4acd07c8ba6ecb6f259c6",
           "chars": 15553
          },
          "tokens": 3888
@@ -4073,7 +4077,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "dcb64bcd2c563cd943770e0b24c81b4175011e08b1d12b492fda9d421e4dfacc",
+     "messages": "b078013e80cf810059a9cac2439f9890b531c6097db80c91e49cd7ab941edf6c",
      "nth": 1
     },
     {
@@ -4082,7 +4086,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "dcb64bcd2c563cd943770e0b24c81b4175011e08b1d12b492fda9d421e4dfacc",
+     "messages": "b078013e80cf810059a9cac2439f9890b531c6097db80c91e49cd7ab941edf6c",
      "nth": 2
     },
     {
@@ -4091,7 +4095,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "dcb64bcd2c563cd943770e0b24c81b4175011e08b1d12b492fda9d421e4dfacc",
+     "messages": "b078013e80cf810059a9cac2439f9890b531c6097db80c91e49cd7ab941edf6c",
      "nth": 3
     },
     {
@@ -4293,7 +4297,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "6562d48d8840c3a956969b635942ec1ca11e7d3780e3bec2a68a513f84f55f3f",
+         "sha256": "fc6d657f4571bb60f6dcf2437fd639855c593d4c1dbf6f89fa3e166d65365d2b",
          "chars": 2893,
          "keys": [
           "articles",
@@ -4410,7 +4414,7 @@
        "run_date": "2026-11-30",
        "score_12m": 23,
        "score_3m": 26,
-       "scorer_input_sha256": "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca",
+       "scorer_input_sha256": "8c0fa3848bb49ff21d4417cb34382d65c02b43b403c4acd07c8ba6ecb6f259c6",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
@@ -4631,7 +4635,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "e31f1a1f71e0f6e68650afbbe4adb788ad31f78f742a367e75aa82fe169accca"
+       "scorer_input_sha256": "8c0fa3848bb49ff21d4417cb34382d65c02b43b403c4acd07c8ba6ecb6f259c6"
       },
       "run_date": "2026-11-30",
       "variant": "gpt-6-luna@low"
@@ -5766,7 +5770,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "c073911e324b3963ff17c738c6f7adea0cf2857f6ce7efe28263726cda6dc7da",
+     "messages": "69f77a50a440c1408ca052b9d570e4627f85d9bf9bea424cb6c02ff6c04c9942",
      "nth": 1
     },
     {
@@ -5775,7 +5779,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "0b561d894250463460e9dad1b17efcf177cf07dc1ee856207eb55ce3de30391f",
+     "messages": "02d87630e29724138567dd034ecd6c2551f1d261a833dda3afade7a2a9a81efa",
      "nth": 1
     },
     {
@@ -5784,7 +5788,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "66084a67af61264ec882c05cdc19802f68a22a128da2726f8df36993b17f5395",
+     "messages": "704bd47325d60aff0e2a3e6b61422a888db6447e7fc294e9023f6407e5e345d2",
      "nth": 1
     },
     {
@@ -5793,7 +5797,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "830e43e3c71a9bde70dafdd32ad21a850865223a7658ca0b4a4808cee7c21c1a",
+     "messages": "e3746907e523a5c8b41aa09ace3e426cfe7fa4118a32b572b71bc653ac9362b2",
      "nth": 1
     },
     {
@@ -5802,7 +5806,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "874e97760bdfb7f6461badd5d9512f8ae0d06deb196ad217caa785f60e2d383f",
+     "messages": "d1ff7d4d01a02ab962dc55297f7b97dfbb948148fee89efa3f17b4e60d22cadb",
      "nth": 1
     },
     {
@@ -5811,7 +5815,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "ea8d75eec05c5f6e90c2b53f97168a22ab3a2d9a9c0a1f89906d97e2e6943019",
+     "messages": "a8466d56f08413c07bf7cbf4400eda6004af70a70a165eb7b5e12ef68459981b",
      "nth": 1
     },
     {
@@ -5820,7 +5824,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "2cf04664fd45335d99b13e5a3bb61ff70d6de3565fea608f51d17cbfde57f66c",
+     "messages": "973f14fd23842fa0c7e7ea065c1ef5144a8720dc9628a83ba0821e8fc03e8ad3",
      "nth": 1
     },
     {
@@ -5829,7 +5833,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "0d3ba4c026bc2ce84c60ebcdee671f2aa0e92020f83f0c6a2ffea31c0f7ba997",
+     "messages": "9a855ba4a62e323447345b63928c9137cd2ab1e0b9d9e8e999866aea9a0db504",
      "nth": 1
     },
     {
@@ -5838,7 +5842,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "e987cee7d44d9ea34bfab7b9d957ff9af88b23fc0ca979162402c77c15957764",
+     "messages": "e3682b7045398b261f7eab89154b77a0d9a2d0172deb70eccc1bdf53cc1f16fb",
      "nth": 1
     },
     {
@@ -5847,7 +5851,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "0ac8948d593fe8300aae3884caf26ebd9f8c01adde16d9ff0070116512c2a442",
+     "messages": "6aaf9c9fd41089cad4186fc2518a86426bacb873f6c97d5a5a520d7d8c3930da",
      "nth": 1
     },
     {
@@ -5856,7 +5860,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "f83553756ff47f8fbb262dc811ad62fc785b11cfd9aafb45654cc047677b8a02",
+     "messages": "02ddd5d47e6cdd903cd3012ad7756152c6dffe0287036fbf2e400336b77130bd",
      "nth": 1
     },
     {
@@ -5872,11 +5876,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 1c37d0",
+         "masked_title": "Officials approve measure 65b222",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 1c37d0 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 65b222 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5887,11 +5891,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 07272b",
+         "masked_title": "Officials approve measure 721227",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 07272b after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 721227 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5902,11 +5906,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure c0ff07",
+         "masked_title": "Officials approve measure 2c82d0",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure c0ff07 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 2c82d0 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5917,11 +5921,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure af6205",
+         "masked_title": "Officials approve measure 270ed5",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure af6205 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 270ed5 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5932,11 +5936,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 73714f",
+         "masked_title": "Officials approve measure 3db944",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 73714f after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 3db944 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5947,11 +5951,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 05f382",
+         "masked_title": "Officials approve measure 524788",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 05f382 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 524788 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5962,11 +5966,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure da65df",
+         "masked_title": "Officials approve measure b6ae62",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure da65df after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure b6ae62 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5977,11 +5981,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure c3cc6d",
+         "masked_title": "Officials approve measure bc5ec6",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure c3cc6d after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure bc5ec6 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -5992,11 +5996,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 3b563d",
+         "masked_title": "Officials approve measure cdc5c5",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 3b563d after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure cdc5c5 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -6007,11 +6011,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 37c731",
+         "masked_title": "Officials approve measure 1247b3",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 37c731 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 1247b3 after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -6022,11 +6026,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 7757bb",
+         "masked_title": "Officials approve measure 9fce03",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 7757bb after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 9fce03 after a long debate and set a vote for 14 December 2026."
         }
        ]
       ]
@@ -6036,7 +6040,7 @@
       "kind": "digest",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "392ceb02f660888d334e3f87f694fb3c593290b1367e1655efa5cf8247ce96b3"
+      "version": "3acd0446a9f2932fe002d60172b5ef14d7a638a536788fb320043763e4a18606"
      }
     },
     {
@@ -6475,7 +6479,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "137c0a25f1aec2a3d37e7e524522a87d6e8fd901c8b2b3f73e22b6f5785a6cb6",
+     "messages": "0ab9e5a5e82188123ec68a7a84977822ab73512e2d3429fe08d843de4a9e0e1f",
      "nth": 1
     },
     {
@@ -6484,7 +6488,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "daefe7de52dcc72d061816ed9db1682a8a44ddabd72c6f348ec0efea04738437",
+     "messages": "8d4f1f51d19f31f8e13073f3940c3ee42e54a7d68196a63282d8684e967523e1",
      "nth": 1
     },
     {
@@ -6493,7 +6497,7 @@
      "model": "gpt-6-luna@none",
      "max_tokens": 800,
      "schema": "bcecc501879445af",
-     "messages": "225b79e7ea98aa72d14533b988b4d306ddc568d5a70738ba68a605f79c512c25",
+     "messages": "65df303ba4ba7c345f5c8fce033f608183359040ae2fe37f3d2817ceb780ab80",
      "nth": 1
     },
     {
@@ -6509,11 +6513,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 368f29",
+         "masked_title": "Officials approve measure 97537f",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 368f29 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 97537f after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -6524,11 +6528,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure 5ea521",
+         "masked_title": "Officials approve measure 550bba",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure 5ea521 after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure 550bba after a long debate and set a vote for 14 December 2026."
         }
        ],
        [
@@ -6539,11 +6543,11 @@
          "institutions": [
           "the ministry"
          ],
-         "masked_title": "Officials approve measure e82cde",
+         "masked_title": "Officials approve measure b1e2ed",
          "numbers": [
           "3 billion"
          ],
-         "what_happened": "Officials in the country approved measure e82cde after a long debate and set a vote for 14 December 2026."
+         "what_happened": "Officials in the country approved measure b1e2ed after a long debate and set a vote for 14 December 2026."
         }
        ]
       ]
@@ -6553,7 +6557,7 @@
       "kind": "digest",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "392ceb02f660888d334e3f87f694fb3c593290b1367e1655efa5cf8247ce96b3"
+      "version": "3acd0446a9f2932fe002d60172b5ef14d7a638a536788fb320043763e4a18606"
      }
     },
     {
@@ -7091,14 +7095,14 @@
      "args": [
       [
        [
-        "c093871a7cd17b47ea59af2f48193cbf0e73f2530621e21c28767ccb0bf5b3d4",
+        "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5",
         {
          "country_label": "the country",
          "mode": "masked",
          "payload_fingerprint": "b5a69696f1e0bd28a3d7514995dc942f1782460dbacf3fc7a4fd7bd5eca0d49b",
          "run_date": "2026-11-30",
          "sent": {
-          "sha256": "c093871a7cd17b47ea59af2f48193cbf0e73f2530621e21c28767ccb0bf5b3d4",
+          "sha256": "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5",
           "chars": 13266
          },
          "tokens": 3316
@@ -7126,7 +7130,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8268cb7d6b54fdf4974a4e4da28451c2a3071a43190612adfe815b2cdf420973",
+     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
      "nth": 1
     },
     {
@@ -7135,7 +7139,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8268cb7d6b54fdf4974a4e4da28451c2a3071a43190612adfe815b2cdf420973",
+     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
      "nth": 2
     },
     {
@@ -7144,7 +7148,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8268cb7d6b54fdf4974a4e4da28451c2a3071a43190612adfe815b2cdf420973",
+     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
      "nth": 3
     },
     {
@@ -7153,7 +7157,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8268cb7d6b54fdf4974a4e4da28451c2a3071a43190612adfe815b2cdf420973",
+     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
      "nth": 4
     },
     {
@@ -7162,7 +7166,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "8268cb7d6b54fdf4974a4e4da28451c2a3071a43190612adfe815b2cdf420973",
+     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
      "nth": 5
     },
     {
@@ -7297,7 +7301,7 @@
        "information_score": 37,
        "manifest": {
         "census": {
-         "sha256": "31cd4cdfc3a263b44487a2a17b63ce1d43be18bf699b5c7f1b88cb6f4ce1d7f2",
+         "sha256": "486854140aa6e07d157383bca0b631eb2541a8132095b3066f750f9fabed4133",
          "chars": 2825,
          "keys": [
           "articles",
@@ -7408,7 +7412,7 @@
        "run_date": "2026-11-30",
        "score_12m": 37,
        "score_3m": 40,
-       "scorer_input_sha256": "c093871a7cd17b47ea59af2f48193cbf0e73f2530621e21c28767ccb0bf5b3d4",
+       "scorer_input_sha256": "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
@@ -7687,7 +7691,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "c093871a7cd17b47ea59af2f48193cbf0e73f2530621e21c28767ccb0bf5b3d4"
+       "scorer_input_sha256": "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5"
       },
       "run_date": "2026-11-30",
       "variant": "gpt-6-luna@low"
@@ -10210,14 +10214,14 @@
      "args": [
       [
        [
-        "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a",
+        "9f05e1b8b554798eb080c001dd0c0f4914d1d4db10d522c4ee6dc8ccb3a037ad",
         {
          "country_label": "the country",
          "mode": "masked",
          "payload_fingerprint": "dd2ee8eebd3dd7bef62fa8a4e8e6190bfa9fac9809642b4a95b222c5867be6a0",
          "run_date": "2026-12-01",
          "sent": {
-          "sha256": "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a",
+          "sha256": "9f05e1b8b554798eb080c001dd0c0f4914d1d4db10d522c4ee6dc8ccb3a037ad",
           "chars": 15553
          },
          "tokens": 3888
@@ -10245,7 +10249,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "1f7e6c5c33499573723abe446d728ad7ffe1ec6e7f1d9a1e745882a0afc78972",
+     "messages": "7fdbb569068e86b80e955d6d6a3ebb9a4f545b02a595e5625133560e39db9b0a",
      "nth": 1
     },
     {
@@ -10254,7 +10258,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "1f7e6c5c33499573723abe446d728ad7ffe1ec6e7f1d9a1e745882a0afc78972",
+     "messages": "7fdbb569068e86b80e955d6d6a3ebb9a4f545b02a595e5625133560e39db9b0a",
      "nth": 2
     },
     {
@@ -10263,7 +10267,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "ca2f757d5e6b3afa",
-     "messages": "1f7e6c5c33499573723abe446d728ad7ffe1ec6e7f1d9a1e745882a0afc78972",
+     "messages": "7fdbb569068e86b80e955d6d6a3ebb9a4f545b02a595e5625133560e39db9b0a",
      "nth": 3
     },
     {
@@ -10447,7 +10451,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "826139cb2453bb4203a0ab3bab3b3747912b291ebc748a0a2ff4672c98171ddd",
+         "sha256": "e22adb39fbd70c5b8681455a94ca26aced5f9fb8bcdea5a49b44b9c120ee69a8",
          "chars": 2893,
          "keys": [
           "articles",
@@ -10564,7 +10568,7 @@
        "run_date": "2026-12-01",
        "score_12m": 23,
        "score_3m": 26,
-       "scorer_input_sha256": "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a",
+       "scorer_input_sha256": "9f05e1b8b554798eb080c001dd0c0f4914d1d4db10d522c4ee6dc8ccb3a037ad",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
@@ -10785,7 +10789,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "8763b564f495e3d55174ce4fee4c9ed0f11e2d384d4234facbd84705a2602e6a"
+       "scorer_input_sha256": "9f05e1b8b554798eb080c001dd0c0f4914d1d4db10d522c4ee6dc8ccb3a037ad"
       },
       "run_date": "2026-12-01",
       "variant": "gpt-6-luna@low"

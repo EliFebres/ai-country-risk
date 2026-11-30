@@ -44,6 +44,8 @@ One line per decision: the date, the decision, and the evidence it rested on. Th
 - 2026-11-29: masking stays although `gpt-6-luna` names all six test payloads at 0.99 from content alone; named against masked twins, `score_12m` differed by at most 1 point, with four ledgers more than 5 apart. [model-switch-luna.md 2e, 7a 2a]
 - Date not recorded: the outlook's masked payloads are checked with the identifiability probe written for the scorer's, one definition, so both measurements ask the same question.
 
+- 2026-11-30: the masked digest prompt ends its masking block with the brief's sentence, verbatim: an article mainly about another country opens `what_happened` with its relation. Measured on seven stored articles (one run each; US a4, a12 and KW a4, a12 own, the US Canada budget and KW's T5 a8 and a10 spillovers, 2026-11-29 backup): Kuwait's spillovers open "In a regional rival, …" and "In a major power, …", own articles never open with a relation, 10 first-draft gazetteer hits; the Canada budget still opens "The country's government …" (5 of 5). Three other wordings were measured and rejected (deferred.md §9). Masked digests regenerate on next use; `MASKED_DIGEST_PROMPT_VERSION` 41e2b4ab → e7dee827. (Eli's decision.)
+
 ## Scorer and vote
 
 - 2026-09-22: a "three-door" event test (capacity, cost, knowability) was written into the scoring prompt as a reconstruction, not a recovered definition, and removed on 2026-11-06 with the number it fed; never measured. [three-door-test.md]

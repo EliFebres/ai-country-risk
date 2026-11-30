@@ -4714,7 +4714,7 @@
       ],
       "kind": "digest",
       "mode": "masked",
-      "version": "392ceb02f660888d334e3f87f694fb3c593290b1367e1655efa5cf8247ce96b3"
+      "version": "3acd0446a9f2932fe002d60172b5ef14d7a638a536788fb320043763e4a18606"
      }
     ],
     "writes": [
@@ -4731,7 +4731,7 @@
        "chars": 446,
        "sha256": "e84e4ec7a63baa458fd88917132c98120e3fd6dd01e3fd8d9649842d129f8b20"
       },
-      "version": "392ceb02f660888d334e3f87f694fb3c593290b1367e1655efa5cf8247ce96b3"
+      "version": "3acd0446a9f2932fe002d60172b5ef14d7a638a536788fb320043763e4a18606"
      }
     ]
    },
@@ -4750,9 +4750,9 @@
      "include_raw": true,
      "messages": [
       {
-       "chars": 5945,
+       "chars": 6158,
        "role": "SystemMessage",
-       "sha256": "5181d9c7e45f69799570a3011a4caa2e7870d2b564ae48602cb240a1a497cbd1"
+       "sha256": "ca99cc21aed5ad93be6ac2e19bf00e76137da50f1f5fc6adcc37db42c4153782"
       }
      ],
      "schema": {
@@ -4775,9 +4775,9 @@
      "include_raw": true,
      "messages": [
       {
-       "chars": 6076,
+       "chars": 6289,
        "role": "SystemMessage",
-       "sha256": "9bafdd235400ec525c47f95f94735849dc38a79736b69b672505545bb7477a6e"
+       "sha256": "291fad55c5ed2f7ac40c9b64fd1832b40687eea37498b70f1cd78393e41b84aa"
       }
      ],
      "schema": {
@@ -4800,9 +4800,9 @@
      "include_raw": true,
      "messages": [
       {
-       "chars": 5934,
+       "chars": 6147,
        "role": "SystemMessage",
-       "sha256": "bde46573c90785eb51a3d15e925d01ffe458376a5814fc5f4e85d42b97c5d620"
+       "sha256": "94654b4de1137d181e922af80720c10606dfeecb1524f7be5f15ff638c4b3f46"
       }
      ],
      "schema": {
@@ -8496,8 +8496,8 @@
    "sha256": "14e52a025aba8e4347f4c7cb63ba0fe77a0be5c9b0ba96efb04a81e5de866e1f"
   },
   "prompt.masked_digest.template": {
-   "chars": 3470,
-   "sha256": "fc05870a6ebccc2915ac09ed706eba0b5f3c028c39880c183689dbd54cf07393"
+   "chars": 3683,
+   "sha256": "d7dface39ce1185417c516f2e9a20a2ab0b64c4352f21786025885b929169bec"
   },
   "prompt.outlook.no_open_items": "<none>",
   "prompt.outlook.system_filled": {
@@ -11033,7 +11033,7 @@
   "version.DIGEST_PROMPT_VERSION": "c54e4046d2613330d830ce98d98738385f81ae9b9854068d7b54afbb43f213fd",
   "version.EXPOSURE_CARDS_VERSION": "b464281727c9c0700f72c79609d61b28ca77080d02b7c2e978548213b9e67cfa",
   "version.GAZETTEER_VERSION": "58588569283f1d6cc1e3a1150686bf20a5073ccaf9cf2b7ec67a988dbe6328db",
-  "version.MASKED_DIGEST_PROMPT_VERSION": "41e2b4abe2d92e7478c9e60806cdaa1d47119e82704197363b0ee68410a87268",
+  "version.MASKED_DIGEST_PROMPT_VERSION": "e7dee8279af5d24006d564c548b1cc735f3b1ae92f895537b33e7c2b65e7ffa1",
   "version.OUTLOOK_PROMPT_VERSION": "c2118e285c0d662fab87f98706135316e4639690f358552b3f46b7e99bc22578",
   "version.OUTLOOK_SCHEMA_VERSION": "c4f1d430af3f9c708182cd1b97781de6736b98e5fe0c7cf4d106ffb0aef6d12f",
   "version.PROMPT_VERSION": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
@@ -11048,7 +11048,7 @@
    "snippet": "f6841f7e0ab0bf929ca2581c24e7240eda90b0fe64ef40d6ea2ba30b590df8b0"
   },
   "version.cache.gate_default": "471528ebf5de0e5e91dced9d460a2026047feb5754e6b67b939c59718d6b683a",
-  "version.cache.masked_digest": "392ceb02f660888d334e3f87f694fb3c593290b1367e1655efa5cf8247ce96b3",
+  "version.cache.masked_digest": "3acd0446a9f2932fe002d60172b5ef14d7a638a536788fb320043763e4a18606",
   "version.cache.rewrite": "741bf925ab26de82f13c7567ed52922a0320c83ae2bc2885cf345d9837f66d3c",
   "version.canary.kind": "canary",
   "version.canary.references": {
@@ -12042,6 +12042,38 @@
    ],
    "prefix": "version.DATA_VERSION",
    "reason": "new key: the data half's version stamp"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "prompt.masked_digest.template"
+   ],
+   "prefix": "prompt.masked_digest.template",
+   "reason": "the masked digest prompt tells the model to open what_happened with the relation when the article is mainly about another country (deferred 9, first bullet)"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "version.MASKED_DIGEST_PROMPT_VERSION"
+   ],
+   "prefix": "version.MASKED_DIGEST_PROMPT_VERSION",
+   "reason": "the masked digest prompt tells the model to open what_happened with the relation when the article is mainly about another country (deferred 9, first bullet)"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "version.cache.masked_digest"
+   ],
+   "prefix": "version.cache.masked_digest",
+   "reason": "the masked digest prompt tells the model to open what_happened with the relation when the article is mainly about another country (deferred 9, first bullet); masked digests regenerate on next use"
+  },
+  {
+   "date": "2026-11-29",
+   "keys": [
+    "call.masked_digest"
+   ],
+   "prefix": "call.masked_digest",
+   "reason": "the masked digest prompt tells the model to open what_happened with the relation when the article is mainly about another country (deferred 9, first bullet)"
   }
  ]
 }

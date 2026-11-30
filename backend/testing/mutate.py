@@ -154,6 +154,9 @@ MUTATIONS = [
     ("published watch title: no bracket", "backend/llm/watch.py",
      'filled = _SPACE.sub(" ", filled.replace("[", "").replace("]", "")).strip()', "filled = filled"),
 
+    ("masking: another country's article opens with its relation", "backend/llm/prompts/masked_digest.txt",
+     " If the article is mainly about a country other than the one it was retrieved for,", ""),
+
     # --- the caches ------------------------------------------------------------
     ("gate cache key: the model", "backend/llm/gate.py",
      r'f"{RELEVANCE_PROMPT_VERSION}\n{EXPOSURE_CARDS_VERSION}\n{model}\n{input_mode}"',

@@ -208,3 +208,14 @@ def test_the_outlook_payload_has_no_publisher_and_no_country_term(monkeypatch: p
     assert "publisher" not in _keys(payload) and "country" not in _keys(payload)
     assert gazetteer.payload_leaks("PT", payload) == []
     assert not any(s in ("PT", "Portugal") for s in _strings(payload))
+
+
+SPILLOVER_LINE = ('If the article is mainly about a country other than the one it was retrieved for, say so in the '
+                  'first words of what_happened, by its relation ("In a major trading partner, ...", '
+                  '"In a neighbouring country, ...").')
+
+
+def test_a_masked_digest_of_another_countrys_article_is_told_to_open_with_the_relation() -> None:
+    prompt = masking.MASKED_DIGEST_PROMPT
+    assert masking.MASK_BLOCK + " " + SPILLOVER_LINE + "\n\n" in prompt
+    assert SPILLOVER_LINE not in masking.REWRITE_PROMPT
