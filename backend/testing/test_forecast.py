@@ -171,3 +171,46 @@ def test_a_forecast_across_a_prompt_or_data_change_is_graded_as_instrument(monke
     forecast_grade._evaluate_rows([_outlook()], noise={"floor_in_use": 1}, arm=None)
     assert sorted(d["variant"] for d in ledger.diag) == ["12w-instrument", "4w-instrument"]
     assert ledger.diag[0]["payload"][f"origin_{stamp}"] == "old"
+
+
+def _scoring(s12: int) -> dict[str, Any]:
+    """Return a stored scoring with `s12` everywhere."""
+    return {"questions": {"F1": {}}, "score_12m": s12, "score_3m": s12, "data_scores": {}, "indicators": {},
+            "ledger_ints": {led: s12 for led in ("friction", "order", "information", "edge")},
+            "prompt_version": "pv", "data_version": "dv"}
+
+
+@pytest.fixture
+def repeat_week(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """A stored week for PT scoring 40, re-merged at 42; returns the diagnostics written."""
+    from backend.llm import combine, reconstruct, scorer
+    written: list[dict[str, Any]] = []
+    monkeypatch.setattr(store, "read_snapshot", lambda iso2, d: {"manifest": {"scoring": _scoring(40)}})
+    monkeypatch.setattr(store, "read_recent_snapshots", lambda iso2, before=None, limit=None: [])
+    monkeypatch.setattr(store, "write_diagnostic", lambda **row: written.append(row))
+    monkeypatch.setattr(store, "read_diagnostics", lambda kind=None, **kw: [w for w in written if w["kind"] == kind])
+    monkeypatch.setattr(reconstruct, "rebuild_payload", lambda iso2, d, snapshot=None: {
+        "payload": "bytes", "source": "stored", "article_ids": ["a1"], "country_label": "the country", "mode": "masked"})
+    monkeypatch.setattr(scorer, "score_country", lambda **kw: {"violations": [], "answer": {}})
+    monkeypatch.setattr(combine, "run_scoring", lambda call: (call(0), {"answer": {}, "merge": {"rule": "x"}})[1])
+    monkeypatch.setattr(combine, "combine", lambda **kw: _scoring(42))
+    return written
+
+
+def test_a_production_repeat_stores_the_week_and_one_more_merge_as_a_repeat_row(repeat_week: list[dict[str, Any]]) -> None:
+    got = forecast_noise.seed_production_repeats(["PT"], ORIGIN)
+    assert got == [{"iso2": "PT", "stored_12m": 40, "repeat_12m": 42, "spread_12m": 2}]
+    row = repeat_week[0]
+    assert (row["kind"], row["variant"]) == ("repeat", "production-repeat")
+    assert row["payload"]["score_12m"] == [40, 42] and row["payload"]["ledgers"]["order"] == [40, 42]
+    assert forecast_noise.noise_floor(row["model"])["floor_12m"] == 2
+
+
+def test_a_production_repeat_refuses_a_rebuilt_payload(repeat_week: list[dict[str, Any]],
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.llm import reconstruct
+    monkeypatch.setattr(reconstruct, "rebuild_payload", lambda iso2, d, snapshot=None: {
+        "payload": "bytes", "source": "rebuilt"})
+    with pytest.raises(ValueError, match="not the stored bytes"):
+        forecast_noise.seed_production_repeats(["PT"], ORIGIN)
+    assert repeat_week == []

@@ -121,6 +121,8 @@ MUTATIONS = [
      "    if stand_in is not None:", "    if False:"),
     ("dry run: production is read through a read-only session", "backend/util/dry_run.py",
      "    with db.read_only():\n        source = db.connect()", "    if True:\n        source = db.connect()"),
+    ("repeat: only a week's stored bytes are re-merged", "backend/llm/forecast/noise.py",
+     'if not built.get("payload") or built["source"] != "stored":', 'if not built.get("payload"):'),
     ("panels: one fetched over 90 days ago is rebuilt", "backend/data_fetching/panels.py",
      "if age > PANEL_MAX_AGE_DAYS:", "if age > PANEL_MAX_AGE_DAYS * 100:"),
     ("panels: one with no recorded fetch date is rebuilt", "backend/data_fetching/panels.py",

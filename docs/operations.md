@@ -98,6 +98,12 @@ The ETL prints the report at the end of every week; `report` prints it again for
 
 "NO FLAGS — first run for every country" is what a first week says. A flag is a question to answer, not necessarily a defect: Taiwan resolves almost no indicators every week, and that does not flag because it does not change.
 
+**The noise floor.** The forecast ledger calls a change a direction only beyond the noise floor: the median spread of `score_12m` across repeated merges of unchanged payloads, read from `repeat` rows. To add a week's worth, after the week has run:
+
+    python -m backend.llm.forecast.noise repeat --date YYYY-MM-DD [--countries US,PT] [--cap 0.5]
+
+It makes one more production-mode merge on each country's stored scorer input (the exact bytes, never a rebuild), combines it with the week's own data half and history, and stores the pair as a `repeat` row; about $0.03 a country.
+
 `forecast-report` prints the forecast ledger (coverage, hit rates, Brier scores, calibration, the late and cross-instrument plumbing rows, the watch list's precision) and records itself in `run_ledger`, which is what the frontend's forecast report page serves. `forecast-export` writes the matured outlooks with their payloads and grades as JSONL under `backend/data/exports/`; it is empty until outlooks mature.
 
 ## Backup and restore

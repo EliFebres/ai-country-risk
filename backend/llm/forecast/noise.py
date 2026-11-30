@@ -1,15 +1,21 @@
 """The scoring instrument's noise floor, the base of the forecast ledger.
 
 Repeat runs of the scorer are stored as `repeat` rows; `noise_floor` reads them
-back as the floor every direction call in `grade` is judged against.
+back as the floor every direction call in `grade` is judged against. A stored week
+gets one by `seed_production_repeats`, run by hand:
+
+    python -m backend.llm.forecast.noise repeat --date YYYY-MM-DD [--countries US,PT] [--cap 0.5]
 """
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
+import logging
 import pathlib
 import statistics
+from collections.abc import Sequence
 from typing import Any
 
 from backend.data_upsert import store
@@ -18,8 +24,12 @@ from backend.util import paths
 from backend.util.dates import to_date
 
 __all__ = [
-    "REPEAT_KIND", "load_step5e_repeats", "noise_floor",
+    "REPEAT_KIND", "load_step5e_repeats", "noise_floor", "seed_production_repeats",
 ]
+
+logger = logging.getLogger(__name__)
+#: The variant of the repeat rows made on production's own stored weeks.
+PRODUCTION_REPEAT_VARIANT = "production-repeat"
 
 
 S = outlook_instrument.OUTLOOK_SCORING
@@ -90,6 +100,86 @@ def load_step5e_repeats(merges_dir: pathlib.Path = MERGES_DIR, arm: str = "new_m
     return len(store.read_diagnostics(kind=REPEAT_KIND))
 
 
+def _repeat_payload(stored: dict[str, Any], again: dict[str, Any], *, source: str) -> dict[str, Any]:
+    """The `repeat` row for a stored week and one more merge on the same payload."""
+    runs = [stored, again]
+    s12 = [r["score_12m"] for r in runs]
+    return {
+        "source": source,
+        "n": len(runs),
+        "score_12m": s12,
+        "score_3m": [r["score_3m"] for r in runs],
+        "ledgers": {led: [(r.get("ledger_ints") or {}).get(led) for r in runs] for led in LEDGERS},
+        "spread_12m": max(s12) - min(s12),
+        "sd_12m": round(statistics.pstdev(s12), 3),
+        "prompt_version": again.get("prompt_version"),
+        "data_version": again.get("data_version"),
+    }
+
+
+def seed_production_repeats(countries: Sequence[str], run_date: dt.date, *, cap_usd: float = 0.5,
+                            variant: str = PRODUCTION_REPEAT_VARIANT) -> list[dict[str, Any]]:
+    """Make one more production-mode merge on each country's stored payload for `run_date`, as a `repeat` row.
+
+    The payload is the exact bytes the week sent (`reconstruct.rebuild_payload`), the merge is the
+    production vote with the production scorer, and the combine reads the week's own data half and
+    history, so the two merges differ only by the scorer's own noise.
+
+    Args:
+        countries: ISO-2 codes with a snapshot on `run_date`.
+        run_date: The stored week.
+        cap_usd: Stop before a call that would pass this much metered spend.
+        variant: The rows' variant.
+
+    Returns:
+        One ``{"iso2", "stored_12m", "repeat_12m", "spread_12m"}`` per country written.
+    """
+    from backend.llm import client, combine, instrument, reconstruct, scorer
+    from backend.util import usage
+
+    spec = client.spec_for("scorer")
+    meter = usage.Meter()
+    out = []
+    for iso2 in countries:
+        snapshot = store.read_snapshot(iso2, run_date)
+        stored = ((snapshot or {}).get("manifest") or {}).get("scoring") or {}
+        if not stored.get("questions"):
+            raise ValueError(f"{iso2} has no scored snapshot on {run_date}")
+        built = reconstruct.rebuild_payload(iso2, run_date, snapshot=snapshot)
+        if not built.get("payload") or built["source"] != "stored":
+            raise ValueError(f"{iso2} {run_date}: the payload is not the stored bytes ({built.get('source')})")
+        calls: list[dict[str, Any]] = []
+
+        def call(i: int) -> Any:
+            """One production scorer call on the stored payload, metered against the cap."""
+            meter.check(cap_usd)
+            got = scorer.score_country(iso2=iso2, payload=built["payload"], article_ids=built["article_ids"],
+                                       spec=spec, meter=meter, run_date=run_date,
+                                       country_label=built["country_label"], masked=built["mode"] == "masked")
+            calls.append(got)
+            return got
+
+        result = combine.run_scoring(call)
+        data = {"data_scores": stored.get("data_scores") or {}, "indicators": stored.get("indicators") or {},
+                "unscored": stored.get("unscored_indicators") or [],
+                "n_by_ledger": stored.get("n_indicators_by_ledger") or {}}
+        history = store.read_recent_snapshots(iso2, before=run_date, limit=instrument.SCORING["carry_forward_runs"])
+        again = combine.combine(answer=result["answer"], data=data, article_ids=built["article_ids"],
+                                run_date=run_date, history=history,
+                                validation={"violations": [v for c in calls for v in c["violations"]],
+                                            "counts": {}})
+        payload = _repeat_payload(stored, again, source=f"risk_snapshot {run_date} and one more merge")
+        payload["merge"] = result["merge"]
+        store.write_diagnostic(country_iso2=iso2, run_date=run_date, kind=REPEAT_KIND, model=spec.model,
+                               variant=variant, payload=payload)
+        logger.info(f"[repeat] {iso2} {run_date}: stored {stored['score_12m']}, again {again['score_12m']}, "
+                    f"spread {payload['spread_12m']}")
+        out.append({"iso2": iso2, "stored_12m": stored["score_12m"], "repeat_12m": again["score_12m"],
+                    "spread_12m": payload["spread_12m"]})
+    logger.info(meter.summary())
+    return out
+
+
 def noise_floor(model: str | None = None) -> dict[str, Any]:
     """Return the scoring instrument's repeat spread, from the `repeat` rows.
 
@@ -153,3 +243,31 @@ def noise_floor(model: str | None = None) -> dict[str, Any]:
                    + (f"; direction is called beyond {in_use:g} point(s), the minimum floor" if in_use != floor else "")
                    if floor is not None else "not yet measured"),
     }
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """Parse the command line and run `seed_production_repeats` on a stored week.
+
+    Args:
+        argv: The arguments after the module name; `sys.argv[1:]` when None.
+    """
+    from backend.util import db, env, log, roster
+
+    log.configure()
+    env.load()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("repeat", help="one more production merge per country on a stored week, as repeat rows")
+    r.add_argument("--date", required=True, help="the stored week, YYYY-MM-DD")
+    r.add_argument("--countries", default="", help="comma-separated ISO-2 codes, default the test set")
+    r.add_argument("--cap", type=float, default=0.5, help="spend cap in USD")
+    args = ap.parse_args(argv)
+    db.announce()
+    countries = [c.strip().upper() for c in args.countries.split(",") if c.strip()] or list(roster.TEST_SET)
+    for row in seed_production_repeats(countries, dt.date.fromisoformat(args.date), cap_usd=args.cap):
+        print(row)
+    print(noise_floor()["phrase"])
+
+
+if __name__ == "__main__":
+    main()
