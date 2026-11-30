@@ -30,12 +30,13 @@
 
 /* The live news box is always 16:9 and as tall as the bar allows, like the original dashboard's
    live TV pane: its height is the bar's inner height less the column's head row and gap
-   (--live-head), and its width follows at 16:9. Capped at 40 % of the bar, and at --live-max,
-   the room the tables leave (set by useFittingColumns): past that the box letterboxes. */
+   (--live-head), and its width follows at 16:9. Capped at --live-max (set by useFittingColumns:
+   half the bar, or the room the shown tables leave, whichever is less): past that the box keeps
+   16:9 and simply gets smaller (see LiveNews.module.css). */
 .live {
   /* The head row grows with the text. */
   --live-head: calc(16px * var(--text-scale));
-  flex: 0 0 min(calc((100cqh - var(--live-head)) * 16 / 9), 40%, var(--live-max, 40%));
+  flex: 0 0 min(calc((100cqh - var(--live-head)) * 16 / 9), var(--live-max, 50%));
 }
 
 .alerts {
@@ -56,4 +57,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+/* On a tall bar, a table that no longer fits beside the video moves under it instead of
+   disappearing: its own head row, then the table filling the rest of the live column. */
+.stacked {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
 }

@@ -50,23 +50,28 @@ function Column({ title, meta, className, at, children }: ColumnProps) {
  *
  * Window breaks (Eli): at 1790 px wide and under, Markets leaves; at 1344 px and under, Upcoming
  * events leaves too. Under 1200 px the narrow-screen gate takes over.
+ *
+ * Upcoming events is stackable: on a tall bar, where the 16:9 video would leave empty height under
+ * it, the events move under the video instead of standing (or being dropped) as a column.
  */
 const COLUMNS: FlexColumn[] = [
   { key: 'alerts', grow: 3, minWidth: 220 },
-  { key: 'events', grow: 2, minWidth: 220, dropAtWindowWidth: 1344 },
+  { key: 'events', grow: 2, minWidth: 220, dropAtWindowWidth: 1344, stackable: true },
   { key: 'markets', grow: 3, minWidth: 325, dropAtWindowWidth: 1790 },
 ];
 
 /**
  * The bottom bar: live news, AI alerts, upcoming events and markets. It spans the page under
  * the sidebars and is the only element that grows on taller screens. On a narrow bar the live
- * news box shrinks first, then tables that still would not fit are left out, from the right.
+ * news box shrinks first, then tables that still would not fit are left out, from the right;
+ * on a tall, narrow bar Upcoming events moves under the video rather than going.
  */
 export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date }) {
   const { up, total } = marketsUp(data.markets);
   const measureRef = useRef<HTMLDivElement>(null);
   const fit = useFittingColumns(measureRef, COLUMNS);
   const show = (key: string) => COLUMNS.findIndex((column) => column.key === key) < fit.count;
+  const eventsUnderVideo = fit.stacked === 'events';
   return (
     <GlassPanel
       as="section"
@@ -86,6 +91,15 @@ export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date })
         at={columnAt(0)}
       >
         <LiveNews channels={data.live_news.channels} at={columnAt(0)} />
+        {eventsUnderVideo && (
+          <div className={styles.stacked}>
+            <div className={styles.head}>
+              <Label>Upcoming events</Label>
+              <Code>Your local time</Code>
+            </div>
+            <UpcomingEvents events={data.events} clock={clock} at={columnAt(2)} />
+          </div>
+        )}
       </Column>
       <Column title="AI alerts" meta="Most critical // ranked by global importance" className={styles.alerts} at={columnAt(1)}>
         <AiAlerts alerts={data.alerts} at={columnAt(1)} />

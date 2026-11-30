@@ -19,9 +19,14 @@
   animation: dot-pulse 1.4s ease-in-out infinite;
 }
 
+/* Always 16:9: as wide as its column, and as tall as that width allows. When the column is
+   narrowed (by the 40 % cap or by the tables' room) the video shrinks in both directions
+   instead of stretching into a tall, letterboxed box; the space under it stays empty. */
 .box {
   position: relative;
-  flex: 1;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  max-height: 100%;
   min-height: 0;
   background: rgba(4, 10, 22, 0.9);
   border: 1px solid var(--rule-mid);
