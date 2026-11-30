@@ -640,6 +640,16 @@
     "iso2": "RU",
     "name": "Russia",
     "score": 0.83
+   },
+   {
+    "iso2": "SE",
+    "name": "Sweden",
+    "score": 0.81
+   },
+   {
+    "iso2": "KR",
+    "name": "South Korea",
+    "score": 0.8
    }
   ],
   "lowest": [
@@ -667,6 +677,16 @@
     "iso2": "DE",
     "name": "Germany",
     "score": 0.23
+   },
+   {
+    "iso2": "MY",
+    "name": "Malaysia",
+    "score": 0.26
+   },
+   {
+    "iso2": "NG",
+    "name": "Nigeria",
+    "score": 0.27
    }
   ]
  },

@@ -6,12 +6,16 @@
   align-items: stretch;
 }
 
+/* A card is the picture on top and the text under it. On the artboard each was half of a
+   148 px card; the text area is now 101 px and the picture 85 px (Eli). */
 .card {
+  --thumb-height: 85px;
+  --text-height: 101px;
   position: relative;
   display: block;
   flex: 1 1 0;
   min-width: 0;
-  height: 148px;
+  height: calc(var(--thumb-height) + var(--text-height));
   overflow: hidden;
   text-decoration: none;
   color: inherit;
@@ -19,13 +23,13 @@
   box-shadow: inset 0 0 0 1px var(--rule-mid);
 }
 
-/* Top half: the article image, or the placeholder. */
+/* Top: the article image, or the placeholder. */
 .thumb {
   position: absolute;
   left: 0;
   right: 0;
   top: 0;
-  height: 50%;
+  height: var(--thumb-height);
   transition: filter 200ms, translate 200ms var(--ease-enter);
 }
 
@@ -51,13 +55,13 @@
   color: var(--dim);
 }
 
-/* Bottom half: source, title (three lines at most), age. */
+/* Bottom: source, title (three lines at most), age. */
 .text {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 50%;
+  height: var(--text-height);
   padding: 8px 9px;
   display: flex;
   flex-direction: column;
@@ -68,7 +72,7 @@
 
 .source {
   font-family: var(--ui);
-  font-size: 9px;
+  font-size: calc(9px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -80,7 +84,8 @@
 
 .title {
   font-family: var(--ui);
-  font-size: 12px;
+  /* 12 px on the artboard; a little smaller (Eli). */
+  font-size: calc(11px * var(--text-scale));
   font-weight: 600;
   line-height: 1.25;
   color: var(--bright);

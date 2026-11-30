@@ -28,7 +28,7 @@
 
 .value {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   fill: var(--bright);
   text-anchor: middle;
 }

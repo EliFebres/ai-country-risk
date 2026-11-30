@@ -69,7 +69,7 @@ export function WorldPanel({ world, countries, runDate, selected, onSelect }: Wo
       <SectionLabel title="Global category trends" meta="Mean level // 4 wk" at={blockAt(4)} />
       <CategoryTrends trends={world.category_trends} at={blockAt(5)} />
 
-      <SectionLabel title="Countries" meta="Top 5 each" at={blockAt(6)} />
+      <SectionLabel title="Countries" meta={`Top ${world.highest.length} each`} at={blockAt(6)} />
       <CountryLists highest={world.highest} lowest={world.lowest} selected={selected} onSelect={onSelect} at={blockAt(7)} />
     </GlassPanel>
   );

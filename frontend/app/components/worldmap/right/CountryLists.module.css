@@ -46,7 +46,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--ui);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 500;
   color: var(--mid);
   white-space: nowrap;
@@ -65,7 +65,7 @@
   right: 0;
   top: 50%;
   translate: 0 -50%;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1;
   color: var(--blue);
   opacity: 0;

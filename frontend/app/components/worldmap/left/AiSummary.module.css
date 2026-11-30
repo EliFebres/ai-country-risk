@@ -3,7 +3,7 @@
   margin: 0;
   padding: 0 2px;
   font-family: var(--ui);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   font-weight: 500;
   line-height: 1.45;
   color: var(--mid);

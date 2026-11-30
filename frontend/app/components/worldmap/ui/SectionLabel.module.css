@@ -2,6 +2,8 @@
 
 .section {
   position: relative;
+  /* Extra room above every section, on top of the panel's 10 px gap between blocks (Eli). */
+  margin-top: 11px;
   display: flex;
   align-items: center;
   justify-content: space-between;

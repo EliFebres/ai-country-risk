@@ -25,7 +25,7 @@ const MAX_LEVEL_MOVE = 0.3;
 /** Largest move of a market's daily change between weeks, in percentage points. */
 const MAX_MARKET_MOVE = 1.2;
 /** Rows in each of the highest / lowest lists. */
-const LIST_SIZE = 5;
+const LIST_SIZE = 7;
 /** Points in every sparkline. */
 const HISTORY_WEEKS = 16;
 /** Category levels run 0..4. */

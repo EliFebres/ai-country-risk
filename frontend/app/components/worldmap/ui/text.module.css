@@ -25,13 +25,13 @@
 }
 
 /* Sizes */
-.s8 { font-size: 8px; }
-.s9 { font-size: 9px; }
-.s10 { font-size: 10px; }
-.s11 { font-size: 11px; }
-.s12 { font-size: 12px; }
-.s13 { font-size: 13px; }
-.s15 { font-size: 15px; }
+.s8 { font-size: calc(8px * var(--text-scale)); }
+.s9 { font-size: calc(9px * var(--text-scale)); }
+.s10 { font-size: calc(10px * var(--text-scale)); }
+.s11 { font-size: calc(11px * var(--text-scale)); }
+.s12 { font-size: calc(12px * var(--text-scale)); }
+.s13 { font-size: calc(13px * var(--text-scale)); }
+.s15 { font-size: calc(15px * var(--text-scale)); }
 
 /* Label letter-spacing variants, in hundredths of an em */
 .t16 { letter-spacing: 0.16em; }

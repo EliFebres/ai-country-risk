@@ -23,7 +23,7 @@
 /* The 40 px display number. */
 .score {
   font-family: var(--ui);
-  font-size: 40px;
+  font-size: calc(40px * var(--text-scale));
   font-weight: 600;
   line-height: 0.9;
   color: var(--bright);

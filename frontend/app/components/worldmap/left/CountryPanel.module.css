@@ -5,6 +5,7 @@
   grid-row: 1;
   /* Both sidebars stretch to the taller one's content, so they always end on the same line. */
   align-self: stretch;
+  --text-scale: var(--sidebar-text-scale);
   width: 420px;
   display: flex;
   flex-direction: column;
@@ -48,7 +49,7 @@
 
 .name {
   font-family: var(--ui);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -72,7 +73,7 @@
   box-shadow: 0 0 12px rgba(63, 134, 255, 0.25);
   text-decoration: none;
   font-family: var(--ui);
-  font-size: 9px;
+  font-size: calc(9px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -83,7 +84,7 @@
 
 .arrow {
   color: var(--blue);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale));
   line-height: 1;
   text-shadow: 0 0 6px var(--blue);
   transition: transform var(--hover-ms) var(--ease-enter);
