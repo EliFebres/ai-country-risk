@@ -96,7 +96,7 @@ Each week, for each country:
 - Article verdicts, summaries and masked rewrites are cached by content and prompt version, so an unchanged article is not paid for twice
 - A weekly spend cap, and a cost meter that records what each country cost
 - A benchmark command for testing a new model against stored reference answers before switching
-- A test suite of about 1,300 tests that uses no network, database or model, including one that replays a whole weekly run offline
+- A test suite of about 1,400 tests that uses no network, database or model, including one that replays a whole weekly run offline
 
 ### Dashboard
 - An interactive world map with a risk marker per country
