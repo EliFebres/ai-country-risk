@@ -130,6 +130,28 @@ Decisions:
 
 ## Phase 6: left sidebar
 
+Built: `ui/` primitives (`GlassPanel`, `CornerBrackets`, `SectionLabel`, `Label`, `Code`, `Sparkline`, `RingGauge`,
+`CountUp`, `StateDot`, plus `Block`, `TypeIn`, `GlobeIcon`) and `CountryPanel` with `RiskRating`, `EconomicGauges`,
+`AiSummary`, `NewsCards`, showing Portugal with its flag.
+
+Saw (`crops/phase-6-left-sidebar.png` next to the reference crop): every row on the same pixel rows as the reference,
+down to the panel's bottom edge; the sparkline has the same shape (16 points, y = 100 - score * 100); gauges, section
+labels and cards coincide. Differences: `PORTUGAL PT` with the flag and `AVG OF 57 // 0.54` (known), the corner
+brackets (see phase 5), and the `→` in the Detail button, which Rajdhani does not contain, so it comes from the
+machine's fallback font and is a little heavier here than in the reference render.
+
+Decisions:
+
+- `Block.tsx` is new to the tree: one panel block that enters at its moment of the load sequence and, given a
+  `swapKey`, swaps its content with the slide out / slide in of ANIMATION_SPEC section 3 (`AnimatePresence`,
+  `mode="wait"`). Phase 9 only changes the key.
+- `LoadContext` gained `landed` and `useLoadDelay(ms)`: timeline delays apply during the load sequence only, so content
+  that mounts later (a swapped block) animates at once.
+- Gauge values are preformatted strings in the contract (`7.8%`); `RingGauge` splits sign, number and suffix so the
+  number can count up.
+- The sparkline's draw-in is a clip that opens left to right. `pathLength` dashes do not combine reliably with
+  `vector-effect: non-scaling-stroke`, which the line needs.
+
 ## Phase 7: right sidebar
 
 ## Phase 8: bottom bar

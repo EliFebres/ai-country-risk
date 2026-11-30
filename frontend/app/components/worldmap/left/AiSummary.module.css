@@ -1,0 +1,10 @@
+/* DESIGN_SPEC section 5, AI summary: the page's only body copy. */
+.summary {
+  margin: 0;
+  padding: 0 2px;
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--mid);
+}

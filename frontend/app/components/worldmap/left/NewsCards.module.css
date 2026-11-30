@@ -1,0 +1,110 @@
+/* DESIGN_SPEC section 5, news cards. */
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.card {
+  position: relative;
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 148px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.02);
+  box-shadow: inset 0 0 0 1px var(--rule-mid);
+}
+
+/* Top half: the article image, or the placeholder. */
+.thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 50%;
+  transition: filter 200ms, translate 200ms var(--ease-enter);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(100% 100% at 50% 0%, rgba(159, 196, 255, 0.08), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 0 0 1px rgba(118, 156, 224, 0.2);
+}
+
+.paper {
+  display: block;
+  color: var(--dim);
+}
+
+/* Bottom half: source, title (three lines at most), age. */
+.text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(180deg, rgba(5, 8, 16, 0) 0%, rgba(5, 8, 16, 0.55) 35%, rgba(5, 8, 16, 0.85) 100%);
+  transition: translate 200ms var(--ease-enter);
+}
+
+.source {
+  font-family: var(--ui);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--blue);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--bright);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 200ms;
+}
+
+.age {
+  margin-top: auto;
+}
+
+/* Hover: the card's content lifts 2 px, the thumbnail brightens, the title turns white. */
+.card:hover .thumb {
+  translate: 0 -2px;
+  filter: brightness(1.15);
+}
+
+.card:hover .text {
+  translate: 0 -2px;
+}
+
+.card:hover .title {
+  color: var(--white);
+}

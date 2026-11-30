@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { animate } from 'motion/react';
 import { D, EASE, sec } from '@/app/lib/worldmap/animation';
-import { useLoad } from '../LoadContext';
+import { useLoad, useLoadDelay } from '../LoadContext';
 import styles from './CountUp.module.css';
 
 type CountUpProps = {
@@ -32,6 +32,7 @@ type CountUpProps = {
 export function CountUp({ value, format, delay = 0, duration = D.count, start, flash = true, svg = false, className }: CountUpProps) {
   const load = useLoad();
   const begin = start ?? load.started;
+  const firstDelay = useLoadDelay(delay);
   const ref = useRef<HTMLSpanElement & SVGTSpanElement>(null);
   /** The value currently on screen; null until the first count-up has begun. */
   const shown = useRef<number | null>(null);
@@ -61,7 +62,7 @@ export function CountUp({ value, format, delay = 0, duration = D.count, start, f
     let done = false;
     const controls = animate(from, value, {
       duration: sec(first ? duration : D.update),
-      delay: sec(first ? delay : 0),
+      delay: sec(first ? firstDelay : 0),
       ease: EASE.count,
       onUpdate: (v) => {
         current = v;

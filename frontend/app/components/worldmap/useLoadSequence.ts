@@ -39,5 +39,5 @@ export function useLoadSequence(): { flags: Flags; load: LoadState } {
 
   const reduced = prefersReduced || flags.nomotion;
   const idle = landed && visible && !flags.still && !reduced;
-  return { flags, load: { started, idle, reduced } };
+  return { flags, load: { started, landed, idle, reduced } };
 }
