@@ -187,6 +187,7 @@ def build_census(
             "dropped": res["dropped"],
             "as_of_schemes": res["as_of_schemes"],
             "series": res.get("series", []),
+            "editions_behind": res.get("editions_behind", []),
         },
         "articles": {
             "fetched": pool_report.get("fetched", 0),
@@ -264,6 +265,8 @@ def format_census(census: Census | dict[str, Any]) -> str:
             "[census]   series period/fetched: "
             + ", ".join(f"{s['code']} {s['period']}/{s['fetched'] or 'unrecorded'}" for s in ind["series"])
         )
+    for b in ind.get("editions_behind") or []:
+        lines.append(f"[census]   EDITION BEHIND: {b['code']} holds {b['edition']}, the latest is {b['expected']}")
     if ind["dropped"]:
         lines.append(
             "[census]   dropped: "

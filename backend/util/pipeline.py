@@ -23,7 +23,7 @@ from backend.util import usage
 from backend.util import paths
 from backend.util.dates import utc_minute_stamp
 from backend.data_fetching import structural_facts
-from backend.data_fetching import panels
+from backend.data_fetching import curated_loader, panels
 from backend.llm import instrument
 from backend.llm import combine, data_score
 from backend.llm import client, scorer
@@ -128,6 +128,8 @@ def run_etl(
     run_started_at = _open_run_ledger(roster, only, run_as_of, run_git_sha)
 
     _provision(run_git_sha)
+    for line in curated_loader.edition_warnings(run_as_of):
+        logger.warning(line)
     # Missing World Bank panels, per country; non-WB indicators are merged in by merge_extra_indicators.
     panels.ensure_missing_country_panels(
         root=PROCESSED_DATA,

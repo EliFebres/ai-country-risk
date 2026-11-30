@@ -356,6 +356,7 @@ def build_economics_block(
         for name in indicators.LEDGERS
     }
     dropped: list[dict[str, str]] = []
+    behind: list[dict[str, Any]] = []
     by_source: dict[str, dict[str, int]] = {}
     schemes: dict[str, int] = {}
 
@@ -379,6 +380,11 @@ def build_economics_block(
 
         ledgers[ledger]["indicators"].append(entry)
         slot["resolved"] += 1
+        edition = indicators.CURATED_EDITIONS.get(code)
+        if edition and isinstance(entry["period"], int) \
+                and entry["period"] + edition["period_offset"] < edition["expected"]:
+            behind.append({"code": code, "edition": entry["period"] + edition["period_offset"],
+                           "expected": edition["expected"]})
         schemes[entry["as_of_scheme"]] = schemes.get(entry["as_of_scheme"], 0) + 1
 
     expected_by_ledger = {name: 0 for name in indicators.LEDGERS}
@@ -409,6 +415,7 @@ def build_economics_block(
             "as_of_schemes": schemes,
             "series": [{"code": e["code"], "period": e["period"], "fetched": e["fetched"]}
                        for block in ledgers.values() for e in block["indicators"]],
+            "editions_behind": behind,
         },
     }
 

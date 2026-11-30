@@ -7430,8 +7430,8 @@
   },
   "payload.census.KW": {
    "census": {
-    "chars": 2049,
-    "sha256": "902d32a60bca584619eb6638a422e68abb0894aefeb5ec686e0a4b9ef9304abe"
+    "chars": 2070,
+    "sha256": "9ea8cb4d344115e94c63ddad63d61de7a523ffa5faea47117862e1d0a8bda7a8"
    },
    "coverage_components": {
     "components": {
@@ -7452,8 +7452,8 @@
   },
   "payload.census.PT": {
    "census": {
-    "chars": 1658,
-    "sha256": "556973127efea5a1fd0743d024b38afd4e8e994fec18fbb73e89eed201bd8982"
+    "chars": 1679,
+    "sha256": "cc58f3c2a3154fb77741100d210d65a909ec24da53edef9ea3ac0c4ccc0cceed"
    },
    "coverage_components": {
     "components": {
@@ -12144,6 +12144,15 @@
    ],
    "prefix": "store.columns",
    "reason": "watch_item gains shown_rank, the displayed top five's order, added to existing tables by a sixth reconciliation"
+  },
+  {
+   "date": "2026-11-30",
+   "keys": [
+    "payload.census.KW",
+    "payload.census.PT"
+   ],
+   "prefix": "payload.census",
+   "reason": "the census names a hand-built series behind the registry's latest edition, and the run and the quality report warn once per stale series (deferred 1)"
   }
  ]
 }

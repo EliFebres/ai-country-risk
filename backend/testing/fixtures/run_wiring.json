@@ -28,6 +28,10 @@
   {
    "date": "2026-11-30",
    "reason": "the watch list keeps one calendar release (question code and due date) per displayed slot, caps a past-due High row with no code, and stores each shown item's rank (deferred 11); the outlook prompt version moves"
+  },
+  {
+   "date": "2026-11-30",
+   "reason": "the census names a hand-built series behind the registry's latest edition, and the run and the quality report warn once per stale series (deferred 1); PISA 2025 is published and the stored PISA is 2022, so the warning shows"
   }
  ],
  "scenarios": [
@@ -4301,8 +4305,8 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "fc6d657f4571bb60f6dcf2437fd639855c593d4c1dbf6f89fa3e166d65365d2b",
-         "chars": 2893,
+         "sha256": "5dd5b8752ce0f5da6d208256582be06150db7878d048b443979f724388e68a62",
+         "chars": 2911,
          "keys": [
           "articles",
           "as_of",
@@ -7317,8 +7321,8 @@
        "information_score": 37,
        "manifest": {
         "census": {
-         "sha256": "486854140aa6e07d157383bca0b631eb2541a8132095b3066f750f9fabed4133",
-         "chars": 2825,
+         "sha256": "dae18b099e60058807ded624dda0dac24c4efced38636f24b59830e7719ae979",
+         "chars": 2843,
          "keys": [
           "articles",
           "as_of",
@@ -8217,6 +8221,7 @@
     "model gpt-6-luna@low for outlook: not sending temperature (refused by the API at this effort)",
     "  models: scorer=gpt-6-luna@low (drops temperature); outlook=gpt-6-luna@low (drops temperature); gate=gpt-6-luna@none; story=gpt-6-luna@none; digest=gpt-6-luna@none; masked_digest=gpt-6-luna@none; rewrite=gpt-6-luna@none; calendar_ranker=gpt-6-luna@none; alert_ranker=gpt-6-luna@none; probe=gpt-6-luna@none",
     "[roster] seeded 48 countries, 48 readable",
+    "[editions] OECD.PISA.MEAN: the stored edition is 2022, the latest published is 2025: rebuild it (operations.md, refreshing the hand-built inputs)",
     "Rebuilding 3 panels → ['KW', 'PT', 'US']",
     "[PT] panel: missing — rebuilding.",
     "[US] panel: missing — rebuilding.",
@@ -8289,6 +8294,7 @@
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 22 new / 0 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
     "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-30, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
+    "[census]   EDITION BEHIND: OECD.PISA.MEAN holds 2022, the latest is 2025",
     "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",
@@ -8341,6 +8347,7 @@
     "[forecast-eval] production: 0 graded (0 late, 0 across the scorer switch), 2 pending; arms: memo+anchors 0 graded; watch-eval rows 1",
     "[lessons] no production-matured evaluations; the memo is not written",
     "[report] last complete week: none yet (no date with all 48 scored)",
+    "[editions] OECD.PISA.MEAN: the stored edition is 2022, the latest published is 2025: rebuild it (operations.md, refreshing the hand-built inputs)",
     "",
     "=== Weekly quality report — 2026-11-30 ===",
     "",
@@ -10467,8 +10474,8 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "e22adb39fbd70c5b8681455a94ca26aced5f9fb8bcdea5a49b44b9c120ee69a8",
-         "chars": 2893,
+         "sha256": "b8e7fdc15a06a5145765513c474083aa0c9afae65582ce9cc953b57efb125a96",
+         "chars": 2911,
          "keys": [
           "articles",
           "as_of",
@@ -11330,6 +11337,7 @@
     "=== AI Country Risk run started at <clock> UTC ===",
     "[run] stamping every row for this run as_of=2026-12-01",
     "[roster] seeded 48 countries, 48 readable",
+    "[editions] OECD.PISA.MEAN: the stored edition is 2022, the latest published is 2025: rebuild it (operations.md, refreshing the hand-built inputs)",
     "All 2 countries already have parquet partitions in <PANEL_DIR>.",
     "Fetched 4 economic-calendar events from FMP (after filtering).",
     "AI-ranked 3/3 calendar events across 1 week(s).",
@@ -11354,6 +11362,7 @@
     "[census]   bodies {'full': 3, 'digest-only': 17}  quality {'full': 19, 'partial': 1}  digests 0 new / 22 cached / 0 truncated-retry",
     "[census]   per-theme selected {'friction': 3, 'information': 4, 'order': 5, 'broad': 4, 'edge': 3, 'security': 2}  per-ledger {'friction': 8, 'order': 6, 'information': 6, 'edge': 0}",
     "[census]   series period/fetched: FP.CPI.TOTL.ZG 2026-07/2026-11-30, IQ.SPI.OVRL 2024/2026-11-30, RSF.PRESS.SCORE 2025/2026-09-22, OECD.PISA.MEAN 2022/2026-09-22",
+    "[census]   EDITION BEHIND: OECD.PISA.MEAN holds 2022, the latest is 2025",
     "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",
@@ -11375,6 +11384,7 @@
     "[forecast-eval] production: 0 graded (0 late, 0 across the scorer switch), 4 pending; arms: memo+anchors 0 graded; watch-eval rows 1",
     "[lessons] no production-matured evaluations; the memo is not written",
     "[report] last complete week: none yet (no date with all 48 scored)",
+    "[editions] OECD.PISA.MEAN: the stored edition is 2022, the latest published is 2025: rebuild it (operations.md, refreshing the hand-built inputs)",
     "",
     "=== Weekly quality report — 2026-12-01 ===",
     "",

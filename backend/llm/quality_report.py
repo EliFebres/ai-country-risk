@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from statistics import median
 from typing import Any
 
+from backend.data_fetching import curated_loader
 from backend.data_upsert import store
 from backend.util import indicators as indicators_mod, roster as roster_mod, db, provenance
 
@@ -250,7 +251,10 @@ def run_report(run_date: dt.date | None = None) -> dict[str, Any]:
         ``{"run_date", "rows", "flags"}``.
     """
     db.announce()
-    print(completeness_line(dt.datetime.now(dt.timezone.utc).date()))
+    today = dt.datetime.now(dt.timezone.utc).date()
+    print(completeness_line(today))
+    for line in curated_loader.edition_warnings(today):
+        print(line)
     run_date = run_date or store_latest_run_date()
     if run_date is None:
         print("[report] no scored runs to report on")

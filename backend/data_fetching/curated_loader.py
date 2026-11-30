@@ -12,7 +12,7 @@ from typing import Any, NoReturn
 
 from backend.util import indicators, paths
 
-__all__ = ["CURATED_CSV", "CuratedFileError", "load_curated", "load_for_country"]
+__all__ = ["CURATED_CSV", "CuratedFileError", "load_curated", "load_for_country", "edition_warnings"]
 
 
 CURATED_CSV = paths.DATA_DIR / "curated.csv"
@@ -133,6 +133,31 @@ def load_curated(path: Any | None = None) -> dict[str, dict[str, dict[str, Any]]
             else:
                 existing["series"] = series
 
+    return out
+
+
+def edition_warnings(today: dt.date, curated: dict[str, dict[str, dict[str, Any]]] | None = None) -> list[str]:
+    """Return one line per hand-built series whose stored edition is behind the registry's or whose next is due.
+
+    Args:
+        today: The run date.
+        curated: `load_curated`'s result; None reads the file.
+
+    Returns:
+        The warning lines, empty when every series is current.
+    """
+    curated = load_curated() if curated is None else curated
+    out: list[str] = []
+    for code, ed in indicators.CURATED_EDITIONS.items():
+        periods = [rows[code]["period"] for rows in curated.values() if code in rows]
+        stored = max(periods) + ed["period_offset"] if periods else None
+        due = dt.date.fromisoformat(ed["next_due"]) if ed.get("next_due") else None
+        if stored is None or stored < ed["expected"]:
+            out.append(f"[editions] {code}: the stored edition is {stored}, the latest published is "
+                       f"{ed['expected']}: rebuild it (operations.md, refreshing the hand-built inputs)")
+        elif due is not None and today >= due:
+            out.append(f"[editions] {code}: edition {ed['next']} was due {due.isoformat()}, the stored edition is "
+                       f"{stored}: rebuild it and raise CURATED_EDITIONS")
     return out
 
 

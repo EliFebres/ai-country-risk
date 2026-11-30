@@ -274,6 +274,7 @@ class Resolution(TypedDict):
     dropped: list[DroppedIndicator]
     as_of_schemes: dict[str, int]
     series: NotRequired[list[SeriesVintage]]  # absent on older stored rows
+    editions_behind: NotRequired[list[dict[str, Any]]]  # hand-built series behind the registry's edition
 
 
 class SeriesVintage(TypedDict):

@@ -2,11 +2,11 @@
 
 Open items only: things known to be wrong, thin or due, deliberately not acted on yet. Each says what it is, why it matters and what would close it. When an item closes, delete it and add a line to [decisions.md](decisions.md).
 
-## 1. The curated series go stale, and nothing notices
+## 1. PISA 2025 is published but not built
 
-RSF press freedom and OECD PISA are built by hand ([operations.md](operations.md#refreshing-the-hand-built-inputs)) and committed as data. Nothing polls them or warns when they age: the census reports them as resolved until someone notices the year is wrong. **PISA 2025 results are due in early December 2026**; the next RSF index is due in early May 2027.
+RSF press freedom and OECD PISA are built by hand ([operations.md](operations.md#refreshing-the-hand-built-inputs)), and the run now warns when either falls behind `indicators.CURATED_EDITIONS`. PISA 2025 was published on 2026-09-08, earlier than the December the docs had expected, and the stored series is still PISA 2022, so the warning fires every week. The OECD site answers automated requests with 403, so the new round's statlink spreadsheet, its printed OECD averages and its spot checks have to be taken from a browser.
 
-*Closes when:* the new editions are built and committed. *Prevents a repeat:* the census comparing each curated series' period with the edition the registry expects, and saying so in the run output.
+*Closes when:* PISA 2025 is built per operations.md and committed. It moves `edge` only, which weighs nothing in the composite.
 
 
 
