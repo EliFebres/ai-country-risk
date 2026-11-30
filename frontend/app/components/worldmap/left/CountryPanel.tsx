@@ -78,7 +78,7 @@ export function CountryPanel({ detail, runDate, ratedCount }: CountryPanelProps)
 
       <SectionLabel title="AI summary" meta={week} at={blockAt(4)} />
       <Block at={blockAt(5)} swapKey={swapKey} index={3}>
-        <AiSummary text={detail.ai_summary} />
+        <AiSummary text={detail.ai_summary} country={detail.name} week={week} />
       </Block>
 
       <SectionLabel title="News" meta={`${detail.news.length} latest`} at={blockAt(6)} />

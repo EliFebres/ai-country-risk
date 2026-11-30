@@ -77,6 +77,9 @@ export const D = {
     listSwap: 250,
     pan: 700,
     swapOut: 200,
+    /** A modal rising into view, and its backdrop fading. */
+    modal: 320,
+    modalFade: 200,
     swapIn: 320,
     weekSweep: 500,
   }),

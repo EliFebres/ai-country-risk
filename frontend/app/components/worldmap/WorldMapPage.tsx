@@ -14,6 +14,7 @@ import { CountryPanel } from './left/CountryPanel';
 import { LoadProvider } from './LoadContext';
 import { MapFrame } from './map/MapFrame';
 import { NarrowScreenGate } from './NarrowScreenGate';
+import { ModalRoot } from './ui/ModalRoot';
 import { WorldPanel } from './right/WorldPanel';
 import { Stage, useFullscreenChanges, useStageScale } from './Stage';
 import { UiLayer } from './UiLayer';
@@ -124,6 +125,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               />
               <BottomBar data={snapshot.bottom} />
             </UiLayer>
+            <ModalRoot />
           </Stage>
           <NarrowScreenGate />
         </div>
