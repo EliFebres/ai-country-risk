@@ -36,6 +36,7 @@ from backend.util import roster
 from backend.util.dates import to_date
 from backend.data_fetching import market_config
 from backend.util.hashing import content_hash
+from backend.util.shapes import WatchItem
 
 __all__ = [
     "normalize_title", "anchor_week", "item_id", "window_end", "importance",
@@ -138,7 +139,7 @@ def importance(item: Dict[str, Any], run_date: dt.date) -> float:
 
 
 def _row(iso2: str, run_date: dt.date, *, kind: str, title: str, due_date: Optional[dt.date],
-         question: Optional[str], direction: Optional[str], source: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+         question: Optional[str], direction: Optional[str], source: Dict[str, Any]) -> Optional[WatchItem]:
     # `title_masked` is the text as written (from masked input, or the raw
     # calendar name) and is what the id hashes and the outlook reads back;
     # the outlook payload is redacted as a whole before it is sent. `title`

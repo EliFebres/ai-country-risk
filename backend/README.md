@@ -78,6 +78,8 @@ python backend/test.py
 * `backend/util/indicators.py` — the indicator registry and everything derived from it (`LEDGERS`, the panel maps, display names and units, curated codes), and the World Bank and IMF series specs.
 * `backend/util/paths.py` — the one project-root resolver.
 * `backend/util/env.py` — the one place `.env` is read and required keys are validated.
+* `backend/util/log.py` — the one logging setup (`configure()`, called by `main.py` only: stdout, bare lines, library request loggers at WARNING, keys redacted) and the secret check for a real log (`python -m backend.util.log <log file>`).
+* `backend/util/shapes.py` — the `TypedDict` shapes of the dicts that cross folders (articles, the selection, census, scorer payload and calls, scoring, snapshot, outlook and watch rows); its docstring says which function builds each.
 * `backend/news_fetching/html_scraper.py` — single-request extractor for summary, full text, and thumbnail.
 * `backend/news_fetching/crawlbase.py` — Crawlbase-powered metadata for **Top-3** Reuters/Bloomberg links only.
 * `backend/news_fetching/url_resolver.py` — resolves `news.google.com` wrappers to publisher URLs.

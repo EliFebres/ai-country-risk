@@ -253,9 +253,24 @@ def _alert_line(a: Dict[str, Any]) -> str:
     return f"could not read the snapshot dates: {a.get('error')}"
 
 
+def _stamp(command: str, what: str) -> None:
+    """One line marking where a `run` begins or ends in a log appended to forever.
+
+    ``=== 2026-11-29T22:15:03Z run --once: started ===``: the UTC instant, the
+    command, what happened. The rest of the log is bare lines, so these are what
+    puts a time on them.
+    """
+    print(f"=== {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} {command}: {what} ===", flush=True)
+
+
 def run_supervisor(once: bool = False) -> int:
     """The dispatch target for ``python -m backend.main run [--once]``."""
-    if once:
-        return Supervisor().run_once()
-    Supervisor().run()
-    return 0
+    command = "run --once" if once else "run"
+    _stamp(command, "started")
+    try:
+        code = Supervisor().run_once() if once else (Supervisor().run() or 0)
+    except BaseException as e:
+        _stamp(command, f"aborted by {type(e).__name__}, traceback on stderr")
+        raise
+    _stamp(command, f"finished, exit {code}")
+    return code

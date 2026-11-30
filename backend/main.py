@@ -36,7 +36,7 @@ _REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from backend.util import env, paths  # noqa: E402  (must follow the sys.path insert)
+from backend.util import env, log, paths  # noqa: E402  (must follow the sys.path insert)
 
 
 class Command(NamedTuple):
@@ -162,6 +162,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> None:
     env.utf8_console()
+    # The one logging setup (util/log.py): stdout, bare lines, third-party
+    # request loggers held at WARNING. Nowhere else configures logging.
+    log.configure()
     args = _build_parser().parse_args(argv)
 
     # Environment is loaded and validated once, here, before a handler is

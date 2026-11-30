@@ -5,7 +5,6 @@ import asyncio
 import feedparser
 import trafilatura
 import datetime as dt
-import logging
 
 from typing import List, Dict
 from urllib.parse import urlencode, quote_plus, urlparse
@@ -14,9 +13,8 @@ from backend.news_fetching.url_resolver import resolve_google_news_url
 from backend.news_fetching.source_filter import is_blocked_url
 
 
-# Quiet noisy warnings from trafilatura
-logging.getLogger("trafilatura").setLevel(logging.ERROR)
-logging.getLogger("trafilatura.core").setLevel(logging.ERROR)
+# trafilatura's noisy warnings are held at ERROR by the one logging setup
+# (util/log.py QUIETED), not here at import.
 
 UA = "Mozilla/5.0 (compatible; ai-country-risk/1.0)"
 

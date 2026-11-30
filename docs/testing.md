@@ -57,6 +57,8 @@ The freeze pins the parts; `backend/testing/test_run_wiring.py` pins how the wee
 
 Faked, at the boundaries only: the clock (frozen), the git sha, library versions, the hostname, the token counter, HTTP (World Bank, IMF, OWID, FMP, Crawlbase and article pages answered from the stored fetcher samples), Google News (`fetch_links.gnews_rss`: the stored feed sample plus fixed articles), the model client (`client.make_client`: a fixed answer per role, chosen from what was sent) and the database (the store's own SQL in DuckDB). Each fake replaces every module-level binding of the real function, so it holds wherever the caller looks the name up. Normalised and nothing else: the frozen clock's timestamps, durations, the temporary panel directory, and the path separator in a repository path.
 
+The run is driven with logging set up as `main.py` sets it up (`log.configure()`), so its stdout holds the logger lines among the prints, as an operator reads them; a `print(x)` turned into `logger.info(x)` with the same text leaves the fixture as it is. Its stderr is recorded too and must stay empty. A second pass sets every credential to a value of its own, has FMP and Crawlbase refuse the key with an error naming the URL, and asserts no value reaches stdout, stderr or a write.
+
 A difference fails with the first differing record. Re-record only when the run's wiring is meant to move, with a reason that is appended to the fixture's `updates`:
 
     python backend/testing/test_run_wiring.py --record --reason "<one line: why it moved>"
@@ -65,10 +67,10 @@ A difference fails with the first differing record. Re-record only when the run'
 
 A test that passes on broken code is worse than none. `backend/testing/mutate.py` proves each guard has a test that catches it:
 
-    python backend/testing/mutate.py            # all 77 mutations, about ten minutes
+    python backend/testing/mutate.py            # all 85 mutations, about ten minutes
     python backend/testing/mutate.py -k quote   # only the guards whose name matches
 
-It copies the git-tracked tree once into a temporary directory (so `backend/.env` and untracked files never come along), then for each mutation deletes a check, inverts a comparison or drops a key component in one place, runs the suite with `-x`, records the first failing test, and restores the file. The working tree is never written. A mutation the suite survives is a missing test: add one and rerun. All 77 are caught.
+It copies the git-tracked tree once into a temporary directory (so `backend/.env` and untracked files never come along), then for each mutation deletes a check, inverts a comparison or drops a key component in one place, runs the suite with `-x`, records the first failing test, and restores the file. The working tree is never written. A mutation the suite survives is a missing test: add one and rerun. All 85 are caught.
 
 Each mutation's `old` text must occur exactly once in its file, or the script stops, so a mutation that silently stopped applying is never reported as caught. Two consequences when editing code: a line holding one of those strings must not be reformatted without updating `mutate.py`, and a file rename updates its path in `mutate.py` in the same change.
 
@@ -91,6 +93,8 @@ Each mutation's `old` text must occur exactly once in its file, or the script st
 | Run ledger and meter | every attempt kept; readers take the latest; every row names its machine and database; reasoning and cached tokens billed at their rates | `test_ledger.py` |
 | Fetchers | World Bank, IMF, RSF, PISA, FMP calendar and Google News parsed from the recorded samples | `test_fetchers.py` |
 | Run wiring | the real `run_etl`, offline, end to end over three runs (an ordinary country, a thin pool, a country whose assembly fails, an outlook that fails, the same-day guard, the weekly cap): every database write and its arguments, every model call, every fetch and every stdout line, in order, against `fixtures/run_wiring.json` | `test_run_wiring.py` |
+| Logging | one setup, called by `main.py` only (every module imported in a clean interpreter configures nothing); logger lines bare on the stdout of the moment, flushed; every quieted library logger silent at INFO, httpx and the OpenAI client exercised for real through a mock transport; keys and URL passwords blanked; the real-log secret check; both streams in the scheduled log; `run` stamps its start and end in UTC | `test_log.py` |
+| Shapes | every `TypedDict` in `util/shapes.py` against what its builder really returns in the wiring run (pool, stories, selection, economics, census, payloads, scorer calls, the vote, combine, the snapshot row and manifest, the outlook row, watch items) and against the stored payloads, calls and merges: required keys present, no undeclared key, values of the declared kind | `test_shapes.py` |
 | Wiring (source) | the census is written and stored in the snapshot, the gate decides what is scored, the report reads history | `test_invariants.py` (source checks) |
 
 Not covered: the frontend's SQL, including the track record's filter to production grades, because the frontend has no test runner yet.

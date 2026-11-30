@@ -105,4 +105,7 @@ def _no_network_no_database_no_model(monkeypatch):
 
     from langchain_openai import ChatOpenAI
     monkeypatch.setattr(ChatOpenAI, "__init__", _forbid("construct a model client"))
-    yield
+    from support import logging_restored
+
+    with logging_restored():
+        yield

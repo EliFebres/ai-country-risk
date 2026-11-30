@@ -10,7 +10,9 @@ run's outer boundaries against `fixtures/run_wiring.json`:
 * every model call (role, model, schema, a sha256 of the messages),
 * every fetch (the URL, or the news query and page),
 * and the run's complete stdout, line by line (an operator reads it, and
-  `week-report` parses it).
+  `week-report` parses it), with logging set up as `main.py` sets it up
+  (`util/log.py`: logger lines on stdout, bare, among the prints), and its
+  stderr, which must stay empty.
 
 Faked, and only at the boundaries: the clock (frozen), the git sha, the client
 library versions, the hostname, the token counter (tiktoken's cache differs per
@@ -406,13 +408,20 @@ def _article_html(url: str) -> bytes:
     return f"<html><head><title>Page</title>{image}</head><body><article>{paras}</article></body></html>".encode()
 
 
-def _http(rec: Recorder) -> Callable:
+def _http(rec: Recorder, refuse_keyed: bool = False) -> Callable:
     import requests
 
     def request(self, method, url, params=None, **kw):
         query = "&".join(f"{k}={v}" for k, v in sorted((params or {}).items()) if k not in ("apikey", "token"))
         rec.add("http", method=method.upper(), url=url, params=query)
         status, body, ctype = 404, b"", "text/plain"
+        if refuse_keyed and ("financialmodelingprep.com" in url or "api.crawlbase.com" in url):
+            # The answer a revoked key gets: its error names the URL, key included.
+            resp = requests.Response()
+            resp.status_code, resp._content, resp.reason = 401, b"", "Unauthorized"
+            resp.request = requests.Request(method, url, params=params).prepare()
+            resp.url = resp.request.url
+            return resp
         if "api.worldbank.org" in url:
             m = re.search(r"/country/(\w+)/indicator/([^/?]+)", url)
             got = _wb_fixture(m.group(1), m.group(2)) if m else None
@@ -697,8 +706,13 @@ class Models:
 # The run
 # =============================================================================
 
-def _world(mp, rec: Recorder, tmp: Path) -> Models:
-    """Every fake, at its boundary. Returns the model fake (its bill is per scenario)."""
+def _world(mp, rec: Recorder, tmp: Path, secrets: Optional[Dict[str, str]] = None) -> Models:
+    """Every fake, at its boundary. Returns the model fake (its bill is per scenario).
+
+    `secrets`, when given, is the value of every credential variable for the
+    run (the key-leak test), and the key-bearing services answer with an error
+    whose message carries the full request URL, as `requests` writes it.
+    """
     import socket
 
     import requests
@@ -723,10 +737,14 @@ def _world(mp, rec: Recorder, tmp: Path) -> Models:
     mp.setattr(socket, "getaddrinfo", refuse("resolve a host"))
     mp.setattr(psycopg2, "connect", refuse("connect to Postgres"))
     mp.setattr(ChatOpenAI, "__init__", refuse("construct a model client"))
-    for name in ("CRAWLBASE_JS_TOKEN", "DATABASE_URL"):
-        mp.delenv(name, raising=False)
-    for name in ("OPENAI_API_KEY", "FMP_API_KEY", "CRAWLBASE_TOKEN"):
-        mp.setenv(name, "wiring-fake-key")
+    if secrets is None:
+        for name in ("CRAWLBASE_JS_TOKEN", "DATABASE_URL"):
+            mp.delenv(name, raising=False)
+        for name in ("OPENAI_API_KEY", "FMP_API_KEY", "CRAWLBASE_TOKEN"):
+            mp.setenv(name, "wiring-fake-key")
+    else:
+        for name, value in secrets.items():
+            mp.setenv(name, value)
     _freeze_clock(mp)
     _patch_everywhere(mp, provenance.git_sha, lambda: "wiring-sha")
     _patch_everywhere(mp, client.library_versions, lambda: {"langchain-openai": "x", "openai": "x"})
@@ -735,8 +753,15 @@ def _world(mp, rec: Recorder, tmp: Path) -> Models:
                       lambda text, model="gpt-4o-2024-08-06": {"tokens": round(len(text) / 4),
                                                                "method": "estimate (chars/4)"})
     _database(mp, rec)
-    mp.setattr(requests.Session, "request", _http(rec))
+    mp.setattr(requests.Session, "request", _http(rec, refuse_keyed=secrets is not None))
     political_corruption_fetch._download_owid_df.cache_clear()
+    # Once-per-process loads that print or log when they run: cleared, so the
+    # run reads as a fresh process does whatever the suite ran before it.
+    political_corruption_fetch.load_corruption_by_iso3.cache_clear()
+    from backend.news_fetching import source_filter
+    from backend.util import db
+    source_filter.load_blocked_domains.cache_clear()
+    db.announce.cache_clear()
     from backend.news_fetching import crawlbase
     mp.setattr(crawlbase, "_robots_cache", {})
     news = _news()
@@ -752,24 +777,31 @@ def _world(mp, rec: Recorder, tmp: Path) -> Models:
     return models
 
 
-def run_all() -> List[Dict[str, Any]]:
-    """Every scenario, in order, against one database. Returns what each recorded."""
+def run_all(secrets: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
+    """Every scenario, in order, against one database. Returns what each recorded.
+
+    Logging is set up exactly as `main.py` sets it up (`log.configure()`), so
+    the stdout recorded is what an operator reads, logger lines included, and
+    undone afterwards. `secrets`: see `_world`.
+    """
     from backend.llm import client
-    from backend.util import pipeline
+    from backend.util import log, pipeline
 
     out = []
-    with tempfile.TemporaryDirectory() as tmp, pytest.MonkeyPatch.context() as mp:
+    with tempfile.TemporaryDirectory() as tmp, pytest.MonkeyPatch.context() as mp, \
+            support.logging_restored():
+        log.configure()
         rec = Recorder()
-        models = _world(mp, rec, Path(tmp))
+        models = _world(mp, rec, Path(tmp), secrets)
         mp.setattr(client, "_ANNOUNCED", False)
         for name, clock, only, expensive in SCENARIOS:
             _Clock.now = clock
             models.expensive = expensive
             rec.events = []
-            buf = io.StringIO()
+            buf, err = io.StringIO(), io.StringIO()
             returned, escaped = None, None
             try:
-                with contextlib.redirect_stdout(buf):
+                with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err):
                     returned = pipeline.run_etl(only=list(only))
             except Exception as e:      # the run lets nothing out: recorded, so it fails as a difference
                 escaped = f"{type(e).__name__}: {e}"
@@ -777,7 +809,8 @@ def run_all() -> List[Dict[str, Any]]:
                 _Clock.now = NOW
             out.append({"name": name, "returned": _view(returned),
                         "events": rec.events,
-                        "stdout": [_norm_line(l, rec) for l in buf.getvalue().splitlines()]})
+                        "stdout": [_norm_line(l, rec) for l in buf.getvalue().splitlines()],
+                        "stderr": [_norm_line(l, rec) for l in err.getvalue().splitlines()]})
             if escaped is not None:
                 out[-1]["escaped"] = _view(escaped, rec)
         from backend.data_fetching import political_corruption_fetch
@@ -820,7 +853,7 @@ def test_every_scenario_ran(produced):
 
 
 @pytest.mark.parametrize("index", range(len(SCENARIOS)))
-@pytest.mark.parametrize("part", ["events", "stdout", "returned"])
+@pytest.mark.parametrize("part", ["events", "stdout", "stderr", "returned"])
 def test_the_run_is_wired_as_recorded(produced, index, part):
     want = _fixture()["scenarios"][index]
     got = produced[index]
@@ -847,6 +880,39 @@ def test_the_scenarios_reach_what_they_are_for(produced):
     assert [e for e in again["events"] if e["kind"] in ("write", "model", "gnews", "http")] == []
     assert "[run] nothing left to run today" in again["stdout"]
     assert any("STOPPED at the weekly cap" in l for l in capped["stdout"])
+
+
+def test_nothing_reaches_stderr(produced):
+    """Logger lines go to stdout with the prints; stderr is for a crash's
+    traceback, and a run that finishes writes nothing there."""
+    assert [s["stderr"] for s in produced] == [[] for _ in produced]
+
+
+#: A distinctive value for every credential the backend reads.
+FAKE_SECRETS = {
+    "OPENAI_API_KEY": "sk-wiringLEAKopenai0123456789abcdef",
+    "FMP_API_KEY": "fmpLEAKkey0123456789",
+    "CRAWLBASE_TOKEN": "cbLEAKtoken0123456789",
+    "CRAWLBASE_JS_TOKEN": "cbjsLEAKtoken0123456789",
+    "DATABASE_URL": "postgresql://owner:pgLEAKpassword0123@ep-wiring.example.neon.tech/neondb?sslmode=require",
+}
+
+
+def test_no_key_reaches_the_run_log():
+    """The whole run, every credential set to a value of its own, and FMP and
+    Crawlbase refusing the key with an error that names the full URL, key in
+    its query string, as `requests` writes it. No value, and no database
+    password, appears on stdout, on stderr or in what the run wrote."""
+    from backend.util import log
+
+    scenarios = run_all(secrets=FAKE_SECRETS)
+    out = "\n".join(l for s in scenarios for l in s["stdout"])
+    err = "\n".join(l for s in scenarios for l in s["stderr"])
+    written = json.dumps([s["events"] for s in scenarios], ensure_ascii=False)
+    assert "Could not fetch FMP economic calendar: 401 Client Error" in out    # the path was walked
+    assert "apikey=<redacted>" in out
+    for where, text in (("stdout", out), ("stderr", err), ("the run's writes", written)):
+        assert log.find_secrets(text, FAKE_SECRETS) == {name: 0 for name in FAKE_SECRETS}, where
 
 
 # =============================================================================

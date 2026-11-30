@@ -29,10 +29,7 @@ from backend.data_fetching import market_config
 from backend.data_upsert import feeds
 from backend.data_fetching import fmp_prices_fetch
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [prices] %(levelname)s %(message)s",
-)
+# Logging is configured once, by backend/main.py (util/log.py), never at import.
 logger = logging.getLogger("prices_daemon")
 
 #: Per-ET-day cap on each daily refresh, so a down upstream is retried

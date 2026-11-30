@@ -18,6 +18,7 @@ from backend.llm import client, digest, instrument, models, scorer_payload, sele
 from backend.llm import gate as gate_mod, stories as stories_mod
 from backend.news_fetching import gather, retrieval
 from backend.util import hashing, provenance, usage
+from backend.util.shapes import AssembledCountry
 
 
 # The scoring model, with the request parameters that go with it, read from
@@ -39,7 +40,7 @@ def assemble_country(
     run_meter: usage.Meter,
     dump_dir: Optional[pathlib.Path] = None,
     gathered: Optional[Dict] = None,
-) -> Dict:
+) -> AssembledCountry:
     """Build one country's scoring payload: everything before the scorer call.
 
     Economics, retrieval, the gate, one story per article, selection, digests,

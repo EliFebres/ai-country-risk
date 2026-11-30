@@ -8,6 +8,7 @@ every statement), and the ``structured`` client that ``score_country`` and
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 from pathlib import Path
@@ -20,6 +21,27 @@ BACKEND = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 #: What the benchmark, the canary and the noise-floor loader read, one copy.
 BENCHMARK_FIXTURES = BACKEND / "benchmark" / "fixtures"
+
+
+@contextlib.contextmanager
+def logging_restored():
+    """Whatever a test does to logging (`main.main` calls `log.configure()`)
+    is undone after it: the root logger's handlers and level, and the level of
+    every logger the one setup touches."""
+    import logging
+
+    from backend.util import log
+
+    root = logging.getLogger()
+    handlers, level = list(root.handlers), root.level
+    levels = {name: logging.getLogger(name).level for name in log.QUIETED}
+    try:
+        yield
+    finally:
+        root.handlers[:] = handlers
+        root.setLevel(level)
+        for name, lvl in levels.items():
+            logging.getLogger(name).setLevel(lvl)
 
 
 def load_json(path: Path) -> Any:

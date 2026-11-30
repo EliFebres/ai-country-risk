@@ -32,6 +32,7 @@ import re
 from typing import Any, Dict, List
 
 from backend.news_fetching import fetch_links
+from backend.util.shapes import CandidatePool
 
 __all__ = [
     "THEMES",
@@ -214,7 +215,7 @@ def fetch_candidates(
     window_days: int = WINDOW_DAYS,
     extract_chars: int = 24000,
     skip: int = 0,
-) -> Dict[str, Any]:
+) -> CandidatePool:
     """Fetch and deduplicate one country's candidate pool.
 
     This is the pool everything else draws from. It does no ranking and no

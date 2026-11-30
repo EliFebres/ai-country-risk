@@ -35,6 +35,7 @@ from typing import Any, Dict, List, Sequence
 
 from backend.util import indicators
 from backend.util.hashing import content_hash
+from backend.util.shapes import Census
 
 __all__ = [
     "COVERAGE_WEIGHTS",
@@ -156,7 +157,7 @@ def build_census(
     versions: Dict[str, Any],
     budget: int,
     schema_violations: int = 0,
-) -> Dict[str, Any]:
+) -> Census:
     """Assemble one country's census row for this run."""
     selected = gate["selected"]
     res = economics["resolution"]

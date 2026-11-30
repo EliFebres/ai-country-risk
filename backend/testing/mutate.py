@@ -227,6 +227,25 @@ MUTATIONS = [
     ("meter: cached input at its own rate", "backend/util/usage.py",
      "cached_rate = CACHED_INPUT_USD_PER_1M.get(model, inp)", "cached_rate = inp"),
 
+    # --- the one logging setup and the shared shapes -----------------------------
+    ("log: no module configures logging at import", "backend/data_fetching/prices_loop.py",
+     "# Logging is configured once, by backend/main.py (util/log.py), never at import.\n",
+     "logging.basicConfig(level=logging.INFO)\n"),
+    ("log: main.py configures logging before the handler", "backend/main.py",
+     "    log.configure()\n    args = _build_parser()", "    args = _build_parser()"),
+    ("log: the stream is the stdout of the moment", "backend/util/log.py",
+     "            stream = sys.stdout\n", "            stream = sys.__stdout__\n"),
+    ("log: httpx's request lines are held at WARNING", "backend/util/log.py",
+     '    "httpx": logging.WARNING,', '    "httpx": logging.INFO,'),
+    ("log: a key in a logged line is blanked", "backend/util/log.py",
+     "        return redact(super().format(record))", "        return super().format(record)"),
+    ("log: run stamps its end in UTC", "backend/util/supervisor.py",
+     '    _stamp(command, f"finished, exit {code}")\n', "    pass\n"),
+    ("log: the scheduled task sends stderr to the log", "backend/scheduled_run.cmd",
+     '.log" 2>&1', '.log"'),
+    ("shapes: a key the builder writes is declared", "backend/util/shapes.py",
+     "    t5_cap: int\n", ""),
+
     # --- the benchmark ------------------------------------------------------------
     ("benchmark: no database connection", "backend/benchmark/run.py",
      "    db.connect = psycopg2.connect = refuse\n", "    pass\n"),

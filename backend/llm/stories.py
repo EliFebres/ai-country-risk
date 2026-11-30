@@ -17,6 +17,7 @@ from backend.llm.gate import DEFAULT_INPUT_MODE, relevance_key
 from backend.llm.selection import _published_sort_key
 from backend.util import usage
 from backend.util.hashing import content_hash
+from backend.util.shapes import StoryCheck
 
 logger = logging.getLogger(__name__)
 
@@ -211,7 +212,7 @@ def dedupe_stories(
     input_mode: str = DEFAULT_INPUT_MODE,
     meter: Optional[usage.Meter] = None,
     **kwargs: Any,
-) -> Dict[str, Any]:
+) -> StoryCheck:
     """One article per story among the gate's `relevant` articles.
 
     Runs after the gate and before selection, so a slot freed here goes to the
@@ -279,7 +280,7 @@ def dedupe_selected(
     *,
     meter: Optional[usage.Meter] = None,
     **kwargs: Any,
-) -> Dict[str, Any]:
+) -> StoryCheck:
     """The story check again, on the selected articles only (step 5e, Fix 1).
 
     The first pass works from the gate's `what_happened` sentences, which can

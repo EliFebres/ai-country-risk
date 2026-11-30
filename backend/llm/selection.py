@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from backend.llm import digest
 from backend.llm.gate import ARTICLE_BUDGET, DEFAULT_INPUT_MODE, LEDGERS, relevance_key
 from backend.util.hashing import content_hash
+from backend.util.shapes import GateResult
 
 __all__ = [
     "select",
@@ -93,7 +94,7 @@ def select(
     input_mode: str = DEFAULT_INPUT_MODE,
     same_story_as: Optional[Dict[str, str]] = None,
     t5_cap: int = T5_MAX_SELECTED,
-) -> Dict[str, Any]:
+) -> GateResult:
     """Choose what the scorer reads. Only `relevant` articles are eligible.
 
     `same_story_as` is `dedupe_stories`' verdict, ``{url: kept url}``. An

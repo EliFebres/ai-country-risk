@@ -4,6 +4,10 @@
   {
    "date": "2026-11-29",
    "reason": "first record, from the weekly run before the S3a split (9fe359b)"
+  },
+  {
+   "date": "2026-11-29",
+   "reason": "logging configured as main.py configures it (util/log.py): the logger lines that were dropped now appear on stdout, bare, among the prints (52 lines added, none changed or moved); stderr recorded, empty"
   }
  ],
  "scenarios": [
@@ -8158,22 +8162,70 @@
    "stdout": [
     "[run] limited to ['PT', 'US', 'KW']",
     "=== AI Country Risk run started at <clock> UTC ===",
+    "database test-host / test-db",
     "[db] host=test-host  database=test-db",
     "[run] stamping every row for this run as_of=2026-11-30",
+    "model gpt-6-luna@low for scorer: not sending temperature (refused by the API at this effort)",
+    "model gpt-6-luna@low for outlook: not sending temperature (refused by the API at this effort)",
     "  models: scorer=gpt-6-luna@low (drops temperature); outlook=gpt-6-luna@low (drops temperature); gate=gpt-6-luna@none; story=gpt-6-luna@none; digest=gpt-6-luna@none; masked_digest=gpt-6-luna@none; rewrite=gpt-6-luna@none; calendar_ranker=gpt-6-luna@none; alert_ranker=gpt-6-luna@none; probe=gpt-6-luna@none",
     "[roster] seeded 48 countries, 48 readable",
     "Backfilling 3 missing panels → ['PT', 'US', 'KW']",
+    "WB 404 for PT/FP.CPI.TOTL.ZG (treating as empty)",
+    "WB 404 for PT/SI.POV.GINI (treating as empty)",
+    "WB 404 for PT/GC.XPN.INTP.RV.ZS (treating as empty)",
+    "WB 404 for PT/GOV_WGI_RQ.EST (treating as empty)",
+    "WB 404 for PT/GOV_WGI_CC.EST (treating as empty)",
+    "WB 404 for PT/GOV_WGI_PV.EST (treating as empty)",
+    "WB 404 for PT/GOV_WGI_RL.EST (treating as empty)",
+    "WB 404 for PT/SL.UEM.TOTL.ZS (treating as empty)",
+    "WB 404 for PT/NY.GDP.PCAP.KD.ZG (treating as empty)",
+    "WB 404 for PT/GOV_WGI_GE.EST (treating as empty)",
+    "WB 404 for PT/GOV_WGI_VA.EST (treating as empty)",
+    "WB 404 for PT/BX.KLT.DINV.WD.GD.ZS (treating as empty)",
+    "WB 404 for PT/SE.XPD.TOTL.GD.ZS (treating as empty)",
+    "Could not fetch OWID Political Corruption Index CSV: 404 Client Error: None for url: https://ourworldindata.org/grapher/political-corruption-index.csv",
     "[PT] Wrote panel with 9 years × 15 indicators.",
+    "WB 404 for US/FP.CPI.TOTL.ZG (treating as empty)",
+    "WB 404 for US/SI.POV.GINI (treating as empty)",
+    "WB 404 for US/GC.XPN.INTP.RV.ZS (treating as empty)",
+    "WB 404 for US/GOV_WGI_RQ.EST (treating as empty)",
+    "WB 404 for US/GOV_WGI_CC.EST (treating as empty)",
+    "WB 404 for US/GOV_WGI_PV.EST (treating as empty)",
+    "WB 404 for US/GOV_WGI_RL.EST (treating as empty)",
+    "WB 404 for US/SL.UEM.TOTL.ZS (treating as empty)",
+    "WB 404 for US/NY.GDP.PCAP.KD.ZG (treating as empty)",
+    "WB 404 for US/GOV_WGI_GE.EST (treating as empty)",
+    "WB 404 for US/GOV_WGI_VA.EST (treating as empty)",
+    "WB 404 for US/BX.KLT.DINV.WD.GD.ZS (treating as empty)",
+    "WB 404 for US/SE.XPD.TOTL.GD.ZS (treating as empty)",
     "[US] Wrote panel with 9 years × 15 indicators.",
+    "WB 404 for KW/FP.CPI.TOTL.ZG (treating as empty)",
+    "WB 404 for KW/SI.POV.GINI (treating as empty)",
+    "WB 404 for KW/GC.XPN.INTP.RV.ZS (treating as empty)",
+    "WB 404 for KW/GOV_WGI_RQ.EST (treating as empty)",
+    "WB 404 for KW/GOV_WGI_CC.EST (treating as empty)",
+    "WB 404 for KW/GOV_WGI_PV.EST (treating as empty)",
+    "WB 404 for KW/GOV_WGI_RL.EST (treating as empty)",
+    "WB 404 for KW/SL.UEM.TOTL.ZS (treating as empty)",
+    "WB 404 for KW/NY.GDP.PCAP.KD.ZG (treating as empty)",
+    "WB 404 for KW/GOV_WGI_GE.EST (treating as empty)",
+    "WB 404 for KW/GOV_WGI_VA.EST (treating as empty)",
+    "WB 404 for KW/BX.KLT.DINV.WD.GD.ZS (treating as empty)",
+    "WB 404 for KW/SE.XPD.TOTL.GD.ZS (treating as empty)",
     "[KW] Wrote panel with 9 years × 15 indicators.",
+    "Fetched 4 economic-calendar events from FMP (after filtering).",
+    "AI-ranked 3/3 calendar events across 1 week(s).",
     "[econ-calendar] AI-ranked 3/3 next-14d events",
     "[econ-calendar] upserted 4 events",
+    "IMF CPI/USA.CPI._T.YOY_PCH_PA_PT.M -> HTTP 500 (no data)",
+    "IMF CPI/KWT.CPI._T.YOY_PCH_PA_PT.M -> HTTP 500 (no data)",
     "[imf-refresh] refreshed 1/3 countries",
     "[econ] PT: resolved {'friction': 0, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 1, 'source-published': 2}",
     "[econ] PT: LEDGER WITH NO INDICATORS: friction, order — dropped: ['FP.CPI.TOTL.ZG (unmapped)', 'SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
     "[pool] PT: friction=5 order=7 security=5 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
     "[gate] PT: 30 relevant in 29 stories, 1 set aside as the same story",
     "[gate] PT: 31 candidates -> 30 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 1}",
+    "Loaded 2 blocked news source(s).",
     "[select] PT: pass 1 dropped 1 (1 headline-only, 0 blocked), 20 selected after refill",
     "[select] PT: post-selection story check 1 set aside 1 second telling(s) (llm), 20 selected after refill",
     "[mask] PT: 20 masked digests generated, 0 cached, 3+0 full texts rewritten; 0 gazetteer hits, 0 regenerated, 0 replaced by code",
@@ -8230,6 +8282,7 @@
     "[run] slowest: PT <n>s, US <n>s, KW <n>s",
     "[run] FAILED US: ERROR: the connection to the database was reset",
     "[run] canary KW: 12m 39 vs reference 40 (diff -1, tolerance 1, 9 q differ, k=3) ok",
+    "AI-ranked 6/6 pooled articles; kept top 6.",
     "[alerts] ranked 6/6 pooled articles, stored 6",
     "[cost] actual $0.0394 — gpt-6-luna: 146 calls, 175200+43800 tok, $0.0394",
     "[forecast-eval] production: 0 graded (0 late, 0 across the scorer switch), 2 pending; arms: memo+anchors 0 graded; watch-eval rows 1",
@@ -8297,7 +8350,8 @@
     "== NO FLAGS — first run for every country, so state only, nothing to compare against",
     "========================================================================",
     "=== Run finished at <clock> UTC ==="
-   ]
+   ],
+   "stderr": []
   },
   {
    "name": "the same day again",
@@ -8309,7 +8363,8 @@
     "[run] stamping every row for this run as_of=2026-11-30",
     "[run] already scored on 2026-11-30, skipped: ['PT', 'KW']. Re-run after the UTC date turns.",
     "[run] nothing left to run today"
-   ]
+   ],
+   "stderr": []
   },
   {
    "name": "the next day, over the weekly cap",
@@ -11199,8 +11254,11 @@
     "[run] stamping every row for this run as_of=2026-12-01",
     "[roster] seeded 48 countries, 48 readable",
     "All 2 countries already have parquet partitions in <PANEL_DIR>.",
+    "Fetched 4 economic-calendar events from FMP (after filtering).",
+    "AI-ranked 3/3 calendar events across 1 week(s).",
     "[econ-calendar] AI-ranked 3/3 next-14d events",
     "[econ-calendar] upserted 4 events",
+    "IMF CPI/KWT.CPI._T.YOY_PCH_PA_PT.M -> HTTP 500 (no data)",
     "[imf-refresh] refreshed 1/2 countries",
     "[econ] PT: resolved {'friction': 0, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 1, 'source-published': 2}",
     "[econ] PT: LEDGER WITH NO INDICATORS: friction, order — dropped: ['FP.CPI.TOTL.ZG (unmapped)', 'SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
@@ -11301,7 +11359,8 @@
     "== NO FLAGS",
     "========================================================================",
     "=== Run finished at <clock> UTC ==="
-   ]
+   ],
+   "stderr": []
   }
  ]
 }

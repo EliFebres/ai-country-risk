@@ -33,6 +33,7 @@ from backend.llm.outlook.assemble import _serialize, assemble_outlook_payload, d
 from backend.util.dates import to_date
 from backend.util import provenance, usage
 from backend.util.hashing import content_hash
+from backend.util.shapes import OutlookRow
 
 __all__ = [
     "OUTLOOK_MODEL", "PRODUCTION_VARIANT", "OUTLOOK_VARIANTS", "run",
@@ -75,7 +76,7 @@ def _system_prompt(run_date: dt.date, noise: Dict[str, Any], variant: str) -> st
 
 def _build_row(iso2: str, run_date: dt.date, answer: Dict[str, Any], assembled: Dict[str, Any], *,
                variant: str, violations: List[Dict[str, Any]], counts: Dict[str, int],
-               meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+               meta: Optional[Dict[str, Any]] = None) -> OutlookRow:
     suffix = OUTLOOK_VARIANTS[variant]["suffix"]
     return {
         "country_iso2": iso2,

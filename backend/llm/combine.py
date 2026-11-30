@@ -24,6 +24,7 @@ from collections import Counter
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from backend.llm import instrument
+from backend.util.shapes import ModelAnswer, ScoringResult
 
 __all__ = [
     "combine", "news_scores", "ledger_scores", "composite_12m",
@@ -286,7 +287,7 @@ def carry_forward(
 
 # --- Median of three ---------------------------------------------------------
 
-def merge_answers(answers: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+def merge_answers(answers: Sequence[Dict[str, Any]]) -> ModelAnswer:
     """The per-question median of several validated answers.
 
     This is sound where averaging composites was not: each question's levels
@@ -371,7 +372,7 @@ def is_unanimous(answers: Sequence[Dict[str, Any]]) -> bool:
     return True
 
 
-def vote_merge(answers: Sequence[Dict[str, Any]], *, final: bool = False) -> Dict[str, Any]:
+def vote_merge(answers: Sequence[Dict[str, Any]], *, final: bool = False) -> ModelAnswer:
     """Merge a split vote by plurality (step 5e, Fix 7).
 
     Per question: the question is non-null when at least
@@ -501,7 +502,7 @@ def combine(
     run_date: dt.date,
     history: Optional[Sequence[Dict[str, Any]]] = None,
     validation: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+) -> ScoringResult:
     """From a validated answer and the data percentiles to every number stored.
 
     Args:

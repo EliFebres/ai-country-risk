@@ -12,6 +12,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from backend.llm import client, legal, validate
 from backend.llm.instrument import MASKED_COUNTRY_LABEL, PRODUCTION, Instrument
 from backend.util import usage
+from backend.util.shapes import ScorerCall
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ def score_country(
     masked: bool = False,
     instrument: Optional[Instrument] = None,
     max_tokens: Optional[int] = None,
-) -> Dict[str, Any]:
+) -> ScorerCall:
     """Ask the checklist about one country from its assembled payload.
 
     `instrument` is the prompt and event schema to answer under; production's

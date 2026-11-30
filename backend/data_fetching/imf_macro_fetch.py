@@ -149,6 +149,5 @@ def fetch_recent_indicators(iso3: str) -> Dict[str, Dict[str, Any]]:
 
 
 if __name__ == "__main__":  # pragma: no cover - manual smoke test
-    logging.basicConfig(level=logging.INFO)
     for code in ("ARG", "NGA", "PAK", "USA", "DEU"):
         print(code, fetch_recent_indicators(code))

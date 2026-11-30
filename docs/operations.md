@@ -63,7 +63,9 @@ A full week costs about $2 in model calls for 48 countries.
 6. **Settings:**
    - Tick **Run task as soon as possible after a scheduled start is missed**.
    - Set **If the task is already running** to **Do not start a new instance**.
-7. **The log.** The wrapper appends everything to `backend\data\logs\run-YYYY-MM-DD.log`, one file per day (gitignored). Each run starts with a `===== … run --once =====` line and ends with `===== exit N =====`. Task Scheduler's **Last Run Result** shows the same exit code: `0x0` is fine, `0x1` is an alert.
+7. **The log.** The wrapper appends everything to `backend\data\logs\run-YYYY-MM-DD.log`, one file per day (gitignored): stdout and stderr both (`>> … 2>&1`), so a crash's traceback is in the file too. Each run starts with a `===== … run --once =====` line and ends with `===== exit N =====` (the wrapper's, in local time), and inside them the command stamps its own start and end in UTC: `=== 2026-11-29T22:15:03Z run --once: started ===` and `=== 2026-11-29T22:15:09Z run --once: finished, exit 0 ===` (or `aborted by <Error>, traceback on stderr`). The weekly run adds its own `=== AI Country Risk run started at … UTC ===` and `=== Run finished at … UTC ===`. Everything between is bare lines, with no timestamp or level prefix: the run's progress lines and the backend's logger lines read alike, in the order they happened (one logging setup, `backend/util/log.py`, called once by `main.py`). Library request logging (httpx, OpenAI, urllib3, LangChain) is held at WARNING, and any `apikey=`/`token=` value or URL password in a logged line is written as `<redacted>`. Task Scheduler's **Last Run Result** shows the same exit code: `0x0` is fine, `0x1` is an alert.
+
+   To check a log holds no key, from the repository root: `python -m backend.util.log backend\data\logs\run-YYYY-MM-DD.log`. It reads the secret values from the environment and `backend\.env`, prints only a count per variable name, and exits 1 if any value occurs.
 
 Test it once from Task Scheduler with **Run**. On a day the week is not due, the log shows `ETL: last ratings … -> skip.` and `exit 0`.
 

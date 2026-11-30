@@ -14,6 +14,7 @@ from backend.llm import digest, gate, scorer_payload
 from backend.llm import stories as stories_mod
 from backend.news_fetching import retrieval
 from backend.util import indicators, hashing, usage
+from backend.util.shapes import Gathered
 
 
 def fetch_candidate_pool(country_name: str, iso2: str, *, skip: int = 0) -> Tuple[List[Dict], Dict]:
@@ -77,7 +78,7 @@ def gather_candidates(
     iso2: str,
     run_as_of,
     run_meter: usage.Meter,
-) -> Dict:
+) -> Gathered:
     """Everything before selection: the economics block, retrieval, the gate
     and the first story check. Returns ``{"econ", "candidates", "pool_report",
     "labels", "stories"}``. Shared by the weekly run and by the step 5e

@@ -27,6 +27,7 @@ import datetime as dt
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from backend.util import indicators, vintage
+from backend.util.shapes import Economics, ScorerPayload
 
 __all__ = [
     "build_economics_block",
@@ -279,7 +280,7 @@ def build_economics_block(
     *,
     today: Optional[dt.date] = None,
     first_seen: Optional[Dict[tuple, dt.date]] = None,
-) -> Dict[str, Any]:
+) -> Economics:
     """Assemble the by-ledger economics block, and say what did not resolve.
 
     Args:
@@ -377,7 +378,7 @@ def build_scoring_payload(
     mode: str = "named",
     window_days: int = 30,
     masked_publishers: bool = False,
-) -> Dict[str, Any]:
+) -> ScorerPayload:
     """Assemble the payload, in the order the model reads it.
 
     `masked_publishers` puts the publisher back into a masked payload: only a

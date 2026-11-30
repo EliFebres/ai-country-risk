@@ -51,6 +51,7 @@ from backend.news_fetching import retrieval
 from backend.data_fetching import fmp_calendar_fetch
 from backend.data_fetching import imf_macro_fetch
 from backend.news_fetching.crawlbase import scrape_one as crawlbase_scrape_one
+from backend.util.shapes import TopArticle
 
 # --- Paths ------------------------------------------------------------------
 BACKEND_DIR    = paths.BACKEND_DIR
@@ -552,7 +553,7 @@ def _combine_week(iso2: str, econ: Dict, answer: Dict, article_ids: List[str], r
 
 
 def _top_articles(items: List[Dict], scoring: Dict, iso2: str, country_name: str,
-                  global_alert_pool: List[Dict]) -> List[Dict]:
+                  global_alert_pool: List[Dict]) -> List[TopArticle]:
     """The dashboard's top three, enriched, and added to the global alert pool."""
     # 4) The top three are the articles the model read in full — the
     #    first three the digest called `full`, in the gate's own order —
