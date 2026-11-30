@@ -12,12 +12,12 @@ import styles from './UpcomingEvents.module.css';
 
 /** While the page idles, the clock (and so the NOW line) moves on this often. */
 const TICK_MS = 30_000;
-/** Room left above the NOW line when the list first scrolls to it, in design pixels. */
-const NOW_SCROLL_MARGIN = 4;
+/** Room left above the TODAY header (or the NOW line) when the list first scrolls to it, in design pixels. */
+const OPEN_SCROLL_MARGIN = 2;
 
 /** One line of the timeline: a day header, the NOW line, or an event. */
 type Line =
-  | { kind: 'day'; key: string; name: string; date: string }
+  | { kind: 'day'; key: string; name: string; date: string; today: boolean }
   | { kind: 'now'; key: string }
   | { kind: 'event'; key: string; event: CalendarEvent; when: Date; past: boolean; next: boolean };
 
@@ -44,7 +44,7 @@ function buildLines(events: CalendarEvent[], now: Date): Line[] {
       // NOW belongs to its own day: if today's events are all over, it closes today's group.
       if (!past && !nowPlaced && day === nowDay) placeNow();
       day = eventDay;
-      lines.push({ kind: 'day', key: `day-${eventDay}`, ...formatRelativeDay(when, now) });
+      lines.push({ kind: 'day', key: `day-${eventDay}`, today: eventDay === nowDay, ...formatRelativeDay(when, now) });
     }
     if (!past && !nowPlaced) placeNow();
     const next = !past && !lines.some((line) => line.kind === 'event' && line.next);
@@ -81,7 +81,8 @@ type UpcomingEventsProps = {
 /**
  * The upcoming events as a timeline: grouped by day in the visitor's time zone, a rail with one
  * node per event (sized and colored by importance), a NOW line, past events dimmed, and the
- * next one highlighted. It opens scrolled to NOW and scrolls with soft edges.
+ * next one highlighted. It opens with TODAY at the top (or NOW, when today has no events) and
+ * scrolls with soft edges.
  */
 export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
   const { started, idle } = useLoad();
@@ -93,15 +94,17 @@ export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
   const lines = useMemo(() => (mounted ? buildLines(events, now) : []), [mounted, events, now]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const todayRef = useRef<HTMLDivElement>(null);
   const nowRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(scrollRef);
 
-  // Open on NOW, with what has already happened just above it.
+  // Open with today's header at the top (earlier days scrolled out of view above); when today has
+  // no events, open on the NOW line instead.
   useLayoutEffect(() => {
     const area = scrollRef.current;
-    const marker = nowRef.current;
+    const marker = todayRef.current ?? nowRef.current;
     if (!area || !marker) return;
-    area.scrollTop = Math.max(0, marker.offsetTop - NOW_SCROLL_MARGIN);
+    area.scrollTop = Math.max(0, marker.offsetTop - OPEN_SCROLL_MARGIN);
     // Only when the list first appears; later ticks leave the visitor's scroll alone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounted, events]);
@@ -121,7 +124,12 @@ export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
         const order = { '--i': index } as CSSProperties;
         if (line.kind === 'day') {
           return (
-            <div key={line.key} className={`${styles.line} ${styles.day}`} style={order}>
+            <div
+              key={line.key}
+              ref={line.today ? todayRef : undefined}
+              className={`${styles.line} ${styles.day}`}
+              style={order}
+            >
               <span className={styles.rail} />
               <span className={styles.dayHead}>
                 <span className={styles.dayName}>{line.name}</span>
