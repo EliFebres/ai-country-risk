@@ -25,13 +25,13 @@ function paced<K extends string>(times: Record<K, number>): Record<K, number> {
  */
 export const T = paced({
   terminator: 0,
-  markers: 100,
-  header: 800,
-  left: 950,
-  right: 1100,
-  bottom: 1350,
+  markers: 400,
+  header: 1100,
+  left: 1250,
+  right: 1400,
+  bottom: 1650,
   /** The sequence has landed; idle loops may start. */
-  done: 2700,
+  done: 3000,
 });
 
 /** How long each kind of motion takes. */
