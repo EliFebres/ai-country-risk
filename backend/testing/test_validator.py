@@ -1,11 +1,13 @@
 """The validator, from the side of `combine`: what may reach the arithmetic.
 
-A level the validator lets through is 25 × level of a ledger's news half; an
-event it lets through is three points of `score_3m`. Each test below is a rule
-whose failure would move a published score.
+A level let through is 25 × level of a ledger's news half, an event three points of `score_3m`: each rule moves a score.
 """
 
+from __future__ import annotations
+
 import datetime as dt
+from collections.abc import Iterable
+from typing import Any
 
 import pytest
 
@@ -20,11 +22,14 @@ ARTICLE = ("Ministers said on Tuesday the central bank will raise its policy rat
            "which lost the vote — called it reckless.")
 
 
-def _check(answer, *, texts=None, title_only=(), ids=("a1", "a2")):
+def _check(answer: Any, *, texts: dict[str, str] | None = None, title_only: Iterable[str] = (),
+           ids: Iterable[str] = ("a1", "a2")) -> v.ValidationResult:
+    """Return the validator's verdict on `answer`, with articles `ids` sent on `RUN`."""
     return v.validate(answer, article_ids=list(ids), run_date=RUN, texts=texts, title_only=list(title_only))
 
 
-def _one(level=2, evidence=("a1",), quote=""):
+def _one(level: int | None = 2, evidence: Iterable[str] = ("a1",), quote: str = "") -> dict[str, Any]:
+    """Return a raw answer with only F1 levelled."""
     return support.raw_answer(RUN, F1={"level": level, "evidence": list(evidence), "quote": quote, "note": ""})
 
 
@@ -38,13 +43,13 @@ def _one(level=2, evidence=("a1",), quote=""):
     (["FP.CPI.TOTL.ZG"], [], None),     # an indicator is not an article
     ([], [], None),                     # no evidence at all
 ])
-def test_evidence_must_be_article_ids_that_were_sent(evidence, kept, level):
+def test_evidence_must_be_article_ids_that_were_sent(evidence: list[str], kept: Any, level: int | None) -> None:
     got = _check(_one(evidence=evidence))["answer"]["questions"]["F1"]
     assert (got["evidence"], got["level"]) == (kept, level)
 
 
 @pytest.mark.parametrize("level", [0, 1, 4])
-def test_a_level_with_no_evidence_is_null_whatever_the_level(level):
+def test_a_level_with_no_evidence_is_null_whatever_the_level(level: int | None) -> None:
     """Not only 0: any level with nothing behind it is the model's reputation
     of the country, which the prompt forbids."""
     got = _check(_one(level=level, evidence=[]))
@@ -67,20 +72,20 @@ def test_a_level_with_no_evidence_is_null_whatever_the_level(level):
     ("policy rate after the budget", False),                       # words present, not contiguous
     ("", False),
 ])
-def test_a_quote_must_be_four_words_copied_from_a_cited_article(quote, found):
+def test_a_quote_must_be_four_words_copied_from_a_cited_article(quote: str, found: bool) -> None:
     assert v.QUOTE_MIN_WORDS == 4 and v.QUOTE_MATCH == "exact"
     got = _check(_one(quote=quote), texts={"a1": ARTICLE, "a2": "Unrelated text about weather."})
     assert (got["answer"]["questions"]["F1"]["level"] is not None) is found
     assert got.counts["levels_nulled_quote_not_found"] == (0 if found else 1)
 
 
-def test_a_quote_from_an_article_the_level_does_not_cite_does_not_count():
+def test_a_quote_from_an_article_the_level_does_not_cite_does_not_count() -> None:
     got = _check(_one(evidence=["a2"], quote="will raise its policy rate"),
                  texts={"a1": ARTICLE, "a2": "Unrelated text about the weather this week."})
     assert got["answer"]["questions"]["F1"]["level"] is None
 
 
-def test_the_quote_check_runs_in_production_scoring():
+def test_the_quote_check_runs_in_production_scoring() -> None:
     """`score_country` passes the payload's texts, so the check is live."""
     from backend.llm import scorer
 
@@ -101,13 +106,13 @@ def test_the_quote_check_runs_in_production_scoring():
     (["a1", "a2"], ["a1"], 2),          # one full article is enough
     (["a1", "a2"], ["a1", "a2"], None),
 ])
-def test_a_level_resting_only_on_headlines_is_null(evidence, title_only, level):
+def test_a_level_resting_only_on_headlines_is_null(evidence: list[str], title_only: list[str], level: int | None) -> None:
     got = _check(_one(evidence=evidence), title_only=title_only)
     assert got["answer"]["questions"]["F1"]["level"] == level
     assert got.counts["levels_nulled_title_only"] == (1 if level is None else 0)
 
 
-def test_title_only_ids_are_the_articles_sent_without_a_body():
+def test_title_only_ids_are_the_articles_sent_without_a_body() -> None:
     payload = {"articles": [{"id": "a1", "body_status": "title-only"}, {"id": "a2", "body_status": "full"},
                             {"id": "a3"}]}
     assert v.title_only_ids(payload) == ["a1", "a3"]
@@ -115,7 +120,8 @@ def test_title_only_ids_are_the_articles_sent_without_a_body():
 
 # --- Scheduled events --------------------------------------------------------
 
-def _event(date, *, event="budget vote", aid="a1", text=None):
+def _event(date: str, *, event: str = "budget vote", aid: str = "a1") -> dict[str, Any]:
+    """Return a scheduled event dated `date`, citing `aid`."""
     return {"article_id": aid, "date": date, "event": event, "question": "O2", "direction": "up"}
 
 
@@ -132,7 +138,7 @@ def _event(date, *, event="budget vote", aid="a1", text=None):
     ("20261215", False, "unparseable date"),           # ISO basic format: not the schema's pattern
     ("2026-W51-2", False, "unparseable date"),         # an ISO week date, ten characters long
 ])
-def test_an_event_date_is_strict_iso_and_inside_90_days(date, kept, problem):
+def test_an_event_date_is_strict_iso_and_inside_90_days(date: str, kept: Any, problem: str | None) -> None:
     assert instrument.SCORING["event_horizon_days"] == 90
     answer = support.raw_answer(RUN, scheduled_events=[_event(date)])
     got = _check(answer)
@@ -141,7 +147,7 @@ def test_an_event_date_is_strict_iso_and_inside_90_days(date, kept, problem):
         assert [x["problem"] for x in got.violations if x["field"].startswith("scheduled")] == [problem]
 
 
-def test_the_schema_pattern_for_event_dates_is_iso():
+def test_the_schema_pattern_for_event_dates_is_iso() -> None:
     import re
     pattern = instrument.EVENT_DATE_CONSTRAINT["pattern"]
     assert re.fullmatch(pattern, "2026-12-15")
@@ -159,14 +165,14 @@ def test_the_schema_pattern_for_event_dates_is_iso():
     ("The vote is on 16 December.", False),
     ("Expected in 2026.", False),
 ])
-def test_an_event_date_must_be_written_in_its_article(text, kept):
+def test_an_event_date_must_be_written_in_its_article(text: str, kept: Any) -> None:
     answer = support.raw_answer(RUN, scheduled_events=[_event("2026-12-15")])
     got = _check(answer, texts={"a1": text})
     assert bool(got["answer"]["scheduled_events"]) is kept
 
 
 @pytest.mark.parametrize("pattern", v.ROUTINE_DEADLINE_PATTERNS)
-def test_a_routine_deadline_is_not_a_scheduled_event(pattern):
+def test_a_routine_deadline_is_not_a_scheduled_event(pattern: str) -> None:
     sample = {"release of .* data": "release of trade data"}.get(pattern, pattern)
     answer = support.raw_answer(RUN, scheduled_events=[_event("2026-12-15", event=f"The {sample} for banks")])
     got = _check(answer)
@@ -176,15 +182,16 @@ def test_a_routine_deadline_is_not_a_scheduled_event(pattern):
 
 @pytest.mark.parametrize("event", ["presidential election", "central bank rate decision",
                                    "constitutional court ruling", "general strike", "sanctions vote"])
-def test_a_consequential_dated_event_is_not_routine(event):
+def test_a_consequential_dated_event_is_not_routine(event: str) -> None:
     answer = support.raw_answer(RUN, scheduled_events=[_event("2026-12-15", event=event)])
     assert _check(answer)["answer"]["scheduled_events"]
 
 
 # --- The outlook's own contract ---------------------------------------------
 
-def _outlook(**over):
-    h = {"direction": "flat", "score_low": 40, "score_high": 50,
+def _outlook(**over: Any) -> dict[str, Any]:
+    """Return a minimal valid outlook answer, `over` applied."""
+    h ={"direction": "flat", "score_low": 40, "score_high": 50,
          "p_band": {"low": 0.1, "elevated": 0.8, "high": 0.1}}
     base = {"horizon_4w": dict(h), "horizon_12w": dict(h),
             "ledger_direction": {k: "flat" for k in instrument.LEDGER_FIELDS},
@@ -203,14 +210,14 @@ def _outlook(**over):
     ("15 Dec 2026", False),        # not ISO
     (None, True),                  # undated: a development
 ])
-def test_an_outlook_watch_item_has_an_iso_due_date_inside_90_days_or_none(due, kept):
+def test_an_outlook_watch_item_has_an_iso_due_date_inside_90_days_or_none(due: str | None, kept: Any) -> None:
     w = {"kind": "deadline" if due else "development", "title": "Budget vote", "due_date": due,
          "question": "O2", "direction": "up", "evidence": ["a1"]}
     got = outlook_validate.validate_outlook(_outlook(new_watch=[w]), run_date=RUN, article_ids=["a1"])
     assert bool(got["answer"]["new_watch"]) is kept
 
 
-def test_an_outlook_cites_only_articles_it_was_sent_and_resolves_only_open_items():
+def test_an_outlook_cites_only_articles_it_was_sent_and_resolves_only_open_items() -> None:
     driver = {"question": "F1", "ledger": "order", "direction": "up", "why": "x", "evidence": ["a1", "a9"]}
     res = [{"item_id": "w1", "outcome": "happened", "evidence": ["a9"]},
            {"item_id": "w-unknown", "outcome": "happened", "evidence": []}]

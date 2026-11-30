@@ -1,19 +1,9 @@
-"""Record the fetcher samples the suite parses. Run by hand, never from the suite.
+"""Record the fetcher samples the suite parses, one trimmed request per source with a `.meta.json` sidecar. Run by hand.
+
+Rerun when a source changes format, then fix the failing test; the FMP key is stripped and its absence checked.
 
     python backend/testing/record_fixtures.py            # every source
     python backend/testing/record_fixtures.py wb rsf     # some of them
-
-One request per source, trimmed to what the parser needs, written under
-``backend/testing/fixtures/`` with a ``<name>.meta.json`` sidecar that says
-where it came from, when, and what was cut. Rerun it when a source changes
-format, then fix whichever test fails: that failure is the point.
-
-The FMP key is read from ``backend/.env`` and is stripped from every URL,
-header and body before anything is written; the script refuses to finish if
-the key's value appears anywhere in the fixtures folder afterwards.
-
-This file is not collected by pytest (its name does not start with ``test_``)
-and it imports nothing from the suite.
 """
 
 from __future__ import annotations
@@ -21,7 +11,6 @@ from __future__ import annotations
 import datetime as dt
 import io
 import json
-import os
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -41,12 +30,14 @@ UA = {"User-Agent": "Mozilla/5.0 (compatible; fixture-recorder/1.0)"}
 TODAY = dt.date.today().isoformat()
 
 
-def _meta(name: str, *, url: str, trimmed: str, **extra) -> None:
+def _meta(name: str, *, url: str, trimmed: str, **extra: object) -> None:
+    """Write the `<name>.meta.json` sidecar: where the sample came from, when, and what was cut."""
     meta = {"source_url": url, "fetched": TODAY, "trimmed": trimmed, **extra}
     (FIXTURES / f"{name}.meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
 
 def _strip_key(text: str, key: str | None) -> str:
+    """Return `text` with the key's value and every `apikey=` parameter replaced by REDACTED."""
     if not key:
         return text
     text = text.replace(key, "REDACTED")
@@ -63,6 +54,7 @@ WB_CASES = (
 
 
 def record_wb() -> None:
+    """Record the World Bank WDI and SPI samples."""
     for code, ind in WB_CASES:
         url = indicators.WB_ENDPOINT.format(code=code, ind=ind)
         params = {"format": "json", "per_page": "1000", "date": "2017:2025"}
@@ -82,6 +74,7 @@ IMF_KEEP_OBS = 6
 
 
 def record_imf() -> None:
+    """Record the IMF CPI samples."""
     spec = indicators.IMF_RECENT_INDICATORS["Inflation (% y/y)"]
     for iso3 in IMF_CASES:
         url = f"{indicators.IMF_DATA_ENDPOINT}/{spec['dataflow']}/{spec['key'].format(iso3=iso3)}"
@@ -112,6 +105,7 @@ RSF_KEEP = ("NOR", "PRT", "DEU", "USA", "KWT")
 
 
 def record_rsf() -> None:
+    """Record the RSF press-freedom sample."""
     from backend.data_fetching import curated_build
 
     url = curated_build.RSF_CSV_URL.format(year=RSF_YEAR)
@@ -132,11 +126,9 @@ def record_rsf() -> None:
 # --- PISA -------------------------------------------------------------------
 
 def record_pisa() -> None:
-    """Table I.1, first four columns, every row.
+    """Record PISA Table I.1: the first four columns, every row.
 
-    `fetch_pisa` refuses a table that does not hold exactly 81 country rows and
-    the OECD average, so the rows cannot be trimmed without disabling the very
-    check the test is there to exercise. The columns and the other sheets can.
+    `fetch_pisa` refuses a table without exactly 81 country rows and the OECD average, so rows cannot be trimmed.
     """
     import pandas as pd
     from openpyxl import Workbook
@@ -164,6 +156,7 @@ def record_pisa() -> None:
 # --- FMP economic calendar --------------------------------------------------
 
 def record_fmp() -> None:
+    """Record the FMP economic calendar sample, the key stripped."""
     from dotenv import dotenv_values
 
     key = (dotenv_values(REPO_ROOT / "backend" / ".env").get("FMP_API_KEY") or "").strip()
@@ -205,6 +198,7 @@ GNEWS_KEEP = 5
 
 
 def record_gnews() -> None:
+    """Record the Google News feed sample for Portugal."""
     from backend.news_fetching import fetch_links
 
     url = fetch_links._gnews_url(GNEWS_QUERY)
@@ -235,6 +229,7 @@ RECORDERS = {"wb": record_wb, "imf": record_imf, "rsf": record_rsf, "pisa": reco
 
 
 def _check_no_key() -> None:
+    """Stop if the FMP key's value appears in any file under the fixtures folder."""
     from dotenv import dotenv_values
 
     key = (dotenv_values(REPO_ROOT / "backend" / ".env").get("FMP_API_KEY") or "").strip()
@@ -245,7 +240,8 @@ def _check_no_key() -> None:
             raise SystemExit(f"the FMP key is in {path}; delete it and rerun")
 
 
-def main(argv) -> int:
+def main(argv: list[str]) -> int:
+    """Record the named sources (all by default), then check no key was written."""
     FIXTURES.mkdir(exist_ok=True)
     names = argv or list(RECORDERS)
     for name in names:

@@ -1,10 +1,11 @@
-"""The model-output cache, from the side of a run that reads it.
+"""The model-output cache, from the side of a run that reads it: served only under the same prompt, model, modes and country.
 
-What a run needs: an artifact is served only to a run asking under the same
-prompt, model, input mode, masking mode and country. The real `store`
-functions run here against an in-memory `llm_artifact` whose primary key is
-the schema's, so the SQL's parameters are what decides a hit.
+The real `store` functions run against an in-memory `llm_artifact` keyed as the schema is, so the SQL decides a hit.
 """
+
+from __future__ import annotations
+
+from typing import Any
 
 import pytest
 
@@ -19,12 +20,12 @@ PK = ("content_sha256", "kind", "version", "mode", "country_iso2")
 class ArtifactTable:
     """`llm_artifact`, in memory, read and written through the real store code."""
 
-    def __init__(self, monkeypatch):
-        self.rows = {}
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.rows: dict[tuple[str, str, str, str, str], Any] = {}
         table = self
 
         class Cur(support.FakeCursor):
-            def execute(self, sql, params=None):
+            def execute(self, sql: str, params: Any = None) -> None:
                 super().execute(sql, params)
                 s = support.squash(sql)
                 if s.startswith("SELECT content_sha256, payload FROM llm_artifact"):
@@ -35,10 +36,10 @@ class ArtifactTable:
                 else:
                     self._rows = []
 
-            def fetchall(self):
+            def fetchall(self) -> list[tuple]:
                 return list(self._rows)
 
-        def execute_values(cur, sql, batch, *a, **kw):
+        def execute_values(cur: Any, sql: str, batch: Any, *a: Any, **kw: Any) -> None:
             assert "ON CONFLICT (content_sha256, kind, version, mode, country_iso2) DO NOTHING" in support.squash(sql)
             for h, kind, version, mode, iso2, model, payload in batch:
                 payload = getattr(payload, "adapted", payload)   # psycopg2's Json wrapper
@@ -48,28 +49,28 @@ class ArtifactTable:
         monkeypatch.setattr(store.extras, "execute_values", execute_values)
 
 
-def test_the_table_key_is_hash_kind_version_mode_country():
+def test_the_table_key_is_hash_kind_version_mode_country() -> None:
     assert schema.expected_primary_key(schema.LLM_ARTIFACT) == list(PK)
 
 
 class FakeGate:
     """Stands in for `client.make_client`: counts the articles it is asked about."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.asked = 0
 
-    def __call__(self, spec, *, api_key=None, max_tokens=None):
+    def __call__(self, spec: Any, *, api_key: str | None = None, max_tokens: int | None = None) -> Any:
         gate = self
 
         class Structured:
-            def invoke(self, messages):
+            def invoke(self, messages: list[Any]) -> dict[str, Any]:
                 gate.asked += 1
                 return {"parsed": {"what_happened": "x", "exclusion": "none", "test": "T1",
                                    "high_impact_event": False, "ledger": "friction", "reason": "r"},
                         "raw": support.Raw()}
 
         class Client:
-            def with_structured_output(self, **kw):
+            def with_structured_output(self, **kw: Any) -> Structured:
                 return Structured()
 
         return Client()
@@ -83,7 +84,8 @@ MINI = client.ModelSpec("gpt-4o-mini")
 
 
 @pytest.fixture
-def gate(monkeypatch):
+def gate(monkeypatch: pytest.MonkeyPatch) -> FakeGate:
+    """The fake gate model behind an in-memory artifact table, with a fake key."""
     ArtifactTable(monkeypatch)
     fake = FakeGate()
     monkeypatch.setattr(client, "make_client", fake)
@@ -91,7 +93,7 @@ def gate(monkeypatch):
     return fake
 
 
-def test_a_gate_verdict_is_served_to_the_same_model_and_never_to_another(gate):
+def test_a_gate_verdict_is_served_to_the_same_model_and_never_to_another(gate: FakeGate) -> None:
     first = gate_mod.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
     assert gate.asked == 3 and not any(v["cached"] for v in first.values())
 
@@ -110,7 +112,7 @@ def test_a_gate_verdict_is_served_to_the_same_model_and_never_to_another(gate):
     {"input_mode": "snippet"},
     {"iso2": "ES"},
 ])
-def test_a_gate_verdict_is_not_served_across_mode_input_or_country(gate, change):
+def test_a_gate_verdict_is_not_served_across_mode_input_or_country(gate: FakeGate, change: dict[str, Any]) -> None:
     gate_mod.classify(ARTICLES, "Portugal", "PT", spec=LUNA)
     assert gate.asked == 3
     iso2 = change.get("iso2", "PT")
@@ -119,14 +121,14 @@ def test_a_gate_verdict_is_not_served_across_mode_input_or_country(gate, change)
     assert gate.asked == 6
 
 
-def test_a_digest_is_served_to_the_same_model_and_mode_only(monkeypatch):
+def test_a_digest_is_served_to_the_same_model_and_mode_only(monkeypatch: pytest.MonkeyPatch) -> None:
     ArtifactTable(monkeypatch)
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     made = []
 
-    def make(spec, *, api_key=None, max_tokens=None):
+    def make(spec: Any, *, api_key: str | None = None, max_tokens: int | None = None) -> Any:
         class C:
-            def with_structured_output(self, **kw):
+            def with_structured_output(self, **kw: Any) -> support.FakeStructured:
                 return support.FakeStructured([{"what_happened": "x", "body_quality": "article"}] * 10)
         made.append(spec.tag())
         return C()
@@ -135,7 +137,7 @@ def test_a_digest_is_served_to_the_same_model_and_mode_only(monkeypatch):
     monkeypatch.setattr(digest, "digest_text",
                         lambda body, spec=None, meter=None, structured=None: {"what_happened": "x"})
 
-    def generated(**kw):
+    def generated(**kw: Any) -> int:
         return digest.digest_articles(ARTICLES, **kw)["counts"]["generated"]
 
     assert generated(spec=LUNA) == 3
@@ -144,7 +146,7 @@ def test_a_digest_is_served_to_the_same_model_and_mode_only(monkeypatch):
     assert generated(spec=LUNA, mode="masked") == 3
 
 
-def test_every_artifact_version_changes_with_the_model():
+def test_every_artifact_version_changes_with_the_model() -> None:
     """The model reaches the key through the version column; a version that
     ignored it would serve one model's work to another."""
     a, b = LUNA, MINI

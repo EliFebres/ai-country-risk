@@ -1,55 +1,38 @@
 """The behaviour freeze: what the backend computes, stores and sends, pinned.
 
-This is the referee for refactors that must change nothing a run computes,
-stores or sends: comments, docstrings, type hints, file splits, deleting
-measurement code. Every item below is recorded in
-`fixtures/behaviour_freeze.json` under a stable logical key, from the code as
-it was when the freeze was recorded, and each key is its own assertion, so a
-failure names what moved.
-
-What is pinned (the key prefixes):
-
-* ``version.``   every version and stamp a row carries or a cache is keyed on
-* ``model.``     model ids, request parameters, client arguments, prices
-* ``prompt.``    the exact bytes of every prompt template and filled prompt
-* ``schema.``    every structured-output schema, in property order
-* ``scoring.``   ``SCORING`` / ``OUTLOOK_SCORING`` and the rule constants
-* ``call.``      every model call driven through a fake client: the messages
-                 sent (sha256), the schema and client arguments, the cache keys
-                 read and written, and what the call returns
-* ``hash.``      cache-key and fingerprint functions on fixed inputs
-* ``arith.``     the scoring arithmetic on stored step 5d and step 6 calls:
-                 the validator, the vote, carry-forward, ``combine``, the canary
-* ``payload.``   the serialized scorer payload for each step 5e payload, the
-                 step 6 payloads rebuilt offline, the census, the outlook payload
-* ``ddl.``       the DDL ``create_all`` runs, per table, comments ignored
-* ``store.``     the SQL and parameters each writer sends
-* ``cli.``       ``main.py``'s commands and their arguments (no help text)
-* ``registry.``  roster, indicators, gazetteer, queries, data files read
-* ``mask.``      the gazetteer's terms, scan and redaction on fixed text
-* ``watch.``     watch-list ids, importance, titles and ingest
-* ``forecast.``  noise floor, grading and the lessons memo
-
-Stored inputs live in `fixtures/freeze/`, byte-for-byte copies of the
-measurement files they came from (at git tag `v2-research-archive`). The step 5e
-payloads and the step 6 Kuwait reference are read from their one copy under
-`backend/benchmark/fixtures/`, which the benchmark and the canary read too.
-
-Everything is offline and deterministic: models are faked at
-`client.make_client`, the database at the `store` functions, and the
-two rankers' clocks are fixed. Values that change per machine or per commit
-(git sha, library versions, hostnames, wall-clock times, tiktoken counts) are
-left out.
-
-Updating the fixture is deliberate and logged::
+The referee for refactors that must change nothing a run computes, stores or sends: each logical key in
+`fixtures/behaviour_freeze.json` is its own assertion. Re-recording one prefix is deliberate and logged::
 
     python backend/testing/test_behaviour_freeze.py --record version.cache --reason "one line"
-
-re-records only the keys under that prefix (adding new ones, dropping ones the
-code no longer produces) and appends ``{date, keys, reason}`` to the fixture's
-``updates``. There is no record-everything default and no update without a
-reason.
 """
+
+# What is pinned (the key prefixes):
+#   version.   every version and stamp a row carries or a cache is keyed on
+#   model.     model ids, request parameters, client arguments, prices
+#   prompt.    the exact bytes of every prompt template and filled prompt
+#   schema.    every structured-output schema, in property order
+#   scoring.   SCORING / OUTLOOK_SCORING and the rule constants
+#   call.      every model call through a fake client: messages sent (sha256), schema and client
+#              arguments, cache keys read and written, and what the call returns
+#   hash.      cache-key and fingerprint functions on fixed inputs
+#   arith.     the scoring arithmetic on stored step 5d and step 6 calls: validator, vote,
+#              carry-forward, combine, the canary
+#   payload.   the serialized scorer payload per step 5e payload, the step 6 payloads rebuilt
+#              offline, the census, the outlook payload
+#   ddl.       the DDL create_all runs, per table, comments ignored
+#   store.     the SQL and parameters each writer sends
+#   cli.       main.py's commands and their arguments (no help text)
+#   registry.  roster, indicators, gazetteer, queries, data files read
+#   mask.      the gazetteer's terms, scan and redaction on fixed text
+#   watch.     watch-list ids, importance, titles and ingest
+#   forecast.  noise floor, grading and the lessons memo
+#
+# Stored inputs are byte-for-byte copies of measurement files (git tag `v2-research-archive`) in
+# `fixtures/freeze/`; the step 5e payloads and the step 6 Kuwait reference have their one copy under
+# `backend/benchmark/fixtures/`. Models are faked at `client.make_client`, the database at the `store`
+# functions, the rankers' clocks fixed; per-machine or per-commit values (git sha, library versions,
+# hostnames, wall-clock times, tiktoken counts) are left out. `--record PREFIX` re-records only that
+# prefix (adding new keys, dropping ones no longer produced) and appends {date, keys, reason} to `updates`.
 
 from __future__ import annotations
 
@@ -63,7 +46,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Callable, Dict, List, Tuple
+from collections.abc import Callable
+from typing import Any, NoReturn
 
 HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
@@ -86,6 +70,7 @@ SHARED_INPUTS = tuple(f"step5e/payload_{c}.json" for c in ("HK", "KW", "PT", "RU
 
 
 def _stored(rel: str) -> Path:
+    """Return where the stored input `rel` lives: the shared benchmark copy or `fixtures/freeze/`."""
     return (SHARED if rel in SHARED_INPUTS else STORED) / rel
 
 RUN = dt.date(2026, 11, 29)
@@ -102,6 +87,7 @@ NOW = dt.datetime(2026, 11, 29, 12, 0, tzinfo=dt.timezone.utc)
 # =============================================================================
 
 def _bind() -> SimpleNamespace:
+    """Return every product module, constant and function the freeze reads, under its logical name."""
     from backend import main as cli
     from backend.data_fetching import structural_facts
     from backend.data_upsert import schema, store
@@ -121,7 +107,7 @@ def _bind() -> SimpleNamespace:
     from backend.util import indicators, roster
     from backend.util import gazetteer, hashing, paths, provenance, supervisor, usage, vintage
 
-    def _names(module, *names):
+    def _names(module: Any, *names: str) -> dict[str, Any]:
         return {n: getattr(module, n) for n in names}
 
     # The roster, the indicator registry and the FMP feeds' settings, under the one logical name.
@@ -236,10 +222,10 @@ def _bind() -> SimpleNamespace:
 #: itself; "text" the sha256 and length of a string's exact bytes; "obj" the
 #: sha256 of its JSON in insertion order (order is meaningful: schemas are
 #: generation order); "canon" the sha256 of its sorted-key JSON.
-def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
+def _constants(P: SimpleNamespace) -> dict[str, tuple[str, Callable[[], Any]]]:
     ins, oi, mo = P.instrument, P.outlook_instrument, P.models
     rel, de, me, uc = P.relevance, P.digest, P.masking, P.uc
-    t: Dict[str, Tuple[str, Callable[[], Any]]] = {
+    t: dict[str, tuple[str, Callable[[], Any]]] = {
         # versions and stamps
         "version.PROMPT_VERSION": ("lit", lambda: ins.PROMPT_VERSION),
         "version.QUESTIONS_VERSION": ("lit", lambda: ins.QUESTIONS_VERSION),
@@ -440,7 +426,8 @@ def _constants(P: SimpleNamespace) -> Dict[str, Tuple[str, Callable[[], Any]]]:
     return t
 
 
-def _rel_to_root(P, path) -> str:
+def _rel_to_root(P: SimpleNamespace, path: Path | str) -> str:
+    """Return `path` relative to the project root, or as given if it is outside it."""
     try:
         return Path(path).resolve().relative_to(P.paths.PROJECT_ROOT).as_posix()
     except ValueError:
@@ -457,14 +444,17 @@ VOLATILE = {"git_sha", "libraries", "generated_at", "payload_tokens", "seconds",
 
 
 def _sha(text: str) -> str:
+    """Return the sha256 hex digest of `text`."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _ordered(obj: Any) -> str:
+    """Return `obj` as compact JSON in insertion order."""
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
 def _canon(obj: Any) -> str:
+    """Return `obj` as compact JSON with sorted keys."""
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), sort_keys=True, default=str)
 
 
@@ -473,19 +463,23 @@ def _lit(obj: Any) -> Any:
     return json.loads(_canon(obj))
 
 
-def _text(s: str) -> Dict[str, Any]:
+def _text(s: str) -> dict[str, Any]:
+    """Return the sha256 and length of a string's exact bytes."""
     return {"sha256": _sha(s), "chars": len(s)}
 
 
-def _obj(o: Any) -> Dict[str, Any]:
+def _obj(o: Any) -> dict[str, Any]:
+    """Return the hash of `o`'s JSON in insertion order."""
     return _text(_ordered(o))
 
 
-def _canon_h(o: Any) -> Dict[str, Any]:
+def _canon_h(o: Any) -> dict[str, Any]:
+    """Return the hash of `o`'s sorted-key JSON."""
     return _text(_canon(o))
 
 
 def _strip(o: Any) -> Any:
+    """Return `o` with every `VOLATILE` key dropped, at any depth."""
     if isinstance(o, dict):
         return {k: _strip(v) for k, v in o.items() if k not in VOLATILE}
     if isinstance(o, (list, tuple)):
@@ -506,10 +500,12 @@ def _norm_sql(sql: str) -> str:
 # =============================================================================
 
 def _load(rel: str) -> Any:
+    """Return the stored JSON input `rel`."""
     return support.load_json(_stored(rel))
 
 
-def _load_jsonl(rel: str) -> List[Dict[str, Any]]:
+def _load_jsonl(rel: str) -> list[dict[str, Any]]:
+    """Return the stored JSONL input `rel`, one object per line."""
     return support.load_jsonl(_stored(rel))
 
 
@@ -520,39 +516,37 @@ STEP_COUNTRIES = ("HK", "KW", "PT", "RU", "TW", "US")
 # Fakes at the boundaries
 # =============================================================================
 
-class _Response:
-    def __init__(self, parsed, finish="stop"):
-        self.parsed, self.finish = parsed, finish
-
-
 class ModelRecorder:
     """Stands in for `make_client`: records the client arguments and schema of
     every client built, and the messages of every call. Answers come from
     `script`: a parsed object, ``(finish_reason, parsed)``, an exception, or a
     callable given the messages."""
 
-    def __init__(self):
-        self.script: List[Any] = []
-        self.calls: List[Dict[str, Any]] = []
-        self._current: Dict[str, Any] = {}
+    def __init__(self) -> None:
+        self.script: list[Any] = []
+        self.calls: list[dict[str, Any]] = []
+        self._current: dict[str, Any] = {}
 
-    def make_client(self, spec, *, api_key=None, max_tokens=None):
+    def make_client(self, spec: Any, *, api_key: str | None = None, max_tokens: int | None = None) -> Any:
+        """Stand in for `client.make_client`: a client that records its arguments and schema."""
         kwargs = spec.client_kwargs(None, max_tokens)
         rec = self
 
         class Client:
-            def with_structured_output(self, schema=None, strict=None, include_raw=None, **kw):
+            def with_structured_output(self, schema: Any = None, strict: Any = None, include_raw: Any = None,
+                                       **kw: Any) -> Any:
                 rec._current = {"client": kwargs, "schema": _obj(schema), "strict": strict,
                                 "include_raw": include_raw}
                 ctx = dict(rec._current)
 
                 class Structured:
-                    def invoke(self, messages):
+                    def invoke(self, messages: list[Any]) -> dict[str, Any]:
                         return rec._invoke(ctx, messages)
                 return Structured()
         return Client()
 
-    def _invoke(self, ctx, messages):
+    def _invoke(self, ctx: dict[str, Any], messages: list[Any]) -> dict[str, Any]:
+        """Record the call and return (or raise) the next scripted answer."""
         self.calls.append({**ctx, "messages": [{"role": type(m).__name__, **_text(m.content)} for m in messages]})
         if not self.script:
             raise RuntimeError("freeze: the fake model has no scripted answer left")
@@ -564,7 +558,8 @@ class ModelRecorder:
         finish, parsed = item if isinstance(item, tuple) else ("stop", item)
         return {"parsed": copy.deepcopy(parsed), "raw": support.Raw(finish), "parsing_error": None}
 
-    def take(self) -> List[Dict[str, Any]]:
+    def take(self) -> list[dict[str, Any]]:
+        """Return the calls recorded since the last take, and forget them."""
         out, self.calls = self.calls, []
         return out
 
@@ -573,37 +568,43 @@ class CacheRecorder:
     """`store.read_artifacts` / `write_artifacts`: records every key and
     version asked for, serves nothing."""
 
-    def __init__(self):
-        self.reads: List[Dict[str, Any]] = []
-        self.writes: List[Dict[str, Any]] = []
+    def __init__(self) -> None:
+        self.reads: list[dict[str, Any]] = []
+        self.writes: list[dict[str, Any]] = []
 
-    def read_artifacts(self, hashes, *, kind, version, mode="named", country_iso2=""):
+    def read_artifacts(self, hashes: Any, *, kind: str, version: str, mode: str = "named",
+                       country_iso2: str = "") -> dict[str, Any]:
+        """Record the read; serve nothing."""
         self.reads.append({"hashes": list(hashes), "kind": kind, "version": version, "mode": mode,
                            "country_iso2": country_iso2})
         return {}
 
-    def write_artifacts(self, rows, *, kind, version, model, mode="named", country_iso2=""):
+    def write_artifacts(self, rows: Any, *, kind: str, version: str, model: str, mode: str = "named",
+                        country_iso2: str = "") -> int:
+        """Record the keys and a hash of the payloads; return how many rows were given."""
         rows = list(rows)
         self.writes.append({"keys": [h for h, _ in rows], "payloads": _canon_h([p for _, p in rows]),
                             "kind": kind, "version": version, "model": model, "mode": mode,
                             "country_iso2": country_iso2})
         return len(rows)
 
-    def take(self) -> Dict[str, Any]:
+    def take(self) -> dict[str, Any]:
+        """Return the reads and writes recorded since the last take, and forget them."""
         out = {"reads": self.reads, "writes": self.writes}
         self.reads, self.writes = [], []
         return out
 
 
-def _frozen_clock():
+def _frozen_clock() -> type[dt.datetime]:
+    """Return a `datetime` whose `now()` is `NOW`."""
     class Clock(dt.datetime):
         @classmethod
-        def now(cls, tz=None):
+        def now(cls, tz: dt.tzinfo | None = None) -> dt.datetime:
             return NOW if tz is None else NOW.astimezone(tz)
     return Clock
 
 
-def _harden(mp) -> None:
+def _harden(mp: pytest.MonkeyPatch) -> None:
     """The suite's no-network rule, for the module-scoped computation (which
     runs before conftest's per-test fixture) and for the recorder."""
     import socket
@@ -613,8 +614,8 @@ def _harden(mp) -> None:
 
     from backend.util import db
 
-    def refuse(what):
-        def _r(*a, **kw):
+    def refuse(what: str) -> Callable[..., NoReturn]:
+        def _r(*a: Any, **kw: Any) -> NoReturn:
             raise RuntimeError(f"freeze: may not {what}")
         return _r
     for name in ("DATABASE_URL", "OPENAI_API_KEY",
@@ -635,7 +636,8 @@ def _harden(mp) -> None:
 # =============================================================================
 
 def _body(seed: str, n: int) -> str:
-    words = ("the ministry said on tuesday that the budget would pass with a narrow majority after "
+    """Return `n` characters of fixed prose, marked with `seed` every seventeenth word."""
+    words =("the ministry said on tuesday that the budget would pass with a narrow majority after "
              "weeks of talks between the coalition partners and the central bank warned about prices").split()
     out, i = [], 0
     while len(" ".join(out)) < n:
@@ -644,8 +646,9 @@ def _body(seed: str, n: int) -> str:
     return " ".join(out)[:n]
 
 
-def _article(i: int, *, text_len: int = 2400, extra: str = "", **over) -> Dict[str, Any]:
-    url = f"https://news.example/{i}"
+def _article(i: int, *, text_len: int = 2400, extra: str = "", **over: Any) -> dict[str, Any]:
+    """Return a fixed fetched article `i`, `over` applied."""
+    url =f"https://news.example/{i}"
     a = {"title": f"Parliament passes the 2027 budget, story {i}", "source": "Example Wire",
          "publisher_link": url, "link": url, "snippet": f"Short snippet {i} about the budget vote.",
          "published": "2026-11-26T08:00:00Z", "page_published_at": "2026-11-26",
@@ -659,18 +662,21 @@ def _article(i: int, *, text_len: int = 2400, extra: str = "", **over) -> Dict[s
 # Computed groups. Each returns {key: encoded value}.
 # =============================================================================
 
-def g_constants(P, mp) -> Dict[str, Any]:
+def g_constants(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Every constant in `_constants`, encoded."""
     return {k: ENCODE[enc](get()) for k, (enc, get) in _constants(P).items()}
 
 
-def g_run_versions(P, mp) -> Dict[str, Any]:
+def g_run_versions(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The keys and values of the versions block a run stamps."""
     block = P.run_versions(scoring_model="m-score", digest_model="m-digest", gate_model="m-gate",
                            prompt_version="pv", digest_prompt_version="dv", relevance_prompt_version="rv",
                            seed=42, extra={"x": 1})
     return {"version.run_versions_block": _lit({"keys": list(block), "values": _strip(block)})}
 
 
-def g_hash(P, mp) -> Dict[str, Any]:
+def g_hash(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Cache keys, fingerprints and hashes on fixed inputs."""
     cases = {
         "plain": "Parliament passes the budget.",
         "nfc": "Café au lait",                      # decomposed e + accent -> NFC
@@ -722,18 +728,21 @@ def g_hash(P, mp) -> Dict[str, Any]:
     return out
 
 
-def _step5d():
-    table = _load("step5d/data_table.json")["countries"]
+def _step5d() -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Return the stored step 5d data table and Kuwait's stored calls."""
+    table =_load("step5d/data_table.json")["countries"]
     calls = _load_jsonl("step5d/calls/full_KW.jsonl")
     return table, calls
 
 
-def _combine_summary(s: Dict[str, Any]) -> Dict[str, Any]:
+def _combine_summary(s: dict[str, Any]) -> dict[str, Any]:
+    """Return a scoring's hash and its headline numbers."""
     return {"result": _canon_h(s), "score_12m": s["score_12m"], "score_3m": s["score_3m"],
             "ledger_ints": s["ledger_ints"], "composite": s["composite"]}
 
 
-def g_arith_step5d(P, mp) -> Dict[str, Any]:
+def g_arith_step5d(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The data half per country and `combine` on Kuwait's stored step 5d calls."""
     table, calls = _step5d()
     out = {}
     for iso2 in STEP_COUNTRIES:
@@ -752,7 +761,8 @@ def g_arith_step5d(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_arith_scales(P, mp) -> Dict[str, Any]:
+def g_arith_scales(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Every indicator's risk scale on fixed values."""
     xs = (-1000, -50, -2.5, -1, 0, 0.3, 1, 2, 2.362, 3.7, 10, 25, 33.3, 60, 99, 100, 250, 1e6)
     out = {}
     for code, spec in P.uc.INDICATOR_REGISTRY.items():
@@ -761,12 +771,14 @@ def g_arith_scales(P, mp) -> Dict[str, Any]:
     return out
 
 
-def _payload5e(iso2: str) -> Dict[str, Any]:
+def _payload5e(iso2: str) -> dict[str, Any]:
+    """Return the stored step 5e payload for `iso2`."""
     return _load(f"step5e/payload_{iso2}.json")
 
 
-def _score_call(P, rec: ModelRecorder, frozen: Dict[str, Any], raw: Dict[str, Any]) -> Dict[str, Any]:
-    payload = frozen["payload"]
+def _score_call(P: SimpleNamespace, rec: ModelRecorder, frozen: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any]:
+    """Return `score_country` on a stored payload, the fake model answering `raw`."""
+    payload =frozen["payload"]
     ids = [a["id"] for a in payload["articles"]]
     rec.script.append(raw)
     return P.score_country(iso2=frozen["iso2"], payload=payload, article_ids=ids, spec=P.spec_for("scorer"),
@@ -774,8 +786,9 @@ def _score_call(P, rec: ModelRecorder, frozen: Dict[str, Any], raw: Dict[str, An
                            country_label=P.instrument.MASKED_COUNTRY_LABEL, masked=True)
 
 
-def _validated(scored: Dict[str, Any]) -> Dict[str, Any]:
-    ans = scored["answer"]
+def _validated(scored: dict[str, Any]) -> dict[str, Any]:
+    """Return what the freeze keeps of one scored call: hashes, counts, levels and stamps."""
+    ans =scored["answer"]
     return {"answer": _canon_h(ans), "violations": _canon_h(scored["violations"]), "counts": scored["counts"],
             "levels": {q: v["level"] for q, v in ans["questions"].items()},
             "events": len(ans.get("scheduled_events") or []), "badge": scored["badge"],
@@ -783,14 +796,15 @@ def _validated(scored: Dict[str, Any]) -> Dict[str, Any]:
             "sent_sha256": scored["sent_sha256"], "failed": scored["failed"]}
 
 
-def _kw_merges() -> Dict[int, List[Dict[str, Any]]]:
-    merges: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+def _kw_merges() -> dict[int, list[dict[str, Any]]]:
+    """Return Kuwait's stored step 6 calls grouped by merge, in call order."""
+    merges:dict[int, list[dict[str, Any]]] = defaultdict(list)
     for r in _load_jsonl("step6/scorer_low/calls/new_masked_KW.jsonl"):
         merges[r["merge_i"]].append(r)
     return {m: sorted(rows, key=lambda r: r["k_in_merge"]) for m, rows in sorted(merges.items())}
 
 
-def g_arith_step6(P, mp) -> Dict[str, Any]:
+def g_arith_step6(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     """The canary path on stored calls: raw answer -> score_country (validator)
     -> run_scoring (the vote) -> combine; then carry-forward and the canary."""
     rec = ModelRecorder()
@@ -798,7 +812,7 @@ def g_arith_step6(P, mp) -> Dict[str, Any]:
     frozen = _payload5e("KW")
     ids = [a["id"] for a in frozen["payload"]["articles"]]
     as_of = dt.date.fromisoformat(frozen["run_date"])
-    out: Dict[str, Any] = {}
+    out: dict[str, Any] = {}
     merged_scorings = {}
     for m, rows in _kw_merges().items():
         for r in rows:
@@ -806,7 +820,7 @@ def g_arith_step6(P, mp) -> Dict[str, Any]:
         rec.take()
         script = [r["raw"] for r in rows]
 
-        def call(i, script=script):
+        def call(i: int, script: list[Any] = script) -> dict[str, Any]:
             return _score_call(P, rec, frozen, script[i])
         result = P.run_scoring(call)
         rec.take()
@@ -863,7 +877,8 @@ def g_arith_step6(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_validator_samples(P, mp) -> Dict[str, Any]:
+def g_validator_samples(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The validator's quote match and routine-deadline rule on fixed text."""
     texts = ["The finance minister said the new levy would raise 3 billion before the vote on 2026-12-14.",
              "Officials confirmed the “central bank will hold rates” — for now."]
     quotes = ["new levy would raise 3 billion", "central bank will hold rates", "hold rates",
@@ -876,7 +891,7 @@ def g_validator_samples(P, mp) -> Dict[str, Any]:
     }
 
 
-def g_payload_step5e(P, mp) -> Dict[str, Any]:
+def g_payload_step5e(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     """The serialized masked scorer payload of each step 5e payload, both as
     `sent_bytes` gives it and as `score_country` actually sends it."""
     rec = ModelRecorder()
@@ -894,8 +909,13 @@ def g_payload_step5e(P, mp) -> Dict[str, Any]:
     return out
 
 
-def _step6_week(P, iso2: str):
-    """Run side of a stored step 6 week, as test_replay assembles it."""
+def _step6_week(P: SimpleNamespace, iso2: str) -> tuple[dict[str, Any], dt.date, list[dict[str, Any]],
+                                                         dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Return the run side of a stored step 6 week, as test_replay assembles it.
+
+    Returns:
+        The stored file, its run date, the selected items, the gate, the pool report and the coverage.
+    """
     stored = _load(f"step6/digest_none/payload_{iso2}.json")
     p = stored["payload"]
     run_date = dt.date.fromisoformat(stored["run_date"])
@@ -926,7 +946,7 @@ def _step6_week(P, iso2: str):
     return stored, run_date, items, gate, pool_report, coverage
 
 
-def g_payload_step6(P, mp) -> Dict[str, Any]:
+def g_payload_step6(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     """The scorer payload built offline from stored step 6 parts, and rebuilt
     by `reconstruct` from the rows the run would have stored."""
     out = {}
@@ -966,7 +986,8 @@ def g_payload_step6(P, mp) -> Dict[str, Any]:
                     "coverage_components": coverage, "scorer_input_sha256": P.sent_sha256(sent)}
         by_url = {r["url"]: r for r in rows.values()}
 
-        def read_artifacts(hashes, *, kind, version, mode="named", country_iso2="", caches=caches):
+        def read_artifacts(hashes: Any, *, kind: str, version: str, mode: str = "named", country_iso2: str = "",
+                           caches: dict[tuple[str, str], dict[str, Any]] = caches) -> dict[str, Any]:
             table = caches.get((kind, mode), {})
             return {h: table[h] for h in hashes if h in table}
         mp.setattr(P.store, P.STORE["read_articles_by_hash"], lambda hashes, rows=rows: {h: rows[h] for h in hashes if h in rows})
@@ -984,7 +1005,8 @@ def g_payload_step6(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_census(P, mp) -> Dict[str, Any]:
+def g_census(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The census and the payload fingerprint for two stored step 6 weeks."""
     table, _ = _step5d()
     out = {}
     for iso2 in ("KW", "PT"):
@@ -1001,7 +1023,7 @@ def g_census(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_calls(P, mp) -> Dict[str, Any]:
+def g_calls(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     """Every model call but the scorer's and the outlook's (below), driven
     through the fake client: what is sent, under which schema and client
     arguments, which cache keys are read and written, and what comes back."""
@@ -1009,7 +1031,7 @@ def g_calls(P, mp) -> Dict[str, Any]:
     mp.setattr(*P.patch_make_client, rec.make_client)
     mp.setattr(P.store, P.STORE["read_artifacts"], cache.read_artifacts)
     mp.setattr(P.store, P.STORE["write_artifacts"], cache.write_artifacts)
-    out: Dict[str, Any] = {}
+    out: dict[str, Any] = {}
 
     # The gate: one relevant, one irrelevant, one read as a snippet.
     arts = [_article(1), _article(2, text_len=0), _article(3, body_quality="not_article")]
@@ -1089,7 +1111,7 @@ def g_calls(P, mp) -> Dict[str, Any]:
 
 # --- the outlook, on a fixed database state ----------------------------------
 
-def _outlook_state(P) -> Dict[str, Any]:
+def _outlook_state(P: SimpleNamespace) -> dict[str, Any]:
     """One country's database as the outlook reads it: built from the stored
     step 6 Kuwait week and merges, with fixed dates around RUN."""
     frozen = _payload5e("KW")
@@ -1110,7 +1132,7 @@ def _outlook_state(P) -> Dict[str, Any]:
                 for m in stored6["articles_meta"]]
     articles = {m["url"]: {"title": m["title"], "published_at": m["published"]} for m in stored6["articles_meta"]}
 
-    def snap(run_date, s, params):
+    def snap(run_date: dt.date, s: dict[str, Any], params: str) -> dict[str, Any]:
         return {"run_date": run_date, "score_12m": s["score_12m"], "score_3m": s["score_3m"],
                 "friction_score": s["ledger_ints"]["friction"], "order_score": s["ledger_ints"]["order"],
                 "information_score": s["ledger_ints"]["information"], "edge_score": s["ledger_ints"]["edge"],
@@ -1170,13 +1192,17 @@ def _outlook_state(P) -> Dict[str, Any]:
             "diagnostics": diagnostics, "roster": roster, "selected": selected}
 
 
-def _fake_outlook_store(P, mp, state, written: Dict[str, Any]) -> None:
+def _fake_outlook_store(P: SimpleNamespace, mp: pytest.MonkeyPatch, state: dict[str, Any],
+                        written: dict[str, Any]) -> None:
+    """Serve the outlook's reads from `state` and collect its writes in `written`."""
     S = P.STORE
 
-    def read_diagnostics(*, kind, variant=None, country_iso2=None, run_date=None, model=None):
+    def read_diagnostics(*, kind: str, variant: str | None = None, country_iso2: str | None = None,
+                         run_date: Any = None, model: str | None = None) -> list[dict[str, Any]]:
         return copy.deepcopy(state["diagnostics"].get(kind, []))
 
-    def read_calendar_events(country_code, *, start, end, importance=("h", "m"), created_before=None):
+    def read_calendar_events(country_code: str, *, start: Any, end: Any, importance: Any = ("h", "m"),
+                             created_before: Any = None) -> list[dict[str, Any]]:
         return copy.deepcopy(state["calendar"]) if tuple(importance) == ("h", "m") else []
 
     fakes = {
@@ -1199,7 +1225,8 @@ def _fake_outlook_store(P, mp, state, written: Dict[str, Any]) -> None:
         mp.setattr(P.store, S[name], fn)
 
 
-def _outlook_answer(state) -> Dict[str, Any]:
+def _outlook_answer(state: dict[str, Any]) -> dict[str, Any]:
+    """Return a fixed outlook answer citing the state's first selected article."""
     first_id = state["selected"][0]["id"]
     return {
         "drivers": [{"question": "O2", "ledger": "order", "direction": "up", "why": "Parliament stand-off.",
@@ -1226,14 +1253,15 @@ def _outlook_answer(state) -> Dict[str, Any]:
     }
 
 
-def g_outlook(P, mp) -> Dict[str, Any]:
+def g_outlook(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The outlook's payload, each variant's call and row, its validation, watch ingest and probe."""
     state = _outlook_state(P)
-    written: Dict[str, Any] = {}
+    written: dict[str, Any] = {}
     _fake_outlook_store(P, mp, state, written)
     rec = ModelRecorder()
     mp.setattr(*P.patch_make_client, rec.make_client)
     mp.setenv("OPENAI_API_KEY", "freeze-fake-key")   # fake: make_client is the recorder
-    out: Dict[str, Any] = {}
+    out: dict[str, Any] = {}
 
     assembled = P.outlook.assemble_outlook_payload("KW", RUN)
     out["payload.outlook.KW"] = _lit({
@@ -1282,7 +1310,8 @@ def g_outlook(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_watch(P, mp) -> Dict[str, Any]:
+def g_watch(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Watch-list importance, window ends, published titles and calendar questions."""
     items = [
         {"kind": "scheduled_event", "due_date": RUN + dt.timedelta(days=3), "question": "O2", "expected_direction": "up",
          "seen_count": 1},
@@ -1312,7 +1341,8 @@ def g_watch(P, mp) -> Dict[str, Any]:
     }
 
 
-def g_forecast(P, mp) -> Dict[str, Any]:
+def g_forecast(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """Grading fixed outlooks, the lessons memo, and the noise floor with no repeats."""
     fe = P.forecast_eval
     noise = {"floor_in_use": 1, "floor_by_ledger_in_use": {"friction": 1, "order": 2}}
     base = {"run_date": RUN - dt.timedelta(days=84), "confidence": 0.62, "outlook_prompt_version": "opv",
@@ -1336,7 +1366,7 @@ def g_forecast(P, mp) -> Dict[str, Any]:
     out = {"forecast.evaluate_one": _lit({"result": _canon_h([c["payload"] for c in cases]),
                                           "hits": [[c["payload"]["range_hit"], c["payload"]["direction_hit"],
                                                     c["payload"]["brier"]] for c in cases]})}
-    written: List[Any] = []
+    written: list[Any] = []
     mp.setattr(P.store, P.STORE["read_diagnostics"],
                lambda *, kind, **kw: copy.deepcopy(cases) if kind == fe.EVAL_KIND else [])
     mp.setattr(P.store, P.STORE["read_latest_artifact"], lambda **kw: None)
@@ -1350,7 +1380,8 @@ def g_forecast(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_masking(P, mp) -> Dict[str, Any]:
+def g_masking(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The gazetteer on fixed text, queries, legal badges, structural facts and small registries."""
     texts = {
         "PT": "In Lisbon, Portuguese ministers met; €5 buys a coffee in Porto and EUR 3bn was set aside. "
               "Spain and Brazil watched. Prices in US dollars are exempt. The escudo is gone.",
@@ -1381,7 +1412,8 @@ def g_masking(P, mp) -> Dict[str, Any]:
     return out
 
 
-def _as_of_cases(P):
+def _as_of_cases(P: SimpleNamespace) -> list[tuple[str, int, dict[str, Any]]]:
+    """Return three `as_of_for` cases per declared source: no date, a seen date, a published date."""
     cases = []
     for source in sorted(P.vintage.LAG_DAYS):
         cases += [(source, 2024, {}), (source, 2025, {"seen": dt.date(2026, 1, 15)}),
@@ -1389,16 +1421,17 @@ def _as_of_cases(P):
     return cases
 
 
-def g_ddl(P, mp) -> Dict[str, Any]:
+def g_ddl(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The DDL `create_all` runs and each table's columns and key."""
     class Cur:
-        def __init__(self):
-            self.sql: List[str] = []
+        def __init__(self) -> None:
+            self.sql: list[str] = []
 
-        def execute(self, sql, params=None):
+        def execute(self, sql: str, params: Any = None) -> None:
             self.sql.append(sql)
     cur = Cur()
     created = P.create_all(cur)
-    out: Dict[str, Any] = {"ddl.table_order": _lit(created),
+    out: dict[str, Any] = {"ddl.table_order": _lit(created),
                            "ddl.create_all": _lit({**_text("\n".join(_norm_sql(s) for s in cur.sql)),
                                                    "statements": len(cur.sql)})}
     for name, ddl in P.schema.TABLES.items():
@@ -1415,7 +1448,7 @@ def g_ddl(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_store_sql(P, mp) -> Dict[str, Any]:
+def g_store_sql(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     """The SQL each writer sends, with its parameters, against a recording cursor."""
     out = {}
 
@@ -1423,14 +1456,14 @@ def g_store_sql(P, mp) -> Dict[str, Any]:
         """A recording cursor `psycopg2.extras.execute_values` can drive."""
         connection = SimpleNamespace(encoding="UTF8")
 
-        def mogrify(self, template, args):
+        def mogrify(self, template: str | bytes, args: Any) -> bytes:
             t = template.decode() if isinstance(template, bytes) else template
             return (t + _canon([getattr(a, "adapted", a) for a in args])).encode("utf-8")
 
-        def execute(self, sql, params=None):
+        def execute(self, sql: str | bytes, params: Any = None) -> None:
             super().execute(sql.decode("utf-8") if isinstance(sql, bytes) else sql, params)
 
-    def capture(fn, *a, **kw):
+    def capture(fn: Callable[..., Any], *a: Any, **kw: Any) -> list[dict[str, Any]]:
         cur = Cur()
         mp.setattr(P.store_mod.db, "connect", lambda *x, **y: support.FakeConn(cur))
         fn(*a, **kw)
@@ -1465,7 +1498,8 @@ def g_store_sql(P, mp) -> Dict[str, Any]:
     return out
 
 
-def g_cli(P, mp) -> Dict[str, Any]:
+def g_cli(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
+    """`main.py`'s commands, their targets and their flags."""
     parser = P.build_parser()
     sub = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
     out = {"cli.commands": _lit(list(sub.choices)),
@@ -1480,7 +1514,7 @@ def g_cli(P, mp) -> Dict[str, Any]:
     return out
 
 
-GROUPS: Dict[str, Callable[[SimpleNamespace, Any], Dict[str, Any]]] = {
+GROUPS: dict[str, Callable[[SimpleNamespace, Any], dict[str, Any]]] = {
     "constants": g_constants, "run_versions": g_run_versions, "hash": g_hash, "arith_step5d": g_arith_step5d,
     "arith_scales": g_arith_scales, "arith_step6": g_arith_step6, "validator_samples": g_validator_samples,
     "payload_step5e": g_payload_step5e, "payload_step6": g_payload_step6, "census": g_census, "calls": g_calls,
@@ -1489,15 +1523,15 @@ GROUPS: Dict[str, Callable[[SimpleNamespace, Any], Dict[str, Any]]] = {
 }
 
 
-def _memoize_assert_clean(P, mp) -> None:
+def _memoize_assert_clean(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> None:
     """The scorer checks its payload against the gazetteer before every call.
     The freeze sends the same stored payload dozens of times, so the real check
     runs once per distinct payload and its verdict (pass, or the same raise) is
     replayed; nothing about what is checked changes."""
     real = getattr(*P.patch_assert_clean)
-    seen: Dict[Tuple[str, str], Any] = {}
+    seen: dict[tuple[str, str], Any] = {}
 
-    def assert_clean(iso2, payload):
+    def assert_clean(iso2: str, payload: Any) -> None:
         key = (iso2, _sha(_ordered(payload)))
         if key not in seen:
             try:
@@ -1510,12 +1544,12 @@ def _memoize_assert_clean(P, mp) -> None:
     mp.setattr(*P.patch_assert_clean, assert_clean)
 
 
-def compute() -> Tuple[Dict[str, Any], Dict[str, str]]:
+def compute() -> tuple[dict[str, Any], dict[str, str]]:
     """Every frozen value the code produces now: ``(values, errors)``. A group
     that raises is reported under its name, never silently empty."""
     P = _bind()
-    values: Dict[str, Any] = {}
-    errors: Dict[str, str] = {}
+    values: dict[str, Any] = {}
+    errors: dict[str, str] = {}
     for name, fn in GROUPS.items():
         with pytest.MonkeyPatch.context() as mp:
             _harden(mp)
@@ -1537,7 +1571,8 @@ def compute() -> Tuple[Dict[str, Any], Dict[str, str]]:
 # The tests
 # =============================================================================
 
-def _fixture() -> Dict[str, Any]:
+def _fixture() -> dict[str, Any]:
+    """Return the recorded freeze."""
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
@@ -1545,21 +1580,23 @@ FROZEN = _fixture()["frozen"] if FIXTURE.exists() else {}
 
 
 @pytest.fixture(scope="module")
-def produced():
+def produced() -> tuple[dict[str, Any], dict[str, str]]:
+    """Every frozen value the code produces now, computed once per module."""
     return compute()
 
 
 def _show(v: Any) -> str:
-    s = json.dumps(v, ensure_ascii=False, sort_keys=True, default=str)
+    """Return `v` as JSON, cut at 1500 characters."""
+    s =json.dumps(v, ensure_ascii=False, sort_keys=True, default=str)
     return s if len(s) < 1500 else s[:1500] + "…"
 
 
-def test_every_freeze_group_runs(produced):
+def test_every_freeze_group_runs(produced: tuple[dict[str, Any], dict[str, str]]) -> None:
     _, errors = produced
     assert not errors, "groups that failed to compute:\n" + "\n\n".join(f"[{k}]\n{v}" for k, v in errors.items())
 
 
-def test_the_freeze_covers_exactly_what_the_code_produces(produced):
+def test_the_freeze_covers_exactly_what_the_code_produces(produced: tuple[dict[str, Any], dict[str, str]]) -> None:
     """Nothing drops out of the freeze silently, and nothing new is unpinned."""
     values, errors = produced
     missing = sorted(k for k in FROZEN if k not in values)
@@ -1571,7 +1608,7 @@ def test_the_freeze_covers_exactly_what_the_code_produces(produced):
 
 
 @pytest.mark.parametrize("key", sorted(FROZEN))
-def test_frozen_behaviour_is_unchanged(produced, key):
+def test_frozen_behaviour_is_unchanged(produced: tuple[dict[str, Any], dict[str, str]], key: str) -> None:
     values, errors = produced
     if key not in values:
         pytest.fail(f"{key}: not produced (groups that errored: {sorted(errors)})")
@@ -1579,7 +1616,7 @@ def test_frozen_behaviour_is_unchanged(produced, key):
         f"{key} moved.\n  frozen:   {_show(FROZEN[key])}\n  produced: {_show(_lit(values[key]))}")
 
 
-def _input_hashes() -> Dict[str, str]:
+def _input_hashes() -> dict[str, str]:
     """sha256 of each stored input, line endings read as LF: git stores these
     files with LF and a Windows checkout (core.autocrlf) writes CRLF, and
     neither changes what the JSON says."""
@@ -1588,10 +1625,9 @@ def _input_hashes() -> Dict[str, str]:
             for rel in sorted(files)}
 
 
-def test_frozen_inputs_are_the_stored_bytes():
-    """The stored inputs (fixtures/freeze and the shared copies) are the
-    measurement files byte for byte (up to line endings), as recorded with the
-    fixture."""
+def test_frozen_inputs_are_the_stored_bytes() -> None:
+    """The stored inputs (fixtures/freeze and the shared copies) are the measurement files
+    byte for byte (up to line endings), as recorded with the fixture."""
     assert _input_hashes() == _fixture().get("inputs", {})
 
 
@@ -1600,6 +1636,7 @@ def test_frozen_inputs_are_the_stored_bytes():
 # =============================================================================
 
 def _record(prefix: str, reason: str) -> int:
+    """Re-record the keys under `prefix`, logging `reason`; return the exit code."""
     if not reason.strip():
         print("refusing: --reason is required")
         return 2
@@ -1612,7 +1649,7 @@ def _record(prefix: str, reason: str) -> int:
         return 1
     data = _fixture() if FIXTURE.exists() else {"frozen": {}, "updates": [], "inputs": {}}
     frozen = data["frozen"]
-    def under(k):
+    def under(k: str) -> bool:
         return k == prefix or k.startswith(prefix if prefix.endswith(".") else prefix + ".")
     before = {k for k in frozen if under(k)}
     now = {k: _lit(v) for k, v in values.items() if under(k)}

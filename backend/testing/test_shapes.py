@@ -1,21 +1,6 @@
 """The shared shapes (`util/shapes.py`) hold for the dicts the code really builds.
 
-A shape that drifts from its builder is worse than none: seven folders annotate
-against it. Each shape is checked here against real objects, two ways:
-
-* **Live**: the wiring run (`test_run_wiring.run_all`, offline, end to end)
-  with every builder's return value and every store write captured as it
-  happens: the candidate pool, the story check, the selection, the assembled
-  country (articles, economics, census, both payloads), every scorer call,
-  every combine, the snapshot row with its manifest, the outlook row, the
-  watch items.
-* **Stored**: the frozen scorer payloads (step 5e and step 6) and their
-  economics resolution, every stored scorer call's answer run back through the
-  validator, the stored merges, and `combine` on those merges.
-
-The check is structural and loose on values: required keys present, no key the
-shape does not declare, each value of the declared kind (an int is a float, a
-list is a tuple, None only where the shape allows it, `Any` anything).
+Each is checked against real objects: live (builders and writes in the wiring run) and stored (payloads, calls, merges).
 """
 
 from __future__ import annotations
@@ -23,7 +8,8 @@ from __future__ import annotations
 import collections
 import datetime as dt
 import typing
-from typing import Any, Dict, List
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -39,11 +25,12 @@ FROZEN = sorted((support.BENCHMARK_FIXTURES / "step5e").glob("payload_*.json")) 
 # The checker
 # =============================================================================
 
-def _hints(td) -> Dict[str, Any]:
+def _hints(td: Any) -> dict[str, Any]:
+    """Return a TypedDict's resolved hints, `NotRequired` kept."""
     return typing.get_type_hints(td, include_extras=True)
 
 
-def _keys(td):
+def _keys(td: Any) -> tuple[set[str], set[str]]:
     """(required, optional) keys, read from the hints: under `from __future__
     import annotations` the runtime's own `__required_keys__` cannot see a
     `NotRequired` written in a string."""
@@ -59,8 +46,12 @@ def _keys(td):
     return required, optional
 
 
-def problems(value: Any, hint: Any, path: str = "$") -> List[str]:
-    """Every way `value` does not fit `hint`; empty when it fits."""
+def problems(value: Any, hint: Any, path: str = "$") -> list[str]:
+    """Return every way `value` does not fit `hint`; empty when it fits.
+
+    Structural and loose on values: required keys present, no undeclared key, each value of the declared
+    kind (an int is a float, a list is a tuple, None only where allowed, `Any` anything).
+    """
     origin, args = typing.get_origin(hint), typing.get_args(hint)
     if hint is Any:
         return []
@@ -108,11 +99,12 @@ def problems(value: Any, hint: Any, path: str = "$") -> List[str]:
 
 
 def assert_fits(value: Any, shape: Any, where: str) -> None:
+    """Assert `value` fits `shape`, naming `where` and the first twenty problems."""
     found = problems(value, shape)
     assert not found, f"{where} does not fit {getattr(shape, '__name__', shape)}:\n  " + "\n  ".join(found[:20])
 
 
-def test_the_checker_refuses_what_does_not_fit():
+def test_the_checker_refuses_what_does_not_fit() -> None:
     """The net has holes if the checker passes anything."""
     good = {"field": "q1.level", "problem": "out of range", "raw": 9}
     assert problems(good, shapes.Violation) == []
@@ -127,7 +119,7 @@ def test_the_checker_refuses_what_does_not_fit():
     assert problems({"url": "u", "same_story_as": "v", "pass": "post_selection"}, shapes.SameStory) == []
 
 
-def test_every_shape_resolves_and_only_typeddicts_live_there():
+def test_every_shape_resolves_and_only_typeddicts_live_there() -> None:
     for name in shapes.__all__:
         shape = getattr(shapes, name)
         assert typing.is_typeddict(shape), name
@@ -164,18 +156,19 @@ WRITES = {
 
 
 @pytest.fixture(scope="module")
-def live():
+def live() -> dict[str, list[Any]]:
+    """The wiring run with every builder's return value and every store write captured, by name."""
     import importlib
 
     import test_run_wiring as wiring
 
-    got: Dict[str, List[Any]] = collections.defaultdict(list)
+    got: dict[str, list[Any]] = collections.defaultdict(list)
     real_recording = wiring._recording
 
-    def stashing(rec, label, fn):
+    def stashing(rec: Any, label: str, fn: Any) -> Any:
         inner = real_recording(rec, label, fn)
 
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
             got[label].append(args[0] if args else kwargs)
             return inner(*args, **kwargs)
         wrapper.__wrapped__ = fn
@@ -187,7 +180,7 @@ def live():
             mod = importlib.import_module(module)
             real = getattr(mod, name)
 
-            def capturing(*a, _real=real, _key=f"{module}.{name}", **k):
+            def capturing(*a: Any, _real: Any = real, _key: str = f"{module}.{name}", **k: Any) -> Any:
                 out = _real(*a, **k)
                 got[_key].append(out)
                 return out
@@ -200,7 +193,7 @@ def live():
 
 @pytest.mark.parametrize("module, name", [k for k, v in BUILDERS.items() if v is not None],
                          ids=lambda x: x if "." not in x else x.rsplit(".", 1)[-1])
-def test_each_builder_returns_its_shape(live, module, name):
+def test_each_builder_returns_its_shape(live: dict[str, list[Any]], module: str, name: str) -> None:
     shape = BUILDERS[(module, name)]
     outs = [o for o in live[f"{module}.{name}"] if o is not None]
     assert outs, f"{module}.{name} never ran in the wiring scenarios"
@@ -208,7 +201,7 @@ def test_each_builder_returns_its_shape(live, module, name):
         assert_fits(out, shape, f"{name} #{i}")
 
 
-def test_the_vote_returns_model_answers_with_their_merge(live):
+def test_the_vote_returns_model_answers_with_their_merge(live: dict[str, list[Any]]) -> None:
     outs = live["backend.llm.combine.run_scoring"]
     assert outs
     for out in outs:
@@ -219,7 +212,7 @@ def test_the_vote_returns_model_answers_with_their_merge(live):
 
 
 @pytest.mark.parametrize("writer", sorted(WRITES))
-def test_each_row_written_has_its_shape(live, writer):
+def test_each_row_written_has_its_shape(live: dict[str, list[Any]], writer: str) -> None:
     rows = live[writer]
     assert rows, f"{writer} was never called in the wiring scenarios"
     for i, row in enumerate(rows):
@@ -227,13 +220,13 @@ def test_each_row_written_has_its_shape(live, writer):
             assert_fits(one, WRITES[writer], f"{writer} #{i}.{j}")
 
 
-def test_the_snapshot_manifest_holds_the_census_and_the_scoring_as_built(live):
+def test_the_snapshot_manifest_holds_the_census_and_the_scoring_as_built(live: dict[str, list[Any]]) -> None:
     for row in live["store.upsert_snapshot"]:
         assert_fits(row["manifest"], shapes.Manifest, "manifest")
         assert row["manifest"]["census"]["versions"]["scorer_input_sha256"]   # the pipeline's addition
 
 
-def test_the_article_shape_covers_every_key_an_article_gets(live):
+def test_the_article_shape_covers_every_key_an_article_gets(live: dict[str, list[Any]]) -> None:
     """Every article object the run produced, at every stage that returns them."""
     seen = 0
     for built in live["backend.llm.assemble.assemble_country"]:
@@ -252,21 +245,21 @@ def test_the_article_shape_covers_every_key_an_article_gets(live):
 # =============================================================================
 
 @pytest.mark.parametrize("path", FROZEN, ids=lambda p: f"{p.parent.name}/{p.stem}")
-def test_a_stored_scorer_payload_has_the_payload_shape(path):
+def test_a_stored_scorer_payload_has_the_payload_shape(path: Path) -> None:
     frozen = support.load_json(path)
     assert_fits(frozen["payload"], shapes.ScorerPayload, path.name)
     assert_fits(frozen["economics_resolution"], shapes.Resolution, path.name)
 
 
-def _calls():
-    root = support.FIXTURES / "freeze"
+def _calls() -> list[Path]:
+    """Return every stored scorer-call file under the freeze fixtures."""
+    root =support.FIXTURES / "freeze"
     return sorted(root.glob("*/calls/*.jsonl")) + sorted(root.glob("*/*/calls/*.jsonl"))
 
 
 @pytest.mark.parametrize("path", _calls(), ids=lambda p: p.stem)
-def test_a_stored_call_validates_to_a_model_answer(path):
-    """Each stored raw answer through today's validator, against its own
-    payload where one is stored (the step 6 calls), or with no texts."""
+def test_a_stored_call_validates_to_a_model_answer(path: Path) -> None:
+    """Each stored raw answer through today's validator, with no article texts."""
     from backend.llm import validate
 
     rows = support.load_jsonl(path)
@@ -287,14 +280,15 @@ def test_a_stored_call_validates_to_a_model_answer(path):
             assert_fits(stored, shapes.ModelAnswer, f"{path.name} #{i} stored answer")
 
 
-def _merges():
-    root = support.BENCHMARK_FIXTURES
+def _merges() -> list[Path]:
+    """Return every stored merge file (step 5e and step 6)."""
+    root =support.BENCHMARK_FIXTURES
     return sorted((root / "step5e" / "merges").glob("*.jsonl")) + \
         sorted((root / "step6" / "scorer_low" / "merges").glob("*.jsonl"))
 
 
 @pytest.mark.parametrize("path", _merges(), ids=lambda p: f"{p.parent.parent.name}/{p.stem}")
-def test_a_stored_merge_and_its_combine_have_their_shapes(path):
+def test_a_stored_merge_and_its_combine_have_their_shapes(path: Path) -> None:
     """The stored merged answers, and `combine` run on them with the frozen
     payload's data, as the freeze does."""
     from backend.llm import combine

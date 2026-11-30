@@ -1,14 +1,13 @@
 """Masking, from the side of the scorer and the outlook, which must not learn the country.
 
-What they need: every term that names a roster country is found (names,
-demonyms, the capital, the cities, the currency and its symbols, flush
-against digits); the exempt dollar phrases pass; anything that survives into
-a payload about to be sent raises; a leaking digest is regenerated, then
-redacted; the masked payloads carry no publisher and no country field; and a
-published watch title carries no placeholder.
+Every naming term is found, a surviving one raises before sending, a leaking digest is regenerated then redacted.
 """
 
+from __future__ import annotations
+
 import datetime as dt
+from collections.abc import Iterator
+from typing import Any
 
 import pytest
 
@@ -24,18 +23,19 @@ RUN = dt.date(2026, 11, 29)
 KINDS = ("names", "aliases", "codes", "demonyms", "cities", "currency", "symbols", "extra", "rival")
 
 
-def test_every_roster_country_has_a_gazetteer_entry():
+def test_every_roster_country_has_a_gazetteer_entry() -> None:
     assert set(ROSTER) <= set(gazetteer.GAZETTEER)
 
 
-def _sentence(term, kind):
+def _sentence(term: str, kind: str) -> str:
+    """Return a sentence that uses `term` as a term of its kind would appear."""
     if kind == "symbols":
         return f"The levy is {term}5 million this year."      # flush against the digit
     return f"Reports from {term}, officials said."
 
 
 @pytest.mark.parametrize("iso2", ROSTER)
-def test_the_gazetteer_finds_every_term_that_names_the_country(iso2):
+def test_the_gazetteer_finds_every_term_that_names_the_country(iso2: str) -> None:
     g = gazetteer.GAZETTEER[iso2]
     terms = [(t, k) for k in KINDS for t in g.get(k, [])]
     if g.get("capital"):
@@ -56,7 +56,7 @@ def test_the_gazetteer_finds_every_term_that_names_the_country(iso2):
     ("KW", "KD 3m"),
     ("ZA", "R5 billion"),
 ])
-def test_a_currency_symbol_flush_against_digits_is_found(iso2, text):
+def test_a_currency_symbol_flush_against_digits_is_found(iso2: str, text: str) -> None:
     assert gazetteer.scan(iso2, text)
 
 
@@ -64,12 +64,12 @@ def test_a_currency_symbol_flush_against_digits_is_found(iso2, text):
     ("KW", "KD the committee said"),      # letters that only mean money before a number
     ("ZA", "R and D spending"),
 ])
-def test_a_money_abbreviation_without_a_number_is_not_a_leak(iso2, text):
+def test_a_money_abbreviation_without_a_number_is_not_a_leak(iso2: str, text: str) -> None:
     assert not [h for h in gazetteer.scan(iso2, text) if h[1] == "symbol"]
 
 
 @pytest.mark.parametrize("phrase", gazetteer.EXEMPT_PHRASES)
-def test_the_dollar_phrases_the_masked_text_is_told_to_write_are_exempt(phrase):
+def test_the_dollar_phrases_the_masked_text_is_told_to_write_are_exempt(phrase: str) -> None:
     text = f"Exports rose to 5 billion {phrase} last year." if phrase not in ("US$",) else "Exports rose to US$5bn."
     assert gazetteer.scan("PT", text) == []
     assert gazetteer.redact("PT", text)[0] == text
@@ -77,7 +77,7 @@ def test_the_dollar_phrases_the_masked_text_is_told_to_write_are_exempt(phrase):
     assert gazetteer.scan("US", text)
 
 
-def test_a_payload_about_to_be_sent_with_a_surviving_term_raises():
+def test_a_payload_about_to_be_sent_with_a_surviving_term_raises() -> None:
     clean = {"articles": [{"title": "[The country] raises rates", "digest": {"what_happened": "Rates rose."}}]}
     gazetteer.assert_clean("PT", clean)
     leaking = {"articles": [{"title": "Rates rise in Lisbon", "digest": {"what_happened": "Rates rose."}}]}
@@ -87,7 +87,7 @@ def test_a_payload_about_to_be_sent_with_a_surviving_term_raises():
         gazetteer.assert_clean("PT", {"deep": [{"nested": ["the Portuguese government"]}]})
 
 
-def test_the_scorer_refuses_to_send_a_masked_payload_that_leaks():
+def test_the_scorer_refuses_to_send_a_masked_payload_that_leaks() -> None:
     client = support.FakeStructured([support.raw_answer(RUN)])
     payload = {"as_of": RUN.isoformat(), "articles": [{"id": "a1", "title": "Lisbon protests"}]}
     with pytest.raises(gazetteer.MaskLeak):
@@ -102,7 +102,8 @@ ARTICLE = [{"publisher_link": "https://x.example/1", "title": "Lisbon protests g
             "text": "Thousands marched in Lisbon against the Portuguese budget. " * 10}]
 
 
-def _digest(what):
+def _digest(what: str) -> dict[str, Any]:
+    """Return a masked digest saying `what`."""
     return {"what_happened": what, "institutions": [], "direction": "up", "numbers": [],
             "masked_title": "Protests grow", "body_quality": "full"}
 
@@ -111,7 +112,7 @@ def _digest(what):
     (_digest("Thousands marched against the budget."), True),
     (_digest("Thousands marched in Lisbon again."), False),
 ])
-def test_a_leaking_digest_is_regenerated_once_then_redacted_by_code(second, regenerated_clean):
+def test_a_leaking_digest_is_regenerated_once_then_redacted_by_code(second: dict[str, Any], regenerated_clean: bool) -> None:
     first = _digest("Thousands marched in Lisbon against the Portuguese budget.")
     client = support.FakeStructured([first, second])
     got = masking.masked_digest_articles(ARTICLE, iso2="PT", country_name="Portugal",
@@ -126,8 +127,9 @@ def test_a_leaking_digest_is_regenerated_once_then_redacted_by_code(second, rege
 
 # --- What the masked payloads carry ------------------------------------------
 
-def _gate():
-    items = [{"publisher_link": "https://pub.example/1", "title": "Lisbon budget vote",
+def _gate() -> dict[str, Any]:
+    """Return a gate result selecting one Portuguese article, its digests leaking and masked."""
+    items =[{"publisher_link": "https://pub.example/1", "title": "Lisbon budget vote",
               "source": "Portugal News", "published": "2026-11-20", "themes": ["friction"],
               "relevance": {"ledgers": ["friction"]}, "body_status": "full", "body_quality": "full",
               "text": "Full body. " * 60, "digest": _digest("Budget vote in Lisbon."),
@@ -137,8 +139,9 @@ def _gate():
             "counts": {"eligible": 1, "selected": 1, "budget": 20}}
 
 
-def _keys(value, out=None):
-    out = set() if out is None else out
+def _keys(value: Any, out: set[str] | None = None) -> set[str]:
+    """Return every dict key anywhere in `value`."""
+    out =set() if out is None else out
     if isinstance(value, dict):
         for k, v in value.items():
             out.add(k)
@@ -149,7 +152,8 @@ def _keys(value, out=None):
     return out
 
 
-def _strings(value):
+def _strings(value: Any) -> Iterator[str]:
+    """Yield every string value anywhere in `value`."""
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
@@ -160,7 +164,7 @@ def _strings(value):
             yield from _strings(v)
 
 
-def test_the_masked_scorer_payload_has_no_publisher_and_no_country_field():
+def test_the_masked_scorer_payload_has_no_publisher_and_no_country_field() -> None:
     facts = {"name": "Portugal", "income_group": "High income", "regime": "euro area"}
     kw = dict(structural=facts, economics={}, pool_report={"per_theme": {"friction": 1}, "fetched": 1},
               coverage={"components": {}}, full_text_k=3, body_cap_chars=digest.BODY_CAP_CHARS,
@@ -174,7 +178,7 @@ def test_the_masked_scorer_payload_has_no_publisher_and_no_country_field():
     assert named["country"] == {"iso2": "PT", "name": "Portugal"}   # the twin is named, and is never sent
 
 
-def test_the_outlook_payload_has_no_publisher_and_no_country_term(monkeypatch):
+def test_the_outlook_payload_has_no_publisher_and_no_country_term(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.data_upsert import store
     from backend.llm.forecast import noise as forecast_noise
 

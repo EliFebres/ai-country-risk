@@ -1,9 +1,9 @@
-"""Cross-cutting rules about the shape of the backend package.
+"""Cross-cutting rules about the shape of the backend package, read from its source.
 
-These are deliberately built on ``ast`` rather than on real imports: they need
-no third-party package to run, they cover modules that would fail to import for
-unrelated reasons, and they see a cycle that lazy importing would hide.
+Built on ``ast``, not imports: no dependency needed, unimportable modules covered, and lazy-import cycles seen.
 """
+
+from __future__ import annotations
 
 import ast
 from pathlib import Path
@@ -18,7 +18,7 @@ def _module_name(path: Path) -> str:
     return ".".join(rel.parts)
 
 
-def _source_files() -> dict:
+def _source_files() -> dict[str, Path]:
     """Every module under backend/, excluding the suite itself."""
     return {
         _module_name(p): p
@@ -30,7 +30,7 @@ def _source_files() -> dict:
 MODULES = _source_files()
 
 
-def _internal_imports(path: Path, known: set) -> set:
+def _internal_imports(path: Path, known: set[str]) -> set[str]:
     """Names of backend.* modules this file imports, at any nesting depth."""
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     found = set()
@@ -50,27 +50,26 @@ def _internal_imports(path: Path, known: set) -> set:
     return {f for f in found if f in known}
 
 
-def _graph() -> dict:
+def _graph() -> dict[str, set[str]]:
+    """Return each backend module's internal imports."""
     known = set(MODULES)
     return {name: _internal_imports(path, known) for name, path in MODULES.items()}
 
 
-def test_every_module_parses():
+def test_every_module_parses() -> None:
     """A syntax error anywhere fails here rather than halfway through a run."""
     assert MODULES, "no modules found under backend/"
     for name, path in MODULES.items():
         ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
-def test_import_graph_is_acyclic():
-    """No import cycles, including ones a deferred import would mask.
-
-    Reports the actual cycle path, because 'there is a cycle' is not actionable.
-    """
+def test_import_graph_is_acyclic() -> None:
+    """No import cycles, including ones a deferred import would mask; the cycle's path is
+    reported, because 'there is a cycle' is not actionable."""
     graph = _graph()
     visiting, done, cycles = set(), set(), []
 
-    def walk(node, stack):
+    def walk(node: str, stack: list[str]) -> None:
         if node in done:
             return
         if node in visiting:
@@ -88,11 +87,8 @@ def test_import_graph_is_acyclic():
     assert not cycles, "import cycle(s):\n  " + "\n  ".join(sorted(set(cycles)))
 
 
-def test_project_root_has_exactly_one_definition():
-    """backend.util.paths is the only thing that decides where the project is.
-
-    It imports nothing but pathlib, so this costs no dependency.
-    """
+def test_project_root_has_exactly_one_definition() -> None:
+    """backend.util.paths alone decides where the project is (it imports nothing but pathlib)."""
     from backend.util import paths
 
     assert paths.PROJECT_ROOT == REPO_ROOT
@@ -101,14 +97,9 @@ def test_project_root_has_exactly_one_definition():
     assert paths.PANEL_DIR == BACKEND / "data" / "wb_panel_wide"
 
 
-def test_nothing_rewalks_the_filesystem_for_the_project_root():
-    """No module may rediscover the root by walking up from the CWD.
-
-    Three modules used to do this, two of them from the working directory, and
-    the parquet panel's writer and reader could therefore disagree about where
-    the panel was. The resolver in util/paths.py is anchored on its own file;
-    a reintroduced walk would silently restore the divergence.
-    """
+def test_nothing_rewalks_the_filesystem_for_the_project_root() -> None:
+    """No module may rediscover the root from the CWD: util/paths.py is anchored on its own file,
+    and a second resolver lets the panel's writer and reader disagree about where it is."""
     offenders = []
     for name, path in MODULES.items():
         if name == "backend.util.paths":
@@ -123,12 +114,9 @@ def test_nothing_rewalks_the_filesystem_for_the_project_root():
     )
 
 
-def test_every_module_lives_in_a_known_folder():
-    """No new top-level folders, and nothing loose at the top of backend/.
-
-    main.py and test.py are the two executables; every other module belongs to a
-    folder that names what it is for.
-    """
+def test_every_module_lives_in_a_known_folder() -> None:
+    """No new top-level folders, and nothing but the two executables (main.py, test.py) loose
+    at the top of backend/."""
     allowed_folders = {
         "data_fetching", "news_fetching", "data_upsert",
         "llm", "benchmark", "util", "testing",
@@ -164,13 +152,13 @@ EXPECTED_COMMANDS = {
 }
 
 
-def test_main_declares_exactly_the_expected_commands():
+def test_main_declares_exactly_the_expected_commands() -> None:
     from backend import main
 
     assert set(main.COMMANDS) == set(EXPECTED_COMMANDS)
 
 
-def test_each_command_dispatches_to_its_expected_function():
+def test_each_command_dispatches_to_its_expected_function() -> None:
     """The table is only useful if the targets actually exist and are callable."""
     from backend import main
 
@@ -182,7 +170,7 @@ def test_each_command_dispatches_to_its_expected_function():
         assert resolved.__name__ == function
 
 
-def test_help_lists_exactly_the_commands():
+def test_help_lists_exactly_the_commands() -> None:
     """--help is the contract a deployment reads. It must not drift."""
     import io
     import contextlib
@@ -200,7 +188,7 @@ def test_help_lists_exactly_the_commands():
         assert f"\n    {name} " in text, f"{name} missing from --help:\n{text}"
 
 
-def test_entry_point_and_paths_agree_on_the_root():
+def test_entry_point_and_paths_agree_on_the_root() -> None:
     """main.py must bootstrap sys.path before util.paths can be imported, so the
     root is computed twice. The two must not be able to disagree."""
     from backend import main
@@ -211,16 +199,14 @@ def test_entry_point_and_paths_agree_on_the_root():
 
 # --- Consumer-side rules -----------------------------------------------------
 #
-# The recurring failure in this project has not been code that crashed. It has
-# been code that ran, wrote something plausible, and had no consumer — so every
-# count looked right and nobody ever read the number. These assert the reader
-# exists, in the source, where a unit test with a stubbed writer cannot.
+# The failure guarded against is code that runs, writes something plausible and
+# has no reader. These assert the reader exists, in the source, where a unit
+# test with a stubbed writer cannot.
 
 
-def test_a_scoring_run_writes_a_census():
-    """The countermeasure only works if the run actually records one: the run
-    assembles each country's payload, the assembly builds the census, and the
-    run writes the snapshot."""
+def test_a_scoring_run_writes_a_census() -> None:
+    """The run assembles each country's payload, the assembly builds the census, and the run
+    writes the snapshot."""
     run = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
     assembly = (BACKEND / "llm" / "assemble.py").read_text(encoding="utf-8")
     assert "assemble.assemble_country(" in run, "the run assembles no payload"
@@ -228,32 +214,29 @@ def test_a_scoring_run_writes_a_census():
     assert "store.upsert_snapshot(" in run, "the run does not write a snapshot"
 
 
-def test_the_census_travels_inside_the_snapshot():
-    """It used to be a table of its own that nothing joined to. A score and the
-    record of what produced it belong in one row."""
+def test_the_census_travels_inside_the_snapshot() -> None:
+    """A score and the record of what produced it belong in one row."""
     src = (BACKEND / "util" / "pipeline.py").read_text(encoding="utf-8")
     assert '"manifest": {' in src and '"census": census' in src
 
 
-def test_the_quality_report_compares_against_a_country_s_own_history():
+def test_the_quality_report_compares_against_a_country_s_own_history() -> None:
     src = (BACKEND / "llm" / "quality_report.py").read_text(encoding="utf-8")
     assert "read_recent_snapshots(" in src, "the report has no baseline"
     assert "flags_for(" in src, "the report computes no flags"
 
 
-def test_the_relevance_gate_decides_what_is_scored():
-    """A classifier whose verdict nothing acts on is the failure the gate
-    replaced, wearing a different hat."""
+def test_the_relevance_gate_decides_what_is_scored() -> None:
+    """A classifier whose verdict nothing acts on is a gate in name only."""
     gathered = (BACKEND / "news_fetching" / "gather.py").read_text(encoding="utf-8")
     assembly = (BACKEND / "llm" / "assemble.py").read_text(encoding="utf-8")
     assert "gate.classify(" in gathered
     assert "gather.gather_candidates(" in assembly and "selection.select(" in assembly
 
 
-def test_nothing_stamps_an_indicator_as_of_from_the_clock():
-    """`as_of` answers when a number became knowable, which is a fact about the
-    publisher and never about when we happened to fetch it. Every date comes
-    from `util.vintage`; this is the rule the fetch-clock bug broke."""
+def test_nothing_stamps_an_indicator_as_of_from_the_clock() -> None:
+    """`as_of` is when a number became knowable, a fact about the publisher, never about when
+    we fetched it: every such date comes from `util.vintage`."""
     offenders = []
     for name, path in MODULES.items():
         if name.endswith("util.vintage"):
@@ -284,15 +267,15 @@ def test_nothing_stamps_an_indicator_as_of_from_the_clock():
     assert not offenders, offenders
 
 
-#: The names the database had before there was one, and the frontend's
-#: read-only login, which the backend no longer stores or reads. Nothing outside
-#: the suite may name them: a line that read one would be a second way to a
-#: database, or a place the frontend's login is kept.
+#: Retired database variables, and the frontend's read-only login, which the
+#: backend does not store or read. Nothing outside the suite may name them: a
+#: line that read one would be a second way to a database, or a place the
+#: frontend's login is kept.
 RETIRED_DATABASE_VARS = ("RISK_DB_TARGET", "DEV_DATABASE_URL", "PROD_DATABASE_URL", "PROD_READONLY_DATABASE_URL",
                          "READONLY_DATABASE_URL")
 
 
-def test_no_file_names_a_retired_database_variable():
+def test_no_file_names_a_retired_database_variable() -> None:
     """Code, scripts, the example .env and the CI workflow; `backend/.env` (the
     owner's secrets) and `backend/data/` (output) are not scanned."""
     suffixes = {".py", ".cmd", ".bat", ".ps1", ".sh", ".md", ".txt", ".toml", ".ini", ".cfg", ".yml", ".yaml",
@@ -307,7 +290,7 @@ def test_no_file_names_a_retired_database_variable():
     assert not found, found
 
 
-def test_only_util_db_reads_the_database_url():
+def test_only_util_db_reads_the_database_url() -> None:
     """Every connection goes through `db.connect()`, so the connection string is
     read in one place; `util/env.py` only names it as required."""
     readers = [name for name, path in MODULES.items()
@@ -316,13 +299,9 @@ def test_only_util_db_reads_the_database_url():
     assert sorted(readers) == ["backend.util.db", "backend.util.env"], readers
 
 
-def test_the_scoring_model_is_named_once_and_dated():
-    """Four call sites used to carry the model string and one had already drifted
-    to the undated alias, so scores from two models were indistinguishable.
-    Since 2026-11-28 every production model id lives in `models.MODELS` and
-    nowhere else in the production modules. gpt-6-luna has no dated snapshot,
-    so the guard against an id moving under its name is the per-call
-    `response_model` stamp, not the literal."""
+def test_the_scoring_model_is_named_once_and_dated() -> None:
+    """Every production model id lives in `models.MODELS` and nowhere else; gpt-6-luna has no dated
+    snapshot, so the per-call `response_model` stamp guards against an id moving under its name."""
     from backend.llm import models
     assert set(models.MODELS) >= {"scorer", "outlook", "gate", "story", "digest", "masked_digest",
                                         "rewrite", "calendar_ranker", "alert_ranker", "probe"}

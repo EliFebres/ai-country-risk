@@ -1,14 +1,14 @@
-"""The forecast ledger, from the side of what reads a grade.
+"""The forecast ledger, from the side of the memo and the export that read a grade.
 
-The calibration memo, the training export and the track record read graded
-rows. What they need: a horizon graded against the snapshot it targets
-(on time, `-late`, or not at all); a forecast across a scorer switch marked
-`-instrument`; "flat" judged against a noise floor of at least one point; and
-only on-time, same-instrument rows in the memo, the export and the record.
+On time, `-late` or ungraded; `-instrument` across a scorer switch; a noise floor of at least one point; on-time rows only.
 """
+
+from __future__ import annotations
 
 import datetime as dt
 import json
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -19,7 +19,8 @@ from backend.llm.forecast import noise as forecast_noise, report as forecast_rep
 ORIGIN = dt.date(2026, 10, 4)
 
 
-def _snap(d, score, scorer="gpt-6-luna@low"):
+def _snap(d: dt.date, score: int, scorer: str = "gpt-6-luna@low") -> dict[str, Any]:
+    """Return a snapshot on `d` scoring `score` everywhere, stamped with `scorer`."""
     return {"run_date": d, "score_12m": score, "scoring_params": f"{scorer};t=0", "prompt_version": "pv",
             **{f"{led}_score": score for led in ("friction", "order", "information", "edge")}}
 
@@ -29,7 +30,7 @@ def _snap(d, score, scorer="gpt-6-luna@low"):
     (8, "4w-late"), (45, "4w-late"),  # then a plumbing check
     (46, None),                       # then nothing
 ])
-def test_a_horizon_is_graded_on_time_late_or_not_at_all(monkeypatch, days_after_target, variant):
+def test_a_horizon_is_graded_on_time_late_or_not_at_all(monkeypatch: pytest.MonkeyPatch, days_after_target: int, variant: str | None) -> None:
     target = ORIGIN + dt.timedelta(days=28)
     monkeypatch.setattr(store, "first_snapshot_on_or_after",
                         lambda iso2, d: _snap(target + dt.timedelta(days=days_after_target), 40))
@@ -37,10 +38,10 @@ def test_a_horizon_is_graded_on_time_late_or_not_at_all(monkeypatch, days_after_
     assert (got or {}).get("variant") == variant
 
 
-def test_the_twelve_week_horizon_targets_84_days():
+def test_the_twelve_week_horizon_targets_84_days() -> None:
     seen = []
 
-    def first(iso2, d):
+    def first(iso2: str, d: dt.date) -> None:
         seen.append(d)
         return None
     import unittest.mock as m
@@ -49,7 +50,8 @@ def test_the_twelve_week_horizon_targets_84_days():
     assert seen == [ORIGIN + dt.timedelta(days=84)]
 
 
-def _noise(rows):
+def _noise(rows: list[list[int]]) -> dict[str, Any]:
+    """Return the noise floor over repeat rows with these `score_12m` spreads."""
     import unittest.mock as m
     diag = [{"model": "gpt-6-luna", "variant": "v", "payload": {"score_12m": s, "ledgers": {}, "n": len(s)}}
             for s in rows]
@@ -63,7 +65,7 @@ def _noise(rows):
     ([[40, 43], [40, 42], [40, 44]], 3, 3),   # a measured floor above one is used as measured
     ([], None, 1),                   # nothing measured: the minimum
 ])
-def test_the_noise_floor_is_the_measured_spread_but_never_under_one_point(spreads, measured, in_use):
+def test_the_noise_floor_is_the_measured_spread_but_never_under_one_point(spreads: list[list[int]], measured: float, in_use: float) -> None:
     got = _noise(spreads)
     assert got["floor_12m"] == measured
     assert got["floor_in_use"] == in_use
@@ -72,7 +74,7 @@ def test_the_noise_floor_is_the_measured_spread_but_never_under_one_point(spread
 @pytest.mark.parametrize("change, floor, direction", [
     (0, 1, "flat"), (1, 1, "flat"), (-1, 1, "flat"), (2, 1, "up"), (-2, 1, "down"), (3, 3, "flat"),
 ])
-def test_a_change_within_the_floor_is_flat(change, floor, direction):
+def test_a_change_within_the_floor_is_flat(change: float, floor: float, direction: str) -> None:
     outlook = {"run_date": ORIGIN, "horizon_4w": {"direction": direction, "score_low": 35, "score_high": 45,
                                                     "p_band": {"low": 0.1, "elevated": 0.8, "high": 0.1}}}
     got = forecast_grade.evaluate_one(outlook, "4w", _snap(ORIGIN + dt.timedelta(days=28), 40 + change),
@@ -84,8 +86,8 @@ def test_a_change_within_the_floor_is_flat(change, floor, direction):
 class Ledger:
     """`snapshot_diagnostic` and the snapshots, in memory, at the store boundary."""
 
-    def __init__(self, monkeypatch, snapshots):
-        self.diag = []
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, snapshots: list[dict[str, Any]]) -> None:
+        self.diag: list[dict[str, Any]] = []
         self.snapshots = snapshots
         monkeypatch.setattr(store, "first_snapshot_on_or_after",
                             lambda iso2, d: next((s for s in sorted(self.snapshots, key=lambda s: s["run_date"])
@@ -95,12 +97,13 @@ class Ledger:
                             lambda kind=None, **kw: [d for d in self.diag if kind is None or d["kind"] == kind])
 
 
-def _outlook(d=ORIGIN):
+def _outlook(d: dt.date = ORIGIN) -> dict[str, Any]:
+    """Return a flat 35-45 outlook made on `d`."""
     h = {"direction": "flat", "score_low": 35, "score_high": 45, "p_band": {"low": 0.1, "elevated": 0.8, "high": 0.1}}
     return {"country_iso2": "PT", "run_date": d, "horizon_4w": h, "horizon_12w": h, "outlook_model": "m"}
 
 
-def test_a_forecast_across_a_scorer_switch_is_graded_as_instrument(monkeypatch):
+def test_a_forecast_across_a_scorer_switch_is_graded_as_instrument(monkeypatch: pytest.MonkeyPatch) -> None:
     ledger = Ledger(monkeypatch, [_snap(ORIGIN, 40, "gpt-4o"), _snap(ORIGIN + dt.timedelta(days=28), 41),
                                   _snap(ORIGIN + dt.timedelta(days=84), 41)])
     monkeypatch.setattr(forecast_grade, "instrument_offset", lambda iso2, d: {"score_12m": 2})
@@ -110,7 +113,7 @@ def test_a_forecast_across_a_scorer_switch_is_graded_as_instrument(monkeypatch):
     assert ledger.diag[0]["payload"]["instrument_offset"] == {"score_12m": 2}
 
 
-def test_a_same_scorer_forecast_is_graded_on_the_bare_horizon(monkeypatch):
+def test_a_same_scorer_forecast_is_graded_on_the_bare_horizon(monkeypatch: pytest.MonkeyPatch) -> None:
     ledger = Ledger(monkeypatch, [_snap(ORIGIN, 40), _snap(ORIGIN + dt.timedelta(days=30), 41),
                                   _snap(ORIGIN + dt.timedelta(days=100), 41)])
     forecast_grade._evaluate_rows([_outlook()], noise={"floor_in_use": 1}, arm=None)
@@ -121,7 +124,8 @@ VARIANTS = ["4w", "12w", "4w-late", "12w-late", "4w-instrument", "12w-instrument
 
 
 @pytest.fixture
-def graded(monkeypatch, tmp_path):
+def graded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[dict[str, Any]]:
+    """One graded row per variant, served by `read_diagnostics`."""
     rows = [{"kind": forecast_grade.EVAL_KIND, "variant": v, "country_iso2": "PT", "run_date": ORIGIN,
              "payload": {"horizon": v.split("|")[-1].split("-")[0], "range_hit": True, "range_width": 10,
                          "direction_hit": True, "direction_hit_within_noise": True, "abs_error_to_midpoint": 1.0,
@@ -133,7 +137,7 @@ def graded(monkeypatch, tmp_path):
     return rows
 
 
-def test_only_on_time_same_instrument_grades_reach_the_memo(monkeypatch, graded):
+def test_only_on_time_same_instrument_grades_reach_the_memo(monkeypatch: pytest.MonkeyPatch, graded: list[dict[str, Any]]) -> None:
     seen = {}
     monkeypatch.setattr(forecast_report, "systematic_errors",
                         lambda rows: seen.setdefault("rows", rows) and {"countries_clustered": []} or {"countries_clustered": []})
@@ -144,7 +148,7 @@ def test_only_on_time_same_instrument_grades_reach_the_memo(monkeypatch, graded)
     assert sorted(r["variant"] for r in seen["rows"]) == ["12w", "4w"]
 
 
-def test_only_on_time_same_instrument_grades_reach_the_export(monkeypatch, graded, tmp_path):
+def test_only_on_time_same_instrument_grades_reach_the_export(monkeypatch: pytest.MonkeyPatch, graded: list[dict[str, Any]], tmp_path: Path) -> None:
     monkeypatch.setattr(store, "read_outlook", lambda iso2, d: {"run_date": d, "manifest": {"payload": {}}})
     path = forecast_export.export(ORIGIN, out_dir=tmp_path)
     lines = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
@@ -152,6 +156,6 @@ def test_only_on_time_same_instrument_grades_reach_the_export(monkeypatch, grade
     assert len(lines) == 2
 
 
-def test_the_production_variants_are_exactly_the_two_bare_horizons():
+def test_the_production_variants_are_exactly_the_two_bare_horizons() -> None:
     assert forecast_grade.PRODUCTION_VARIANTS == ("4w", "12w")
     assert not any(v in forecast_grade.PRODUCTION_VARIANTS for v in VARIANTS if v not in ("4w", "12w"))

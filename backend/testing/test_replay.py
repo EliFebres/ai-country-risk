@@ -1,23 +1,17 @@
 """Replay, from the side of whoever re-reads a stored week.
 
-The contract: what a run sent the scorer rebuilds byte for byte from the parts
-its manifest names — the article rows by body hash, the digest, masked-digest
-and rewrite caches at the stamped versions, and the census counts.
-
-The test plays both sides with the product's own code. The run side
-assembles a week the way `assemble_country` leaves it (from a stored step 6
-payload's real titles, masked digests and masked full texts), builds the
-payload with `build_scoring_payload` and writes its rows with the run's own
-row builders. The replay side is `reconstruct.rebuild_payload`, reading those
-rows at the `store` boundary.
-
-The step 6 files themselves predate two serialisation changes (sorted
-coverage blocks, 285076f; full-text titles from the masked digest), so their
-stored bytes are not today's bytes; they are the data source, not the
-expected output.
+What a run sent the scorer rebuilds byte for byte from the parts its manifest names: article rows, caches, census.
 """
 
+# Both sides run the product's own code: the run side assembles a week as `assemble_country` leaves it
+# (from a stored step 6 payload's titles, masked digests and full texts) and builds the payload and rows;
+# the replay side is `reconstruct.rebuild_payload`, reading those rows at the `store` boundary. The stored
+# step 6 bytes are the data source, not the expected output: today's serialisation differs from theirs.
+
+from __future__ import annotations
+
 import datetime as dt
+from typing import Any
 
 import pytest
 
@@ -36,8 +30,9 @@ VERSIONS = {"scorer_input": "masked", "masked_publishers": False, "digest_cache_
             "masked_digest_cache_version": "mv", "rewrite_cache_version": "rv"}
 
 
-def _week(iso2):
-    """Run side: the settled items, the payload sent, and the rows stored."""
+def _week(iso2: str) -> tuple[dt.date, str, dict[str, Any], dict[str, dict[str, Any]],
+                              dict[tuple[str, str], dict[str, Any]]]:
+    """Return the run side of a stored week: run date, bytes sent, snapshot, article rows, caches."""
     stored = support.load_json(STEP6 / f"payload_{iso2}.json")
     p = stored["payload"]
     run_date = dt.date.fromisoformat(stored["run_date"])
@@ -104,12 +99,15 @@ def _week(iso2):
     return run_date, sent, snapshot, rows, caches
 
 
-def _serve(monkeypatch, rows, caches):
+def _serve(monkeypatch: pytest.MonkeyPatch, rows: dict[str, dict[str, Any]],
+           caches: dict[tuple[str, str], dict[str, Any]]) -> None:
+    """Serve the store's article and artifact reads from `rows` and `caches`."""
     by_url = {r["url"]: r for r in rows.values()}
     monkeypatch.setattr(store, "read_articles_by_hash", lambda hashes: {h: rows[h] for h in hashes if h in rows})
     monkeypatch.setattr(store, "read_articles", lambda urls: {u: by_url[u] for u in urls if u in by_url})
 
-    def read_artifacts(hashes, *, kind, version, mode="named", country_iso2=""):
+    def read_artifacts(hashes: Any, *, kind: str, version: str, mode: str = "named",
+                       country_iso2: str = "") -> dict[str, Any]:
         table = caches.get((kind, mode), {})
         return {h: table[h] for h in hashes if h in table}
 
@@ -117,7 +115,7 @@ def _serve(monkeypatch, rows, caches):
 
 
 @pytest.mark.parametrize("iso2", COUNTRIES)
-def test_a_stored_week_rebuilds_byte_for_byte_from_its_manifest(monkeypatch, iso2):
+def test_a_stored_week_rebuilds_byte_for_byte_from_its_manifest(monkeypatch: pytest.MonkeyPatch, iso2: str) -> None:
     run_date, sent, snapshot, rows, caches = _week(iso2)
     _serve(monkeypatch, rows, caches)
     built = reconstruct.rebuild_payload(iso2, run_date, snapshot=snapshot)
@@ -134,7 +132,7 @@ def test_a_stored_week_rebuilds_byte_for_byte_from_its_manifest(monkeypatch, iso
 
 
 @pytest.mark.parametrize("tamper", ["masked digest", "rewrite", "article title"])
-def test_a_rebuild_that_differs_from_what_was_sent_is_not_reported_as_verified(monkeypatch, tamper):
+def test_a_rebuild_that_differs_from_what_was_sent_is_not_reported_as_verified(monkeypatch: pytest.MonkeyPatch, tamper: str) -> None:
     run_date, sent, snapshot, rows, caches = _week("KW")
     if tamper == "masked digest":
         k = next(iter(caches[("digest", "masked")]))
@@ -150,7 +148,7 @@ def test_a_rebuild_that_differs_from_what_was_sent_is_not_reported_as_verified(m
     assert built["ok"] is False
 
 
-def test_a_stored_scorer_input_is_served_as_sent(monkeypatch):
+def test_a_stored_scorer_input_is_served_as_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     run_date, sent, snapshot, rows, caches = _week("PT")
     caches[("scorer_input", "masked")] = {snapshot["scorer_input_sha256"]: {"sent": sent}}
     _serve(monkeypatch, {}, caches)

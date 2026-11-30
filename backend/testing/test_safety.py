@@ -1,12 +1,14 @@
 ﻿"""The guards that keep a run from writing the wrong thing, or paying for nothing.
 
-Each is tested from the side it protects: a stored row's provenance, a
-database in the wrong shape, production by accident, and a second run on
-the same day. The stamp tests run the store's own SQL against an in-process
-DuckDB holding the real `risk_snapshot` and `country_outlook` tables.
+Each from the side it protects: provenance, schema drift, production by accident, re-runs, the cap, the read-only role.
 """
 
+from __future__ import annotations
+
 import datetime as dt
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, NoReturn
 
 import pytest
 
@@ -24,21 +26,23 @@ STAMPS = {"prompt_version": "pv1", "scoring_model": "gpt-6-luna", "digest_model"
           "scorer_input_sha256": "in1", "scoring_params": "gpt-6-luna@low;t=0"}
 
 
-def _snapshot(**over):
+def _snapshot(**over: Any) -> dict[str, Any]:
+    """Return a stamped `risk_snapshot` row for PT on `RUN`, `over` applied."""
     return {"country_iso2": "PT", "run_date": RUN, "score_12m": 40, "score_3m": 41,
             "manifest": {"census": {}}, **STAMPS, **over}
 
 
-def _stored(con, cols):
+def _stored(con: Any, cols: list[str]) -> tuple | None:
+    """Return the stored PT snapshot's `cols`."""
     return con.execute(f"SELECT {', '.join(cols)} FROM risk_snapshot WHERE country_iso2 = 'PT'").fetchone()
 
 
-def test_the_stamped_fields_are_how_a_row_was_produced():
+def test_the_stamped_fields_are_how_a_row_was_produced() -> None:
     assert set(schema.STAMPED_FIELDS) == set(STAMPS)
 
 
 @pytest.mark.parametrize("field", sorted(STAMPS))
-def test_a_stamp_once_written_refuses_a_different_value(monkeypatch, field):
+def test_a_stamp_once_written_refuses_a_different_value(monkeypatch: pytest.MonkeyPatch, field: str) -> None:
     con = support.duck_db(monkeypatch, "risk_snapshot")
     store.upsert_snapshot(_snapshot())
     store.upsert_snapshot(_snapshot(score_12m=42))          # same stamps: a re-write is allowed
@@ -48,21 +52,22 @@ def test_a_stamp_once_written_refuses_a_different_value(monkeypatch, field):
     assert _stored(con, [field]) == (STAMPS[field],)
 
 
-def test_a_stamp_left_empty_may_be_filled_in_later(monkeypatch):
+def test_a_stamp_left_empty_may_be_filled_in_later(monkeypatch: pytest.MonkeyPatch) -> None:
     con = support.duck_db(monkeypatch, "risk_snapshot")
     store.upsert_snapshot(_snapshot(git_sha=None))
     store.upsert_snapshot(_snapshot())
     assert _stored(con, ["git_sha"]) == ("abc123",)
 
 
-def test_a_snapshot_with_no_manifest_is_refused(monkeypatch):
+def test_a_snapshot_with_no_manifest_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     support.duck_db(monkeypatch, "risk_snapshot")
     with pytest.raises(ValueError):
         store.upsert_snapshot(_snapshot(manifest=None))
 
 
-def _outlook(**over):
-    h = {"direction": "flat", "score_low": 35, "score_high": 45, "p_band": {"low": 0.1, "elevated": 0.8, "high": 0.1}}
+def _outlook(**over: Any) -> dict[str, Any]:
+    """Return a stamped `country_outlook` row for PT on `RUN`, `over` applied."""
+    h ={"direction": "flat", "score_low": 35, "score_high": 45, "p_band": {"low": 0.1, "elevated": 0.8, "high": 0.1}}
     return {"country_iso2": "PT", "run_date": RUN, "horizon_4w": h, "horizon_12w": h,
             "ledger_direction": {}, "drivers": [], "manifest": {"payload": {}},
             "outlook_prompt_version": "op1", "outlook_model": "gpt-6-luna", "git_sha": "abc123",
@@ -70,7 +75,7 @@ def _outlook(**over):
 
 
 @pytest.mark.parametrize("field", schema.OUTLOOK_STAMPED_FIELDS)
-def test_an_outlook_stamp_refuses_a_different_value(monkeypatch, field):
+def test_an_outlook_stamp_refuses_a_different_value(monkeypatch: pytest.MonkeyPatch, field: str) -> None:
     support.duck_db(monkeypatch, "country_outlook")
     store.write_outlook(_outlook())
     with pytest.raises(store.StampConflict):
@@ -79,14 +84,16 @@ def test_an_outlook_stamp_refuses_a_different_value(monkeypatch, field):
 
 # --- Schema drift -----------------------------------------------------------
 
-def _drifted_cursor(table, drop=(), add=(), key=None):
-    def columns(sql, params):
+def _drifted_cursor(table: str, drop: tuple[str, ...] = (), add: tuple[str, ...] = (),
+                    key: list[str] | None = None) -> support.FakeCursor:
+    """Return a cursor whose catalogue shows `table` with columns dropped or added, or another key."""
+    def columns(sql: str, params: Any) -> list[tuple[str]]:
         if params and params[0] == table:
             cols = [c for c in schema.expected_columns(schema.TABLES[table]) if c not in drop] + list(add)
             return [(c,) for c in cols]
         return []
 
-    def keys(sql, params):
+    def keys(sql: str, params: Any) -> list[tuple[str]]:
         name = params[0].split(".", 1)[1]
         want = schema.expected_primary_key(schema.TABLES[name])
         return [(c,) for c in (key if name == table and key is not None else want)]
@@ -100,14 +107,14 @@ def _drifted_cursor(table, drop=(), add=(), key=None):
     {"add": ("legacy_score",)},
     {"key": ["country_iso2"]},
 ])
-def test_bootstrap_refuses_a_table_in_the_wrong_shape(change):
+def test_bootstrap_refuses_a_table_in_the_wrong_shape(change: dict[str, Any]) -> None:
     cur = _drifted_cursor("risk_snapshot", **change)
     with pytest.raises(schema.SchemaDrift):
         schema.bootstrap(support.FakeConn(cur))
     assert not cur.sql("CREATE TABLE")            # nothing was created over it
 
 
-def test_bootstrap_on_an_absent_table_is_not_drift():
+def test_bootstrap_on_an_absent_table_is_not_drift() -> None:
     assert schema.drift(support.FakeCursor({"pg_index": []})) == {}
 
 
@@ -117,7 +124,7 @@ OWNER_URL = "postgresql://owner:s3cret@ep-x.c-8.example.neon.tech/neondb?sslmode
 
 
 @pytest.mark.parametrize("value", [None, "", "   "])
-def test_an_unset_or_empty_database_url_fails_before_connecting(monkeypatch, value):
+def test_an_unset_or_empty_database_url_fails_before_connecting(monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
     """The message names the variable and where to set it; psycopg2 is never reached."""
     if value is not None:
         monkeypatch.setenv("DATABASE_URL", value)
@@ -125,8 +132,8 @@ def test_an_unset_or_empty_database_url_fails_before_connecting(monkeypatch, val
         conftest.ORIGINALS["db.connect"]()
 
 
-def test_no_other_variable_stands_in_for_database_url(monkeypatch):
-    """Every other service variable set, the old database names included: still no URL."""
+def test_no_other_variable_stands_in_for_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every other service variable set, the retired database names included: still no URL."""
     for name in conftest.SERVICE_VARS:
         if name != "DATABASE_URL":
             monkeypatch.setenv(name, "postgresql://other.example/db")
@@ -134,7 +141,7 @@ def test_no_other_variable_stands_in_for_database_url(monkeypatch):
         db.database_url()
 
 
-def test_the_ledger_columns_name_the_host_and_database_but_never_the_password(monkeypatch):
+def test_the_ledger_columns_name_the_host_and_database_but_never_the_password(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", OWNER_URL)
     assert db.where() == ("ep-x.c-8.example.neon.tech", "neondb")
     assert db.redact() == "postgresql://owner@ep-x.c-8.example.neon.tech/neondb"
@@ -145,16 +152,16 @@ _ARGV = {"replay": ["--model", "gpt-6-luna", "--countries", "PT", "--from", "202
          "week-report": ["2026-11-29"], "readonly-role": ["prove"], "benchmark": ["--model", "gpt-6-luna"]}
 
 
-def _commands():
+def _commands() -> list[str]:
+    """Return every command `main` dispatches, sorted."""
     from backend import main
     return sorted(main.COMMANDS)
 
 
 @pytest.mark.parametrize("command", _commands())
-def test_every_database_command_names_its_database_before_its_handler_runs(monkeypatch, capsys, command):
-    """Walks `main.COMMANDS` with each handler faked: what was printed by the
-    time the handler is called holds the host and database, password stripped.
-    The benchmark, which never connects, prints nothing about a database."""
+def test_every_database_command_names_its_database_before_its_handler_runs(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], command: str) -> None:
+    """By the time the (faked) handler runs, the host and database are printed, password stripped;
+    a command that never connects prints nothing about a database."""
     from backend import main
     from backend.util import env
 
@@ -174,7 +181,7 @@ def test_every_database_command_names_its_database_before_its_handler_runs(monke
 
 
 @pytest.mark.parametrize("command", [c for c in _commands() if c != "benchmark"])
-def test_a_database_command_without_database_url_stops_at_launch_naming_it(monkeypatch, command):
+def test_a_database_command_without_database_url_stops_at_launch_naming_it(monkeypatch: pytest.MonkeyPatch, command: str) -> None:
     from backend import main
 
     monkeypatch.setenv("OPENAI_API_KEY", "fake")
@@ -184,7 +191,8 @@ def test_a_database_command_without_database_url_stops_at_launch_naming_it(monke
         main.main([command, *_ARGV.get(command, [])])
 
 
-def _handlers():
+def _handlers() -> dict[str, Callable[[], Any]]:
+    """Return each database tool's own entry function, by name."""
     from backend.data_upsert import audit, backup, readonly_role, week_report
     from backend.llm import quality_report
     from backend.llm.forecast import report as forecast_report
@@ -200,7 +208,7 @@ def _handlers():
 
 
 @pytest.mark.parametrize("name", sorted(_handlers()))
-def test_a_handler_called_directly_announces_before_it_connects(monkeypatch, tmp_path, name):
+def test_a_handler_called_directly_announces_before_it_connects(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str) -> None:
     """Not only through `main`: each tool's own function prints the database first."""
     import psycopg2
 
@@ -211,7 +219,7 @@ def test_a_handler_called_directly_announces_before_it_connects(monkeypatch, tmp
 
     events = []
 
-    def opened(*a, **kw):
+    def opened(*a: Any, **kw: Any) -> NoReturn:
         events.append("connect")
         raise Stop()
 
@@ -227,8 +235,8 @@ def test_a_handler_called_directly_announces_before_it_connects(monkeypatch, tmp
 
 # --- The same-day guard -----------------------------------------------------
 
-def test_a_country_already_scored_today_is_skipped_before_anything_is_paid_for(monkeypatch):
-    def forbidden(*a, **kw):
+def test_a_country_already_scored_today_is_skipped_before_anything_is_paid_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    def forbidden(*a: Any, **kw: Any) -> NoReturn:
         raise AssertionError("reached past the same-day guard")
 
     monkeypatch.setattr(pipeline.provenance, "git_sha", lambda: "abc123")
@@ -243,7 +251,7 @@ def test_a_country_already_scored_today_is_skipped_before_anything_is_paid_for(m
     assert pipeline.run_etl(only=["PT", "KW"]) is None
 
 
-def test_a_country_not_yet_scored_today_goes_on_to_the_run(monkeypatch):
+def test_a_country_not_yet_scored_today_goes_on_to_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
     class Reached(BaseException):   # past the run's own `except Exception`
         pass
 
@@ -260,7 +268,7 @@ def test_a_country_not_yet_scored_today_goes_on_to_the_run(monkeypatch):
 
 
 @pytest.mark.parametrize("field", sorted(STAMPS))
-def test_a_later_write_that_leaves_a_stamp_empty_does_not_erase_it(monkeypatch, field):
+def test_a_later_write_that_leaves_a_stamp_empty_does_not_erase_it(monkeypatch: pytest.MonkeyPatch, field: str) -> None:
     con = support.duck_db(monkeypatch, "risk_snapshot")
     store.upsert_snapshot(_snapshot())
     store.upsert_snapshot(_snapshot(score_12m=43, **{field: None}))
@@ -268,7 +276,7 @@ def test_a_later_write_that_leaves_a_stamp_empty_does_not_erase_it(monkeypatch, 
 
 
 @pytest.mark.parametrize("field", schema.OUTLOOK_STAMPED_FIELDS)
-def test_a_later_outlook_write_that_leaves_a_stamp_empty_does_not_erase_it(monkeypatch, field):
+def test_a_later_outlook_write_that_leaves_a_stamp_empty_does_not_erase_it(monkeypatch: pytest.MonkeyPatch, field: str) -> None:
     con = support.duck_db(monkeypatch, "country_outlook")
     store.write_outlook(_outlook())
     store.write_outlook(_outlook(**{field: None}))
@@ -295,7 +303,7 @@ PRODUCTION_WRITES = [
 
 
 @pytest.mark.parametrize("table, write", PRODUCTION_WRITES, ids=[f"{t}-{i}" for i, (t, _) in enumerate(PRODUCTION_WRITES)])
-def test_restricted_code_refuses_to_write_production_tables(monkeypatch, table, write):
+def test_restricted_code_refuses_to_write_production_tables(monkeypatch: pytest.MonkeyPatch, table: str, write: Callable[[], Any]) -> None:
     from backend.llm import replay
 
     cur = support.fake_db(monkeypatch)
@@ -305,7 +313,7 @@ def test_restricted_code_refuses_to_write_production_tables(monkeypatch, table, 
     assert cur.executed == []                     # refused before anything was sent
 
 
-def test_restricted_code_may_write_its_listed_diagnostic_kinds_and_evidence(monkeypatch):
+def test_restricted_code_may_write_its_listed_diagnostic_kinds_and_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
     cur = support.fake_db(monkeypatch)
     monkeypatch.setattr(store.extras, "execute_values", lambda cur, sql, batch, **kw: cur.execute(sql))
     with db.restricted("replay", diagnostics=("replay", "rescore")):
@@ -317,7 +325,7 @@ def test_restricted_code_may_write_its_listed_diagnostic_kinds_and_evidence(monk
 
 
 @pytest.mark.parametrize("kind", ["scorer-calls", "canary", "outlook-arm", "watch-eval", "replay-gate"])
-def test_restricted_code_refuses_a_diagnostic_kind_it_did_not_name(monkeypatch, kind):
+def test_restricted_code_refuses_a_diagnostic_kind_it_did_not_name(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
     cur = support.fake_db(monkeypatch)
     with db.restricted("replay", diagnostics=("replay", "rescore")):
         with pytest.raises(db.WriteRefused, match=kind):
@@ -325,7 +333,7 @@ def test_restricted_code_refuses_a_diagnostic_kind_it_did_not_name(monkeypatch, 
     assert cur.executed == []
 
 
-def test_unrestricted_code_writes_production_tables_and_any_diagnostic(monkeypatch):
+def test_unrestricted_code_writes_production_tables_and_any_diagnostic(monkeypatch: pytest.MonkeyPatch) -> None:
     support.duck_db(monkeypatch, "risk_snapshot")
     assert db.restriction() is None
     store.upsert_snapshot(_snapshot())
@@ -335,10 +343,9 @@ def test_unrestricted_code_writes_production_tables_and_any_diagnostic(monkeypat
 
 
 @pytest.mark.parametrize("role, kind", [("scorer", "replay"), ("scorer", "rescore"), ("gate", "replay-gate")])
-def test_replay_runs_restricted_to_its_own_diagnostic_kinds(monkeypatch, role, kind):
-    """`run_replay` itself, with the stored weeks and the model faked: inside
-    it the replay's own kinds are written, any other kind and every production
-    table raise, and the restriction ends with it."""
+def test_replay_runs_restricted_to_its_own_diagnostic_kinds(monkeypatch: pytest.MonkeyPatch, role: str, kind: str) -> None:
+    """Inside `run_replay` (weeks and model faked) its own kinds are written, any other kind and
+    every production table raise, and the restriction ends with it."""
     from backend.llm import replay
 
     cur = support.fake_db(monkeypatch)
@@ -346,7 +353,7 @@ def test_replay_runs_restricted_to_its_own_diagnostic_kinds(monkeypatch, role, k
     monkeypatch.setattr(replay, "_run_dates", lambda iso2, a, b: [RUN])
     seen = []
 
-    def week(iso2, dates, *args):
+    def week(iso2: str, dates: list[dt.date], *args: Any) -> list[Any]:
         seen.append(db.restriction())
         store.write_diagnostic(country_iso2=iso2, run_date=RUN, kind=kind, model="m", payload={})
         with pytest.raises(db.WriteRefused, match="scorer-calls"):
@@ -364,7 +371,7 @@ def test_replay_runs_restricted_to_its_own_diagnostic_kinds(monkeypatch, role, k
 
 
 @pytest.mark.parametrize("table, write", PRODUCTION_WRITES, ids=[f"{t}-{i}" for i, (t, _) in enumerate(PRODUCTION_WRITES)])
-def test_the_benchmark_cannot_write_a_production_table(monkeypatch, table, write):
+def test_the_benchmark_cannot_write_a_production_table(monkeypatch: pytest.MonkeyPatch, table: str, write: Callable[[], Any]) -> None:
     from backend.benchmark import run as benchmark
 
     sent = []
@@ -375,7 +382,7 @@ def test_the_benchmark_cannot_write_a_production_table(monkeypatch, table, write
     assert sent == []                              # refused before any connection
 
 
-def test_the_benchmark_writes_no_diagnostic(monkeypatch):
+def test_the_benchmark_writes_no_diagnostic(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.benchmark import run as benchmark
 
     with benchmark.no_database() as attempts:
@@ -384,7 +391,7 @@ def test_the_benchmark_writes_no_diagnostic(monkeypatch):
     assert attempts == []                          # refused before it tried to connect
 
 
-def test_the_benchmark_cannot_open_a_database_connection(monkeypatch):
+def test_the_benchmark_cannot_open_a_database_connection(monkeypatch: pytest.MonkeyPatch) -> None:
     """Inside the benchmark every way to a database raises, reads included,
     and the attempt is counted even when a caller swallows the raise."""
     import psycopg2
@@ -407,9 +414,16 @@ def test_the_benchmark_cannot_open_a_database_connection(monkeypatch):
 
 # --- The weekly spend cap ---------------------------------------------------
 
-def _quiet_run(monkeypatch, spent_before_loop):
-    """Everything around the country loop faked; `spent_before_loop` dollars
-    already on the meter when the loop starts. Returns what was called."""
+def _quiet_run(monkeypatch: pytest.MonkeyPatch, spent_before_loop: float) -> tuple[dict[str, Any], float]:
+    """Run the ETL for three countries with everything around the country loop faked.
+
+    Args:
+        monkeypatch: The test's monkeypatch.
+        spent_before_loop: Dollars already on the meter when the loop starts.
+
+    Returns:
+        What was called (assembled countries, canary and alert calls, ledger rows), and the weekly cap.
+    """
     from backend.llm import instrument
     from backend.util import usage
 
@@ -434,14 +448,14 @@ def _quiet_run(monkeypatch, spent_before_loop):
 
     real_meter = usage.Meter
 
-    def meter():
+    def meter() -> usage.Meter:
         m = real_meter()
         m.add("gpt-6-luna", int(spent_before_loop / usage.price_of("gpt-6-luna")[0] * 1_000_000), 0)
         return m
 
     monkeypatch.setattr(pipeline.usage, "Meter", meter)
 
-    def assemble_(name, iso2, *a, **kw):
+    def assemble_(name: str, iso2: str, *a: Any, **kw: Any) -> NoReturn:
         calls["assembled"].append(iso2)
         raise RuntimeError("stop here: the country's paid work would start")
 
@@ -450,7 +464,7 @@ def _quiet_run(monkeypatch, spent_before_loop):
     return calls, instrument.WEEKLY_CAP_USD
 
 
-def test_a_run_over_its_weekly_cap_scores_no_further_country(monkeypatch):
+def test_a_run_over_its_weekly_cap_scores_no_further_country(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.llm import instrument
     calls, cap = _quiet_run(monkeypatch, spent_before_loop=instrument.WEEKLY_CAP_USD + 0.01)
     assert calls["assembled"] == []                 # no country's paid work began
@@ -460,25 +474,28 @@ def test_a_run_over_its_weekly_cap_scores_no_further_country(monkeypatch):
     assert "cap" in closing["detail"]["budget"]
 
 
-def test_a_run_under_its_cap_runs_every_country(monkeypatch):
+def test_a_run_under_its_cap_runs_every_country(monkeypatch: pytest.MonkeyPatch) -> None:
     calls, cap = _quiet_run(monkeypatch, spent_before_loop=0.0)
     assert cap == 10.0
     assert sorted(calls["assembled"]) == ["KW", "PT", "US"]
     assert calls["ledger"][-1]["status"] == "ok"
 
 
-# --- What reads the database cannot write it (step 7c) ------------------------
+# --- What reads the database cannot write it ----------------------------------
 
 
 class _Conn:
-    def __init__(self):
-        self.sessions = []
+    """A psycopg2 connection that records each `set_session` call."""
 
-    def set_session(self, **kw):
+    def __init__(self) -> None:
+        self.sessions: list[dict[str, Any]] = []
+
+    def set_session(self, **kw: Any) -> None:
+        """Record the session settings."""
         self.sessions.append(kw)
 
 
-def test_connections_opened_under_read_only_are_read_only(monkeypatch):
+def test_connections_opened_under_read_only_are_read_only(monkeypatch: pytest.MonkeyPatch) -> None:
     import psycopg2
     opened = []
     monkeypatch.setattr(psycopg2, "connect", lambda url: opened.append(_Conn()) or opened[-1])
@@ -492,7 +509,7 @@ def test_connections_opened_under_read_only_are_read_only(monkeypatch):
     assert [c.sessions for c in opened] == [[], [{"readonly": True}], []]
 
 
-def test_the_audit_the_backup_and_the_week_report_read_through_read_only_connections(monkeypatch, tmp_path):
+def test_the_audit_the_backup_and_the_week_report_read_through_read_only_connections(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """All three read the production database; none may be able to change it."""
     from backend.data_upsert import backup
     from backend.data_upsert import audit, week_report
@@ -512,13 +529,16 @@ def test_the_audit_the_backup_and_the_week_report_read_through_read_only_connect
 
 
 class _Missing:
+    """A backup path that does not exist yet."""
+
     name = "x.csv"
 
-    def exists(self):
+    def exists(self) -> bool:
+        """Return False: nothing is there."""
         return False
 
 
-def test_a_backup_filename_names_its_database_and_label():
+def test_a_backup_filename_names_its_database_and_label() -> None:
     import datetime as _dt
     from backend.data_upsert import backup
     files = backup.backup_paths("neondb", _dt.date(2026, 11, 29), label="first")
@@ -529,7 +549,7 @@ def test_a_backup_filename_names_its_database_and_label():
         backup.backup_paths("neondb", _dt.date(2026, 11, 29), label="../x")
 
 
-def test_a_backup_never_overwrites(monkeypatch, tmp_path):
+def test_a_backup_never_overwrites(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     from backend.data_upsert import backup
 
     monkeypatch.setattr(db, "announce", lambda: ("h", "neondb"))
@@ -542,7 +562,7 @@ def test_a_backup_never_overwrites(monkeypatch, tmp_path):
     assert taken.read_text(encoding="utf-8") == "kept"
 
 
-def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch):
+def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.data_upsert import audit
 
     got = []
@@ -554,11 +574,9 @@ def test_the_audit_label_defaults_to_today_and_only_is_a_comma_list(monkeypatch)
 
 
 
-def test_code_at_reads_the_newest_layout_first_and_falls_back_to_older_ones():
-    """Rows stamped before the 2026-11-29 split name a sha where the versions are
-    in llm/constants.py; rows after it, a sha where they are in three files: the
-    outlook's instrument first as llm/outlook_instrument.py, then, once the
-    outlook became a package, as llm/outlook/instrument.py."""
+def test_code_at_reads_the_newest_layout_first_and_falls_back_to_older_ones() -> None:
+    """A row's sha holds its versions in one of three layouts: three files with outlook/instrument.py,
+    the same with outlook_instrument.py, or the single llm/constants.py."""
     from backend.data_upsert import audit
 
     new = ("backend/llm/models.py", "backend/llm/instrument.py", "backend/llm/outlook/instrument.py")
@@ -576,11 +594,9 @@ def test_code_at_reads_the_newest_layout_first_and_falls_back_to_older_ones():
         audit.layout_at(lambda p: False)
 
 
-def test_code_at_executes_each_layout_as_it_was_at_the_sha(monkeypatch):
-    """The files and the prompts come from the sha, never from the working tree:
-    a sha whose checklist prompt differed computes its own PROMPT_VERSION. A sha
-    from before the outlook package executes llm/outlook_instrument.py as
-    `backend.llm.outlook_instrument`, and leaves nothing of it behind."""
+def test_code_at_executes_each_layout_as_it_was_at_the_sha(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Files and prompts come from the sha, never the working tree; a sha with llm/outlook_instrument.py
+    executes it as `backend.llm.outlook_instrument` and leaves nothing of it behind."""
     import importlib
     import sys
 
@@ -591,7 +607,7 @@ def test_code_at_executes_each_layout_as_it_was_at_the_sha(monkeypatch):
 
     shown = []
 
-    def show(sha, path):
+    def show(sha: str, path: str) -> str:
         shown.append((sha, path))
         if sha == "split" and path == "backend/llm/outlook_instrument.py":
             path = "backend/llm/outlook/instrument.py"   # the same file, before the move
@@ -600,7 +616,7 @@ def test_code_at_executes_each_layout_as_it_was_at_the_sha(monkeypatch):
             text += " One more sentence."
         return text
 
-    def exists(sha, path):
+    def exists(sha: str, path: str) -> bool:
         if sha == "split" and path.startswith("backend/llm/outlook"):
             return path == "backend/llm/outlook_instrument.py"
         return (paths.PROJECT_ROOT / path).exists()
@@ -635,11 +651,9 @@ def test_code_at_executes_each_layout_as_it_was_at_the_sha(monkeypatch):
     assert prompt_files.load("scorer_checklist") == instrument.CHECKLIST_PROMPT
 
 
-def test_code_at_gives_a_sha_from_before_the_constants_split_its_own_util_constants(monkeypatch):
-    """Until 2026-11-29 the outlook's instrument imported its calendar question
-    map from backend/util/constants.py, which the working tree no longer has.
-    A sha from then executes that file as it was at the sha (an edited map
-    computes its own OUTLOOK_PROMPT_VERSION), and leaves nothing of it behind."""
+def test_code_at_gives_a_sha_from_before_the_constants_split_its_own_util_constants(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A sha whose outlook instrument imports from backend/util/constants.py executes that file as it was
+    at the sha (an edited map computes its own OUTLOOK_PROMPT_VERSION), and leaves nothing behind."""
     import sys
 
     import backend.util as util_package
@@ -651,7 +665,7 @@ def test_code_at_gives_a_sha_from_before_the_constants_split_its_own_util_consta
     new_import = "from backend.data_fetching.market_config import FMP_CALENDAR_QUESTION_MAP"
     old_import = "from backend.util.constants import FMP_CALENDAR_QUESTION_MAP"
 
-    def show(sha, path):
+    def show(sha: str, path: str) -> str:
         if path == audit.UTIL_CONSTANTS:
             words = market_config.FMP_CALENDAR_QUESTION_MAP
             if sha == "edited":
@@ -663,7 +677,7 @@ def test_code_at_gives_a_sha_from_before_the_constants_split_its_own_util_consta
             text = text.replace(new_import, old_import)
         return text
 
-    def exists(sha, path):
+    def exists(sha: str, path: str) -> bool:
         return path == audit.UTIL_CONSTANTS or (paths.PROJECT_ROOT / path).exists()
 
     monkeypatch.setattr(audit, "_git_show", show)
@@ -693,11 +707,12 @@ _ROLE_URL = f"postgresql://frontend_ro:{_QUOTED}@ep-x.c-8.example.neon.tech/neon
 class _RoleCursor(support.FakeCursor):
     """The role's view: statements in `refused` raise the error given for them."""
 
-    def __init__(self, answers, refused):
+    def __init__(self, answers: dict[str, Any], refused: dict[str, type[Exception]]) -> None:
         super().__init__(answers)
         self.refused = refused
 
-    def execute(self, sql, params=None):
+    def execute(self, sql: str, params: Any = None) -> None:
+        """Record the statement, then raise if the role may not run it."""
         super().execute(sql, params)
         for start, error in self.refused.items():
             if support.squash(sql).startswith(start):
@@ -705,27 +720,45 @@ class _RoleCursor(support.FakeCursor):
 
 
 class _RoleConn(support.FakeConn):
-    def __init__(self, cur, events):
+    """A connection that appends commit, rollback and close to a shared event list."""
+
+    def __init__(self, cur: support.FakeCursor, events: list[str]) -> None:
         super().__init__(cur)
         self.events = events
 
-    def commit(self):
+    def commit(self) -> None:
+        """Record a commit."""
         self.events.append("commit")
 
-    def rollback(self):
+    def rollback(self) -> None:
+        """Record a rollback."""
         self.events.append("rollback")
 
-    def close(self):
+    def close(self) -> None:
+        """Record a close."""
         self.events.append("close")
 
 
-def _denied():
+def _denied() -> type[Exception]:
+    """Return the error Postgres raises for a missing privilege."""
     import psycopg2.errors
     return psycopg2.errors.InsufficientPrivilege
 
 
-def _role_db(monkeypatch, exists=False, refused=None, answers=None):
-    """A fake database for the role, and a ban on writing any file."""
+def _role_db(monkeypatch: pytest.MonkeyPatch, exists: bool = False,
+             refused: dict[str, type[Exception]] | None = None,
+             answers: dict[str, Any] | None = None) -> tuple[_RoleCursor, list[str]]:
+    """Fake the database as the role sees it, and ban writing any file.
+
+    Args:
+        monkeypatch: The test's monkeypatch.
+        exists: Whether the role already exists.
+        refused: Statement prefixes the role may not run, with the error each raises; writes by default.
+        answers: Extra scripted answers for the cursor.
+
+    Returns:
+        The recording cursor and the connection events (connect, commit, rollback, close).
+    """
     import builtins
     import pathlib
 
@@ -738,11 +771,11 @@ def _role_db(monkeypatch, exists=False, refused=None, answers=None):
     monkeypatch.setattr(db, "announce", lambda: ("ep-x.c-8.example.neon.tech", "neondb"))
     monkeypatch.setenv("DATABASE_URL", OWNER_URL)
 
-    def no_write(*a, **kw):
+    def no_write(*a: Any, **kw: Any) -> NoReturn:
         raise AssertionError("readonly-role wrote a file")
     real_open = builtins.open
 
-    def guarded_open(file, mode="r", *a, **kw):
+    def guarded_open(file: Any, mode: str = "r", *a: Any, **kw: Any) -> Any:
         if any(c in mode for c in "wax+"):
             no_write()
         return real_open(file, mode, *a, **kw)
@@ -752,7 +785,8 @@ def _role_db(monkeypatch, exists=False, refused=None, answers=None):
     return cur, events
 
 
-def _no_secret(out):
+def _no_secret(out: str) -> None:
+    """Assert `out` holds no part of the role's login."""
     assert "frontend_ro:" not in out and "postgresql://" not in out and _PASSWORD not in out and _QUOTED not in out
 
 
@@ -766,7 +800,7 @@ _GRANTS = [
 ]
 
 
-def test_creating_a_missing_role_prints_its_login_once_and_stores_it_nowhere(monkeypatch, capsys):
+def test_creating_a_missing_role_prints_its_login_once_and_stores_it_nowhere(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.data_upsert import readonly_role
 
     monkeypatch.setattr(readonly_role.secrets, "token_urlsafe", lambda n: _PASSWORD)
@@ -782,10 +816,10 @@ def test_creating_a_missing_role_prints_its_login_once_and_stores_it_nowhere(mon
     assert events.count("commit") == 1 and "[prove] PASS" in out
 
 
-def test_creating_an_existing_role_changes_no_password_and_prints_no_secret(monkeypatch, capsys):
+def test_creating_an_existing_role_changes_no_password_and_prints_no_secret(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.data_upsert import readonly_role
 
-    def no_password(n):
+    def no_password(n: int) -> NoReturn:
         raise AssertionError("a password was generated for an existing role")
     monkeypatch.setattr(readonly_role.secrets, "token_urlsafe", no_password)
     cur, events = _role_db(monkeypatch, exists=True)
@@ -798,7 +832,7 @@ def test_creating_an_existing_role_changes_no_password_and_prints_no_secret(monk
     assert "[prove] PASS" in out
 
 
-def test_rotating_sets_a_new_password_and_prints_the_login_once(monkeypatch, capsys):
+def test_rotating_sets_a_new_password_and_prints_the_login_once(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.data_upsert import readonly_role
 
     monkeypatch.setattr(readonly_role.secrets, "token_urlsafe", lambda n: _PASSWORD)
@@ -810,7 +844,7 @@ def test_rotating_sets_a_new_password_and_prints_the_login_once(monkeypatch, cap
     assert out.count(_ROLE_URL) == 1 and out.count("frontend_ro:") == 1
 
 
-def test_the_role_url_is_the_owners_host_and_database_with_the_role_and_a_quoted_password():
+def test_the_role_url_is_the_owners_host_and_database_with_the_role_and_a_quoted_password() -> None:
     from urllib.parse import unquote, urlparse
 
     from backend.data_upsert import readonly_role
@@ -824,7 +858,7 @@ def test_the_role_url_is_the_owners_host_and_database_with_the_role_and_a_quoted
 
 
 @pytest.mark.parametrize("action", ["prove", "outlook"])
-def test_rotate_goes_with_create_only(monkeypatch, action):
+def test_rotate_goes_with_create_only(monkeypatch: pytest.MonkeyPatch, action: str) -> None:
     from backend.data_upsert import readonly_role
 
     _, events = _role_db(monkeypatch)
@@ -833,7 +867,7 @@ def test_rotate_goes_with_create_only(monkeypatch, action):
     assert events == []
 
 
-def test_the_proof_passes_as_the_role_and_never_commits(monkeypatch, capsys):
+def test_the_proof_passes_as_the_role_and_never_commits(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.data_upsert import readonly_role
 
     cur, events = _role_db(monkeypatch)
@@ -855,7 +889,7 @@ def test_the_proof_passes_as_the_role_and_never_commits(monkeypatch, capsys):
       **{s: _denied() for s in ("UPDATE", "DELETE", "CREATE TABLE")}}, "INSERT"),
 ])
 def test_the_proof_fails_and_exits_non_zero_when_the_role_can_do_too_much_or_too_little(
-        monkeypatch, capsys, refused, wrong):
+        monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], refused: dict[str, type[Exception]], wrong: str) -> None:
     from backend.data_upsert import readonly_role
 
     _, events = _role_db(monkeypatch, refused=refused)
@@ -867,7 +901,7 @@ def test_the_proof_fails_and_exits_non_zero_when_the_role_can_do_too_much_or_too
     assert out.rstrip().endswith("[prove] FAIL") and "commit" not in events and "rollback" in events
 
 
-def test_the_proof_fails_when_the_owner_cannot_act_as_the_role(monkeypatch, capsys):
+def test_the_proof_fails_when_the_owner_cannot_act_as_the_role(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.data_upsert import readonly_role
 
     _, events = _role_db(monkeypatch, refused={"SET LOCAL ROLE": _denied()})
@@ -877,8 +911,8 @@ def test_the_proof_fails_when_the_owner_cannot_act_as_the_role(monkeypatch, caps
     assert "SET ROLE refused" in out and out.rstrip().endswith("[prove] FAIL") and "commit" not in events
 
 
-#: The frontend's queries (frontend/app/lib/risk-server.ts, fetchOutlook), as
-#: the brief fixed them; the module must send exactly these.
+#: The frontend's queries (frontend/app/lib/risk-server.ts, fetchOutlook);
+#: the module must send exactly these.
 _FRONTEND_SQL = [
     "SELECT run_date, headed_text, horizon_4w, horizon_12w, confidence, drivers, changes_since_last, lessons_version "
     "FROM country_outlook WHERE country_iso2 = %s ORDER BY run_date DESC LIMIT 1",
@@ -892,7 +926,7 @@ _FRONTEND_SQL = [
 ]
 
 
-def test_outlook_reads_as_the_role_with_the_frontends_four_queries(monkeypatch, capsys):
+def test_outlook_reads_as_the_role_with_the_frontends_four_queries(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.data_upsert import readonly_role
 
     outlook = (dt.date(2026, 11, 29), "Portugal, 12 weeks: 24-31, flat. " * 5, {"direction": "flat"},
@@ -913,7 +947,7 @@ def test_outlook_reads_as_the_role_with_the_frontends_four_queries(monkeypatch, 
     assert "grades: 4w 3, 12w 0" in out and "precision_12w: none yet" in out
 
 
-def test_outlook_exits_non_zero_when_the_country_has_no_outlook(monkeypatch, capsys):
+def test_outlook_exits_non_zero_when_the_country_has_no_outlook(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.data_upsert import readonly_role
 
     cur, events = _role_db(monkeypatch)
@@ -929,7 +963,7 @@ def test_outlook_exits_non_zero_when_the_country_has_no_outlook(monkeypatch, cap
     (["create", "--rotate"], {"action": "create", "rotate": True, "iso2": "PT"}),
     (["outlook", "--iso2", "KW"], {"action": "outlook", "rotate": False, "iso2": "KW"}),
 ])
-def test_the_readonly_role_command_passes_its_flags(monkeypatch, argv, options):
+def test_the_readonly_role_command_passes_its_flags(monkeypatch: pytest.MonkeyPatch, argv: list[str], options: dict[str, Any]) -> None:
     from backend import main
 
     got = []

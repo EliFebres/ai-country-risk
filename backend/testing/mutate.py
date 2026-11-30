@@ -1,24 +1,15 @@
 """Prove every guard can fail: break it, run the suite, expect a failure.
 
+Each mutation breaks one guard in a copy of the git-tracked tree; one the suite does not catch is a missing test.
+
     python backend/testing/mutate.py            # every mutation
     python backend/testing/mutate.py -k quote   # those whose guard matches
-
-A test that passes on broken code is worse than none. Each mutation below
-deletes a check, inverts a comparison or drops a key component in one guarded
-place. The script copies the git-tracked tree once into a temporary directory
-(so `backend/.env` and anything untracked never come along), applies each
-mutation there, runs the suite (`-x`, stop at the first failure), records the
-tests that failed, and restores the file before the next one. The working
-tree is never written and nothing is committed.
-
-A mutation the suite does not catch is a missing test: add one, rerun.
-The report is printed and written to the temporary directory; step 7b's
-results are in docs/testing.md.
-
-Each `old` must occur exactly once in its file, or the script stops: a
-mutation that silently stopped applying would report a guard as caught by
-a suite that never saw it broken.
 """
+
+# The working tree is never written: the tracked files (never `backend/.env` or anything untracked) are
+# copied once to a temporary directory, each mutation is applied there, the suite runs with `-x`, and the
+# file is restored before the next. The report is printed and written to the system temp folder; the
+# recorded results are in docs/testing.md.
 
 from __future__ import annotations
 
@@ -254,20 +245,27 @@ MUTATIONS = [
 ]
 
 
-def _tracked(repo: Path):
+def _tracked(repo: Path) -> list[str]:
+    """Return the git-tracked paths the suite needs: backend/, docs/, pytest.ini, .gitattributes."""
     out = subprocess.run(["git", "ls-files", "backend", "docs", "pytest.ini", ".gitattributes"], cwd=repo, capture_output=True,
                          text=True, check=True).stdout.splitlines()
     return [p for p in out if p]
 
 
 def _copy_tree(dest: Path) -> None:
+    """Copy the tracked files into `dest`, keeping their layout."""
     for rel in _tracked(REPO):
         src, dst = REPO / rel, dest / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
 
 
-def _run(tree: Path):
+def _run(tree: Path) -> tuple[int, list[str], float, str]:
+    """Run the suite in `tree`, stopping at the first failure.
+
+    Returns:
+        The exit code, the failed or errored test ids, the seconds taken, and pytest's stdout.
+    """
     t0 = time.monotonic()
     proc = subprocess.run([sys.executable, "-m", "pytest", "backend/testing", "-x", "-q", "-p", "no:cacheprovider",
                            "-rf", "--no-header"], cwd=tree, capture_output=True, text=True)
@@ -276,7 +274,8 @@ def _run(tree: Path):
     return proc.returncode, failed + errors, time.monotonic() - t0, proc.stdout
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
+    """Run the baseline, then each chosen mutation; return 1 if any was missed, 2 if one could not run."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("-k", default="", help="only guards whose name contains this")
     args = ap.parse_args(argv)
@@ -297,6 +296,7 @@ def main(argv=None) -> int:
             path = tree / rel
             text = path.read_text(encoding="utf-8")
             n = text.count(old)
+            # A mutation that silently stopped applying would report a guard as caught by a suite that never saw it broken.
             if n != 1:
                 print(f"STOP: {guard!r}: the snippet occurs {n} times in {rel}")
                 return 2

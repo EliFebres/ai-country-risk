@@ -1,13 +1,12 @@
-"""The data half, from the side of the ledger mean that reads it.
+"""The data half, from the side of the ledger mean (`data_score.ledger_data_scores`) that reads it.
 
-`data_score.ledger_data_scores` reads the payload's economics block, and
-`combine` reads its `data_scores`. What a reader needs: every scored series on
-its fixed scale, linear and clamped; inflation scored by distance from 2%;
-a missing value left out rather than filled; a series too old dropped;
-`scored: False` series never moving a score; and `as_of` never after the run.
+Fixed linear clamped scales, inflation by distance from 2%, missing left out, too old dropped, `as_of` never after the run.
 """
 
+from __future__ import annotations
+
 import datetime as dt
+from typing import Any
 
 import pytest
 
@@ -19,14 +18,14 @@ UNSCORED = [c for c, s in indicators.INDICATOR_REGISTRY.items() if not s.get("sc
 TODAY = dt.date(2026, 11, 29)
 
 
-def _input_for(code, x):
-    """The raw value whose transformed input is `x`."""
+def _input_for(code: str, x: float) -> float:
+    """Return the raw value whose transformed input is `x`."""
     t = indicators.INDICATOR_REGISTRY[code]["risk_scale"].get("transform")
     return x + 2.0 if t == "abs_from_2" else x
 
 
 @pytest.mark.parametrize("code", SCORED)
-def test_every_risk_scale_is_linear_between_its_ends_and_clamped_beyond(code):
+def test_every_risk_scale_is_linear_between_its_ends_and_clamped_beyond(code: str) -> None:
     scale = indicators.INDICATOR_REGISTRY[code]["risk_scale"]
     zero, hundred = scale["zero_at"], scale["hundred_at"]
     at = lambda x: data_score.scale_value(code, _input_for(code, x))["score"]  # noqa: E731
@@ -50,11 +49,11 @@ def test_every_risk_scale_is_linear_between_its_ends_and_clamped_beyond(code):
     (27.0, 100.0),   # 25 points away
     (80.0, 100.0),
 ])
-def test_inflation_is_scored_by_its_distance_from_two_percent(cpi, score):
+def test_inflation_is_scored_by_its_distance_from_two_percent(cpi: float, score: float) -> None:
     assert data_score.scale_value("FP.CPI.TOTL.ZG", cpi)["score"] == score
 
 
-def test_a_series_marked_unscored_stays_unscored_even_with_a_scale(monkeypatch):
+def test_a_series_marked_unscored_stays_unscored_even_with_a_scale(monkeypatch: pytest.MonkeyPatch) -> None:
     """`scored: False` is the rule, not the absence of a scale: a series that
     describes the economy's shape is never scored, whatever else it carries."""
     code = UNSCORED[0]
@@ -65,11 +64,12 @@ def test_a_series_marked_unscored_stays_unscored_even_with_a_scale(monkeypatch):
     assert got["unscored"] == [code]
 
 
-def _entry(code, value, period=2025):
+def _entry(code: str, value: float | None, period: int = 2025) -> dict[str, Any]:
+    """Return an economics-block indicator entry."""
     return {"code": code, "value": value, "period": period}
 
 
-def test_a_ledger_data_score_is_the_mean_of_what_resolved_and_missing_is_left_out():
+def test_a_ledger_data_score_is_the_mean_of_what_resolved_and_missing_is_left_out() -> None:
     ledgers = {"order": {"indicators": [
         _entry("GOV_WGI_PV.EST", 1.5),     # 0
         _entry("GOV_WGI_RL.EST", -2.0),    # 100
@@ -82,7 +82,7 @@ def test_a_ledger_data_score_is_the_mean_of_what_resolved_and_missing_is_left_ou
 
 
 @pytest.mark.parametrize("code", UNSCORED)
-def test_a_series_marked_unscored_never_moves_a_score(code):
+def test_a_series_marked_unscored_never_moves_a_score(code: str) -> None:
     ledger = indicators.INDICATOR_REGISTRY[code]["ledger"]
     base = {ledger: {"indicators": []}}
     for scored in SCORED:
@@ -101,15 +101,20 @@ def test_a_series_marked_unscored_never_moves_a_score(code):
 
 # --- From the panel to the payload: omission, the age limit, as_of ------------
 
-def _panel(col, latest, year, series=None):
+def _panel(col: str, latest: float | None, year: int,
+           series: dict[int, float] | None = None) -> dict[str, dict[str, Any]]:
+    """Return a one-column data panel."""
     return {col: {"latest": latest, "latest_year": year, "series": series or {year: latest}}}
 
 
-def _block(panel, curated=None, today=TODAY, first_seen=None):
+def _block(panel: dict[str, Any], curated: dict[str, Any] | None = None, today: dt.date = TODAY,
+           first_seen: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return the economics block built from `panel`."""
     return scorer_payload.build_economics_block(panel, curated or {}, today=today, first_seen=first_seen)
 
 
-def _find(block, code):
+def _find(block: dict[str, Any], code: str) -> dict[str, Any] | None:
+    """Return the block's entry for `code`, or None if it is not in the payload."""
     for led in block["ledgers"].values():
         for e in led["indicators"]:
             if e["code"] == code:
@@ -117,11 +122,12 @@ def _find(block, code):
     return None
 
 
-def _dropped(block, code):
+def _dropped(block: dict[str, Any], code: str) -> dict[str, Any] | None:
+    """Return the block's drop record for `code`, or None if it was kept."""
     return next((d for d in block["resolution"]["dropped"] if d["code"] == code), None)
 
 
-def test_a_missing_value_is_named_and_dropped_never_filled():
+def test_a_missing_value_is_named_and_dropped_never_filled() -> None:
     block = _block({"INFLATION": {"latest": None, "latest_year": 2025, "series": {}}})
     assert _find(block, "FP.CPI.TOTL.ZG") is None
     assert _dropped(block, "FP.CPI.TOTL.ZG")["reason"] == "no row"
@@ -129,7 +135,7 @@ def test_a_missing_value_is_named_and_dropped_never_filled():
 
 
 @pytest.mark.parametrize("year, kept", [(2021, True), (2020, False), (2018, False)])
-def test_a_series_with_an_age_limit_is_dropped_once_its_latest_period_is_too_old(year, kept):
+def test_a_series_with_an_age_limit_is_dropped_once_its_latest_period_is_too_old(year: int, kept: bool) -> None:
     """Only interest payments carries a limit (5 years); every other series
     is kept however old, and says how old."""
     assert {c for c, s in indicators.INDICATOR_REGISTRY.items() if s.get("max_age_years")} == {"GC.XPN.INTP.RV.ZS"}
@@ -149,14 +155,14 @@ def test_a_series_with_an_age_limit_is_dropped_once_its_latest_period_is_too_old
     # never seen before: seen today, which is the run date
     (2025, None, TODAY, vintage.FIRST_SEEN),
 ])
-def test_as_of_is_the_earlier_of_period_end_plus_lag_and_first_seen(period, first_seen, expected, scheme):
+def test_as_of_is_the_earlier_of_period_end_plus_lag_and_first_seen(period: Any, first_seen: Any, expected: Any, scheme: str) -> None:
     seen = {scorer_payload.seen_key("GOV_WGI_RL.EST", period, 0.5): first_seen} if first_seen else None
     e = _find(_block(_panel("RULE_OF_LAW", 0.5, period), first_seen=seen), "GOV_WGI_RL.EST")
     assert dt.date.fromisoformat(e["as_of"]) == expected
     assert e["as_of_scheme"] == scheme
 
 
-def test_as_of_is_never_after_the_run_date():
+def test_as_of_is_never_after_the_run_date() -> None:
     """For every source and every recent period: a fetched value, and a
     curated one whose source states its own publication date."""
     for code, spec in indicators.INDICATOR_REGISTRY.items():
@@ -177,7 +183,7 @@ def test_as_of_is_never_after_the_run_date():
     (dt.date(2026, 5, 3), True),      # the day it was published
     (dt.date(2026, 9, 27), True),
 ])
-def test_a_value_published_after_the_run_date_is_not_yet_knowable(run_date, kept):
+def test_a_value_published_after_the_run_date_is_not_yet_knowable(run_date: dt.date, kept: bool) -> None:
     curated = {"RSF.PRESS.SCORE": {"value": 83.71, "period": 2025, "as_of": "2026-05-03",
                                    "series": {2025: 83.71}}}
     block = _block({}, curated, today=run_date)

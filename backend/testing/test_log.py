@@ -1,10 +1,6 @@
 """The one logging setup (`util/log.py`), from the side of whoever reads the log.
 
-An operator reads the run log, `week-report` parses it, and it is kept forever,
-so: logger lines read exactly like prints and land among them, on the stdout of
-the moment; nothing configures logging but `main.py`; no request line, URL key
-or password reaches it; a scheduled run sends both streams to the file; and a
-`run` says when it started and finished.
+Logger lines read like prints among them; only `main.py` configures; no key reaches the log; a run stamps its ends.
 """
 
 from __future__ import annotations
@@ -16,7 +12,9 @@ import logging
 import re
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
@@ -29,12 +27,14 @@ SECRET = "LEAKsecret0123456789"
 
 
 @pytest.fixture
-def configured():
+def configured() -> Iterator[logging.Logger]:
+    """The root logger after `log.configure()`; the suite restores logging afterwards."""
     log.configure()
     yield logging.getLogger()
 
 
-def _ours(root):
+def _ours(root: logging.Logger) -> list[logging.Handler]:
+    """Return the root's handlers that `log.configure()` installs."""
     return [h for h in root.handlers if isinstance(h, log._StdoutHandler)]
 
 
@@ -42,14 +42,14 @@ def _ours(root):
 # The handler
 # =============================================================================
 
-def test_configure_installs_one_handler_however_often_it_is_called(configured):
+def test_configure_installs_one_handler_however_often_it_is_called(configured: logging.Logger) -> None:
     log.configure()
     log.configure()
     assert len(_ours(configured)) == 1
     assert configured.level == logging.INFO
 
 
-def test_a_logger_line_reads_like_a_print_and_lands_among_them(configured):
+def test_a_logger_line_reads_like_a_print_and_lands_among_them(configured: logging.Logger) -> None:
     """Bare text, in order with the prints, on the stdout swapped in after
     configure() ran (the wiring test's and the runner's capture both do this)."""
     buf = io.StringIO()
@@ -63,11 +63,11 @@ def test_a_logger_line_reads_like_a_print_and_lands_among_them(configured):
                               "[run] done\nALERT: a warning, bare\n")
 
 
-def test_each_record_is_flushed_so_a_dying_run_leaves_a_complete_log(configured):
+def test_each_record_is_flushed_so_a_dying_run_leaves_a_complete_log(configured: logging.Logger) -> None:
     class Counting(io.StringIO):
         flushes = 0
 
-        def flush(self):
+        def flush(self) -> None:
             Counting.flushes += 1
             super().flush()
 
@@ -77,7 +77,7 @@ def test_each_record_is_flushed_so_a_dying_run_leaves_a_complete_log(configured)
     assert Counting.flushes >= 2
 
 
-def test_a_logged_traceback_goes_to_stdout_with_its_key_blanked(configured):
+def test_a_logged_traceback_goes_to_stdout_with_its_key_blanked(configured: logging.Logger) -> None:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()) as err:
         try:
@@ -96,14 +96,14 @@ def test_a_logged_traceback_goes_to_stdout_with_its_key_blanked(configured):
 NAMED = ("httpx", "httpcore", "openai", "urllib3", "langchain", "langchain_core", "langchain_openai", "langsmith")
 
 
-def test_every_named_library_logger_is_quieted():
+def test_every_named_library_logger_is_quieted() -> None:
     assert set(NAMED) <= set(log.QUIETED)
     assert all(level >= logging.WARNING for level in log.QUIETED.values())
     assert log.QUIETED["trafilatura"] == log.QUIETED["trafilatura.core"] == logging.ERROR
 
 
 @pytest.mark.parametrize("name", sorted(log.QUIETED))
-def test_a_quieted_logger_writes_no_request_line(configured, name):
+def test_a_quieted_logger_writes_no_request_line(configured: logging.Logger, name: str) -> None:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()) as err:
         logging.getLogger(name).info('HTTP Request: GET https://api.example/x?apikey=%s "HTTP/1.1 200 OK"', SECRET)
@@ -112,7 +112,7 @@ def test_a_quieted_logger_writes_no_request_line(configured, name):
 
 
 @pytest.mark.parametrize("name", sorted(log.QUIETED))
-def test_a_library_warning_that_does_get_through_has_its_key_blanked(configured, name):
+def test_a_library_warning_that_does_get_through_has_its_key_blanked(configured: logging.Logger, name: str) -> None:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         logging.getLogger(name).error("Retrying after connection broken: /stable/quote?symbols=X&apikey=%s", SECRET)
@@ -120,7 +120,8 @@ def test_a_library_warning_that_does_get_through_has_its_key_blanked(configured,
     assert "apikey=<redacted>" in buf.getvalue()
 
 
-def _httpx_get():
+def _httpx_get() -> None:
+    """Make one real httpx request, keyed, through a mock transport."""
     import httpx
 
     client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={})))
@@ -128,7 +129,7 @@ def _httpx_get():
     client.close()
 
 
-def test_httpx_really_requesting_writes_nothing(configured):
+def test_httpx_really_requesting_writes_nothing(configured: logging.Logger) -> None:
     """httpx's own INFO request line, from a real request through a mock
     transport: written once the level is lifted, so the silence is the setup's."""
     buf = io.StringIO()
@@ -142,7 +143,7 @@ def test_httpx_really_requesting_writes_nothing(configured):
     assert SECRET not in buf.getvalue()           # and even then, the key is blanked
 
 
-def test_the_openai_client_really_calling_writes_nothing(configured):
+def test_the_openai_client_really_calling_writes_nothing(configured: logging.Logger) -> None:
     """The OpenAI SDK over httpx, offline: a completion, then a refused key."""
     import httpx
     import openai
@@ -152,7 +153,7 @@ def test_the_openai_client_really_calling_writes_nothing(configured):
                            "message": {"role": "assistant", "content": "ok"}}]}
     status = {"code": 200}
 
-    def handler(request):
+    def handler(request: httpx.Request) -> httpx.Response:
         if status["code"] != 200:
             return httpx.Response(401, json={"error": {"message": f"Incorrect API key provided: {SECRET}"}})
         return httpx.Response(200, json=answer)
@@ -181,18 +182,18 @@ def test_the_openai_client_really_calling_writes_nothing(configured):
     ("[select] PT: max_tokens=900, 12 tokens=fine", "[select] PT: max_tokens=900, 12 tokens=fine"),
     ("[gate] PT: 4 relevant in 3 stories", "[gate] PT: 4 relevant in 3 stories"),
 ])
-def test_redact_blanks_credentials_and_nothing_else(raw, clean):
+def test_redact_blanks_credentials_and_nothing_else(raw: str, clean: str) -> None:
     assert log.redact(raw) == clean
 
 
-def test_find_secrets_counts_each_value_and_a_url_password():
+def test_find_secrets_counts_each_value_and_a_url_password() -> None:
     env = {"FMP_API_KEY": "fmpkey123456", "DATABASE_URL": "postgresql://o:dbpass9876@h/db",
            "OPENAI_API_KEY": "", "CRAWLBASE_TOKEN": None}
     text = "x fmpkey123456 y fmpkey123456 password dbpass9876"
     assert log.find_secrets(text, env) == {"FMP_API_KEY": 2, "DATABASE_URL": 1}
 
 
-def test_the_log_check_prints_counts_never_a_value(tmp_path, monkeypatch, capsys):
+def test_the_log_check_prints_counts_never_a_value(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     env_file = tmp_path / ".env"
     env_file.write_text("FMP_API_KEY=fmpkey123456\nDATABASE_URL=postgresql://o:dbpass9876@h/db\n", encoding="utf-8")
     clean, dirty = tmp_path / "clean.log", tmp_path / "dirty.log"
@@ -269,11 +270,9 @@ print(json.dumps({"modules": len(modules), "failed": failed, "changed": changed,
 '''
 
 
-def test_importing_any_module_configures_no_logging():
-    """Every module under backend/ but the suite, imported in a clean
-    interpreter: no handler on the root logger, no level set anywhere, so the
-    one setup in main.py is the only one (an import-time basicConfig put a
-    `[prices]` prefix on every module's lines once)."""
+def test_importing_any_module_configures_no_logging() -> None:
+    """Every module under backend/ but the suite, imported in a clean interpreter, leaves no
+    root handler and no level set, so the one setup in main.py is the only one."""
     got = subprocess.run([sys.executable, "-c", _IMPORT_EVERYTHING, str(REPO)], capture_output=True,
                          text=True, timeout=300, cwd=str(REPO))
     assert got.returncode == 0, got.stderr[-3000:]
@@ -283,7 +282,7 @@ def test_importing_any_module_configures_no_logging():
     assert report["root"] == [logging.WARNING, []]
 
 
-def test_main_configures_logging_once_before_the_handler(monkeypatch):
+def test_main_configures_logging_once_before_the_handler(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend import main
 
     monkeypatch.setenv("OPENAI_API_KEY", "fake")
@@ -294,7 +293,7 @@ def test_main_configures_logging_once_before_the_handler(monkeypatch):
     assert calls == ["configure", "handler"]
 
 
-def test_the_scheduled_task_sends_both_streams_to_the_log():
+def test_the_scheduled_task_sends_both_streams_to_the_log() -> None:
     """Without 2>&1 a crash's traceback never reaches the file."""
     text = (support.BACKEND / "scheduled_run.cmd").read_text(encoding="utf-8")
     line = next(l for l in text.splitlines() if "-m backend.main run --once" in l)
@@ -309,16 +308,16 @@ _STAMP = re.compile(r"^=== \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ (run|run --once): (.+
 
 
 @pytest.mark.parametrize("once", [True, False])
-def test_run_stamps_its_start_and_end_in_utc(monkeypatch, capsys, once):
+def test_run_stamps_its_start_and_end_in_utc(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], once: bool) -> None:
     from backend.data_upsert import week_report
     from backend.util import supervisor
 
     class Quiet:
-        def run_once(self):
+        def run_once(self) -> int:
             print("[tick]")
             return 1
 
-        def run(self):
+        def run(self) -> None:
             print("[tick]")
 
     monkeypatch.setattr(supervisor, "Supervisor", Quiet)
@@ -330,11 +329,11 @@ def test_run_stamps_its_start_and_end_in_utc(monkeypatch, capsys, once):
     assert not any(week_report.STORY_LINE.match(l) for l in lines)
 
 
-def test_a_run_that_crashes_still_stamps_its_end(monkeypatch, capsys):
+def test_a_run_that_crashes_still_stamps_its_end(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     from backend.util import supervisor
 
     class Broken:
-        def run_once(self):
+        def run_once(self) -> NoReturn:
             raise ValueError("boom")
 
     monkeypatch.setattr(supervisor, "Supervisor", Broken)

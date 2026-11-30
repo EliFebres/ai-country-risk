@@ -1,46 +1,16 @@
 """The weekly run, wired: everything that crosses its boundaries, in order.
 
-`test_behaviour_freeze.py` pins the parts of the run (prompts, versions,
-payload bytes, arithmetic). This file pins how they are put together: it drives
-the real `pipeline.run_etl` end to end, offline, and holds what crosses the
-run's outer boundaries against `fixtures/run_wiring.json`:
-
-* every write to the database (the `store` or `feeds` function and its
-  arguments, then the SQL statement that reached the table),
-* every model call (role, model, schema, a sha256 of the messages),
-* every fetch (the URL, or the news query and page),
-* and the run's complete stdout, line by line (an operator reads it, and
-  `week-report` parses it), with logging set up as `main.py` sets it up
-  (`util/log.py`: logger lines on stdout, bare, among the prints), and its
-  stderr, which must stay empty.
-
-Faked, and only at the boundaries: the clock (frozen), the git sha, the client
-library versions, the hostname, the token counter (tiktoken's cache differs per
-machine), HTTP (World Bank, IMF, OWID, FMP, Crawlbase and article pages
-answered from the stored fetcher samples), Google News
-(`fetch_links.gnews_rss`: the stored feed sample plus fixed articles), the
-model client (`client.make_client`: fixed answers chosen by role from what was
-sent), and the database (the store's own SQL in an in-process DuckDB,
-`support`-style; `ensure_schema`'s Postgres DDL is recorded but not run, and
-one Postgres-only `RETURNING` is rewritten). Everything between them runs for
-real.
-
-Three invocations: a first run of three countries (PT the ordinary path, with a
-headline-only drop and refill and a post-selection story round; US whose
-assembly raises on a database read; KW a thin pool with a second page, a split
-vote and an outlook that raises), the same run again on the same date (the
-same-day guard on the two it scored: nothing fetched, paid or written), and a
-run the next day whose first country spends past the weekly cap.
-
-Volatile values are normalised and nothing else: the frozen clock's
-timestamps, durations, the temporary panel directory, and the path separator
-in a repository path (the suite also runs on Linux).
-
-A difference is a failure that names the first differing record. Re-recording
-is deliberate and logged::
+Drives the real `pipeline.run_etl` offline and holds its writes, model calls, fetches and log against `fixtures/run_wiring.json`.
+Re-recording is deliberate and logged::
 
     python backend/testing/test_run_wiring.py --record --reason "one line"
 """
+
+# `test_behaviour_freeze.py` pins the parts of the run; this file pins how they are put together.
+# Recorded per scenario: every database write (the `store`/`feeds` function and its arguments, then the
+# SQL that reached the table), every model call (role, model, schema, a sha256 of the messages), every
+# fetch, and the run's stdout line by line (an operator reads it, `week-report` parses it) and stderr.
+# A difference is a failure that names the first differing record.
 
 from __future__ import annotations
 
@@ -56,8 +26,9 @@ import re
 import sys
 import tempfile
 import types
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, NoReturn
 
 HERE = Path(__file__).resolve().parent
 if __name__ == "__main__":
@@ -76,7 +47,10 @@ FIX = support.FIXTURES
 NOW = dt.datetime(2026, 11, 30, 9, 0, tzinfo=dt.timezone.utc)
 NEXT_DAY = NOW + dt.timedelta(days=1)
 
-#: (name, clock, countries, the scorer reports a huge bill)
+#: (name, clock, countries, the scorer reports a huge bill). The first run: PT the ordinary path, with a
+#: headline-only drop and refill and a post-selection story round; US whose assembly raises on a database
+#: read; KW a thin pool with a second page, a split vote and an outlook that raises. The same day again:
+#: the same-day guard, nothing fetched, paid or written. The next day: the first country spends past the cap.
 SCENARIOS = (
     ("first run", NOW, ["PT", "US", "KW"], False),
     ("the same day again", NOW, ["PT", "KW"], False),
@@ -97,66 +71,80 @@ _REAL_DATETIME, _REAL_DATE = dt.datetime, dt.date
 # =============================================================================
 
 class _Clock:
+    """The instant every frozen clock reads; each scenario sets it."""
+
     now = NOW
 
 
 class _DatetimeMeta(type):
-    def __instancecheck__(cls, obj):
+    """Makes `isinstance(x, FrozenDatetime)` true of every real datetime."""
+
+    def __instancecheck__(cls, obj: object) -> bool:
         return isinstance(obj, _REAL_DATETIME)
 
-    def __subclasscheck__(cls, sub):
+    def __subclasscheck__(cls, sub: type) -> bool:
         return issubclass(sub, _REAL_DATETIME)
 
 
 class _DateMeta(type):
-    def __instancecheck__(cls, obj):
+    """Makes `isinstance(x, FrozenDate)` true of every real date."""
+
+    def __instancecheck__(cls, obj: object) -> bool:
         return isinstance(obj, _REAL_DATE)
 
-    def __subclasscheck__(cls, sub):
+    def __subclasscheck__(cls, sub: type) -> bool:
         return issubclass(sub, _REAL_DATE)
 
 
 class FrozenDatetime(_REAL_DATETIME, metaclass=_DatetimeMeta):
     """`datetime` whose clock reads `_Clock.now`; everything it makes is a real datetime."""
 
-    def __new__(cls, *a, **kw):
+    def __new__(cls, *a: Any, **kw: Any) -> dt.datetime:
         return _REAL_DATETIME(*a, **kw)
 
     @classmethod
-    def now(cls, tz=None):
+    def now(cls, tz: dt.tzinfo | None = None) -> dt.datetime:
+        """Return the frozen instant, naive unless `tz` is given."""
         return _Clock.now.replace(tzinfo=None) if tz is None else _Clock.now.astimezone(tz)
 
     @classmethod
-    def utcnow(cls):
+    def utcnow(cls) -> dt.datetime:
+        """Return the frozen instant, naive."""
         return _Clock.now.replace(tzinfo=None)
 
     @classmethod
-    def today(cls):
+    def today(cls) -> dt.datetime:
+        """Return the frozen instant, naive."""
         return _Clock.now.replace(tzinfo=None)
 
 
 class FrozenDate(_REAL_DATE, metaclass=_DateMeta):
-    def __new__(cls, *a, **kw):
+    """`date` whose `today()` reads `_Clock.now`; everything it makes is a real date."""
+
+    def __new__(cls, *a: Any, **kw: Any) -> dt.date:
         return _REAL_DATE(*a, **kw)
 
     @classmethod
-    def today(cls):
+    def today(cls) -> dt.date:
+        """Return the frozen instant's date."""
         return _Clock.now.date()
 
 
 def _datetime_module() -> types.ModuleType:
+    """Return a copy of the `datetime` module whose `datetime` and `date` are frozen."""
     fake = types.ModuleType("datetime")
     fake.__dict__.update({k: v for k, v in vars(dt).items() if not k.startswith("__")})
     fake.datetime, fake.date = FrozenDatetime, FrozenDate
     return fake
 
 
-def _backend_modules():
+def _backend_modules() -> list[types.ModuleType]:
+    """Return every imported `backend.` module, by name."""
     return [m for name, m in sorted(sys.modules.items())
             if name.startswith("backend.") and isinstance(m, types.ModuleType)]
 
 
-def _patch_everywhere(mp, original: Any, fake: Any) -> int:
+def _patch_everywhere(mp: pytest.MonkeyPatch, original: Any, fake: Any) -> int:
     """Replace every module-level binding of `original` under `backend.`, so the
     fake holds wherever a caller looks the name up, whichever module that is."""
     n = 0
@@ -168,7 +156,8 @@ def _patch_everywhere(mp, original: Any, fake: Any) -> int:
     return n
 
 
-def _freeze_clock(mp) -> None:
+def _freeze_clock(mp: pytest.MonkeyPatch) -> None:
+    """Freeze `datetime`, `date` and `time.monotonic` wherever the backend binds them."""
     import time
 
     fake_module = _datetime_module()
@@ -184,15 +173,19 @@ def _freeze_clock(mp) -> None:
 # =============================================================================
 
 class Recorder:
-    def __init__(self):
-        self.events: List[Dict[str, Any]] = []
-        self.panel_dir: Optional[str] = None
+    """The events one scenario produced, in order, each field normalised by `_view`."""
+
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+        self.panel_dir: str | None = None
 
     def add(self, kind: str, **fields: Any) -> None:
+        """Record one event of `kind`."""
         self.events.append({"kind": kind, **{k: _view(v, self) for k, v in fields.items()}})
 
 
-#: Placeholders for the volatile values, and nothing else.
+#: Placeholders for the volatile values, and nothing else: the frozen clock's timestamps, durations,
+#: the temporary panel directory, and a repository path's separator (the suite also runs on Linux).
 CLOCK, SECONDS = "<clock>", "<seconds>"
 _DURATION = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?=s\b)")
 _MINUTES = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?= min\b)")
@@ -200,7 +193,8 @@ _LONG = 160          # a string longer than this is kept as its hash
 _BIG = 2400          # a list or dict whose JSON is longer than this, below the top, likewise
 
 
-def _clock_strings() -> List[str]:
+def _clock_strings() -> list[str]:
+    """Return every way the run writes the frozen instants, longest first."""
     out = []
     for t in (NOW, NEXT_DAY):
         out += [t.isoformat(), t.isoformat(timespec="seconds"), t.strftime("%Y-%m-%dT%H:%MZ"),
@@ -212,7 +206,8 @@ def _clock_strings() -> List[str]:
 _WIN_PATH = re.compile(r"backend(?:\\[\w.\-]+)+")
 
 
-def _norm_text(s: str, rec: Optional[Recorder]) -> str:
+def _norm_text(s: str, rec: Recorder | None) -> str:
+    """Return `s` with the panel directory, Windows separators and clock instants replaced."""
     if rec is not None and rec.panel_dir:
         s = s.replace(rec.panel_dir, "<PANEL_DIR>")
     s = _WIN_PATH.sub(lambda m: m.group(0).replace("\\", "/"), s)
@@ -222,14 +217,16 @@ def _norm_text(s: str, rec: Optional[Recorder]) -> str:
 
 
 def _sha(text: str) -> str:
+    """Return the sha256 hex digest of `text`."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _canon(obj: Any) -> str:
+    """Return `obj` as canonical JSON (sorted keys, no spaces)."""
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def _view(o: Any, rec: Optional[Recorder] = None, depth: int = 0) -> Any:
+def _view(o: Any, rec: Recorder | None = None, depth: int = 0) -> Any:
     """A JSON-able, order-stable view of an argument: the clock's instants and
     durations replaced, long strings and large nested blocks kept as hashes."""
     if hasattr(o, "adapted"):                                  # psycopg2 Json
@@ -262,7 +259,8 @@ def _view(o: Any, rec: Optional[Recorder] = None, depth: int = 0) -> Any:
 
 
 def _norm_line(line: str, rec: Recorder) -> str:
-    line = _norm_text(line, rec)
+    """Return one log line normalised, durations replaced on the timing lines."""
+    line =_norm_text(line, rec)
     if line.startswith("[time]") or line.startswith("[run] wall-clock") or line.startswith("[run] slowest"):
         line = _MINUTES.sub("<n>", _DURATION.sub("<n>", line))
     return line
@@ -280,11 +278,14 @@ _SQL_SHIMS = (
 
 
 class _WiringCursor(support.DuckCursor):
-    def __init__(self, con, rec: Recorder):
+    """A DuckDB cursor that records every write statement as the store sent it."""
+
+    def __init__(self, con: Any, rec: Recorder) -> None:
         super().__init__(con)
         self.rec = rec
 
-    def execute(self, sql, params=None):
+    def execute(self, sql: str, params: Any = None) -> None:
+        """Record a write's operation, table and parameter count, then run it (shimmed) in DuckDB."""
         flat = support.squash(sql)
         head = flat.split(" ", 1)[0].upper()
         if head in ("INSERT", "UPDATE", "DELETE"):
@@ -296,18 +297,22 @@ class _WiringCursor(support.DuckCursor):
 
 
 class _WiringConn(support.DuckConn):
-    def __init__(self, con, rec):
+    """A DuckDB connection whose cursors record."""
+
+    def __init__(self, con: Any, rec: Recorder) -> None:
         super().__init__(con)
         self.rec = rec
 
-    def cursor(self, *a, **kw):
+    def cursor(self, *a: Any, **kw: Any) -> _WiringCursor:
+        """Return a recording cursor."""
         return _WiringCursor(self.con, self.rec)
 
 
-def _execute_values(cur, sql, argslist, template=None, page_size=100, fetch=False):
+def _execute_values(cur: Any, sql: str, argslist: Any, template: str | None = None, page_size: int = 100,
+                    fetch: bool = False) -> list[tuple]:
     """psycopg2's `execute_values`, for a cursor that is not psycopg2's."""
     rows = [tuple(r) for r in argslist]
-    got: List[tuple] = []
+    got: list[tuple] = []
     for start in range(0, len(rows), page_size):
         page = rows[start:start + page_size]
         tmpl = template or "(" + ",".join(["%s"] * len(page[0])) + ")"
@@ -323,7 +328,14 @@ def _execute_values(cur, sql, argslist, template=None, page_size=100, fetch=Fals
 _WRITER = re.compile(r"^(write_|upsert_|ensure_|resolve_|update_|mark_)")
 
 
-def _database(mp, rec: Recorder):
+def _database(mp: pytest.MonkeyPatch, rec: Recorder) -> Any:
+    """Route the database to an in-process DuckDB holding every table, and record each writer.
+
+    `ensure_schema`'s Postgres DDL is recorded but not run, and the `DB_FAULTS` readers raise for their country.
+
+    Returns:
+        The DuckDB connection.
+    """
     import duckdb
     from psycopg2 import extras
 
@@ -357,7 +369,8 @@ def _database(mp, rec: Recorder):
 
 
 def _recording(rec: Recorder, label: str, fn: Callable) -> Callable:
-    def wrapper(*args, **kwargs):
+    """Return `fn` wrapped to record each call, and any exception it raises, under `label`."""
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
         rec.add("write", fn=label, args=list(args), kwargs=kwargs)
         try:
             return fn(*args, **kwargs)
@@ -369,7 +382,8 @@ def _recording(rec: Recorder, label: str, fn: Callable) -> Callable:
 
 
 def _faulty(name: str, fn: Callable) -> Callable:
-    def wrapper(country_iso2, *args, **kwargs):
+    """Return `fn` wrapped to raise the `DB_FAULTS` error for its country, if there is one."""
+    def wrapper(country_iso2: str, *args: Any, **kwargs: Any) -> Any:
         fault = DB_FAULTS.get((name, country_iso2))
         if fault:
             raise RuntimeError(fault)
@@ -381,7 +395,7 @@ def _faulty(name: str, fn: Callable) -> Callable:
 # HTTP and the news: the stored fetcher samples
 # =============================================================================
 
-def _wb_fixture(iso2: str, code: str) -> Optional[bytes]:
+def _wb_fixture(iso2: str, code: str) -> bytes | None:
     """The stored World Bank answers. A country with no sample stored for an
     indicator reads Portugal's answer to it under its own codes."""
     from backend.util import roster
@@ -401,7 +415,8 @@ def _wb_fixture(iso2: str, code: str) -> Optional[bytes]:
 
 
 def _article_html(url: str) -> bytes:
-    n = int(re.sub(r"\D", "", url.rsplit("/", 1)[-1]) or 0)
+    """Return a fixed article page for `url`; every third has no lead image."""
+    n =int(re.sub(r"\D", "", url.rsplit("/", 1)[-1]) or 0)
     image = "" if n % 3 == 0 else f'<meta property="og:image" content="{url}/lead.jpg">'
     paras = "".join(f"<p>Paragraph {i} of the page at {url}: officials described the decision and its "
                     f"expected effect on the budget, the courts and the regulators.</p>" for i in range(4))
@@ -409,9 +424,14 @@ def _article_html(url: str) -> bytes:
 
 
 def _http(rec: Recorder, refuse_keyed: bool = False) -> Callable:
+    """Return a `requests.Session.request` that records each call and answers from the stored samples.
+
+    With `refuse_keyed`, FMP and Crawlbase answer 401 as a revoked key does.
+    """
     import requests
 
-    def request(self, method, url, params=None, **kw):
+    def request(self: Any, method: str, url: str, params: dict[str, Any] | None = None,
+                **kw: Any) -> requests.Response:
         query = "&".join(f"{k}={v}" for k, v in sorted((params or {}).items()) if k not in ("apikey", "token"))
         rec.add("http", method=method.upper(), url=url, params=query)
         status, body, ctype = 404, b"", "text/plain"
@@ -462,6 +482,7 @@ _WORDS = ("the ministry said the measure would take effect after weeks of talks 
 
 
 def _body(seed: str, n: int) -> str:
+    """Return `n` characters of fixed prose, marked with `seed` every eleventh word."""
     out, i = [], 0
     while len(" ".join(out)) < n:
         out.append(_WORDS[i % len(_WORDS)] if i % 11 else f"{seed}x{i}")
@@ -470,9 +491,10 @@ def _body(seed: str, n: int) -> str:
 
 
 def _item(iso2: str, n: int, *, title: str, theme: str, source: str = "", days_ago: int = 2,
-          body: str = "full", gate: Optional[Dict[str, Any]] = None, story: str = "",
-          stale: bool = False) -> Dict[str, Any]:
-    url = f"https://{(source or f'outlet{n % 7}').lower().replace(' ', '')}.example/{iso2.lower()}/{n}"
+          body: str = "full", gate: dict[str, Any] | None = None, story: str = "",
+          stale: bool = False) -> dict[str, Any]:
+    """Return a fetched news item; the `_theme`, `_gate` and `_story` keys steer the fakes and are never served."""
+    url =f"https://{(source or f'outlet{n % 7}').lower().replace(' ', '')}.example/{iso2.lower()}/{n}"
     published = (NOW - dt.timedelta(days=days_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
     text = {"full": _body(f"{iso2}{n}", 2600), "short": _body(f"{iso2}{n}", 300), "none": "",
             "partial": "PARTIALBODY " + _body(f"{iso2}{n}", 1800)}[body]
@@ -484,7 +506,7 @@ def _item(iso2: str, n: int, *, title: str, theme: str, source: str = "", days_a
             "_theme": theme, "_gate": gate or {}, "_story": story or f"{iso2.lower()}{n}"}
 
 
-def _portugal_feed() -> List[Dict[str, Any]]:
+def _portugal_feed() -> list[dict[str, Any]]:
     """The stored Google News sample for Portugal: titles, outlets and dates."""
     import feedparser
 
@@ -500,8 +522,9 @@ def _portugal_feed() -> List[Dict[str, Any]]:
     return out
 
 
-def _news() -> Dict[str, List[Dict[str, Any]]]:
-    pt = _portugal_feed()
+def _news() -> dict[str, list[dict[str, Any]]]:
+    """Return every country's news pool: PT's stored feed plus fixed items, KW's thin pool, US's few."""
+    pt =_portugal_feed()
     ledgers = ("friction", "order_security", "information")
     for n in range(1, 25):
         theme = THEMES[n % 5]
@@ -530,7 +553,8 @@ def _news() -> Dict[str, List[Dict[str, Any]]]:
     return {"PT": pt, "KW": kw, "US": us}
 
 
-def _gnews(rec: Recorder, news: Dict[str, List[Dict[str, Any]]]) -> Callable:
+def _gnews(rec: Recorder, news: dict[str, list[dict[str, Any]]]) -> Callable:
+    """Return a `gnews_rss` that records each query and serves its page of the country's pool for that theme."""
     from backend.news_fetching import retrieval
     from backend.util import roster
 
@@ -541,7 +565,8 @@ def _gnews(rec: Recorder, news: Dict[str, List[Dict[str, Any]]]) -> Callable:
             for theme, q in retrieval.build_queries(name).items():
                 by_query[q] = (c["iso2"], theme)
 
-    def gnews_rss(query, *, max_results=10, expand=True, extract_chars=3000, max_age_days=30, skip=0, **kw):
+    def gnews_rss(query: str, *, max_results: int = 10, expand: bool = True, extract_chars: int = 3000,
+                  max_age_days: int = 30, skip: int = 0, **kw: Any) -> list[dict[str, Any]]:
         rec.add("gnews", query=query, max_results=max_results, skip=skip, expand=expand,
                 extract_chars=extract_chars, max_age_days=max_age_days)
         iso2, theme = by_query[query]
@@ -552,7 +577,8 @@ def _gnews(rec: Recorder, news: Dict[str, List[Dict[str, Any]]]) -> Callable:
     return gnews_rss
 
 
-def _gate_verdicts(news) -> Dict[str, Dict[str, Any]]:
+def _gate_verdicts(news: dict[str, list[dict[str, Any]]]) -> dict[str, dict[str, Any]]:
+    """Return the gate's fixed verdict for every item, by title."""
     out = {}
     for items in news.values():
         for a in items:
@@ -570,32 +596,41 @@ def _gate_verdicts(news) -> Dict[str, Dict[str, Any]]:
 # =============================================================================
 
 class Models:
-    def __init__(self, rec: Recorder, verdicts: Dict[str, Dict[str, Any]]):
+    """The model client: records each call and answers by role from what was sent.
+
+    The `_<role>` methods take the messages and how many times these exact messages were sent.
+    """
+
+    def __init__(self, rec: Recorder, verdicts: dict[str, dict[str, Any]]) -> None:
         self.rec, self.verdicts = rec, verdicts
         self.expensive = False
-        self.seen: Dict[str, int] = {}
+        self.seen: dict[str, int] = {}
 
-    def make_client(self, spec, *, api_key=None, max_tokens=None):
+    def make_client(self, spec: Any, *, api_key: str | None = None, max_tokens: int | None = None) -> Any:
+        """Stand in for `client.make_client`: a client whose structured calls reach `invoke`."""
         models = self
 
         class Client:
-            def with_structured_output(self, schema=None, strict=None, include_raw=None, **kw):
+            def with_structured_output(self, schema: Any = None, strict: Any = None, include_raw: Any = None,
+                                       **kw: Any) -> Any:
                 class Structured:
-                    def invoke(self, messages):
+                    def invoke(self, messages: list[Any]) -> dict[str, Any]:
                         return models.invoke(spec, max_tokens, schema, messages)
                 return Structured()
         return Client()
 
     @staticmethod
-    def _role(schema: Dict[str, Any]) -> str:
-        name = schema.get("name")
+    def _role(schema: dict[str, Any]) -> str:
+        """Return the role a schema answers for: its name, or what its properties say."""
+        name =schema.get("name")
         if name:
             return name
         props = (schema.get("schema") or schema).get("properties") or {}
         return "rankings" if "rankings" in props else "alerts" if "alerts" in props else "unknown"
 
-    def invoke(self, spec, max_tokens, schema, messages):
-        role = self._role(schema)
+    def invoke(self, spec: Any, max_tokens: int | None, schema: dict[str, Any], messages: list[Any]) -> dict[str, Any]:
+        """Record the call and return the role's answer as LangChain's `include_raw` shapes it."""
+        role =self._role(schema)
         text = "\n\n".join(f"{type(m).__name__}:{m.content}" for m in messages)
         sha = _sha(text)
         self.seen[sha] = self.seen.get(sha, 0) + 1
@@ -608,24 +643,24 @@ class Models:
         raw = support.Raw(input_tokens=2_000_000_000 if big else 1200, output_tokens=300)
         return {"parsed": copy.deepcopy(answer), "raw": raw, "parsing_error": None}
 
-    def _unknown(self, messages, nth):
+    def _unknown(self, messages: list[Any], nth: int) -> Exception:
         return RuntimeError("the wiring test has no answer for this role")
 
-    def _article_relevance(self, messages, nth):
+    def _article_relevance(self, messages: list[Any], nth: int) -> dict[str, Any]:
         body = messages[0].content.split("NOW THE ARTICLE TO JUDGE", 1)[1]
         title = body.split("Article:\n", 1)[1].split("\n", 1)[0].strip()
         return self.verdicts[title]
 
-    def _story_clusters(self, messages, nth):
+    def _story_clusters(self, messages: list[Any], nth: int) -> dict[str, Any]:
         lines = re.findall(r"^(s\d+): (.*)$", messages[0].content, re.M)
-        first: Dict[str, str] = {}
+        first: dict[str, str] = {}
         out = {}
         for sid, line in lines:
             key = (re.findall(r"twin-\w+", line) or re.findall(r"story-[\w-]+", line) or [sid])[0]
             out[sid] = first.setdefault(key, sid)
         return {"same_story_as": out}
 
-    def _article_digest(self, messages, nth):
+    def _article_digest(self, messages: list[Any], nth: int) -> dict[str, Any]:
         text = messages[0].content
         quality = "partial" if "PARTIALBODY" in text else "full"
         tail = text[-200:].split()
@@ -633,18 +668,18 @@ class Models:
                 "institutions": ["the ministry"], "direction": "mixed", "numbers": ["3 billion"],
                 "body_quality": quality}
 
-    def _article_digest_masked(self, messages, nth):
+    def _article_digest_masked(self, messages: list[Any], nth: int) -> dict[str, Any]:
         tag = _sha(messages[0].content)[:6]
         return {"what_happened": f"Officials in the country approved measure {tag} after a long debate "
                                  f"and set a vote for 14 December 2026.",
                 "institutions": ["the ministry"], "direction": "mixed", "numbers": ["3 billion"],
                 "body_quality": "full", "masked_title": f"Officials approve measure {tag}"}
 
-    def _article_rewrite_masked(self, messages, nth):
+    def _article_rewrite_masked(self, messages: list[Any], nth: int) -> dict[str, Any]:
         tag = _sha(messages[0].content)[:6]
         return {"text": " ".join([f"Officials in the country approved measure {tag} after a long debate."] * 30)}
 
-    def _country_risk_checklist_v1(self, messages, nth):
+    def _country_risk_checklist_v1(self, messages: list[Any], nth: int) -> dict[str, Any]:
         from backend.llm import instrument
 
         payload = json.loads(messages[1].content)
@@ -668,7 +703,7 @@ class Models:
         out["bullet_summary"] = f"Fixed answer over {len(ids)} articles."
         return out
 
-    def _country_outlook_v1(self, messages, nth):
+    def _country_outlook_v1(self, messages: list[Any], nth: int) -> dict[str, Any]:
         payload = json.loads(messages[1].content)
         text = json.dumps(payload)
         ids = sorted(set(re.findall(r'"(a\d+)"', text)))
@@ -691,12 +726,12 @@ class Models:
                            "due_date": "2026-12-21", "question": "F1", "direction": "up", "evidence": first}],
         }
 
-    def _rankings(self, messages, nth):
+    def _rankings(self, messages: list[Any], nth: int) -> dict[str, Any]:
         ids = re.findall(r'"id": "(e\d+)"', messages[0].content)
         return {"rankings": [{"id": i, "importance": round(0.9 - 0.1 * k, 2), "rationale": f"event {i}"}
                              for k, i in enumerate(ids)]}
 
-    def _alerts(self, messages, nth):
+    def _alerts(self, messages: list[Any], nth: int) -> dict[str, Any]:
         ids = re.findall(r'"id": "(g\d+)"', messages[0].content)
         return {"alerts": [{"id": i, "importance": round(0.95 - 0.05 * k, 2), "topic": "Politics",
                             "severity": "Watch", "rationale": f"article {i}"} for k, i in enumerate(ids)]}
@@ -706,12 +741,21 @@ class Models:
 # The run
 # =============================================================================
 
-def _world(mp, rec: Recorder, tmp: Path, secrets: Optional[Dict[str, str]] = None) -> Models:
-    """Every fake, at its boundary. Returns the model fake (its bill is per scenario).
+def _world(mp: pytest.MonkeyPatch, rec: Recorder, tmp: Path, secrets: dict[str, str] | None = None) -> Models:
+    """Install every fake, at its boundary; everything between them runs for real.
 
-    `secrets`, when given, is the value of every credential variable for the
-    run (the key-leak test), and the key-bearing services answer with an error
-    whose message carries the full request URL, as `requests` writes it.
+    Faked: the clock, the git sha, the client library versions, the hostname, the token counter
+    (tiktoken's cache differs per machine), HTTP, Google News, the model client and the database.
+
+    Args:
+        mp: The monkeypatch the fakes are installed with.
+        rec: The recorder every boundary writes to.
+        tmp: A temporary directory for the panel.
+        secrets: For the key-leak test, the value of every credential variable; the key-bearing
+            services then answer with an error whose message carries the full request URL.
+
+    Returns:
+        The model fake (its bill is set per scenario).
     """
     import socket
 
@@ -727,8 +771,8 @@ def _world(mp, rec: Recorder, tmp: Path, secrets: Optional[Dict[str, str]] = Non
     import psycopg2
     from langchain_openai import ChatOpenAI
 
-    def refuse(what):
-        def _r(*a, **kw):
+    def refuse(what: str) -> Callable[..., NoReturn]:
+        def _r(*a: Any, **kw: Any) -> NoReturn:
             raise RuntimeError(f"wiring: may not {what}")
         return _r
     mp.setattr(socket.socket, "connect", refuse("open a socket"))
@@ -777,7 +821,7 @@ def _world(mp, rec: Recorder, tmp: Path, secrets: Optional[Dict[str, str]] = Non
     return models
 
 
-def run_all(secrets: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
+def run_all(secrets: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Every scenario, in order, against one database. Returns what each recorded.
 
     Logging is set up exactly as `main.py` sets it up (`log.configure()`), so
@@ -822,14 +866,16 @@ def run_all(secrets: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
 # The test
 # =============================================================================
 
-def _fixture() -> Dict[str, Any]:
+def _fixture() -> dict[str, Any]:
+    """Return the recorded wiring, or fail naming how to record it."""
     if not FIXTURE.exists():
         pytest.fail(f"{FIXTURE.name} is missing: record it with "
                     f"`python backend/testing/test_run_wiring.py --record --reason \"...\"`")
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
-def _first_difference(want: List[Any], got: List[Any]) -> Optional[str]:
+def _first_difference(want: list[Any], got: list[Any]) -> str | None:
+    """Return a message naming the first record that differs, or None if none does."""
     for i, (w, g) in enumerate(zip(want, got)):
         if w != g:
             return (f"record {i} differs\n  frozen:   {json.dumps(w, ensure_ascii=False)[:1500]}\n"
@@ -844,17 +890,18 @@ def _first_difference(want: List[Any], got: List[Any]) -> Optional[str]:
 
 
 @pytest.fixture(scope="module")
-def produced():
+def produced() -> list[dict[str, Any]]:
+    """The whole offline run, once per module."""
     return run_all()
 
 
-def test_every_scenario_ran(produced):
+def test_every_scenario_ran(produced: list[dict[str, Any]]) -> None:
     assert [s["name"] for s in produced] == [s["name"] for s in _fixture()["scenarios"]]
 
 
 @pytest.mark.parametrize("index", range(len(SCENARIOS)))
 @pytest.mark.parametrize("part", ["events", "stdout", "stderr", "returned"])
-def test_the_run_is_wired_as_recorded(produced, index, part):
+def test_the_run_is_wired_as_recorded(produced: list[dict[str, Any]], index: int, part: str) -> None:
     want = _fixture()["scenarios"][index]
     got = produced[index]
     if part == "returned":
@@ -865,7 +912,7 @@ def test_the_run_is_wired_as_recorded(produced, index, part):
     assert problem is None, f"{want['name']}: the run's {part} moved. {problem}"
 
 
-def test_the_scenarios_reach_what_they_are_for(produced):
+def test_the_scenarios_reach_what_they_are_for(produced: list[dict[str, Any]]) -> None:
     """The net is only as good as the paths it walks: each scenario still
     reaches the branch it exists for."""
     first, again, capped = produced
@@ -882,7 +929,7 @@ def test_the_scenarios_reach_what_they_are_for(produced):
     assert any("STOPPED at the weekly cap" in l for l in capped["stdout"])
 
 
-def test_nothing_reaches_stderr(produced):
+def test_nothing_reaches_stderr(produced: list[dict[str, Any]]) -> None:
     """Logger lines go to stdout with the prints; stderr is for a crash's
     traceback, and a run that finishes writes nothing there."""
     assert [s["stderr"] for s in produced] == [[] for _ in produced]
@@ -898,11 +945,9 @@ FAKE_SECRETS = {
 }
 
 
-def test_no_key_reaches_the_run_log():
-    """The whole run, every credential set to a value of its own, and FMP and
-    Crawlbase refusing the key with an error that names the full URL, key in
-    its query string, as `requests` writes it. No value, and no database
-    password, appears on stdout, on stderr or in what the run wrote."""
+def test_no_key_reaches_the_run_log() -> None:
+    """Every credential set, FMP and Crawlbase refusing the key with an error naming the full URL:
+    no value appears on stdout, on stderr or in what the run wrote."""
     from backend.util import log
 
     scenarios = run_all(secrets=FAKE_SECRETS)
@@ -920,6 +965,7 @@ def test_no_key_reaches_the_run_log():
 # =============================================================================
 
 def _record(reason: str) -> None:
+    """Re-record the fixture, appending `reason` to its update log."""
     if not reason.strip():
         raise SystemExit("--reason is required: say why the wiring moved")
     old = json.loads(FIXTURE.read_text(encoding="utf-8")) if FIXTURE.exists() else {"updates": []}

@@ -1,11 +1,12 @@
-"""The relevance gate, from the side of selection, which reads its label.
+"""The relevance gate, from the side of selection, which reads its label (computed in code from the model's codes).
 
-The model answers codes (an exclusion and a test); the label is computed in
-code. The stored step 6 run over Eli's 60 labelled articles pins what that
-computation produced, so a change to the rule that moves agreement fails here.
+The stored step 6 run over the 60 hand-labelled articles pins that rule: a change that moves agreement fails here.
 """
 
+from __future__ import annotations
+
 import csv
+from typing import Any
 
 import pytest
 
@@ -26,12 +27,12 @@ CELL = "gpt-6-luna@none:body"
     ("E8", "T3", "irrelevant"),
     (None, "T1", "irrelevant"),            # no exclusion code is not "none"
 ])
-def test_an_article_is_relevant_only_when_nothing_excludes_it_and_a_test_passes(exclusion, test, label):
+def test_an_article_is_relevant_only_when_nothing_excludes_it_and_a_test_passes(exclusion: str | None, test: str | None, label: str) -> None:
     assert gate_mod.label_of({"exclusion": exclusion, "test": test}) == label
 
 
-def _eli_truth():
-    """Eli's own labels, from the committed sheets, collapsed the way the gate is scored."""
+def _hand_labels() -> dict[str, Any]:
+    """Return the hand labels, from the committed sheets, collapsed the way the gate is scored."""
     truth = {}
     for name in ("blind-labels.csv", "blind-labels-v3.csv"):
         with open(gate_bench.LABELS / name, encoding="utf-8-sig", newline="") as fh:
@@ -40,13 +41,13 @@ def _eli_truth():
     return truth
 
 
-def test_gate_labels_reproduce_eli_agreement():
-    """The latest Luna gate run (step 6): 51 of 60, 38 of 46 outside the prompt's examples."""
+def test_gate_labels_reproduce_eli_agreement() -> None:
+    """The stored Luna gate run (step 6): 51 of 60, 38 of 46 outside the prompt's examples."""
     run = support.load_json(GATE)
     cell = run["cells"][CELL]
-    truth = _eli_truth()
+    truth = _hand_labels()
 
-    # The rows the run scored are Eli's labels, unchanged.
+    # The rows the run scored carry the hand labels, unchanged.
     assert len(run["rows"]) == 60
     assert {r["id"]: r["truth"] for r in run["rows"]} == {i: truth[i] for i in (r["id"] for r in run["rows"])}
 
@@ -73,13 +74,13 @@ def test_gate_labels_reproduce_eli_agreement():
     ({"title": "t", "text": "Cookies", "body_quality": "not_article"}, "body", "snippet"),
     ({"title": "t", "text": "A body."}, "snippet", "snippet"),
 ])
-def test_the_gate_reads_the_body_when_there_is_one_and_the_snippet_otherwise(article, asked, read):
+def test_the_gate_reads_the_body_when_there_is_one_and_the_snippet_otherwise(article: dict[str, Any], asked: str, read: str) -> None:
     assert gate_mod.effective_input_mode(article, asked) == read
     text = gate_mod.article_input_text({**article, "snippet": "THE SNIPPET", "source": "Outlet"}, asked)
     assert ("THE SNIPPET" in text) is (read == "snippet")
 
 
-def test_body_mode_reads_the_first_1500_characters_of_the_body():
+def test_body_mode_reads_the_first_1500_characters_of_the_body() -> None:
     article = {"title": "Head", "source": "Outlet", "text": "x" * 1500 + "TAIL"}
     text = gate_mod.article_input_text(article, "body")
     assert text.endswith("x" * 1500) and "TAIL" not in text
@@ -87,7 +88,7 @@ def test_body_mode_reads_the_first_1500_characters_of_the_body():
     with pytest.raises(ValueError):
         gate_mod.effective_input_mode(article, "headline")
 
-def test_the_exposure_cards_file_sits_beside_the_gate_and_loads_every_roster_country():
+def test_the_exposure_cards_file_sits_beside_the_gate_and_loads_every_roster_country() -> None:
     """`gate.py` finds the cards beside itself at import; a move that leaves the
     JSON behind must fail here, not as an empty spillover test."""
     from pathlib import Path

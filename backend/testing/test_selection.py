@@ -1,11 +1,12 @@
-"""Selection and the story check, from the side of the scorer that reads the set.
+"""Selection and the story check, from the side of the scorer that reads the twenty articles.
 
-What the scorer needs from the twenty articles it is sent: the high-impact
-events first; the budget spread over the ledgers, newest first, no outlet
-taking it all; spillover (T5) last and at most two; no headline-only body;
-one article per story; and, when the pool runs dry, fewer articles rather than
-ineligible ones, with the shortfall recorded.
+High-impact first, ledgers spread, spillover last and capped, no headline-only body, one per story, a recorded shortfall.
 """
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from typing import Any
 
 import pytest
 
@@ -18,8 +19,10 @@ from backend.news_fetching import gather
 LONG = "A full article body about the country. " * 30   # well over the 500-character wall floor
 
 
-def _art(i, *, ledger="friction", test="T1", date="2026-11-20", pub=None, hie=False, text=LONG,
-         what=None, title=None):
+def _art(i: int, *, ledger: str | None = "friction", test: str = "T1", date: str = "2026-11-20",
+         pub: int | None = None, hie: bool = False, text: str = LONG, what: str | None = None,
+         title: str | None = None) -> dict[str, Any]:
+    """Return article `i` with its gate verdict under `_v` (outlet `pub`, high-impact if `hie`)."""
     return {
         "publisher_link": f"https://pub{i if pub is None else pub}.example/a{i:02d}",
         "link": f"https://pub{i if pub is None else pub}.example/a{i:02d}",
@@ -34,18 +37,20 @@ def _art(i, *, ledger="friction", test="T1", date="2026-11-20", pub=None, hie=Fa
     }
 
 
-def _select(arts, **kw):
+def _select(arts: list[dict[str, Any]], **kw: Any) -> dict[str, Any]:
+    """Return the selection for PT, each article labelled by its own `_v` verdict."""
     labels = {gate_mod.relevance_key(a, "PT"): a["_v"] for a in arts}
     return selection_mod.select(arts, labels, "PT", **kw)
 
 
-def _urls(xs):
+def _urls(xs: Iterable[dict[str, Any]]) -> list[str]:
+    """Return each article's short id (`a00`, `a01`, ...)."""
     return [a["publisher_link"].rsplit("/", 1)[1] for a in xs]
 
 
 # --- Order and caps ----------------------------------------------------------
 
-def test_a_spillover_article_comes_after_every_other_in_its_ledger_and_at_most_two_are_selected():
+def test_a_spillover_article_comes_after_every_other_in_its_ledger_and_at_most_two_are_selected() -> None:
     assert selection_mod.T5_MAX_SELECTED == 2
     arts = ([_art(i, test="T5", date="2026-11-28") for i in range(5)]     # newest, but spillover
             + [_art(10 + i, test="T1", date="2026-11-01") for i in range(3)])
@@ -55,7 +60,7 @@ def test_a_spillover_article_comes_after_every_other_in_its_ledger_and_at_most_t
     assert got["counts"]["t5_selected"] == 2
 
 
-def test_a_high_impact_spillover_event_keeps_its_place_and_counts_toward_the_cap():
+def test_a_high_impact_spillover_event_keeps_its_place_and_counts_toward_the_cap() -> None:
     arts = ([_art(0, test="T5", hie=True, date="2026-11-01")]
             + [_art(i, test="T5", date="2026-11-28") for i in range(1, 4)]
             + [_art(10, test="T1")])
@@ -64,7 +69,7 @@ def test_a_high_impact_spillover_event_keeps_its_place_and_counts_toward_the_cap
     assert [a["relevance"]["test"] for a in got["selected"]].count("T5") == 2
 
 
-def test_within_a_ledger_the_newest_comes_first_and_an_unused_outlet_wins_a_tie():
+def test_within_a_ledger_the_newest_comes_first_and_an_unused_outlet_wins_a_tie() -> None:
     arts = [_art(1, date="2026-11-10"), _art(2, date="2026-11-25"), _art(3, date="2026-11-18")]
     assert _urls(_select(arts)["selected"]) == ["a02", "a03", "a01"]
     # Two from one outlet, one from another: the second slot goes to the other outlet.
@@ -80,12 +85,12 @@ def test_within_a_ledger_the_newest_comes_first_and_an_unused_outlet_wins_a_tie(
     ("x" * 500, False),
     (LONG, False),
 ])
-def test_a_body_under_500_characters_is_read_as_a_headline(text, title_only):
+def test_a_body_under_500_characters_is_read_as_a_headline(text: str, title_only: bool) -> None:
     assert digest.WALL_MIN_CHARS == 500
     assert settle._is_title_only({"text": text}) is title_only
 
 
-def test_a_slot_freed_after_selection_goes_to_the_next_eligible_article_under_the_same_caps():
+def test_a_slot_freed_after_selection_goes_to_the_next_eligible_article_under_the_same_caps() -> None:
     arts = [_art(i, date=f"2026-11-{20 - i:02d}") for i in range(6)] + [_art(9, test="T5")]
     gate = _select(arts, budget=4)
     held = gate["selected"]
@@ -95,9 +100,19 @@ def test_a_slot_freed_after_selection_goes_to_the_next_eligible_article_under_th
     assert gate["counts"]["selected"] == 4
 
 
-def _settle(monkeypatch, arts, *, budget, story_rounds_dupes=()):
-    """Run `settle_selection` with every service faked. `story_rounds_dupes[i]`
-    is the set of article numbers the i-th story check calls a second telling."""
+def _settle(monkeypatch: pytest.MonkeyPatch, arts: list[dict[str, Any]], *, budget: int,
+            story_rounds_dupes: Iterable[set[int]] = ()) -> tuple[dict[str, Any], list[list[str]]]:
+    """Run `settle_selection` with every service faked.
+
+    Args:
+        monkeypatch: The test's monkeypatch.
+        arts: The candidate articles.
+        budget: The selection budget.
+        story_rounds_dupes: Per story-check round, the article numbers it calls a second telling.
+
+    Returns:
+        The settled selection, and the ids each story check was shown.
+    """
     gate = _select(arts, budget=budget)
     monkeypatch.setattr(digest, "digest_articles",
                         lambda todo, meter=None: {"digests": {a["publisher_link"]: {"body_quality": "full"}
@@ -106,7 +121,7 @@ def _settle(monkeypatch, arts, *, budget, story_rounds_dupes=()):
     rounds = list(story_rounds_dupes)
     checks = []
 
-    def dedupe_selected(items, country, meter=None):
+    def dedupe_selected(items: list[dict[str, Any]], country: str, meter: Any = None) -> dict[str, Any]:
         checks.append(_urls(items))
         dupes = rounds.pop(0) if rounds else set()
         hit = {a["publisher_link"]: "kept" for a in items if int(_urls([a])[0][1:]) in dupes}
@@ -119,7 +134,7 @@ def _settle(monkeypatch, arts, *, budget, story_rounds_dupes=()):
     return out, checks
 
 
-def test_the_settled_selection_holds_no_headline_and_records_the_shortfall(monkeypatch):
+def test_the_settled_selection_holds_no_headline_and_records_the_shortfall(monkeypatch: pytest.MonkeyPatch) -> None:
     arts = [_art(i, date=f"2026-11-{25 - i:02d}", text=("" if i in (1, 4) else "x" * 100 if i == 2 else LONG))
             for i in range(6)]
     out, _ = _settle(monkeypatch, arts, budget=5)
@@ -129,7 +144,7 @@ def test_the_settled_selection_holds_no_headline_and_records_the_shortfall(monke
     assert out["selection"]["selected"] == 3
 
 
-def test_the_story_check_runs_at_most_three_times_after_selection(monkeypatch):
+def test_the_story_check_runs_at_most_three_times_after_selection(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settle.STORY_CHECK_ROUNDS == 3
     arts = [_art(i, date=f"2026-11-{28 - i:02d}") for i in range(10)]
     out, checks = _settle(monkeypatch, arts, budget=4, story_rounds_dupes=[{1}, {2}, {3}, {4}])
@@ -140,7 +155,7 @@ def test_the_story_check_runs_at_most_three_times_after_selection(monkeypatch):
     assert not {"a01", "a02", "a03"} & set(_urls(out["items"]))
 
 
-def test_a_clean_story_check_ends_the_rounds(monkeypatch):
+def test_a_clean_story_check_ends_the_rounds(monkeypatch: pytest.MonkeyPatch) -> None:
     arts = [_art(i, date=f"2026-11-{28 - i:02d}") for i in range(6)]
     out, checks = _settle(monkeypatch, arts, budget=4, story_rounds_dupes=[{1}])
     assert len(checks) == 2 and out["selection"]["final_story_check_clean"] is True
@@ -149,14 +164,14 @@ def test_a_clean_story_check_ends_the_rounds(monkeypatch):
 # --- The thin pool -----------------------------------------------------------
 
 @pytest.mark.parametrize("settled, triggered", [(14, True), (15, False), (20, False)])
-def test_a_country_with_fewer_than_15_selected_fetches_results_11_to_20(monkeypatch, settled, triggered):
+def test_a_country_with_fewer_than_15_selected_fetches_results_11_to_20(monkeypatch: pytest.MonkeyPatch, settled: int, triggered: bool) -> None:
     assert assemble.THIN_POOL_MIN == 15
     fired = []
 
     class Stop(Exception):
         pass
 
-    def settle_(gate, **kw):
+    def settle_(gate: dict[str, Any], **kw: Any) -> dict[str, Any]:
         return {"items": [], "digests": {}, "selection": {"selected": settled, "passes": 1}, "mask": {},
                 "post_selection_same_story": []}
 
@@ -174,7 +189,7 @@ def test_a_country_with_fewer_than_15_selected_fetches_results_11_to_20(monkeypa
     assert bool(fired) is triggered
 
 
-def test_the_second_page_skips_the_first_ten_and_gates_only_what_is_new(monkeypatch):
+def test_the_second_page_skips_the_first_ten_and_gates_only_what_is_new(monkeypatch: pytest.MonkeyPatch) -> None:
     page1 = [_art(i) for i in range(3)]
     page2 = [_art(i) for i in (2, 3, 4)]          # one overlaps page one
     seen = {}
@@ -192,7 +207,7 @@ def test_the_second_page_skips_the_first_ten_and_gates_only_what_is_new(monkeypa
     assert len(got["candidates"]) == 5
 
 
-def test_google_news_paging_passes_over_the_first_page(monkeypatch):
+def test_google_news_paging_passes_over_the_first_page(monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.news_fetching import retrieval, fetch_links
     asked = []
     monkeypatch.setattr(fetch_links, "gnews_rss", lambda q, **kw: asked.append(kw.get("skip")) or [])
@@ -203,14 +218,17 @@ def test_google_news_paging_passes_over_the_first_page(monkeypatch):
 # --- The story check ---------------------------------------------------------
 
 class _StoryClient:
-    def __init__(self, links):
+    """A model client whose story check answers `links`, or raises it if it is an exception."""
+
+    def __init__(self, links: dict[str, str] | BaseException) -> None:
         self.links = links
 
-    def with_structured_output(self, **kw):
+    def with_structured_output(self, **kw: Any) -> Any:
+        """Return the structured client."""
         links = self.links
 
         class S:
-            def invoke(self, messages):
+            def invoke(self, messages: list[Any]) -> dict[str, Any]:
                 if isinstance(links, BaseException):
                     raise links
                 return {"parsed": {"same_story_as": links}, "raw": support.Raw()}
@@ -230,7 +248,7 @@ ITEMS = [{"title": "Parliament passes the budget after a long night", "what_happ
     ({"s1": "s1", "s2": "s9", "s3": "s3"}, "title_jaccard", [[0, 1], [2]]),
     (RuntimeError("timeout"), "title_jaccard", [[0, 1], [2]]),
 ])
-def test_every_id_must_be_answered_exactly_once_or_titles_decide_and_say_so(monkeypatch, links, method, clusters):
+def test_every_id_must_be_answered_exactly_once_or_titles_decide_and_say_so(monkeypatch: pytest.MonkeyPatch, links: dict[str, str] | BaseException, method: str, clusters: list[list[int]]) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setattr(client, "make_client", lambda spec, **kw: _StoryClient(links))
     got = stories_mod.story_clusters(ITEMS, "Portugal")
@@ -239,7 +257,7 @@ def test_every_id_must_be_answered_exactly_once_or_titles_decide_and_say_so(monk
     assert (got["problem"] is None) is (method == "llm")
 
 
-def test_the_story_kept_is_the_full_body_then_the_newest_then_a_new_outlet():
+def test_the_story_kept_is_the_full_body_then_the_newest_then_a_new_outlet() -> None:
     a = {"publisher_link": "u/a", "source": "A", "published": "2026-11-28", "body_quality": "partial"}
     b = {"publisher_link": "u/b", "source": "B", "published": "2026-11-20", "body_quality": "full"}
     c = {"publisher_link": "u/c", "source": "C", "published": "2026-11-25", "body_quality": "full"}

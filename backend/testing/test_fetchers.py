@@ -1,15 +1,16 @@
-"""The fetchers, from the side of the pipeline that reads what they parse.
+"""The fetchers, from the side of the pipeline that reads what they parse, on recorded samples (`record_fixtures.py`).
 
-Each source's response is a recorded sample under `testing/fixtures/` (see
-`record_fixtures.py` and each `.meta.json`), served where the fetcher makes
-its request, so the parser that runs is the production one. What the
-pipeline needs: the right value for the right period, a missing value as
-missing, and the source's own validation still refusing a bad file.
+The right value for the right period, a missing value as missing, and a source's own validation refusing a bad file.
 """
+
+from __future__ import annotations
 
 import datetime as dt
 import io
 import json
+from pathlib import Path
+from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -21,29 +22,34 @@ FIX = support.FIXTURES
 
 
 class Response:
-    def __init__(self, body: bytes, status=200, url="https://fixture.example/"):
+    """A `requests` response over a recorded body."""
+
+    def __init__(self, body: bytes, status: int = 200, url: str = "https://fixture.example/") -> None:
         self.content = body
         self.text = body.decode("utf-8")
         self.status_code = status
         self.url = url
 
-    def json(self):
+    def json(self) -> Any:
+        """Return the decoded body."""
         return json.loads(self.text)
 
-    def raise_for_status(self):
+    def raise_for_status(self) -> None:
+        """Raise `requests.HTTPError` for a 4xx or 5xx status."""
         if self.status_code >= 400:
             import requests
             raise requests.HTTPError(response=self)
 
 
-def _serve(monkeypatch, module, path, status=200):
+def _serve(monkeypatch: pytest.MonkeyPatch, module: ModuleType, path: Path | None, status: int = 200) -> None:
+    """Answer every `requests.get` in `module` with the recorded file at `path` (empty if None)."""
     body = path.read_bytes() if path else b""
     monkeypatch.setattr(module.requests, "get", lambda url, **kw: Response(body, status, url))
 
 
 # --- World Bank (WDI and SPI) -------------------------------------------------
 
-def test_a_world_bank_series_is_read_year_by_year_with_gaps_kept(monkeypatch):
+def test_a_world_bank_series_is_read_year_by_year_with_gaps_kept(monkeypatch: pytest.MonkeyPatch) -> None:
     _serve(monkeypatch, world_bank, FIX / "wb_PRT_NY.GDP.MKTP.KD.ZG.json")
     got = dict(world_bank.wb_series("PRT", "NY.GDP.MKTP.KD.ZG"))
     assert got[2020] == pytest.approx(-8.20463159324387)
@@ -56,12 +62,12 @@ def test_a_world_bank_series_is_read_year_by_year_with_gaps_kept(monkeypatch):
     assert spi[2024] == pytest.approx(90.7079166666667)
 
 
-def test_a_world_bank_no_data_answer_is_an_empty_series_not_an_error(monkeypatch):
+def test_a_world_bank_no_data_answer_is_an_empty_series_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
     _serve(monkeypatch, world_bank, FIX / "wb_KWT_NY.GDP.MKTP.KD.ZG.json", status=404)
     assert world_bank.wb_series("KWT", "NY.GDP.MKTP.KD.ZG") == []
 
 
-def test_a_spurious_world_bank_400_is_retried_five_times_then_read_as_empty(monkeypatch):
+def test_a_spurious_world_bank_400_is_retried_five_times_then_read_as_empty(monkeypatch: pytest.MonkeyPatch) -> None:
     import tenacity
     monkeypatch.setattr(world_bank._wb_request.retry, "wait", tenacity.wait_none())
     calls = []
@@ -73,7 +79,7 @@ def test_a_spurious_world_bank_400_is_retried_five_times_then_read_as_empty(monk
 
 # --- IMF CPI ----------------------------------------------------------------
 
-def test_the_imf_series_gives_its_latest_month_at_month_end(monkeypatch):
+def test_the_imf_series_gives_its_latest_month_at_month_end(monkeypatch: pytest.MonkeyPatch) -> None:
     _serve(monkeypatch, imf_macro_fetch, FIX / "imf_cpi_PRT.xml")
     got = imf_macro_fetch.fetch_recent_indicators("PRT")["Inflation (% y/y)"]
     assert got["period"] == dt.date(2026, 7, 31)
@@ -81,14 +87,14 @@ def test_the_imf_series_gives_its_latest_month_at_month_end(monkeypatch):
     assert got["freq"] == "M" and got["source"] == "IMF"
 
 
-def test_an_imf_failure_is_no_refresh_rather_than_a_zero(monkeypatch):
+def test_an_imf_failure_is_no_refresh_rather_than_a_zero(monkeypatch: pytest.MonkeyPatch) -> None:
     _serve(monkeypatch, imf_macro_fetch, FIX / "imf_cpi_USA.xml", status=500)
     assert imf_macro_fetch.fetch_recent_indicators("USA") == {}
 
 
 # --- RSF and PISA -------------------------------------------------------------
 
-def test_rsf_is_read_for_the_year_assessed_and_spot_checked(monkeypatch):
+def test_rsf_is_read_for_the_year_assessed_and_spot_checked(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(curated_build, "_get", lambda url: (FIX / "rsf_2026.csv").read_bytes())
     got = curated_build.fetch_rsf(years=(2026,))
     assert got["PRT"] == {2025: 83.71}             # the 2026 index assesses 2025
@@ -96,14 +102,14 @@ def test_rsf_is_read_for_the_year_assessed_and_spot_checked(monkeypatch):
     assert got["USA"] == {2025: 62.61}
 
 
-def test_rsf_refuses_a_file_whose_spot_checks_moved(monkeypatch):
+def test_rsf_refuses_a_file_whose_spot_checks_moved(monkeypatch: pytest.MonkeyPatch) -> None:
     raw = (FIX / "rsf_2026.csv").read_bytes().replace(b"PRT;83,71", b"PRT;80,00")
     monkeypatch.setattr(curated_build, "_get", lambda url: raw)
     with pytest.raises(ValueError, match="PRT"):
         curated_build.fetch_rsf(years=(2026,))
 
 
-def test_pisa_is_read_from_table_i1_and_validated(monkeypatch):
+def test_pisa_is_read_from_table_i1_and_validated(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(curated_build, "_get", lambda url: (FIX / "pisa_2022_table_I1.xlsx").read_bytes())
     got = curated_build.fetch_pisa()
     assert got["PT"]["mathematics"] == 471.91
@@ -111,7 +117,7 @@ def test_pisa_is_read_from_table_i1_and_validated(monkeypatch):
     assert "CN" not in got and "KW" not in got     # did not sit PISA 2022
 
 
-def test_pisa_refuses_a_table_with_a_row_missing(monkeypatch):
+def test_pisa_refuses_a_table_with_a_row_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     from openpyxl import load_workbook
     wb = load_workbook(FIX / "pisa_2022_table_I1.xlsx")
     ws = wb.active
@@ -128,7 +134,7 @@ def test_pisa_refuses_a_table_with_a_row_missing(monkeypatch):
 
 # --- FMP economic calendar ------------------------------------------------------
 
-def test_the_calendar_keeps_allowlisted_events_with_utc_times_and_impact_codes(monkeypatch):
+def test_the_calendar_keeps_allowlisted_events_with_utc_times_and_impact_codes(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FMP_API_KEY", "test-key")
     _serve(monkeypatch, fmp_calendar_fetch, FIX / "fmp_calendar.json")
     got = fmp_calendar_fetch.fetch_economic_calendar()
@@ -143,20 +149,21 @@ def test_the_calendar_keeps_allowlisted_events_with_utc_times_and_impact_codes(m
     assert got[3]["estimate"] == 37.0
 
 
-def test_no_calendar_key_is_no_fetch(monkeypatch):
+def test_no_calendar_key_is_no_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(fmp_calendar_fetch.requests, "get", lambda *a, **kw: pytest.fail("fetched"))
     assert fmp_calendar_fetch.fetch_economic_calendar() == []
 
 
 # --- Google News ------------------------------------------------------------
 
-def _feed(monkeypatch):
+def _feed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve the recorded Portugal Google News feed to every `feedparser.parse`."""
     parse = fetch_links.feedparser.parse
     raw = (FIX / "gnews_portugal.xml").read_bytes()
     monkeypatch.setattr(fetch_links.feedparser, "parse", lambda url: parse(raw))
 
 
-def test_google_news_items_carry_title_source_date_and_publisher_link(monkeypatch):
+def test_google_news_items_carry_title_source_date_and_publisher_link(monkeypatch: pytest.MonkeyPatch) -> None:
     _feed(monkeypatch)
     got = fetch_links.gnews_rss('"Portugal" economy', expand=False, build_summary=False, max_age_days=None)
     assert len(got) == 5
@@ -168,13 +175,13 @@ def test_google_news_items_carry_title_source_date_and_publisher_link(monkeypatc
     assert all("<" not in g["snippet"] for g in got)
 
 
-def test_google_news_drops_an_undated_item_when_an_age_limit_applies(monkeypatch):
+def test_google_news_drops_an_undated_item_when_an_age_limit_applies(monkeypatch: pytest.MonkeyPatch) -> None:
     _feed(monkeypatch)
     got = fetch_links.gnews_rss('"Portugal" economy', expand=False, build_summary=False, max_age_days=3650)
     assert len(got) == 4 and all(g["published"] for g in got)
 
 
-def test_google_news_second_page_skips_the_first_results(monkeypatch):
+def test_google_news_second_page_skips_the_first_results(monkeypatch: pytest.MonkeyPatch) -> None:
     _feed(monkeypatch)
     first = fetch_links.gnews_rss("q", expand=False, build_summary=False, max_age_days=None, max_results=2)
     second = fetch_links.gnews_rss("q", expand=False, build_summary=False, max_age_days=None, max_results=2, skip=2)

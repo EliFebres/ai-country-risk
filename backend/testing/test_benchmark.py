@@ -1,18 +1,16 @@
-"""The model benchmark, driven end to end with the model faked at the client.
+"""The model benchmark, driven end to end with the model faked at the client, from its reader's side.
 
-The fake replays stored answers: each country's first step 6 merge
-(gpt-6-luna@low, the calls behind its reference) for the scorer, and the
-step 6 gate run's verdicts for Eli's 60 articles. Replaying the production
-instrument's own answers must read as the production instrument: every
-question agrees with the reference, the gate scores 51/60 and 38/46. What the
-benchmark promises beyond the numbers is tested too: it refuses an
-over-the-cap projection before any call, it opens no database connection, and
-`--project-only` calls nothing.
+Its own stored answers read as the production instrument (gate 51/60, 38/46); a refused run calls nothing.
 """
+
+from __future__ import annotations
 
 import copy
 import datetime as dt
 import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -31,37 +29,43 @@ SCHEMA_FIELDS = tuple(gate_mod.RELEVANCE_SCHEMA["schema"]["properties"])
 
 
 class FakeModel:
-    """Stands in for `client.make_client`. The scorer's country is read
-    from the bytes it is sent, the gate's article from the text it reads."""
+    """Stands in for `client.make_client`, replaying stored answers.
 
-    def __init__(self, answers=None, on_gate=None):
+    The scorer gets each country's first step 6 merge (gpt-6-luna@low), its country read from the bytes
+    it is sent; the gate gets the step 6 gate run's verdicts, its article read from the text it reads.
+    """
+
+    def __init__(self, answers: dict[str, list[dict[str, Any]]] | None = None,
+                 on_gate: Callable[[str], Any] | None = None) -> None:
         self.scorer = answers or REPLAY
         self.on_gate = on_gate
-        self.calls = []
+        self.calls: list[str] = []
         self.served = {iso2: 0 for iso2 in self.scorer}
         self.by_sent = {scorer.sent_bytes(scorer_bench.load_payload(c)["payload"]): c
                         for c in scorer_bench.COUNTRIES}
         self.by_text = {gate_mod.article_input_text(r["item"]): r["id"] for r in gate_bench.load_rows()}
 
-    def make_client(self, spec, *, api_key=None, max_tokens=None):
+    def make_client(self, spec: Any, *, api_key: str | None = None, max_tokens: int | None = None) -> Any:
+        """Record the spec's tag and return a client whose calls the fake answers."""
         fake = self
 
         class Structured:
-            def __init__(self, schema):
+            def __init__(self, schema: Any) -> None:
                 self.gate = schema is gate_mod.RELEVANCE_SCHEMA
 
-            def invoke(self, messages):
+            def invoke(self, messages: list[Any]) -> dict[str, Any]:
                 return fake._gate(messages) if self.gate else fake._score(messages)
 
         class Client:
-            def with_structured_output(self, schema=None, **kw):
+            def with_structured_output(self, schema: Any = None, **kw: Any) -> Structured:
                 return Structured(schema)
 
         self.calls.append(spec.tag())
         return Client()
 
-    def _score(self, messages):
-        iso2 = self.by_sent[messages[1].content]
+    def _score(self, messages: list[Any]) -> dict[str, Any]:
+        """Return the country's next stored scorer answer."""
+        iso2 =self.by_sent[messages[1].content]
         script = self.scorer[iso2]
         row = script[self.served[iso2] % len(script)]       # every merge replays the first
         self.served[iso2] += 1
@@ -69,8 +73,9 @@ class FakeModel:
                           row["cached_input_tokens"])
         return {"parsed": copy.deepcopy(row["raw"]), "raw": raw, "parsing_error": None}
 
-    def _gate(self, messages):
-        content = messages[0].content
+    def _gate(self, messages: list[Any]) -> dict[str, Any]:
+        """Return the stored gate verdict for the article being read."""
+        content =messages[0].content
         rid = next(i for text, i in self.by_text.items() if content.endswith("Article:\n" + text))
         if self.on_gate:
             self.on_gate(rid)
@@ -79,7 +84,7 @@ class FakeModel:
 
 
 @pytest.fixture
-def fake(monkeypatch, tmp_path):
+def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeModel:
     """The fake model, a fake key, reports in a temporary folder, and the
     gazetteer check run once per payload (it is the slow part)."""
     model = FakeModel()
@@ -88,7 +93,7 @@ def fake(monkeypatch, tmp_path):
     monkeypatch.setattr(benchmark, "REPORTS", tmp_path)
     real, seen = gazetteer.assert_clean, set()
 
-    def assert_clean(iso2, payload):
+    def assert_clean(iso2: str, payload: Any) -> None:
         key = (iso2, scorer.sent_bytes(payload))
         if key not in seen:
             real(iso2, payload)
@@ -97,12 +102,13 @@ def fake(monkeypatch, tmp_path):
     return model
 
 
-def _run(**kw):
-    path = benchmark.run_benchmark("gpt-6-luna", effort="low", gate_effort="none", today=TODAY, **kw)
+def _run(**kw: Any) -> tuple[Path, dict[str, Any]]:
+    """Run the benchmark on gpt-6-luna (low, gate none) and return the report's path and contents."""
+    path =benchmark.run_benchmark("gpt-6-luna", effort="low", gate_effort="none", today=TODAY, **kw)
     return path, json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_the_production_instrument_s_own_answers_read_as_the_production_instrument(fake):
+def test_the_production_instrument_s_own_answers_read_as_the_production_instrument(fake: FakeModel) -> None:
     path, report = _run()
     s, g = report["scorer"], report["gate"]
     assert path.name == "gpt-6-luna_low_gate-none_2026-11-29.json" and path.with_suffix(".md").exists()
@@ -133,7 +139,7 @@ def test_the_production_instrument_s_own_answers_read_as_the_production_instrume
     assert report["gate_spec"]["reasoning_effort"] == "none"
 
 
-def test_a_changed_answer_shows_up_as_a_disagreement(fake, monkeypatch):
+def test_a_changed_answer_shows_up_as_a_disagreement(fake: FakeModel, monkeypatch: pytest.MonkeyPatch) -> None:
     ref = scorer_bench.load_reference("KW")
     qid = next(q for q in instrument.QUESTION_IDS if ref["answer"]["questions"][q]["level"] is not None)
     level = ref["answer"]["questions"][qid]["level"]
@@ -150,26 +156,26 @@ def test_a_changed_answer_shows_up_as_a_disagreement(fake, monkeypatch):
     assert all(report["scorer"]["per_country"][c]["questions_differing"] == [] for c in others)
 
 
-def test_a_projection_over_the_cap_is_refused_before_any_call(fake):
+def test_a_projection_over_the_cap_is_refused_before_any_call(fake: FakeModel) -> None:
     with pytest.raises(usage.BudgetExhausted, match="over the"):
         benchmark.run_benchmark("gpt-6-luna", effort="low", cap_usd=0.01, today=TODAY)
     assert fake.calls == []
 
 
-def test_project_only_prints_the_projection_and_calls_nothing(fake, capsys, tmp_path):
+def test_project_only_prints_the_projection_and_calls_nothing(fake: FakeModel, capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     assert benchmark.run_benchmark("gpt-6-luna", effort="low", project_only=True, today=TODAY) is None
     out = capsys.readouterr().out
     assert "[cost] benchmark scorer: 150 calls on gpt-6-luna" in out and "[cost] benchmark gate: 60 calls" in out
     assert fake.calls == [] and list(tmp_path.iterdir()) == []
 
 
-def test_an_unpriced_model_fails_before_anything_else(fake):
+def test_an_unpriced_model_fails_before_anything_else(fake: FakeModel) -> None:
     with pytest.raises(KeyError):
         benchmark.run_benchmark("no-such-model", today=TODAY)
     assert fake.calls == []
 
 
-def test_the_benchmark_refuses_to_report_when_something_tried_the_database(fake, monkeypatch, tmp_path):
+def test_the_benchmark_refuses_to_report_when_something_tried_the_database(fake: FakeModel, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """A gate call that reaches for the database fails inside `classify`, which
     logs and skips it; the attempt is still counted and the run refuses."""
     from backend.data_upsert import store
@@ -182,7 +188,7 @@ def test_the_benchmark_refuses_to_report_when_something_tried_the_database(fake,
     assert opened == [] and list(tmp_path.iterdir()) == []
 
 
-def test_the_gate_is_asked_fresh_and_never_touches_its_cache(fake, monkeypatch):
+def test_the_gate_is_asked_fresh_and_never_touches_its_cache(fake: FakeModel, monkeypatch: pytest.MonkeyPatch) -> None:
     from backend.data_upsert import store
 
     touched = []
@@ -197,7 +203,7 @@ def test_the_gate_is_asked_fresh_and_never_touches_its_cache(fake, monkeypatch):
 # --- The files product code reads from backend/benchmark/fixtures/ ------------
 
 
-def test_every_canary_reference_loads_and_its_payload_is_the_frozen_one():
+def test_every_canary_reference_loads_and_its_payload_is_the_frozen_one() -> None:
     """The weekly canary reads its payload and reference from the benchmark's
     fixtures; a missing file would only warn, so it is checked here."""
     from backend.llm import canary
@@ -213,9 +219,9 @@ def test_every_canary_reference_loads_and_its_payload_is_the_frozen_one():
     assert support.load_json(canary.REFERENCES[production]["reference"])["prompt_version"] == instrument.PROMPT_VERSION
 
 
-def test_the_noise_floor_loader_reads_the_stored_merges(monkeypatch):
-    """`outlook.backfill.backfill` loads the step 5e repeat rows; the gpt-6-luna merges
-    load the same way. Six rows each, dated from the frozen payloads."""
+def test_the_noise_floor_loader_reads_the_stored_merges(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The step 5e repeat rows `outlook.backfill.backfill` loads, and the gpt-6-luna merges loaded
+    the same way, dated from the frozen payloads."""
     from backend.data_upsert import store
     from backend.llm.forecast import noise as forecast_noise
 
@@ -233,7 +239,7 @@ def test_the_noise_floor_loader_reads_the_stored_merges(monkeypatch):
     assert luna == {c: scorer_bench.load_reference(c)["all_merges_score_12m"] for c in scorer_bench.COUNTRIES}
 
 
-def test_the_exported_articles_are_the_ones_eli_labelled():
+def test_the_exported_articles_are_the_ones_eli_labelled() -> None:
     rows = gate_bench.load_rows()
     assert len(rows) == 60
     assert sorted(r["id"] for r in rows) == [f"b{i:02d}" for i in range(1, 31)] + [f"h{i:02d}" for i in range(1, 31)]

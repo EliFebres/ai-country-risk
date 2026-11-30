@@ -1,9 +1,6 @@
 """Shared helpers for the suite: stored fixtures, a recording cursor, a fake model.
 
-Nothing here reaches a service. The fakes stand in at the boundaries the
-product code already has: ``db.connect`` (a connection whose cursor records
-every statement), and the ``structured`` client that ``score_country`` and
-``digest_text`` accept (scripted replies).
+The fakes stand in at boundaries the product already has: ``db.connect`` and the ``structured`` client.
 """
 
 from __future__ import annotations
@@ -11,23 +8,27 @@ from __future__ import annotations
 import contextlib
 import datetime as dt
 import json
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any
+
+import pytest
 
 BACKEND = Path(__file__).resolve().parents[1]
 #: Test-only fixtures. Copies of measurement files keep their measurement
-#: folder's layout (`step6/gate.json` was `backend/measurements/step6/gate.json`,
-#: at git tag `v2-research-archive`); the freeze test's are under `freeze/`.
+#: folder's layout (archived at git tag `v2-research-archive`); the freeze
+#: test's are under `freeze/`.
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 #: What the benchmark, the canary and the noise-floor loader read, one copy.
 BENCHMARK_FIXTURES = BACKEND / "benchmark" / "fixtures"
 
 
 @contextlib.contextmanager
-def logging_restored():
-    """Whatever a test does to logging (`main.main` calls `log.configure()`)
-    is undone after it: the root logger's handlers and level, and the level of
-    every logger the one setup touches."""
+def logging_restored() -> Iterator[None]:
+    """Undo whatever a test does to logging (`main.main` calls `log.configure()`).
+
+    Restores the root logger's handlers and level, and every logger the one setup quiets.
+    """
     import logging
 
     from backend.util import log
@@ -45,14 +46,17 @@ def logging_restored():
 
 
 def load_json(path: Path) -> Any:
+    """Return the decoded JSON file at `path`."""
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def load_jsonl(path: Path) -> List[Dict[str, Any]]:
+def load_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Return one decoded object per non-blank line of the JSONL file at `path`."""
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def squash(sql: str) -> str:
+    """Collapse every run of whitespace in `sql` to one space."""
     return " ".join(sql.split())
 
 
@@ -60,75 +64,87 @@ class FakeCursor:
     """Records every statement; answers from a script.
 
     ``answers`` maps a substring of the SQL to what ``fetchone``/``fetchall``
-    return after a statement containing it. The first matching substring
-    wins; an unmatched query fetches ``None`` / ``[]``.
+    return after a statement containing it (a value, or a callable of the SQL
+    and its params). The first matching substring wins; an unmatched query
+    fetches ``None`` / ``[]``.
     """
 
-    def __init__(self, answers: Optional[Dict[str, Any]] = None):
-        self.executed: List[tuple] = []
+    def __init__(self, answers: dict[str, Any] | None = None) -> None:
+        self.executed: list[tuple] = []
         self.answers = answers or {}
-        self._last = None
+        self._last: str | None = None
         self.rowcount = 1
 
-    def execute(self, sql, params=None):
+    def execute(self, sql: str, params: Any = None) -> None:
+        """Record the statement, whitespace squashed, with its params."""
         self.executed.append((squash(sql), params))
         self._last = squash(sql)
 
-    def _answer(self):
+    def _answer(self) -> Any:
+        """Return the scripted answer for the last statement, or None."""
         for needle, value in self.answers.items():
             if self._last and needle in self._last:
                 return value(self._last, self.executed[-1][1]) if callable(value) else value
         return None
 
-    def fetchone(self):
+    def fetchone(self) -> Any:
+        """Return the first row of the scripted answer, or None."""
         got = self._answer()
         if isinstance(got, list):
             return got[0] if got else None
         return got
 
-    def fetchall(self):
+    def fetchall(self) -> list[Any]:
+        """Return the scripted answer as a list of rows."""
         got = self._answer()
         if got is None:
             return []
         return got if isinstance(got, list) else [got]
 
-    def __enter__(self):
+    def __enter__(self) -> FakeCursor:
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(self, *exc: object) -> bool:
         return False
 
-    def sql(self, needle: str = "") -> List[str]:
+    def sql(self, needle: str = "") -> list[str]:
+        """Return every executed statement containing `needle`, in order."""
         return [s for s, _ in self.executed if needle in s]
 
 
 class FakeConn:
-    def __init__(self, cur: FakeCursor):
+    """A connection that hands out one `FakeCursor` and records commit and rollback."""
+
+    def __init__(self, cur: FakeCursor) -> None:
         self.cur = cur
         self.committed = False
         self.rolled_back = False
         self.autocommit = True
 
-    def cursor(self, *a, **kw):
+    def cursor(self, *a: Any, **kw: Any) -> FakeCursor:
+        """Return the one recording cursor."""
         return self.cur
 
-    def commit(self):
+    def commit(self) -> None:
+        """Record a commit."""
         self.committed = True
 
-    def rollback(self):
+    def rollback(self) -> None:
+        """Record a rollback."""
         self.rolled_back = True
 
-    def close(self):
+    def close(self) -> None:
+        """Do nothing: there is nothing to close."""
         pass
 
-    def __enter__(self):
+    def __enter__(self) -> FakeConn:
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(self, *exc: object) -> bool:
         return False
 
 
-def fake_db(monkeypatch, cur: Optional[FakeCursor] = None) -> FakeCursor:
+def fake_db(monkeypatch: pytest.MonkeyPatch, cur: FakeCursor | None = None) -> FakeCursor:
     """Route every ``db.connect`` in the backend to one recording cursor."""
     from backend.util import db
 
@@ -146,19 +162,21 @@ class DuckCursor:
     psycopg2 returns ``jsonb``. No server, no socket.
     """
 
-    def __init__(self, con):
+    def __init__(self, con: Any) -> None:
         self.con = con
         self.rowcount = -1
-        self._rows: List[tuple] = []
-        self.executed: List[str] = []
+        self._rows: list[tuple] = []
+        self.executed: list[str] = []
 
     @staticmethod
-    def _param(p):
+    def _param(p: Any) -> Any:
+        """Return a parameter as DuckDB takes it: a psycopg2 `Json` as its text."""
         if hasattr(p, "adapted"):                 # psycopg2.extras.Json
             return json.dumps(p.adapted, default=str)
         return p
 
-    def execute(self, sql, params=None):
+    def execute(self, sql: str, params: Any = None) -> None:
+        """Run the statement, keep its rows (JSON decoded) and set `rowcount` for a write."""
         text = sql.replace("%s", "?")
         self.executed.append(squash(text))
         args = [self._param(p) for p in (params or ())]
@@ -178,40 +196,51 @@ class DuckCursor:
             rows = []
         self._rows = rows
 
-    def fetchone(self):
+    def fetchone(self) -> tuple | None:
+        """Return the first row of the last statement, or None."""
         return self._rows[0] if self._rows else None
 
-    def fetchall(self):
+    def fetchall(self) -> list[tuple]:
+        """Return every row of the last statement."""
         return list(self._rows)
 
-    def __enter__(self):
+    def __enter__(self) -> DuckCursor:
         return self
 
-    def __exit__(self, *exc):
+    def __exit__(self, *exc: object) -> bool:
         return False
 
 
 class DuckConn:
-    def __init__(self, con):
+    """A psycopg2-shaped connection over an in-process DuckDB."""
+
+    def __init__(self, con: Any) -> None:
         self.con = con
         self.autocommit = True
 
-    def cursor(self, *a, **kw):
+    def cursor(self, *a: Any, **kw: Any) -> DuckCursor:
+        """Return a fresh cursor over the shared DuckDB connection."""
         return DuckCursor(self.con)
 
-    def commit(self):
+    def commit(self) -> None:
+        """Do nothing: DuckDB here autocommits."""
         pass
 
-    def rollback(self):
+    def rollback(self) -> None:
+        """Do nothing: DuckDB here autocommits."""
         pass
 
-    def close(self):
+    def close(self) -> None:
+        """Do nothing: the DuckDB connection outlives each use."""
         pass
 
 
-def duck_db(monkeypatch, *tables: str):
-    """Create `tables` (from `schema.TABLES`) in a fresh in-memory DuckDB and
-    route every ``db.connect`` to it. Returns the DuckDB connection."""
+def duck_db(monkeypatch: pytest.MonkeyPatch, *tables: str) -> Any:
+    """Create `tables` (from `schema.TABLES`) in a fresh in-memory DuckDB and route ``db.connect`` to it.
+
+    Returns:
+        The DuckDB connection.
+    """
     import re
 
     import duckdb
@@ -234,7 +263,8 @@ def duck_db(monkeypatch, *tables: str):
 class Raw:
     """What LangChain's ``include_raw`` puts under ``raw``."""
 
-    def __init__(self, finish="stop", input_tokens=100, output_tokens=50, reasoning=0, cached=0):
+    def __init__(self, finish: str = "stop", input_tokens: int = 100, output_tokens: int = 50,
+                 reasoning: int = 0, cached: int = 0) -> None:
         self.response_metadata = {"finish_reason": finish, "model_name": "fake"}
         self.usage_metadata = {
             "input_tokens": input_tokens, "output_tokens": output_tokens,
@@ -250,11 +280,12 @@ class FakeStructured:
     or an exception instance to raise. ``prompts`` keeps every message list.
     """
 
-    def __init__(self, script: Iterable[Any]):
+    def __init__(self, script: Iterable[Any]) -> None:
         self.script = list(script)
-        self.prompts: List[Any] = []
+        self.prompts: list[Any] = []
 
-    def invoke(self, messages):
+    def invoke(self, messages: Any) -> dict[str, Any]:
+        """Record the messages and return (or raise) the next scripted item."""
         self.prompts.append(messages)
         item = self.script.pop(0)
         if isinstance(item, BaseException):
@@ -265,9 +296,8 @@ class FakeStructured:
 
 # --- answers in the scorer's shape -------------------------------------------
 
-def blank_answer(**questions) -> Dict[str, Any]:
-    """A validated-answer dict: every question null unless given as ``Q=level``
-    or ``Q=(level, [evidence])``."""
+def blank_answer(**questions: Any) -> dict[str, Any]:
+    """Return a validated-answer dict: every question null unless given as ``Q=level`` or ``Q=(level, [evidence])``."""
     from backend.llm import instrument
 
     out = {"questions": {}, "scheduled_events": [], "condition_flags": {f: False for f in instrument.CONDITION_FLAGS},
@@ -282,8 +312,8 @@ def blank_answer(**questions) -> Dict[str, Any]:
     return out
 
 
-def raw_answer(run_date: dt.date, **over) -> Dict[str, Any]:
-    """An unvalidated model answer (questions at the top level)."""
+def raw_answer(run_date: dt.date, **over: Any) -> dict[str, Any]:
+    """Return an unvalidated model answer (questions at the top level), with `over` applied."""
     from backend.llm import instrument
 
     base = {qid: {"evidence": [], "quote": "", "note": "", "level": None} for qid in instrument.QUESTION_IDS}
@@ -294,12 +324,14 @@ def raw_answer(run_date: dt.date, **over) -> Dict[str, Any]:
     return base
 
 
-def calls_from(answers: List[Dict[str, Any]]) -> Callable[[int], Dict[str, Any]]:
-    """A ``call_fn`` for ``combine.run_scoring`` that serves answers in order and
-    records how many were asked for."""
-    asked: List[int] = []
+def calls_from(answers: list[dict[str, Any]]) -> Callable[[int], dict[str, Any]]:
+    """Return a ``call_fn`` for ``combine.run_scoring`` that serves `answers` in order.
 
-    def call(i):
+    The returned function records each index it was asked for in its ``asked`` attribute.
+    """
+    asked: list[int] = []
+
+    def call(i: int) -> dict[str, Any]:
         asked.append(i)
         return {"answer": answers[i], "failed": None}
 

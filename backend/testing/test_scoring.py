@@ -1,12 +1,13 @@
-"""The scoring rule, read from the side of whoever reads a score.
+"""The scoring rule (`combine.combine`, shared by the run, the replay and every measurement), from a score's reader.
 
-`combine.combine` is the one path the weekly run, the replay and every
-measurement share. These tests pin what its output means: the worked Kuwait
-example item by item, Rule A, the ledger blend, the composite weights, edge
-staying out, and the event adjustment to `score_3m`.
+The worked Kuwait example, Rule A, the ledger blend, the composite weights, edge staying out, the `score_3m` events.
 """
 
+from __future__ import annotations
+
 import datetime as dt
+from collections.abc import Iterable
+from typing import Any
 
 import pytest
 
@@ -17,7 +18,9 @@ from backend.llm import instrument
 RUN = dt.date(2026, 9, 27)
 
 
-def _combine(answer, data_scores, ids=("a1",)):
+def _combine(answer: dict[str, Any], data_scores: dict[str, float | None],
+             ids: Iterable[str] = ("a1",)) -> dict[str, Any]:
+    """Return `combine` on `answer` with the given ledger data scores and no indicators."""
     return combine.combine(
         answer=answer,
         data={"data_scores": data_scores, "indicators": {}, "n_by_ledger": {}},
@@ -30,14 +33,9 @@ def _combine(answer, data_scores, ids=("a1",)):
 KW_CALLS = (0, 1, 3, 7, 13, 14)  # the six of fifteen step 5d calls that scored 38
 
 
-def test_kuwait_worked_example_scores_38():
-    """Kuwait's frozen-payload call from step 5d, every step of the arithmetic.
-
-    Anyone can read the scoring rule from this test: indicator -> scale ->
-    ledger data mean; level -> 25 × level, null -> the ledger's data score ->
-    ledger news mean; half data, half news; 0.4 friction + 0.4 order + 0.2
-    information, edge at weight 0; round half up.
-    """
+def test_kuwait_worked_example_scores_38() -> None:
+    """Kuwait's stored step 5d call: indicator -> scale -> ledger data mean; level -> 25 × level (null -> data score)
+    -> news mean; half data, half news; 0.4 friction + 0.4 order + 0.2 information, edge 0; round half up."""
     table = support.load_json(support.FIXTURES / "freeze" / "step5d" / "data_table.json")["countries"]["KW"]
     calls = {r["i"]: r for r in support.load_jsonl(support.FIXTURES / "freeze" / "step5d" / "calls" / "full_KW.jsonl")}
 
@@ -104,7 +102,7 @@ def test_kuwait_worked_example_scores_38():
     # no data and nothing answered: no news score at all
     ({}, None, None, 0),
 ])
-def test_null_question_takes_ledger_data_score(levels, data, expected, from_data):
+def test_null_question_takes_ledger_data_score(levels: Any, data: Any, expected: Any, from_data: Any) -> None:
     answer = support.blank_answer(**levels)
     news = combine.news_scores(answer["questions"], {"friction": data})["friction"]
     assert news["score"] == expected
@@ -117,7 +115,7 @@ def test_null_question_takes_ledger_data_score(levels, data, expected, from_data
     (None, 60.0, 60.0, "news_only"),
     (None, None, None, "none"),
 ])
-def test_a_ledger_is_half_data_half_news_or_the_half_that_exists(data, news, expected, mode):
+def test_a_ledger_is_half_data_half_news_or_the_half_that_exists(data: Any, news: Any, expected: Any, mode: str) -> None:
     assert instrument.SCORING["ledger_weights"] == {"data": 0.5, "news": 0.5}
     got = combine.ledger_scores({"order": data}, {"order": {"score": news}})["order"]
     assert (got["score"], got["mode"]) == (expected, mode)
@@ -132,7 +130,7 @@ def test_a_ledger_is_half_data_half_news_or_the_half_that_exists(data, news, exp
     # half up, not banker's: 0.4×46.25 + 0.4×46.25 + 0.2×47.5 = 46.5 -> 47
     ({"friction": 46.25, "order": 46.25, "information": 47.5}, 47, False),
 ])
-def test_the_composite_is_weighted_40_40_20_and_renormalises_over_present_ledgers(ledgers, score_12m, renormalised):
+def test_the_composite_is_weighted_40_40_20_and_renormalises_over_present_ledgers(ledgers: Any, score_12m: int, renormalised: bool) -> None:
     for edge in (0.0, 100.0, None):
         rows = {k: {"score": v} for k, v in ledgers.items()}
         rows["edge"] = {"score": edge}
@@ -142,7 +140,7 @@ def test_the_composite_is_weighted_40_40_20_and_renormalises_over_present_ledger
         assert "edge" not in got["weights_used"]
 
 
-def test_edge_never_enters_the_composite():
+def test_edge_never_enters_the_composite() -> None:
     """Edge is scored and stored for the exposure cards; it moves no score."""
     assert instrument.SCORING["composite_weights"]["edge"] == 0
     base = {"friction": 30.0, "order": 30.0, "information": 30.0}
@@ -165,7 +163,7 @@ def test_edge_never_enters_the_composite():
     (["up", "down", "unclear"], 0),       # unclear counts 0
     (["up", "unclear", "unclear"], 3),
 ])
-def test_scheduled_events_move_score_3m_by_3_each_capped_at_9(directions, delta):
+def test_scheduled_events_move_score_3m_by_3_each_capped_at_9(directions: Any, delta: int) -> None:
     answer = support.blank_answer()
     answer["scheduled_events"] = [
         {"article_id": "a1", "date": "2026-10-10", "event": f"e{i}", "question": "O2", "direction": d}
@@ -181,7 +179,7 @@ def test_scheduled_events_move_score_3m_by_3_each_capped_at_9(directions, delta)
     (98.0, ["up"] * 3, 100),   # 98 + 9 is clamped to 100
     (2.0, ["down"] * 3, 0),    # 2 - 9 is clamped to 0
 ])
-def test_score_3m_stays_on_the_0_to_100_scale(level_score, events, score_3m):
+def test_score_3m_stays_on_the_0_to_100_scale(level_score: Any, events: Any, score_3m: int) -> None:
     answer = support.blank_answer()
     answer["scheduled_events"] = [
         {"article_id": "a1", "date": "2026-10-10", "event": f"e{i}", "question": "O2", "direction": d}
