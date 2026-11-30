@@ -7,6 +7,8 @@
   display: flex;
   gap: 16px;
   padding: 10px 14px;
+  /* The bar is a size container, so its columns can be sized from its height (cqh units). */
+  container-type: size;
 }
 
 .column {
@@ -16,8 +18,13 @@
   min-width: 0;
 }
 
+/* The live news box is always 16:9 and as tall as the bar allows, like the original dashboard's
+   live TV pane: its height is the bar's inner height less the column's head row and gap
+   (--live-head), and its width follows at 16:9. Capped at 40 % of the bar so the alerts always
+   keep room. */
 .live {
-  flex: 0 0 320px;
+  --live-head: 16px;
+  flex: 0 0 min(calc((100cqh - var(--live-head)) * 16 / 9), 40%);
 }
 
 .alerts {

@@ -24,13 +24,15 @@
   position: relative;
 }
 
-/* Row 1 is as tall as the left sidebar; the right sidebar stretches to it; the bottom bar
-   takes everything left. */
+/* Two rows: the sidebars (as tall as the taller sidebar's content; both stretch to it), then the
+   bottom bar, which takes all the height the sidebars do not (never less than its minimum), so
+   the two always meet. */
 .grid {
+  --bottom-bar-min: 100px;
   position: absolute;
   inset: 0;
   display: grid;
   grid-template-columns: 420px minmax(0, 1fr) 400px;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(var(--bottom-bar-min), 1fr);
   pointer-events: none;
 }

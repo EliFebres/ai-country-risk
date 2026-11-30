@@ -3,7 +3,8 @@
 .panel {
   grid-column: 1;
   grid-row: 1;
-  align-self: start;
+  /* Both sidebars stretch to the taller one's content, so they always end on the same line. */
+  align-self: stretch;
   width: 420px;
   display: flex;
   flex-direction: column;
