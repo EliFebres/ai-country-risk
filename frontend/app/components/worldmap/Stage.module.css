@@ -17,3 +17,29 @@
 .overlay {
   pointer-events: none;
 }
+
+/* The stage's content. It breathes once (scale .995 to 1) when fullscreen is entered or left. */
+.content {
+  position: absolute;
+  inset: 0;
+}
+
+.content[data-breath='odd'] {
+  animation: stage-breath-a 300ms var(--ease-enter);
+}
+
+.content[data-breath='even'] {
+  animation: stage-breath-b 300ms var(--ease-enter);
+}
+
+@keyframes stage-breath-a {
+  from {
+    transform: scale(0.995);
+  }
+}
+
+@keyframes stage-breath-b {
+  from {
+    transform: scale(0.995);
+  }
+}

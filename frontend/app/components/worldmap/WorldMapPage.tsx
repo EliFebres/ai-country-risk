@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { MotionConfig } from 'motion/react';
-import { timelineVars } from '@/app/lib/worldmap/animation';
+import { D, timelineVars } from '@/app/lib/worldmap/animation';
 import { getCountryDetail, getWorldSnapshot, LATEST_WEEK_INDEX } from '@/app/lib/worldmap/data';
 import type { WorldSnapshot } from '@/app/lib/worldmap/types';
 import { Atmosphere, Background } from './Background';
@@ -12,8 +12,9 @@ import { Header } from './header/Header';
 import { WeekPicker } from './header/WeekPicker';
 import { CountryPanel } from './left/CountryPanel';
 import { LoadProvider } from './LoadContext';
+import { NarrowScreenGate } from './NarrowScreenGate';
 import { WorldPanel } from './right/WorldPanel';
-import { Stage, useStageScale } from './Stage';
+import { Stage, useFullscreenChanges, useStageScale } from './Stage';
 import { UiLayer } from './UiLayer';
 import { useLoadSequence } from './useLoadSequence';
 import styles from './WorldMapPage.module.css';
@@ -25,6 +26,30 @@ const MapLayer = dynamic(() => import('./map/MapLayer'), { ssr: false });
 const TIMELINE_STYLE = timelineVars() as CSSProperties;
 
 /**
+ * The week the picker shows and the week whose data is on screen. The data follows the picker
+ * after the header's sweep has run (ANIMATION_SPEC section 3, week picker change).
+ */
+function useWeek(reduced: boolean) {
+  const [pickedWeek, setPickedWeek] = useState(LATEST_WEEK_INDEX);
+  const [shownWeek, setShownWeek] = useState(LATEST_WEEK_INDEX);
+  const [changes, setChanges] = useState(0);
+  const timer = useRef<number | undefined>(undefined);
+
+  const changeWeek = useCallback(
+    (weekIndex: number) => {
+      setPickedWeek(weekIndex);
+      setChanges((count) => count + 1);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setShownWeek(weekIndex), reduced ? 0 : D.weekSweep);
+    },
+    [reduced],
+  );
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  return { pickedWeek, shownWeek, changes, changeWeek };
+}
+
+/**
  * The World Map page: its layers back to front (background, map, glows and grid, UI), the
  * week and selection state, and the load sequence.
  *
@@ -33,18 +58,21 @@ const TIMELINE_STYLE = timelineVars() as CSSProperties;
 export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
   const { flags, load } = useLoadSequence();
   useStageScale();
+  const fullscreenChanges = useFullscreenChanges();
 
-  const [weekIndex, setWeekIndex] = useState(LATEST_WEEK_INDEX);
+  const { pickedWeek, shownWeek, changes, changeWeek } = useWeek(load.reduced);
   const snapshot = useMemo(
-    () => (weekIndex === LATEST_WEEK_INDEX ? initial : getWorldSnapshot(weekIndex)),
-    [initial, weekIndex],
+    () => (shownWeek === LATEST_WEEK_INDEX ? initial : getWorldSnapshot(shownWeek)),
+    [initial, shownWeek],
   );
+
   /** The country the visitor picked; null means the snapshot's own selected country. */
   const [picked, setPicked] = useState<string | null>(null);
+  const deselect = useCallback(() => setPicked(null), []);
   const selected = picked ?? snapshot.selected;
   const detail = useMemo(
-    () => (selected === snapshot.selected ? snapshot.selected_detail : getCountryDetail(selected, weekIndex)),
-    [snapshot, selected, weekIndex],
+    () => (selected === snapshot.selected ? snapshot.selected_detail : getCountryDetail(selected, shownWeek)),
+    [snapshot, selected, shownWeek],
   );
 
   return (
@@ -54,8 +82,15 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
           <Stage>
             <Background />
           </Stage>
-          <MapLayer clock={flags.clock} countries={snapshot.countries} selected={selected} onSelect={setPicked} />
-          <Stage overlay>
+          <MapLayer
+            clock={flags.clock}
+            countries={snapshot.countries}
+            selected={selected}
+            focus={picked}
+            onSelect={setPicked}
+            onDeselect={deselect}
+          />
+          <Stage overlay breath={fullscreenChanges}>
             <Atmosphere />
             <UiLayer
               header={
@@ -63,8 +98,8 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                   info={snapshot.header}
                   active="map"
                   detailIso2={selected}
-                  weekPicker={<WeekPicker weeks={snapshot.weeks} weekIndex={weekIndex} onChange={setWeekIndex} />}
-                  sweepKey={weekIndex === LATEST_WEEK_INDEX ? undefined : snapshot.run_date}
+                  weekPicker={<WeekPicker weeks={snapshot.weeks} weekIndex={pickedWeek} onChange={changeWeek} />}
+                  sweepKey={changes ? String(changes) : undefined}
                 />
               }
             >
@@ -79,6 +114,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               <BottomBar data={snapshot.bottom} />
             </UiLayer>
           </Stage>
+          <NarrowScreenGate />
         </div>
       </LoadProvider>
     </MotionConfig>

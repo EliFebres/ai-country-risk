@@ -201,6 +201,40 @@ Decisions:
 
 ## Phase 9: map interaction and updates
 
+Built: camera moves in `useMapViewport` (`panTo`, `reset`; drag and wheel zoom are MapLibre's own, default to 4x,
+bounded to the design's latitude range), selection and deselection in `WorldMapPage` and `MapLayer`, the week change
+(`useWeek`: the picker changes at once, the header sweep runs, then the data follows), the fullscreen breath, and
+`scripts/design/states.mjs`, which captures every interactive state for the review pack.
+
+Saw:
+
+- `states/selected-ES.png`: after clicking Spain the map is zoomed 2x with Spain's marker (with the selected rings) in
+  the middle of the free region, the left sidebar reads SPAIN ES CHAOTIC 0.86 with its own flag, sparkline, gauges and
+  summary, and nothing else moved.
+- `states/week-sep-21.png`: after picking SEP 21, 2026 every number, marker arc and color, the distribution ticks, the
+  band bar (26 / 16 / 15), the category bars, both lists, the alert order and the market changes show the perturbed
+  week; captions read WK OF SEP 21 and the world sparkline's dates moved to JUN 08 and SEP 21.
+- `states/after-escape.png` against the default frame: 0.151 % mismatch (antialiasing of map lines), so select then
+  Escape returns to the reference framing.
+- `states/hover-marker.png`: Spain's marker is enlarged and raised above Portugal's, with the chip `SPAIN 0.86 +0.01`.
+
+Decisions:
+
+- With MapLibre there is no pointer math to divide by `--s`: the map is unscaled, and `panTo` multiplies its focus
+  offset by `--s`. `FOCUS_OFFSET` (10, -65 design px from the viewport center) is the middle of the free region.
+- A click on the empty map deselects; it leaves the camera alone when nothing was picked, so exploring by hand is not
+  undone by a stray click. Escape and double-click always return to the default framing.
+- Selecting the snapshot's own country (Portugal) by clicking it pans to it like any other; Escape goes back.
+- Week data is applied `D.weekSweep` (500 ms) after the picker changes, so the sweep reads as the cause of the update.
+- The sample's AI summary for Portugal is one fixed text, so it still says 0.63 in other weeks. That is sample data,
+  not a bug in the page.
+
 ## Phase 10: narrow-screen gate
+
+Built: `NarrowScreenGate.tsx` with `MIN_DESKTOP_WIDTH = 1200` and a live width readout; it sits outside the stage, so
+its sizes are real pixels.
+
+Saw: `states/gate-1000x800.png` and `states/gate-1199x800.png` show the gate (readouts `VIEWPORT 1000 PX // NEEDS 1200`
+and `VIEWPORT 1199 PX // NEEDS 1200`) over the blurred page; `states/nogate-1200x800.png` shows the page with no gate.
 
 ## Phase 11: choreography, reduced motion, performance, cleanup, review pack

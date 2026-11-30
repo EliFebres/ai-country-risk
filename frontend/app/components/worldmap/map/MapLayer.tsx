@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { COUNTRY_COORDS } from '@/app/lib/country-coords';
 import type { CountrySummary } from '@/app/lib/worldmap/types';
 import { useLoad } from '../LoadContext';
 import { Markers } from './Markers';
@@ -16,7 +17,11 @@ type MapLayerProps = {
   countries: Record<string, CountrySummary>;
   /** ISO2 of the selected country. */
   selected: string;
+  /** ISO2 the visitor picked, which the camera moves to; null is the default framing. */
+  focus: string | null;
   onSelect: (iso2: string) => void;
+  /** The visitor clicked the empty map or pressed Escape. */
+  onDeselect: () => void;
 };
 
 /**
@@ -24,12 +29,42 @@ type MapLayerProps = {
  * It fills the viewport and sits outside the scaled stage (a scaled WebGL canvas would blur);
  * everything drawn over the map multiplies its sizes by `--s` instead.
  *
+ * Drag pans and the wheel zooms. Selecting a country moves the camera to it; a double-click or
+ * Escape returns to the default framing; Escape or a click on the empty map also deselects.
  */
-export default function MapLayer({ clock, countries, selected, onSelect }: MapLayerProps) {
+export default function MapLayer({ clock, countries, selected, focus, onSelect, onDeselect }: MapLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { started } = useLoad();
-  const { map, ready } = useMapViewport(containerRef);
+  const { map, ready, panTo, reset } = useMapViewport(containerRef);
   const revealed = started && ready;
+
+  // The camera follows the picked country. Skipped on mount: the page opens on the default framing.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (focus && COUNTRY_COORDS[focus]) panTo(COUNTRY_COORDS[focus]);
+    else reset();
+  }, [focus, panTo, reset]);
+
+  useEffect(() => {
+    if (!map) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      reset();
+      onDeselect();
+    };
+    map.on('click', onDeselect);
+    map.on('dblclick', reset);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      map.off('click', onDeselect);
+      map.off('dblclick', reset);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [map, reset, onDeselect]);
 
   return (
     <div className={styles.layer} data-revealed={revealed}>
