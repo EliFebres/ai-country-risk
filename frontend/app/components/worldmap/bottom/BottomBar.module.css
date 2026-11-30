@@ -33,9 +33,13 @@
   flex: 3 1 0;
 }
 
-.events,
-.markets {
+.events {
   flex: 2 1 0;
+}
+
+/* Five columns (Asset, Last, 1D, 1Q, YTD) need as much room as the alerts. */
+.markets {
+  flex: 3 1 0;
 }
 
 .head {

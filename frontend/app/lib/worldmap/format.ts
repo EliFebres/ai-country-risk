@@ -27,8 +27,36 @@ export function deltaTone(delta: number): 'accent' | 'teal' | 'dim' {
   return delta > 0 ? 'accent' : 'teal';
 }
 
-/** A market change in percent: `+0.4%`, `-1.8%`. */
-export const formatPercent = (pct: number): string => `${pct >= 0 ? '+' : '-'}${Math.abs(pct).toFixed(1)}%`;
+/** Locale for prices, fixed so thousands separators do not change with the visitor's settings. */
+const PRICE_LOCALE = 'en-US';
+
+/**
+ * A market price as the original dashboard's Prices pane wrote it: a yield with two decimals
+ * and a percent sign, prices of 1,000 and up with separators and one decimal, prices from 1 with
+ * two decimals, smaller prices with four. Missing: a dash.
+ *
+ * @param px - The price or yield.
+ * @param isYield - The price is a bond yield in percent.
+ */
+export function formatPrice(px: number | null, isYield: boolean): string {
+  if (px === null) return '-';
+  if (isYield) return `${px.toFixed(2)}%`;
+  if (px >= 1000) return px.toLocaleString(PRICE_LOCALE, { maximumFractionDigits: 1 });
+  if (px >= 1) return px.toFixed(2);
+  return px.toFixed(4);
+}
+
+/**
+ * A market change: `+0.42%` for prices, `+0.04` (points) for bond yields. Missing: a dash.
+ *
+ * @param change - The change, in percent (or points for yields).
+ * @param isYield - The row is a bond yield.
+ */
+export function formatPriceChange(change: number | null, isYield: boolean): string {
+  if (change === null) return '-';
+  const signed = `${change >= 0 ? '+' : ''}${change.toFixed(2)}`;
+  return isYield ? signed : `${signed}%`;
+}
 
 /** Split an ISO date (`2026-10-19`) into numbers without going through a time zone. */
 function parts(iso: string): { year: number; month: number; day: number } {

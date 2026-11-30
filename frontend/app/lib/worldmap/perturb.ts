@@ -24,6 +24,8 @@ const MAX_HISTORY_STEP = 0.03;
 const MAX_LEVEL_MOVE = 0.3;
 /** Largest move of a market's daily change between weeks, in percentage points. */
 const MAX_MARKET_MOVE = 1.2;
+/** Largest move of a bond yield's daily change between weeks, in points. */
+const MAX_YIELD_MOVE = 0.06;
 /** Rows in each of the highest / lowest lists. */
 const LIST_SIZE = 7;
 /** Points in every sparkline. */
@@ -149,7 +151,10 @@ export function perturbSnapshot(latest: WorldSnapshot, weekIndex: number): World
   );
   const markets = latest.bottom.markets.map((market) => ({
     ...market,
-    change_pct: round1(market.change_pct + spread(random, MAX_MARKET_MOVE)),
+    chg:
+      market.chg === null
+        ? null
+        : round2(market.chg + spread(random, market.is_yield ? MAX_YIELD_MOVE : MAX_MARKET_MOVE)),
   }));
 
   const snapshot: WorldSnapshot = {

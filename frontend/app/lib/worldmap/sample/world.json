@@ -776,40 +776,213 @@
   ],
   "markets": [
    {
-    "ticker": "EWZ",
-    "name": "Brazil",
-    "last": "31.42",
-    "change_pct": -1.8
+    "symbol": "SP500",
+    "label": "S&P 500",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 6812.4,
+    "chg": 0.42,
+    "q": 3.1,
+    "ytd": 15.8,
+    "sort_order": 0
    },
    {
-    "ticker": "TUR",
-    "name": "Turkey",
-    "last": "38.07",
-    "change_pct": -2.6
+    "symbol": "RUS3000",
+    "label": "Russell 3000",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 3912.75,
+    "chg": 0.37,
+    "q": 2.8,
+    "ytd": 14.2,
+    "sort_order": 1
    },
    {
-    "ticker": "EWG",
-    "name": "Germany",
-    "last": "37.95",
-    "change_pct": 0.4
+    "symbol": "ACWI",
+    "label": "ACWI",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 138.62,
+    "chg": 0.28,
+    "q": 2.4,
+    "ytd": 16.9,
+    "sort_order": 2
    },
    {
-    "ticker": "EWJ",
-    "name": "Japan",
-    "last": "78.10",
-    "change_pct": 0.9
+    "symbol": "ACWX",
+    "label": "ACWX",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 66.14,
+    "chg": 0.11,
+    "q": 1.9,
+    "ytd": 19.3,
+    "sort_order": 3
    },
    {
-    "ticker": "INDA",
-    "name": "India",
-    "last": "52.33",
-    "change_pct": -0.3
+    "symbol": "EEM",
+    "label": "EEM",
+    "asset_class": "stocks",
+    "is_yield": false,
+    "px": 52.87,
+    "chg": -0.64,
+    "q": 3.6,
+    "ytd": 22.4,
+    "sort_order": 4
    },
    {
-    "ticker": "EWW",
-    "name": "Mexico",
-    "last": "58.61",
-    "change_pct": 0.6
+    "symbol": "US2Y",
+    "label": "US 2Y",
+    "asset_class": "bonds",
+    "is_yield": true,
+    "px": 3.58,
+    "chg": -0.03,
+    "q": -0.21,
+    "ytd": -0.66,
+    "sort_order": 5
+   },
+   {
+    "symbol": "US10Y",
+    "label": "US 10Y",
+    "asset_class": "bonds",
+    "is_yield": true,
+    "px": 4.12,
+    "chg": 0.02,
+    "q": -0.08,
+    "ytd": -0.45,
+    "sort_order": 6
+   },
+   {
+    "symbol": "US30Y",
+    "label": "US 30Y",
+    "asset_class": "bonds",
+    "is_yield": true,
+    "px": 4.71,
+    "chg": 0.04,
+    "q": 0.05,
+    "ytd": -0.07,
+    "sort_order": 7
+   },
+   {
+    "symbol": "BTC",
+    "label": "BTC",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 118420,
+    "chg": 1.85,
+    "q": 6.4,
+    "ytd": 26.3,
+    "sort_order": 8
+   },
+   {
+    "symbol": "ETH",
+    "label": "ETH",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 4312.6,
+    "chg": 2.41,
+    "q": 9.8,
+    "ytd": 28.9,
+    "sort_order": 9
+   },
+   {
+    "symbol": "SOL",
+    "label": "SOL",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 214.38,
+    "chg": -1.12,
+    "q": 12.6,
+    "ytd": 13.4,
+    "sort_order": 10
+   },
+   {
+    "symbol": "XRP",
+    "label": "XRP",
+    "asset_class": "crypto",
+    "is_yield": false,
+    "px": 2.7841,
+    "chg": -0.58,
+    "q": -4.2,
+    "ytd": 32.1,
+    "sort_order": 11
+   },
+   {
+    "symbol": "GOLD",
+    "label": "Gold",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 4128.5,
+    "chg": 0.36,
+    "q": 8.9,
+    "ytd": 57.2,
+    "sort_order": 12
+   },
+   {
+    "symbol": "SILVER",
+    "label": "Silver",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 49.82,
+    "chg": 0.94,
+    "q": 12.1,
+    "ytd": 72.4,
+    "sort_order": 13
+   },
+   {
+    "symbol": "WTI",
+    "label": "WTI Crude Oil",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 61.47,
+    "chg": -1.38,
+    "q": -4.6,
+    "ytd": -14.3,
+    "sort_order": 14
+   },
+   {
+    "symbol": "BRENT",
+    "label": "Brent Crude Oil",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 65.12,
+    "chg": -1.21,
+    "q": -4.1,
+    "ytd": -12.8,
+    "sort_order": 15
+   },
+   {
+    "symbol": "NATGAS",
+    "label": "Natural Gas",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 3.42,
+    "chg": 2.15,
+    "q": 8.7,
+    "ytd": -5.9,
+    "sort_order": 16
+   },
+   {
+    "symbol": "WHEAT",
+    "label": "Wheat",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 534.25,
+    "chg": -0.42,
+    "q": -2.1,
+    "ytd": -8.6,
+    "sort_order": 17
+   },
+   {
+    "symbol": "CORN",
+    "label": "Corn",
+    "asset_class": "commodities",
+    "is_yield": false,
+    "px": 418.5,
+    "chg": 0.18,
+    "q": 1.3,
+    "ytd": -3.4,
+    "sort_order": 18
    }
   ]
  },

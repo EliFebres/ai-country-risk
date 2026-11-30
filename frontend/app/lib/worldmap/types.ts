@@ -106,15 +106,39 @@ export type CalendarEvent = {
   importance: Importance;
 };
 
-/** One market row (an ETF used as a country proxy). */
-export type Market = { ticker: string; name: string; last: string; change_pct: number };
+/**
+ * One asset row of the markets table (stocks, bonds, crypto, commodities). Mirrors `MarketPrice`
+ * in lib/risk-server.ts, read from the `market_price` table.
+ */
+export type MarketPrice = {
+  /** Stable id, for example `SP500`. */
+  symbol: string;
+  /** Display name, for example `S&P 500` or `US 10Y`. */
+  label: string;
+  asset_class: AssetClass;
+  /** Bonds: the price is a yield in percent and the changes are point differences. */
+  is_yield: boolean;
+  /** Last price (or yield). Null when the feed has none yet. */
+  px: number | null;
+  /** Change over one day, in percent (points for yields). */
+  chg: number | null;
+  /** Change since the quarter started. */
+  q: number | null;
+  /** Change since the year started. */
+  ytd: number | null;
+  /** Position within its asset class. */
+  sort_order: number;
+};
+
+/** The markets table's asset classes. */
+export type AssetClass = 'stocks' | 'bonds' | 'crypto' | 'commodities';
 
 /** The four columns of the bottom bar. */
 export type BottomBarData = {
   live_news: { label: string; live: boolean };
   alerts: Alert[];
   events: CalendarEvent[];
-  markets: Market[];
+  markets: MarketPrice[];
 };
 
 /** One week of the World Map page: everything the page shows, nothing it computes itself. */

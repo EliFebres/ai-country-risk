@@ -9,7 +9,7 @@ import { GlassPanel } from '../ui/GlassPanel';
 import { Label } from '../ui/Label';
 import { AiAlerts } from './AiAlerts';
 import { LiveNews, LiveBadge } from './LiveNews';
-import { Markets } from './Markets';
+import { Markets, marketsUp } from './Markets';
 import { UpcomingEvents } from './UpcomingEvents';
 import styles from './BottomBar.module.css';
 
@@ -43,6 +43,7 @@ function Column({ title, meta, className, at, children }: ColumnProps) {
  * the sidebars and is the only element that grows on taller screens.
  */
 export function BottomBar({ data }: { data: BottomBarData }) {
+  const { up, total } = marketsUp(data.markets);
   return (
     <GlassPanel
       as="section"
@@ -62,7 +63,7 @@ export function BottomBar({ data }: { data: BottomBarData }) {
       <Column title="Upcoming events" meta="Local time" className={styles.events} at={columnAt(2)}>
         <UpcomingEvents events={data.events} at={columnAt(2)} />
       </Column>
-      <Column title="Markets" meta="ETF proxies // labels only" className={styles.markets} at={columnAt(3)}>
+      <Column title="Markets" meta={`${up}/${total} up`} className={styles.markets} at={columnAt(3)}>
         <Markets markets={data.markets} at={columnAt(3)} />
       </Column>
     </GlassPanel>
