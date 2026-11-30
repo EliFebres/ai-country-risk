@@ -6,9 +6,10 @@
      inline script in layout.tsx before the first paint and by Stage.tsx on resize. */
   --s: 1;
   /* Multiplies every text size in the shared text components and the sidebars. 1 everywhere
-     except the two sidebars, which set it to --sidebar-text-scale (Eli: sidebar text 5 % bigger). */
+     except the sidebars and the bottom bar, which set it from their own scale below (Eli: both 5 % bigger). */
   --text-scale: 1;
   --sidebar-text-scale: 1.05;
+  --bottom-bar-text-scale: 1.05;
   /* Width of the stage in design pixels: the viewport width at the UI scale. */
   --stage-width: calc(100vw / var(--s));
 
