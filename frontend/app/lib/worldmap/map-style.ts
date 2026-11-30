@@ -18,8 +18,8 @@ const MAP_COLOR = {
 const LABEL_OPACITY = 0.85;
 /** Width of country borders, in design pixels. */
 const BORDER_WIDTH = 1.1;
-/** Country name sizes in design pixels: the largest countries, the middle ones, the rest. */
-const LABEL_SIZES = { large: 13.5, medium: 11.5, small: 10 } as const;
+/** Size of every country name, in design pixels: one size for all countries (Eli). */
+const LABEL_SIZE = 8;
 
 /**
  * The basemap style.
@@ -69,15 +69,7 @@ export function mapStyle(scale: number): StyleSpecification {
           'text-transform': 'uppercase',
           'text-letter-spacing': 0.08,
           'text-max-width': 8,
-          'text-size': [
-            'step',
-            ['get', 'rank'],
-            LABEL_SIZES.large * scale,
-            2,
-            LABEL_SIZES.medium * scale,
-            4,
-            LABEL_SIZES.small * scale,
-          ],
+          'text-size': LABEL_SIZE * scale,
         },
         paint: { 'text-color': MAP_COLOR.label, 'text-opacity': LABEL_OPACITY },
       },
