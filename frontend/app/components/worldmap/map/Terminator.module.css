@@ -71,9 +71,3 @@
 :global([data-idle='run']) .dash {
   animation: terminator-dash 12s linear infinite;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .root[data-revealed='true'] .line {
-    transition: none;
-  }
-}

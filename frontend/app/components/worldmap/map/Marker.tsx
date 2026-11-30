@@ -7,6 +7,7 @@ import { colorForRisk } from '@/app/lib/risk';
 import { deltaTone, formatDelta, formatScore } from '@/app/lib/worldmap/format';
 import type { CountrySummary } from '@/app/lib/worldmap/types';
 import { Code } from '../ui/Code';
+import { useDuration } from '../LoadContext';
 import { CountUp } from '../ui/CountUp';
 import { Label } from '../ui/Label';
 import styles from './Marker.module.css';
@@ -45,6 +46,8 @@ export function Marker({ iso2, country, selected, revealed, delay, index, onSele
   useEffect(() => {
     if (revealed) landed.current = true;
   }, [revealed]);
+
+  const arcMs = useDuration(D.markerArc);
 
   const onClick = (event: MouseEvent) => {
     // Modified clicks keep the browser's link behaviour (new tab and so on).
@@ -94,7 +97,7 @@ export function Marker({ iso2, country, selected, revealed, delay, index, onSele
               transform={`rotate(-90 ${CENTER} ${CENTER})`}
               initial={{ strokeDashoffset: CIRCUMFERENCE }}
               animate={{ strokeDashoffset: revealed ? CIRCUMFERENCE * (1 - country.score) : CIRCUMFERENCE }}
-              transition={{ duration: sec(D.markerArc), delay: sec(wait), ease: EASE.count }}
+              transition={{ duration: sec(arcMs), delay: sec(wait), ease: EASE.count }}
             />
             <circle className={styles.disc} cx={CENTER} cy={CENTER} r={DISC_RADIUS} />
             <text className={styles.score} x={CENTER} y={CENTER}>

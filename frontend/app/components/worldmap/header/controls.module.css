@@ -73,9 +73,3 @@
 .iconButton:active {
   scale: 0.98;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .select {
-    animation: none;
-  }
-}

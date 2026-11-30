@@ -68,9 +68,3 @@
   width: 34px;
   text-align: right;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .rows[data-started='true'] .fill {
-    animation: none;
-  }
-}

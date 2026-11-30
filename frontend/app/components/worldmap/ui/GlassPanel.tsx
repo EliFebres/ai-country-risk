@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { D, EASE, sec } from '@/app/lib/worldmap/animation';
-import { useLoad } from '../LoadContext';
+import { useDuration, useLoad } from '../LoadContext';
 import { CornerBrackets } from './CornerBrackets';
 import { cx } from './Label';
 import styles from './GlassPanel.module.css';
@@ -39,6 +39,7 @@ export function GlassPanel({
   'aria-label': ariaLabel,
 }: GlassPanelProps) {
   const { started } = useLoad();
+  const enterMs = useDuration(D.panel);
   const Tag = motion[as];
   return (
     <Tag
@@ -48,7 +49,7 @@ export function GlassPanel({
       style={{ '--panel-at': `${at}ms`, '--scan-period': `${scanSeconds}s` } as CSSProperties}
       initial={{ opacity: 0, x: from.x ?? 0, y: from.y ?? 0 }}
       animate={started ? { opacity: 1, x: 0, y: 0 } : undefined}
-      transition={{ duration: sec(D.panel), delay: sec(at), ease: EASE.enter }}
+      transition={{ duration: sec(enterMs), delay: sec(at), ease: EASE.enter }}
     >
       <CornerBrackets />
       <div className={styles.scan} aria-hidden="true" />

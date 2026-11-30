@@ -126,11 +126,3 @@
     transform: scaleX(0);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .block[data-started='true'] .tick,
-  .block[data-started='true'] .mean,
-  .block[data-started='true'] .segment {
-    animation: none;
-  }
-}

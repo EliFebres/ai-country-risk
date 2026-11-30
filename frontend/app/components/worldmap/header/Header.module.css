@@ -122,10 +122,3 @@
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .sweep {
-    animation: none;
-    opacity: 0;
-  }
-}

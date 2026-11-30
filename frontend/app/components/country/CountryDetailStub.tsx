@@ -39,7 +39,7 @@ export function CountryDetailStub({ iso2, name, info }: CountryDetailStubProps) 
   return (
     <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
       <LoadProvider value={load}>
-        <div className={pageStyles.page} style={TIMELINE_STYLE} data-idle={load.idle ? 'run' : 'off'}>
+        <div className={pageStyles.page} style={TIMELINE_STYLE} data-idle={load.idle ? 'run' : 'off'} data-reduced={load.reduced}>
           <Stage>
             <Background />
             <Atmosphere />

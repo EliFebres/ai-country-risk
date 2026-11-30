@@ -86,12 +86,3 @@
 :global([data-idle='run']) .glowB .glowFill {
   animation: drift-b 26s ease-in-out infinite;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .color,
-  .glow,
-  .grid {
-    transition-duration: var(--d-reduced);
-    transform: none;
-  }
-}

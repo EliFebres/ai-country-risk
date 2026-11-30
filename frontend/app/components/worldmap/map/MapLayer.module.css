@@ -27,9 +27,3 @@
 .map :global(.maplibregl-canvas-container.maplibregl-interactive:active) {
   cursor: grabbing;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .layer[data-revealed='true'] {
-    transition: none;
-  }
-}

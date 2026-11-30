@@ -84,9 +84,3 @@
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .list[data-started='true'] .row {
-    animation: none;
-  }
-}

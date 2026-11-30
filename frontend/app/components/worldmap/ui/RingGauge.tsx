@@ -3,7 +3,7 @@
 import { motion } from 'motion/react';
 import { D, EASE, sec } from '@/app/lib/worldmap/animation';
 import { colorForRisk } from '@/app/lib/risk';
-import { useLoad, useLoadDelay } from '../LoadContext';
+import { useDuration, useLoad, useLoadDelay } from '../LoadContext';
 import { Code } from './Code';
 import { CountUp } from './CountUp';
 import { Label } from './Label';
@@ -37,6 +37,7 @@ type RingGaugeProps = {
 export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);
+  const sweepMs = useDuration(D.gauge);
   const parsed = parseValue(value);
   return (
     <div className={styles.gauge}>
@@ -52,7 +53,7 @@ export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) 
           transform={`rotate(-90 ${CENTER} ${CENTER})`}
           initial={{ strokeDashoffset: CIRCUMFERENCE }}
           animate={{ strokeDashoffset: started ? CIRCUMFERENCE * (1 - progress) : CIRCUMFERENCE }}
-          transition={{ duration: sec(D.gauge), delay: sec(delay), ease: EASE.count }}
+          transition={{ duration: sec(sweepMs), delay: sec(delay), ease: EASE.count }}
         />
         <text className={styles.value} x={CENTER} y="27.5">
           {parsed ? (

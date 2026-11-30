@@ -238,3 +238,123 @@ Saw: `states/gate-1000x800.png` and `states/gate-1199x800.png` show the gate (re
 and `VIEWPORT 1199 PX // NEEDS 1200`) over the blurred page; `states/nogate-1200x800.png` shows the page with no gate.
 
 ## Phase 11: choreography, reduced motion, performance, cleanup, review pack
+
+Choreography. Watched `final-1440x810-t250.png`, `-t900.png`, `-t1800.png` and the page itself: background up first,
+header sliding in with the coverage counting and the model typing, the map sweeping in west to east with the terminator
+and the markers popping behind it, the left then the right sidebar landing and filling top to bottom, the bottom bar
+rising last. Nothing jumps or appears twice. The constants in `animation.ts` were left at the spec's values. One
+dependency to know: the map's part of the sequence starts when MapLibre has painted its first frame (`ready`), so on a
+slow connection the map and markers arrive later than the panels instead of before them.
+
+Reduced motion. `prefers-reduced-motion` and `?nomotion=1` are one code path (`load.reduced`): the page root carries
+`data-reduced`, one rule in `globals.css` turns every CSS transition and animation into a 150 ms change in the same
+order, `MotionConfig` drops transforms, `useDuration` shortens the `motion` tweens, `CountUp` and `TypeIn` show their
+final value, and idle loops never start. `reduced-motion-t900.png` shows the page already assembled at 900 ms.
+
+`?still=1` and hidden tabs. Idle loops (CSS and JS: alert cycling, market ticks) exist only under `data-idle='run'` /
+`load.idle`, which needs the sequence landed, the tab visible, no `still`, no reduced motion.
+
+Performance (`scripts/design/perf.mjs`, production build, 1920 x 1080, 10 s of idle, headed Chromium on a 180 Hz
+display): 180 fps, median frame 5.6 ms, 99th percentile 5.7 ms, 0 long tasks. No loop needed simplifying.
+
+Cleanup. Deleted `components/Map.tsx`, `MapClient.tsx`, `MapFullscreenButton.tsx`, `Masthead.tsx`, `RiskSidebar.tsx`,
+`RiskSidebar/`, `RiskTrendChart.tsx`, `TerminalDashboard.tsx`, `WorldRiskIndexRail.tsx`, `bottombar/`, and
+`lib/useIdleTour.ts`, `lib/hooks.ts`, `lib/dashboard-client.ts`, `lib/prices-client.ts`. Kept, because the API routes
+or `risk-server.ts` import them: `lib/api.ts`, `lib/cached-fetchers.ts`, `lib/cache-ttl.ts`, `lib/risk-client.ts`,
+`lib/terminal-seed.ts`. Removed `recharts`, `tailwindcss`, `@tailwindcss/postcss` and `postcss.config.mjs`.
+`maplibre-gl` stays (phase 2). `npm run build` passes.
+
+Map credit. A small credit line (OpenFreeMap, OpenMapTiles, OpenStreetMap) was added above the bottom bar and then
+removed at Eli's request, so the map currently shows no attribution. The tile providers' licenses ask for a visible
+credit; where it should live is an open question below.
+
+Review pack: `frontend/design-check/final/` (26 files, about 33 MB of PNG).
+
+---
+
+## Result
+
+**Final mismatch against the reference: 2.881 %** (`final-diff.png`, `final-side.png`, `final-blend.png`).
+
+Known differences observed (every red area in the diff is one of these):
+
+1. The basemap: MapLibre tiles instead of the handoff SVG, at Eli's direction. Coastlines, borders, country names
+   (Noto Sans Bold, different positions and set of names), glows and grid over land, the reference's terminator clamped
+   along its SVG frame.
+2. Marker digits (`system-ui` per machine) and the selected rings on Portugal, which is raised above Spain.
+3. `PORTUGAL PT` with its flag in place of `[COUNTRY] XX`.
+4. `COVERAGE 57 / 57`.
+5. `0.54` in `AVG OF 57`, the global score (delta `0.00`, dim) and the MEAN marker; the world sparkline drawn from the
+   JSON series.
+6. Whole rows only: three alerts and four events, no half rows.
+7. GitHub's official mark.
+8. Corner brackets on the two sidebars (clipped away in the reference HTML, specified everywhere else).
+9. The `→` of the Detail button (fallback font glyph).
+
+## Decisions made (all phases)
+
+See each phase above. In short: handoff moved to `frontend/handoff/worldmap/` and committed; branch from
+`origin/backend-update`; Tailwind's import dropped in phase 0 (content-box sizing as in the reference); MapLibre kept
+and restyled, the map outside the scaled stage, two stages; markers as MapLibre markers filled by React portals;
+selected marker raised; brackets on every panel; `Block`, `UiLayer`, `LoadContext`, `useLoadSequence`, `map-style.ts`, `format.ts`, `states.mjs`, `perf.mjs`, `log-section.mjs` added to the tree; idle loops gated by one
+attribute; reduced motion gated by one attribute; week data applied after the sweep; empty-map click deselects without
+moving a camera nobody selected with; the frozen clock.
+
+## URL flags
+
+- `?still=1`: the load sequence plays, then nothing loops (screenshots).
+- `?t=<ISO UTC>`: the clock for the terminator, for example `?t=2026-06-21T12:00:00Z`. Absent: `2026-10-19T18:00:00Z`.
+- `?nomotion=1`: reduced motion without changing the OS setting.
+
+## How to see each animation
+
+Open `http://localhost:3000/` (no flags) at a desktop width.
+
+- Load sequence: reload the page.
+- Idle loops: wait about three seconds after load. Glows drift; the terminator breathes and a bright dash runs along
+  it every 12 s; red and yellow markers pulse; Portugal's dashed ring turns and ripples; the globe's meridian narrows
+  and widens; the active tab's glow breathes; a scan line crosses each panel (every 9, 11 and 13 s) and the corner
+  brackets dim in turn; sparkline end dots and the MEAN marker glow; the LIVE dot pulses and the play triangle glows;
+  the first event's dots pulse; the alerts advance one row every 6 s (the fourth alert cycles in); a market's change
+  ticks every 5 to 9 s with a flash.
+- Select a country: click a marker, or a row under HIGHEST RISK / LOWEST RISK (or Tab to it and press Enter). The map
+  pans and zooms, the marker gains its rings, the left sidebar swaps block by block, the list row lights up.
+- Deselect: press Escape, or click the empty map. Double-click the map (or Escape) to return to the default framing.
+- Pan and zoom: drag the map; use the wheel over the map (up to 4x).
+- Week change: pick another week in WK OF. A sweep runs along the header rule, the week code flashes, then numbers
+  count with a direction flash, marker arcs and colors change (a ripple where the band changed), sparklines morph,
+  ticks and the MEAN marker glide, bars move from their old widths, the lists and alerts re-order.
+- Hovers: a marker (tooltip), the Country Detail tab, the week picker, fullscreen and GitHub buttons, the Detail
+  button (arrow nudge), a gauge, a news card, a country row (chevron), an alert row, an event or market row.
+- Keyboard focus: press Tab through the page.
+- Fullscreen: the button left of COVERAGE; the UI breathes once on entering and leaving.
+- Narrow-screen gate: narrow the window below 1200 px.
+- Reduced motion: add `?nomotion=1`.
+- Country Detail stub: the Country Detail tab, the Detail button, or Ctrl-click a marker.
+
+## What I would change about the reference, now that it is built (no fixes made)
+
+- The world sparkline's 0.38 to 0.60 domain does not contain the reconciled series (it starts at 0.606); derive the
+  domain from the data or widen it.
+- Map labels and markers fight in Europe; consider hiding country names under markers, or dropping names at the
+  default zoom.
+- The fourth alert only appears through the 6 s cycle at 1440 x 810; a taller bottom bar or a shorter row would show it.
+- The events column leaves empty space under four rows where the fifth does not fit; a 4 px shorter row would fit five.
+- `ACTIVE` in the left head row is mid-toned while the legend's lit item is bright; one of the two should win.
+- The selected rings (34 and 46 px) cover close neighbours such as Spain next to Portugal.
+- The AI summary's height drives the sidebars' height and so the bottom bar's top edge; a two or four line summary
+  moves the whole lower third. A fixed three-line box would stop that.
+
+## Open questions for Eli
+
+1. Map attribution: the credit line was removed on request. OpenStreetMap and OpenMapTiles data require a visible
+   credit somewhere (the old dashboard had MapLibre's control). Where should it go before this ships: an about or
+   footer line, the Country Detail page, a corner of the bottom bar?
+2. Country names on the map are Noto Sans (MapLibre's glyphs). Rajdhani would need self-hosted glyph files (PBF ranges
+   built from the font). Worth doing at wire-up?
+3. Land under the two glows is slightly bluer than in the reference because the glows now sit over the map. Fine, or
+   should the glows be dropped to keep land flat `#151d31`?
+4. The review pack is about 33 MB of PNG in git history. Keep committing it, or ignore it like the rest of
+   `design-check/`?
+5. `frontend/README.md` still describes the old terminal dashboard (Tailwind, Recharts, the old components). It was
+   left for the wire-up session.

@@ -90,9 +90,3 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .flash {
-    animation: none;
-  }
-}

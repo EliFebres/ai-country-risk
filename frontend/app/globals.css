@@ -134,3 +134,14 @@ body {
     color: var(--teal);
   }
 }
+
+/* Reduced motion (the OS setting or ?nomotion=1; the page root carries data-reduced): every
+   entrance becomes a 150 ms change in the same order, and nothing loops. Count-ups, type-ins and
+   idle loops are switched off in their components. */
+[data-reduced='true'] *,
+[data-reduced='true'] *::before,
+[data-reduced='true'] *::after {
+  animation-duration: 150ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 150ms !important;
+}

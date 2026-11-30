@@ -256,11 +256,3 @@
 :global(.maplibregl-marker):has(.marker[data-selected='true']) {
   z-index: 2;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ripple,
-  .selectedRing,
-  .selectedDash {
-    animation: none !important;
-  }
-}

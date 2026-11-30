@@ -103,10 +103,3 @@
     opacity: 0.6;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .list[data-started='true'] .row,
-  .list[data-started='true'] .dot[data-lit='true'] {
-    animation: none;
-  }
-}

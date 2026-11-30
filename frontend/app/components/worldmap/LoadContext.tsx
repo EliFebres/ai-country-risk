@@ -1,6 +1,10 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import { D } from '@/app/lib/worldmap/animation';
+
+/** Length of every animation under reduced motion. */
+const REDUCED_MS = D.reduced;
 
 /** Where the page is in its load sequence, and how it should move. */
 export type LoadState = {
@@ -32,4 +36,13 @@ export function useLoad(): LoadState {
  */
 export function useLoadDelay(ms: number): number {
   return useContext(LoadContext).landed ? 0 : ms;
+}
+
+/**
+ * A duration that collapses to the short reduced-motion fade when motion is reduced.
+ *
+ * @param ms - The normal duration, in ms.
+ */
+export function useDuration(ms: number): number {
+  return useContext(LoadContext).reduced ? REDUCED_MS : ms;
 }

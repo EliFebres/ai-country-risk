@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { D, EASE, STAGGER, sec } from '@/app/lib/worldmap/animation';
-import { useLoad } from '../LoadContext';
+import { useDuration, useLoad } from '../LoadContext';
 
 /** How far a block slides when its content is swapped, in design pixels. */
 const SWAP_SHIFT = 10;
@@ -32,6 +32,8 @@ type BlockProps = {
  */
 export function Block({ children, at, from = { y: 6 }, duration = D.block, swapKey, index = 0, className }: BlockProps) {
   const { started, landed } = useLoad();
+  const enterMs = useDuration(duration);
+  const swapMs = useDuration(D.swapIn);
   const swapDelay = sec(index * STAGGER.swapBlock);
   const hidden = landed ? { opacity: 0, x: SWAP_SHIFT, y: 0 } : { opacity: 0, x: from.x ?? 0, y: from.y ?? 0 };
   const shown = {
@@ -39,8 +41,8 @@ export function Block({ children, at, from = { y: 6 }, duration = D.block, swapK
     x: 0,
     y: 0,
     transition: landed
-      ? { duration: sec(D.swapIn), delay: swapDelay, ease: EASE.enter }
-      : { duration: sec(duration), delay: sec(at), ease: EASE.enter },
+      ? { duration: sec(swapMs), delay: swapDelay, ease: EASE.enter }
+      : { duration: sec(enterMs), delay: sec(at), ease: EASE.enter },
   };
   return (
     <AnimatePresence mode="wait" initial>
