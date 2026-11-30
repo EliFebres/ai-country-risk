@@ -25,7 +25,9 @@ Once a week, a Python backend scores 48 countries for investable risk: how risky
 
 The language model never writes the score. It reads about 20 selected articles and answers a 16-question checklist, picking a level from 0 to 4 for each question and quoting its evidence. Code checks the quotes and does all the arithmetic, so the same evidence gives the same score.
 
-![The dashboard](assets/ai-dashboard-snapshot.png)
+![The dashboard: the world map](assets/dashboard-world-map.png)
+
+![The dashboard: a country's detail](assets/dashboard-country-detail.png)
 
 **Key Capabilities:**
 
