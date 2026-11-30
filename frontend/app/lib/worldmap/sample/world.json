@@ -843,38 +843,63 @@
   ],
   "events": [
    {
-    "time": "8:30 AM",
-    "day": "Today",
+    "event_time": "2026-10-19T12:30:00Z",
     "country": "United States",
-    "event": "CPI (Oct)",
-    "importance": "high"
+    "event": "Empire State manufacturing",
+    "importance": "medium"
    },
    {
-    "time": "2:00 PM",
-    "day": "Today",
+    "event_time": "2026-10-19T14:00:00Z",
+    "country": "Euro Area",
+    "event": "ECB President speaks",
+    "importance": "medium"
+   },
+   {
+    "event_time": "2026-10-19T20:15:00Z",
     "country": "Turkey",
     "event": "Rate decision",
     "importance": "high"
    },
    {
-    "time": "4:00 AM",
-    "day": "Tomorrow",
+    "event_time": "2026-10-19T23:50:00Z",
+    "country": "Japan",
+    "event": "Trade balance (Sep)",
+    "importance": "medium"
+   },
+   {
+    "event_time": "2026-10-20T02:00:00Z",
+    "country": "China",
+    "event": "GDP (Q3)",
+    "importance": "high"
+   },
+   {
+    "event_time": "2026-10-20T09:00:00Z",
     "country": "Germany",
     "event": "ZEW sentiment",
     "importance": "medium"
    },
    {
-    "time": "9:30 AM",
-    "day": "Tomorrow",
+    "event_time": "2026-10-20T12:30:00Z",
+    "country": "United States",
+    "event": "CPI (Oct)",
+    "importance": "high"
+   },
+   {
+    "event_time": "2026-10-21T06:00:00Z",
     "country": "United Kingdom",
     "event": "GDP (Q3, prelim)",
     "importance": "high"
    },
    {
-    "time": "7:00 PM",
-    "day": "Thu",
-    "country": "Japan",
-    "event": "Trade balance",
+    "event_time": "2026-10-21T13:00:00Z",
+    "country": "Brazil",
+    "event": "Inflation mid-month",
+    "importance": "low"
+   },
+   {
+    "event_time": "2026-10-22T08:30:00Z",
+    "country": "Mexico",
+    "event": "Retail sales",
     "importance": "low"
    }
   ],

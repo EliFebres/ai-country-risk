@@ -34,15 +34,12 @@ export const SEVERITY_COLOR: Record<AlertSeverity, string> = {
   Watch: '#9fc4ff',
 };
 
-/** Color of the lit dots for each event importance. */
+/** Color of an upcoming event's node on the timeline, by importance. */
 export const IMPORTANCE_COLOR: Record<Importance, string> = {
   high: RISK_COLORS.high,
   medium: RISK_COLORS.elev,
   low: '#9fc4ff',
 };
-
-/** How many of the three importance dots are lit. */
-export const IMPORTANCE_DOTS: Record<Importance, number> = { high: 3, medium: 2, low: 1 };
 
 /** Band of a score. Same thresholds as `colorForRisk` in lib/risk.ts. */
 export function bandOf(score: number): RiskBand {

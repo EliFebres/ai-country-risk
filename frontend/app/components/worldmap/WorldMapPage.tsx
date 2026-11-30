@@ -123,7 +123,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 selectedLevels={detail.categories}
                 onSelect={setPicked}
               />
-              <BottomBar data={snapshot.bottom} />
+              <BottomBar data={snapshot.bottom} clock={flags.clock} />
             </UiLayer>
             <ModalRoot />
           </Stage>

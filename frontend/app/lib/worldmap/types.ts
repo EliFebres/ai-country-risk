@@ -102,10 +102,14 @@ export type Alert = {
 /** Importance of a calendar event. */
 export type Importance = 'high' | 'medium' | 'low';
 
-/** One upcoming event row. Times are preformatted on the 12-hour clock. */
+/**
+ * One economic calendar event. Mirrors `EconCalendarEvent` in lib/risk-server.ts (whose
+ * importance is FMP's h / m / l); the page shows the time in the visitor's own time zone.
+ */
 export type CalendarEvent = {
-  time: string;
-  day: string;
+  /** When it happens, ISO 8601 UTC. */
+  event_time: string;
+  /** Display country name, for example "United States" or "Euro Area". */
   country: string;
   event: string;
   importance: Importance;

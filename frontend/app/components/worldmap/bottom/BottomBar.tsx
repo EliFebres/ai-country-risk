@@ -42,7 +42,7 @@ function Column({ title, meta, className, at, children }: ColumnProps) {
  * The bottom bar: live news, AI alerts, upcoming events and markets. It spans the page under
  * the sidebars and is the only element that grows on taller screens.
  */
-export function BottomBar({ data }: { data: BottomBarData }) {
+export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date }) {
   const { up, total } = marketsUp(data.markets);
   return (
     <GlassPanel
@@ -60,8 +60,8 @@ export function BottomBar({ data }: { data: BottomBarData }) {
       <Column title="AI alerts" meta="Most critical // ranked by global importance" className={styles.alerts} at={columnAt(1)}>
         <AiAlerts alerts={data.alerts} at={columnAt(1)} />
       </Column>
-      <Column title="Upcoming events" meta="Local time" className={styles.events} at={columnAt(2)}>
-        <UpcomingEvents events={data.events} at={columnAt(2)} />
+      <Column title="Upcoming events" meta="Your local time" className={styles.events} at={columnAt(2)}>
+        <UpcomingEvents events={data.events} clock={clock} at={columnAt(2)} />
       </Column>
       <Column title="Markets" meta={`${up}/${total} up`} className={styles.markets} at={columnAt(3)}>
         <Markets markets={data.markets} at={columnAt(3)} />

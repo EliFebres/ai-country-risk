@@ -27,6 +27,34 @@ export function deltaTone(delta: number): 'accent' | 'teal' | 'dim' {
   return delta > 0 ? 'accent' : 'teal';
 }
 
+/** A local clock time on the 12-hour clock: `8:30 AM`. */
+export function formatClockTime(date: Date): string {
+  const hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours % 12 === 0 ? 12 : hours % 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+/** A local calendar day as a sortable key: `2026-10-19`. */
+export function localDayKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * A day relative to now, in local time: `Today`, `Tomorrow`, `Yesterday`, or the weekday
+ * (`THU`), each with its date (`OCT 19`).
+ */
+export function formatRelativeDay(date: Date, now: Date): { name: string; date: string } {
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(date) - startOf(now)) / MS_PER_DAY);
+  const name = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday' : WEEKDAYS[date.getDay()];
+  return { name, date: `${MONTHS[date.getMonth()]} ${String(date.getDate()).padStart(2, '0')}` };
+}
+
 /** Locale for prices, fixed so thousands separators do not change with the visitor's settings. */
 const PRICE_LOCALE = 'en-US';
 

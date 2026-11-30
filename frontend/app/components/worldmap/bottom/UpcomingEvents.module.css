@@ -1,58 +1,182 @@
-/* DESIGN_SPEC section 7, upcoming events. --at is the list's moment in the load sequence,
-   --i the row, --d the dot, --importance the lit dot color. */
+/* The upcoming events timeline. --at is its moment in the load sequence, --i a line's place in
+   the stagger, --importance an event's importance color.
 
-.list {
-  display: flex;
-  flex-direction: column;
+   Every line shares three columns: time, rail, what. The rail cells stack into one
+   continuous vertical line that the event nodes and the NOW tick sit on. */
+
+.timeline {
+  /* Lines measure their offsetTop from here (opening the list on NOW). */
+  position: relative;
+  --rail: 14px;
+  --rail-line: rgba(118, 156, 224, 0.28);
+  --fade-top: 0px;
+  --fade-bottom: 0px;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* Soft edges where there is more to scroll, like the markets table. */
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
 }
 
-.row {
-  display: flex;
+.timeline::-webkit-scrollbar {
+  display: none;
+}
+
+.timeline[data-more-above='true'] {
+  --fade-top: 14px;
+}
+
+.timeline[data-more-below='true'] {
+  --fade-bottom: 18px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 52px var(--rail) minmax(0, 1fr);
+  column-gap: 8px;
   align-items: center;
-  gap: 8px;
-  flex: none;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--rule);
-  min-width: 0;
   opacity: 0;
-  transition: background-color var(--hover-ms);
 }
 
-.list[data-started='true'] .row {
+.timeline[data-started='true'] .line {
   opacity: 1;
-  animation: row-fade var(--d-row-fade) linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+  animation: line-in var(--d-row-fade) var(--ease-enter) calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
 }
 
-@keyframes row-fade {
+@keyframes line-in {
   from {
     opacity: 0;
+    transform: translateX(-6px);
   }
 }
 
-.row:hover {
+/* The rail: a 1 px line down the middle of its column, through every line. It draws down on
+   load, line by line. */
+.rail {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+}
+
+.rail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--rail-line);
+  transform-origin: 50% 0;
+}
+
+.timeline[data-started='true'] .rail::before {
+  animation: rail-draw var(--d-row-fade) linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+}
+
+@keyframes rail-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* The first line starts the rail at its middle, the last one ends it there. */
+.timeline > .line:first-child .rail::before {
+  top: 50%;
+}
+
+.timeline > .line:last-child .rail::before {
+  bottom: 50%;
+}
+
+/* Day header: the day's name and date, with the rail running past. */
+.day {
+  padding: 8px 0 3px;
+}
+
+.timeline > .day:first-child {
+  padding-top: 2px;
+}
+
+.dayHead {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dayName {
+  font-family: var(--ui);
+  font-size: calc(9px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+/* An event: time, its node on the rail (importance), name over flag and country. */
+.event {
+  padding: 4px 0;
+  border-radius: 2px;
+  transition: background-color var(--hover-ms);
+}
+
+.event:hover {
   background-color: var(--row-hover);
 }
 
-.when {
-  display: flex;
-  flex-direction: column;
-  width: 58px;
-  flex: none;
+.time {
+  grid-column: 1;
+  grid-row: 1;
+  text-align: right;
+}
+
+.node {
+  position: relative;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--importance);
+}
+
+/* High importance: a bigger node with a glow; low: a hollow ring. */
+.event[data-importance='high'] .node {
+  width: 9px;
+  height: 9px;
+  box-shadow: 0 0 6px var(--importance);
+}
+
+.event[data-importance='low'] .node {
+  background: var(--bg);
+  border: 1.5px solid var(--importance);
 }
 
 .what {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  flex: 1;
+  gap: 1px;
 }
 
-.event {
+.name {
   font-family: var(--ui);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 600;
   color: var(--mid);
   white-space: nowrap;
@@ -60,46 +184,120 @@
   text-overflow: ellipsis;
 }
 
-.dots {
+.country {
   display: flex;
-  gap: 3px;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.flag,
+.flagless {
+  display: block;
   flex: none;
+  width: 12px;
+  height: 8px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(159, 196, 255, 0.25);
 }
 
-.dot {
-  width: 5px;
-  height: 5px;
+.flagless {
+  background: rgba(159, 196, 255, 0.12);
+}
+
+/* Past events step back: dimmed, their node an empty grey ring. */
+.timeline[data-started='true'] .event[data-past='true'] {
+  opacity: 0.42;
+}
+
+.event[data-past='true'] .node {
+  width: 7px;
+  height: 7px;
+  background: var(--bg);
+  border: 1.5px solid var(--dim);
+  box-shadow: none;
+}
+
+/* The next event: highlighted, its node pulsing while the page idles. */
+.event[data-next='true'] {
+  background: linear-gradient(90deg, rgba(159, 196, 255, 0.1), transparent 70%);
+}
+
+.event[data-next='true'] .name {
+  color: var(--bright);
+}
+
+.node::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
   border-radius: 50%;
-  background: rgba(115, 144, 192, 0.3);
+  border: 1px solid var(--importance);
+  opacity: 0;
 }
 
-.dot[data-lit='true'] {
-  background: var(--importance);
+:global([data-idle='run']) .event[data-next='true'] .node::after {
+  animation: node-pulse 1.8s ease-out infinite;
 }
 
-/* Load: the lit dots light up one by one after their row has faded in. */
-.list[data-started='true'] .dot[data-lit='true'] {
-  animation: dot-light var(--d-dot-light) linear
-    calc(var(--at) + var(--i) * var(--stagger-row) + var(--stagger-row-to-dots) + var(--d) * var(--stagger-importance-dot)) backwards;
-}
-
-@keyframes dot-light {
+@keyframes node-pulse {
   from {
-    background: rgba(115, 144, 192, 0.3);
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
   }
 }
 
-/* Idle: the next event's lit dots pulse together. */
-:global([data-idle='run']) .row[data-next='true'] .dot[data-lit='true'] {
-  animation: importance-pulse 1.6s ease-in-out infinite;
+/* NOW: a glowing tick on the rail and a rule across, labelled with the time. */
+.now {
+  padding: 3px 0;
 }
 
-@keyframes importance-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
+.nowTick {
+  position: relative;
+  z-index: 1;
+  width: var(--rail);
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+.nowLabel {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+  font-family: var(--mono);
+  font-size: calc(8px * var(--text-scale));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* The rule across, with the current time sitting on it. */
+.nowRule {
+  grid-column: 3 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nowRule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  opacity: 0.6;
+}
+
+.nowTime {
+  font-family: var(--mono);
+  font-size: calc(8px * var(--text-scale));
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  white-space: nowrap;
 }
