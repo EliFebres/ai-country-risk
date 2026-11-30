@@ -1,4 +1,4 @@
-"""The arithmetic: from validated checklist levels and data percentiles to a score,
+"""The arithmetic: from validated checklist levels and fixed-scale data scores to a score,
 and the vote rule that turns several scorer calls into one answer. Nothing here calls
 a model or a database, so the weekly run and the measurement harness share one path.
 

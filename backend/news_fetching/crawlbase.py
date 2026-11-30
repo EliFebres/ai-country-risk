@@ -1,6 +1,6 @@
 """The advanced scraper: page metadata (title, description, image, date) through
-Crawlbase, respecting robots.txt. `util/pipeline.py` calls `scrape_one` for the
-Top-3 Reuters and Bloomberg links when a Crawlbase token is set.
+Crawlbase, respecting robots.txt. When a Crawlbase token is set, `util/pipeline.py` calls `scrape_one` for
+each of a country's top three articles, from any publisher, still without an image after settle's plain GET.
 """
 
 from __future__ import annotations

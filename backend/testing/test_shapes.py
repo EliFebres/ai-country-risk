@@ -137,6 +137,10 @@ BUILDERS = {
     ("backend.llm.stories", "dedupe_stories"): shapes.StoryCheck,
     ("backend.llm.stories", "dedupe_selected"): shapes.StoryCheck,
     ("backend.llm.selection", "select"): shapes.GateResult,
+    ("backend.llm.settle", "settle_selection"): shapes.Settled,
+    ("backend.data_fetching.fmp_calendar_fetch", "fetch_economic_calendar"): list[shapes.CalendarEvent],
+    ("backend.data_fetching.panels", "series_rows"): list[shapes.IndicatorSeriesRow],
+    ("backend.data_fetching.panels", "imf_series_rows"): list[shapes.IndicatorSeriesRow],
     ("backend.llm.scorer_payload", "build_economics_block"): shapes.Economics,
     ("backend.llm.census", "build_census"): shapes.Census,
     ("backend.llm.scorer_payload", "build_scoring_payload"): shapes.ScorerPayload,
@@ -152,6 +156,8 @@ WRITES = {
     "store.upsert_snapshot": shapes.SnapshotRow,
     "store.write_outlook": shapes.OutlookRow,
     "store.upsert_watch_items": shapes.WatchItem,
+    "store.upsert_indicator_series": shapes.IndicatorSeriesRow,
+    "feeds.upsert_economic_events": shapes.CalendarEvent,
 }
 
 

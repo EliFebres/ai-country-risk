@@ -1,6 +1,6 @@
 """Build `backend/llm/exposure_cards.json`: each roster country's trade partners, exports, neighbours and rivals.
 
-Read by the relevance gate's spillover test (T5); run by hand yearly (deferred.md §18). Partners, exports and
+Read by the relevance gate's spillover test (T5); run by hand yearly (deferred.md §6). Partners, exports and
 land borders come from the CIA World Factbook (factbook.json); sea neighbours and rivals are written here by hand.
 
     python -m backend.data_fetching.exposure_cards_build [--clone DIR]

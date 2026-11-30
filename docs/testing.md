@@ -77,7 +77,7 @@ A difference fails with the first differing record. Re-record only when the run'
 
 A test that passes on broken code is worse than none. `backend/testing/mutate.py` proves each guard has a test that catches it:
 
-    python backend/testing/mutate.py            # all 85 mutations; one suite run each, several minutes
+    python backend/testing/mutate.py            # every mutation; one suite run each, several minutes
     python backend/testing/mutate.py -k quote   # only the guards whose name contains "quote"
 
 It copies the git-tracked tree once into a temporary directory (so `backend/.env` and untracked files never come along), then for each mutation deletes a check, inverts a comparison or drops a key component in one place, runs the suite with `-x`, records the first failing test, and restores the file. The working tree is never written. A mutation the suite survives is a missing test: add one and rerun. All 85 are caught.

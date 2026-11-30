@@ -322,7 +322,7 @@ class TestBodyStatus:
         assert got[0] == "digest-only"
 
     def test_a_short_body_read_in_full_is_full(self) -> None:
-        """Short, but over the wall floor (deferred.md §17): under it the body
+        """Short, but over the wall floor: under it the body
         reads as title-only whatever the digest said."""
         body = "s" * digest.WALL_MIN_CHARS
         status, clipped, original = digest.body_status_for(

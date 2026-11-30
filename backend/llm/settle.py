@@ -146,7 +146,7 @@ def _attach_digest(it: Article, named: dict[str, dict[str, Any]], wall_overrides
     """Set the article's `body_quality` and `digest` from its named digest, overriding a short wall."""
     digest = named.get(url_of(it))
     quality = (digest or {}).get("body_quality") if (it.get("text") or "").strip() else None
-    # A wall the digest passed is overridden by length (deferred.md §17);
+    # A wall the digest passed is overridden by length;
     # the digest's own word is kept beside it for the census.
     if quality and quality != "not_article" and digest_mod.is_wall(it.get("text")):
         if not it.get("wall_override"):
