@@ -1,0 +1,47 @@
+/* DESIGN_SPEC section 7: the trend glyph, in a 10 px box. --row offsets the idle pulse. */
+
+.box {
+  flex: none;
+  width: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.up,
+.down {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+}
+
+.up {
+  border-bottom: 7px solid var(--accent);
+}
+
+.down {
+  border-top: 7px solid var(--teal);
+}
+
+.flat {
+  width: 8px;
+  height: 2px;
+  background: var(--dim);
+  opacity: 0.7;
+}
+
+/* Idle: rising inputs pulse faintly. */
+:global([data-idle='run']) .up {
+  animation: trend-pulse var(--loop-trend-pulse) ease-in-out infinite;
+  animation-delay: calc(var(--loop-trend-pulse) / -9 * var(--row));
+}
+
+@keyframes trend-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}

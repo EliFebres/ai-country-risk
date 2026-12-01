@@ -1,0 +1,77 @@
+/* DESIGN_SPEC section 3: one section of the brief. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--fit-zoom, 1));
+}
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px;
+  /* The title and the meta fill the line at the artboard's width, so they only grow with it. */
+  --text-scale: var(--country-text-tight);
+}
+
+/* The header's bar, from the left edge to its percentage. */
+.bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(159, 196, 255, 0.22);
+}
+
+/* Idle: a 1 px brighter line at the bar's end shimmers. */
+.barEdge {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--blue);
+  opacity: 0;
+}
+
+:global([data-idle='run']) .barEdge {
+  animation: bar-edge var(--loop-bar-edge) ease-in-out infinite;
+}
+
+@keyframes bar-edge {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.title,
+.meta {
+  position: relative;
+}
+
+.meta {
+  flex: none;
+}
+
+/* The body grows with the column: --fit-zoom comes from BriefPanel. The header keeps its size. */
+.body {
+  padding: 0 10px;
+  zoom: var(--fit-zoom, 1);
+  --text-scale: 1;
+}
+
+.paragraph {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--mid);
+}

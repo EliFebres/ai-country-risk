@@ -1,0 +1,136 @@
+/* One entrance per element (Country Detail ANIMATION_SPEC section 1). The page root carries
+   data-started; --enter-at and --enter-d come from Enter.tsx. Transform and opacity only. */
+
+.enter {
+  visibility: hidden;
+}
+
+:global([data-started='true']) .enter {
+  visibility: visible;
+  animation-duration: var(--enter-d);
+  animation-delay: var(--enter-at);
+  animation-timing-function: var(--ease-enter);
+  animation-fill-mode: both;
+}
+
+:global([data-started='true']) .fade {
+  animation-name: enter-fade;
+}
+
+:global([data-started='true']) .fadeUp {
+  animation-name: enter-fade-up;
+}
+
+:global([data-started='true']) .fadeUpSmall {
+  animation-name: enter-fade-up-small;
+}
+
+:global([data-started='true']) .pop {
+  animation-name: enter-pop;
+}
+
+:global([data-started='true']) .popOver {
+  animation-name: enter-pop-over;
+}
+
+:global([data-started='true']) .fromLeft {
+  animation-name: enter-from-left;
+}
+
+:global([data-started='true']) .fromRight {
+  animation-name: enter-from-right;
+}
+
+:global([data-started='true']) .growX {
+  animation-name: enter-grow-x;
+  transform-origin: 0 50%;
+}
+
+:global([data-started='true']) .growY {
+  animation-name: enter-grow-y;
+  transform-origin: 50% 0;
+}
+
+:global([data-started='true']) .growUp {
+  animation-name: enter-grow-y;
+  transform-origin: 50% 100%;
+}
+
+:global([data-started='true']) .ringIn {
+  animation-name: enter-ring-in;
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes enter-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes enter-fade-up-small {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes enter-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+/* A pop that overshoots: 0, 1.3, 1. */
+@keyframes enter-pop-over {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes enter-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes enter-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@keyframes enter-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes enter-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes enter-ring-in {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}

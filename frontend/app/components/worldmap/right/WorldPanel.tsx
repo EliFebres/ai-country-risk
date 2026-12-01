@@ -3,19 +3,17 @@
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
 import { formatWeekShort } from '@/app/lib/worldmap/format';
 import { stateOf } from '@/app/lib/worldmap/tokens';
-import type { Category, CountrySummary, RiskState, WorldOverview } from '@/app/lib/worldmap/types';
+import type { Category, CountrySummary, WorldOverview } from '@/app/lib/worldmap/types';
 import { Block } from '../ui/Block';
 import { Code } from '../ui/Code';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionLabel } from '../ui/SectionLabel';
-import { StateDot } from '../ui/StateDot';
+import { StateLegend } from '../ui/StateLegend';
 import { CategoryTrends } from './CategoryTrends';
 import { CountryLists } from './CountryLists';
 import { Distribution } from './Distribution';
 import { GlobalScore } from './GlobalScore';
 import styles from './WorldPanel.module.css';
-
-const STATES: RiskState[] = ['calm', 'active', 'chaotic'];
 
 /** When each block of the panel enters: 60 ms apart, top to bottom, after the panel lands. */
 const blockAt = (index: number): number => T.right + STAGGER.panelToBlock + index * STAGGER.block;
@@ -54,11 +52,7 @@ export function WorldPanel({ world, countries, runDate, selected, selectedLevels
           <div className={styles.title}>World</div>
           <Code>{`${rated} RATED // WK OF ${formatWeekShort(runDate)}`}</Code>
         </div>
-        <div className={styles.legend}>
-          {STATES.map((state) => (
-            <StateDot key={state} state={state} lit={state === worldState} tracking={12} tone="bright" />
-          ))}
-        </div>
+        <StateLegend lit={worldState} />
       </Block>
 
       <Block at={blockAt(1)}>

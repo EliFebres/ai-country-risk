@@ -1,0 +1,92 @@
+/* DESIGN_SPEC section 4, top row, right block: the readout. */
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.scoreRow {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.delta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A 10 x 9 triangle: up in the accent color when risk rose, down in teal when it fell. */
+.triangle {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+}
+
+.triangle[data-rising='true'] {
+  border-bottom: 9px solid var(--accent);
+}
+
+.triangle[data-rising='false'] {
+  border-top: 9px solid var(--teal);
+}
+
+/* Idle: a rising delta's triangle pulses. */
+:global([data-idle='run']) .triangle[data-rising='true'] {
+  animation: delta-pulse var(--loop-delta-pulse) ease-in-out infinite;
+}
+
+@keyframes delta-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.score {
+  font-family: var(--ui);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 0.9;
+  color: var(--bright);
+}
+
+/* Idle: the score's glow breathes. */
+:global([data-idle='run']) .score {
+  animation: score-glow var(--loop-score-glow) ease-in-out infinite;
+}
+
+@keyframes score-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 12px rgba(159, 196, 255, 0.35);
+  }
+  50% {
+    text-shadow: 0 0 12px rgba(159, 196, 255, 0);
+  }
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.categoryRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.categoryDelta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}

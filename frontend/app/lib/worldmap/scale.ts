@@ -36,11 +36,40 @@ export function uiScale(width: number, height: number): number {
   return Math.min(SCALE_MAX, Math.max(SCALE_MIN, fit));
 }
 
+/** Routes whose page is drawn as the whole artboard fitted to the screen (see `fitScale`). */
+export const FIT_ROUTE_PREFIX = '/country/';
+
+/**
+ * The scale of a page that is drawn as one picture: the whole 1440 x 810 artboard fitted inside
+ * the screen, so text, panels and gaps all grow and shrink with the monitor. A screen with another
+ * shape than 16:9 gets extra design pixels along its longer side, which the page's grid absorbs.
+ * The Country Detail page uses it; the World Map keeps `uiScale`.
+ *
+ * @param width - Viewport width in CSS pixels.
+ * @param height - Viewport height in CSS pixels.
+ */
+export function fitScale(width: number, height: number): number {
+  return Math.min(width / ARTBOARD.width, height / ARTBOARD.height);
+}
+
+/**
+ * The scale of the page at a path on a given screen.
+ *
+ * @param pathname - `location.pathname`.
+ * @param width - Viewport width in CSS pixels.
+ * @param height - Viewport height in CSS pixels.
+ */
+export function scaleForPath(pathname: string, width: number, height: number): number {
+  return pathname.startsWith(FIT_ROUTE_PREFIX) ? fitScale(width, height) : uiScale(width, height);
+}
+
 /**
  * The same calculation as a one-line script for `<head>`, so `--s` is set before the first
  * paint and the page never flashes at the wrong size. Built from the constants above, so the two
  * can not drift apart.
  */
 export const UI_SCALE_SCRIPT =
-  `document.documentElement.style.setProperty('--s', String(Math.min(${SCALE_MAX}, Math.max(${SCALE_MIN}, ` +
+  `document.documentElement.style.setProperty('--s', String(location.pathname.startsWith('${FIT_ROUTE_PREFIX}') ` +
+  `? Math.min(innerWidth / ${ARTBOARD.width}, innerHeight / ${ARTBOARD.height}) ` +
+  `: Math.min(${SCALE_MAX}, Math.max(${SCALE_MIN}, ` +
   `Math.min(innerHeight / ${ARTBOARD.height}, innerWidth / ${MIN_STAGE_WIDTH})))));`;

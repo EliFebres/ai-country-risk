@@ -1,7 +1,9 @@
-// Close-up crops of the five regions at 3x, for checking small text and alignment.
+// Close-up crops of a page's regions at 3x, for checking small text and alignment.
 //
-//   node verify/crops.mjs --url http://localhost:3000/?design=1&still=1 --name phase-6 [--out design-check/crops] [--settle 4500]
+//   node verify/crops.mjs --page worldmap --url "http://localhost:3000/?still=1&t=2026-10-19T18:00:00Z" --name phase-6
+//   node verify/crops.mjs --page country  --url "http://localhost:3000/country/PT?still=1&t=2026-10-19T18:00:00Z" --name phase-3
 //
+// Options: --page worldmap|country (default worldmap), --out <dir> (default design-check/crops), --settle <ms> (default 4500).
 // The crop boxes are in design pixels on the 1440 x 810 stage, so a build crop lines up with the matching
 // reference crop in reference/crops/ (same box, same scale).
 import { chromium } from 'playwright';
@@ -14,13 +16,25 @@ const out = resolve(args.out ?? 'design-check/crops');
 mkdirSync(out, { recursive: true });
 const settle = +(args.settle ?? 4500);
 
-export const REGIONS = {
-  header:        { x: 0,    y: 0,   width: 1440, height: 72 },
-  'left-sidebar':  { x: 12,   y: 64,  width: 434,  height: 548 },
-  'right-sidebar': { x: 1006, y: 64,  width: 424,  height: 548 },
-  'bottom-bar':    { x: 12,   y: 600, width: 1416, height: 200 },
-  'map-center':    { x: 440,  y: 62,  width: 580,  height: 540 },
+export const PAGES = {
+  worldmap: {
+    header:          { x: 0,    y: 0,   width: 1440, height: 72 },
+    'left-sidebar':  { x: 12,   y: 64,  width: 434,  height: 548 },
+    'right-sidebar': { x: 1006, y: 64,  width: 424,  height: 548 },
+    'bottom-bar':    { x: 12,   y: 600, width: 1416, height: 200 },
+    'map-center':    { x: 440,  y: 62,  width: 580,  height: 540 },
+  },
+  country: {
+    header:       { x: 0,    y: 0,   width: 1440, height: 72 },
+    brief:        { x: 12,   y: 66,  width: 352,  height: 736 },
+    chart:        { x: 366,  y: 66,  width: 712,  height: 470 },
+    feed:         { x: 366,  y: 536, width: 712,  height: 266 },
+    'risk-pulse': { x: 1076, y: 66,  width: 352,  height: 470 },
+    'key-inputs': { x: 1076, y: 536, width: 352,  height: 266 },
+  },
 };
+const REGIONS = PAGES[args.page ?? 'worldmap'];
+if (!REGIONS) { console.error('unknown --page'); process.exit(2); }
 
 async function launch() { try { return await chromium.launch(); } catch { return await chromium.launch({ channel: 'chrome' }); } }
 const browser = await launch();

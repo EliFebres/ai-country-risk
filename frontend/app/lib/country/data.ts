@@ -1,0 +1,21 @@
+// app/lib/country/data.ts
+//
+// The one door the Country Detail page gets its data through. Today it returns the static
+// sample; at wire-up this function fetches the same type from the API and nothing above this
+// file changes.
+
+import { LATEST_WEEK_INDEX, sampleCountry } from './sample';
+import type { CountrySnapshot } from './types';
+
+export { LATEST_WEEK_INDEX };
+
+/**
+ * Everything the Country Detail page shows for one country in one week.
+ *
+ * @param iso2 - Country code, upper case.
+ * @param weekIndex - Index into the latest snapshot's `weeks` (oldest first).
+ * @returns The snapshot, or null when the country is not rated.
+ */
+export function getCountrySnapshot(iso2: string, weekIndex: number = LATEST_WEEK_INDEX): CountrySnapshot | null {
+  return sampleCountry(iso2, weekIndex);
+}

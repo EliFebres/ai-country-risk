@@ -1,0 +1,169 @@
+/* DESIGN_SPEC section 6: one row of the score composition. --category is the category's
+   color, --row the row's index. */
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The hovered row rises over the rows after it, so its explainer covers them. */
+.row:hover {
+  z-index: 3;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: calc(96px * var(--text-scale));
+  flex: none;
+}
+
+/* The marker pulses once. */
+.pulse {
+  animation: row-pulse var(--cd-pulse-once) var(--ease-enter);
+}
+
+@keyframes row-pulse {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+.bar {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  background: var(--track);
+}
+
+/* The data half, from 0 to data / 4. Widths and positions glide when the week changes. */
+.dataAt,
+.newsAt {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition: width var(--cd-morph) var(--ease-count), left var(--cd-morph) var(--ease-count);
+}
+
+.dataAt {
+  left: 0;
+}
+
+.data {
+  width: 100%;
+  height: 100%;
+  background: var(--category);
+  opacity: 0.5;
+  transition: opacity var(--hover-ms);
+}
+
+.row:hover .data {
+  opacity: 0.7;
+}
+
+/* The news delta, between the data level and the final level. */
+.news,
+.newsFill {
+  width: 100%;
+  height: 100%;
+}
+
+.newsFill[data-direction='up'] {
+  background: var(--category);
+  box-shadow: 0 0 6px var(--category);
+}
+
+.newsFill[data-direction='down'] {
+  background: repeating-linear-gradient(135deg, var(--category) 0 2px, transparent 2px 5px);
+  opacity: 0.9;
+}
+
+/* The final level. */
+.markerAt {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 24px;
+  transform: translateX(-50%);
+  transition: left var(--cd-morph) var(--ease-count);
+}
+
+.marker {
+  width: 2px;
+  height: 24px;
+  background: var(--bright);
+}
+
+/* Idle: the markers breathe, offset per row, and a positive news segment's glow with them. */
+:global([data-idle='run']) .marker,
+:global([data-idle='run']) .newsFill[data-direction='up'] {
+  animation: marker-breath var(--loop-composition-marker) ease-in-out infinite;
+  animation-delay: calc(var(--loop-composition-marker) / -4 * var(--row));
+}
+
+@keyframes marker-breath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.tick {
+  position: absolute;
+  top: -2px;
+  width: 1px;
+  height: 20px;
+  background: rgba(115, 144, 192, 0.35);
+}
+
+.parts {
+  flex: none;
+  width: calc(62px * var(--text-scale));
+  text-align: right;
+}
+
+.level {
+  flex: none;
+  width: calc(24px * var(--text-scale));
+  text-align: right;
+}
+
+.checklist {
+  flex: none;
+  width: calc(48px * var(--text-scale));
+  text-align: right;
+}
+
+/* Hover: the row explained in words, under the bar. */
+.explain {
+  position: absolute;
+  left: 108px;
+  top: calc(100% + 6px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px;
+  font-family: var(--mono);
+  font-size: calc(9px * var(--text-scale));
+  letter-spacing: 0.04em;
+  color: var(--bright);
+  white-space: nowrap;
+  background: rgba(8, 16, 34, 0.92);
+  border: 1px solid rgba(159, 196, 255, 0.6);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity var(--loop-link-hover), transform var(--loop-link-hover);
+}
+
+.row:hover .explain {
+  opacity: 1;
+  transform: none;
+}

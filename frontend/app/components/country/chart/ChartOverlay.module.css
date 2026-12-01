@@ -1,0 +1,165 @@
+/* DESIGN_SPEC section 4, the HTML overlay. Everything is placed in percent of the plot. */
+
+/* Centered on its left / top. */
+.at {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Spine caps. */
+.capAt {
+  position: absolute;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.cap {
+  width: 9px;
+  height: 1px;
+  background: var(--blue);
+  opacity: 0.55;
+}
+
+.capLatest {
+  opacity: 0.9;
+}
+
+/* The glow behind the latest point. */
+.hotGlow {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(159, 196, 255, 0.42), rgba(159, 196, 255, 0) 70%);
+}
+
+:global([data-idle='run']) .hotGlow {
+  animation: hot-breath var(--loop-hot-glow) ease-in-out infinite;
+}
+
+@keyframes hot-breath {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+}
+
+/* Risk dots. */
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--white);
+  transition: transform var(--hover-ms);
+}
+
+.dot[data-hover='true'] {
+  transform: scale(1.2857); /* 9 px */
+}
+
+/* The latest point's rings. */
+.ring {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.2px solid rgba(255, 255, 255, 0.9);
+}
+
+.dashedRing {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+}
+
+:global([data-idle='run']) .dashedRing {
+  animation: ring-turn var(--loop-dashed-ring) linear infinite;
+}
+
+@keyframes ring-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* The latest score on the risk axis. */
+.axisTagAt {
+  position: absolute;
+  left: -6px;
+  transform: translate(-100%, -50%);
+  pointer-events: none;
+}
+
+.axisTag {
+  font-family: var(--mono);
+  font-size: calc(10px * var(--text-scale));
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--bright);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+/* The latest week's level labels, right of its spine. */
+.spineLabelAt {
+  position: absolute;
+  transform: translate(0, -50%);
+  pointer-events: none;
+}
+
+.spineLabel {
+  font-family: var(--mono);
+  font-size: calc(10px * var(--text-scale));
+  color: var(--category);
+  white-space: pre;
+}
+
+/* Idle: the labels' glow breathes with the latest spine. */
+:global([data-idle='run']) .spineLabel {
+  animation: label-glow var(--loop-latest-spine) ease-in-out infinite;
+}
+
+@keyframes label-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 6px var(--category);
+  }
+  50% {
+    text-shadow: 0 0 0 transparent;
+  }
+}
+
+/* MAX / MIN tags. */
+.stemAt {
+  position: absolute;
+  width: 1px;
+  height: 18px;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+}
+
+.stemUp {
+  transform: translate(-50%, -100%);
+}
+
+.stem {
+  width: 1px;
+  height: 18px;
+  background: var(--blue);
+  opacity: 0.6;
+}
+
+.extremeTag {
+  font-family: var(--mono);
+  font-size: calc(9px * var(--text-scale));
+  color: var(--bright);
+  background: rgba(8, 16, 34, 0.9);
+  border: 1px solid rgba(159, 196, 255, 0.5);
+  padding: 1px 6px;
+  white-space: nowrap;
+}

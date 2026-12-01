@@ -1,0 +1,46 @@
+/* DESIGN_SPEC section 7: one key input row. */
+
+.row {
+  border-bottom: 1px solid var(--rule);
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Larger text takes the row's padding first, so nine rows still fit a cell that is no taller. */
+  padding: max(1px, calc(4px - (var(--text-scale) - 1) * 6px)) 0;
+  transition: background-color var(--hover-ms);
+}
+
+.hit:hover {
+  background-color: var(--row-hover);
+}
+
+.marker {
+  flex: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ui);
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 500;
+  color: var(--mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.value {
+  flex: none;
+  width: calc(38px * var(--text-scale));
+  text-align: right;
+}
+
+.vintage {
+  flex: none;
+  width: calc(68px * var(--text-scale));
+  text-align: right;
+}

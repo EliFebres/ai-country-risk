@@ -1,0 +1,78 @@
+/* DESIGN_SPEC section 3: the watch list rows. --rows is the row count, --row a row's index. */
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(118, 156, 224, 0.14);
+  transition: background-color var(--hover-ms);
+}
+
+.row:hover {
+  background-color: var(--row-hover);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.square {
+  width: 4px;
+  height: 4px;
+  background: var(--blue);
+  flex: none;
+}
+
+/* Idle: the squares blink in turn, one every 2 s. */
+:global([data-idle='run']) .square {
+  animation: square-blink calc(var(--loop-watch-blink-every) * var(--rows)) linear infinite;
+  animation-delay: calc(var(--loop-watch-blink-every) * var(--row));
+}
+
+@keyframes square-blink {
+  0%,
+  3%,
+  100% {
+    background: var(--blue);
+    box-shadow: none;
+  }
+  1.5% {
+    background: var(--white);
+    box-shadow: 0 0 6px var(--blue);
+  }
+}
+
+/* Hover: the square flashes and the date brightens. */
+.row:hover .square {
+  animation: square-flash 400ms var(--ease-enter);
+}
+
+@keyframes square-flash {
+  0% {
+    background: var(--white);
+    box-shadow: 0 0 8px var(--blue);
+    transform: scale(1.8);
+  }
+}
+
+.text {
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--mid);
+}
+
+.when {
+  flex: none;
+  transition: color var(--hover-ms);
+}
+
+.row:hover .when {
+  color: var(--bright);
+}

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
-import { uiScale } from '@/app/lib/worldmap/scale';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { scaleForPath, uiScale } from '@/app/lib/worldmap/scale';
 import styles from './Stage.module.css';
 
 /** The current UI scale: how many CSS pixels one design pixel takes (see lib/worldmap/scale.ts). */
@@ -9,10 +9,18 @@ export function stageScale(): number {
   return uiScale(window.innerWidth, window.innerHeight);
 }
 
-/** Keeps `--s` on `<html>` equal to the UI scale (layout.tsx sets it once before the first paint). */
+/**
+ * Keeps `--s` on `<html>` equal to the scale of the page at the current path (layout.tsx sets it
+ * once before the first paint). It runs before paint, so arriving from a page with another scale
+ * rule never shows a frame at the old size.
+ */
 export function useStageScale(): void {
-  useEffect(() => {
-    const apply = () => document.documentElement.style.setProperty('--s', String(stageScale()));
+  useLayoutEffect(() => {
+    const apply = () =>
+      document.documentElement.style.setProperty(
+        '--s',
+        String(scaleForPath(window.location.pathname, window.innerWidth, window.innerHeight)),
+      );
     apply();
     window.addEventListener('resize', apply);
     return () => window.removeEventListener('resize', apply);

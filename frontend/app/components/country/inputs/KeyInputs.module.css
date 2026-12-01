@@ -1,0 +1,29 @@
+/* DESIGN_SPEC section 7: the key inputs cell. */
+
+.inputs {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-height: 0;
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid transparent;
+}
+
+/* The head row's rule, drawn left to right. */
+.headRule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--rule-mid);
+}
