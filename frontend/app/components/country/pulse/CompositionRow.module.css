@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  width: calc(104px * var(--text-scale));
+  width: calc(96px * var(--text-scale));
   flex: none;
 }
 
@@ -124,19 +124,19 @@
 
 .parts {
   flex: none;
-  width: calc(68px * var(--text-scale));
+  width: calc(62px * var(--text-scale));
   text-align: right;
 }
 
 .level {
   flex: none;
-  width: calc(32px * var(--text-scale));
+  width: calc(31px * var(--text-scale));
   text-align: right;
 }
 
 .checklist {
   flex: none;
-  width: calc(52px * var(--text-scale));
+  width: calc(48px * var(--text-scale));
   text-align: right;
 }
 
