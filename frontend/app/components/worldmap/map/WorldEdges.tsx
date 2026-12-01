@@ -5,12 +5,8 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { MERCATOR_LAT_LIMIT } from '@/app/lib/worldmap/projection';
 import styles from './WorldEdges.module.css';
 
-/**
- * Paints everything outside the world in the page color. The map shows the whole world, so on
- * screens wider than the world (ultrawide) there is space beside it, which MapLibre would fill
- * with its land color. This box sits exactly over the world, following the camera, and its
- * outward shadow covers the rest.
- */
+/** Paints everything outside the world in the page color, following the camera.
+ *  On screens wider than the world, MapLibre would otherwise fill the space beside it. */
 export function WorldEdges({ map }: { map: MapLibreMap }) {
   const boxRef = useRef<HTMLDivElement>(null);
 

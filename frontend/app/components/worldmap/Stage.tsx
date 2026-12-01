@@ -9,11 +9,8 @@ export function stageScale(): number {
   return uiScale(window.innerWidth, window.innerHeight);
 }
 
-/**
- * Keeps `--s` on `<html>` equal to the scale of the page at the current path (layout.tsx sets it
- * once before the first paint). It runs before paint, so arriving from a page with another scale
- * rule never shows a frame at the old size.
- */
+/** Keeps `--s` on `<html>` equal to the current path's UI scale, across resizes.
+ *  A layout effect, so arriving from a page with another scale never paints a frame at the old size. */
 export function useStageScale(): void {
   useLayoutEffect(() => {
     const apply = () =>
@@ -27,17 +24,9 @@ export function useStageScale(): void {
   }, []);
 }
 
-/**
- * A stage that covers the viewport, laid out in design pixels and drawn at the UI scale `--s`.
- * On a bigger screen the stage gets more design pixels, not bigger ones. The page uses two: one
- * under the map (the background) and one over it (the UI).
- *
- * @param overlay - The stage sits over the map: it lets pointer events through, and children
- *                  that take input opt back in.
- * @param breath - Changes when fullscreen is entered or left; the content then breathes once
- *                 (scale .995 to 1). Even and odd values alternate two identical keyframes so
- *                 the animation restarts.
- */
+/** A viewport-covering layer laid out in design pixels and drawn at the UI scale `--s`.
+ *  `overlay` lets pointer events through to the map; a new `breath` value replays the content's breath
+ *  (odd/even alternate two identical keyframes so the animation restarts). */
 export function Stage({ children, overlay = false, breath }: { children: ReactNode; overlay?: boolean; breath?: number }) {
   return (
     <div className={overlay ? `${styles.stage} ${styles.overlay}` : styles.stage}>

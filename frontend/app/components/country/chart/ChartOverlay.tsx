@@ -23,6 +23,8 @@ const SPINE_LABEL_OFFSET = 12;
 /** A MAX / MIN stem starts this far from its point; the tag's center is this far away. */
 const EXTREME_STEM_GAP = 8;
 const EXTREME_TAG_GAP = 34;
+/** Labels of levels the latest week lacks stack this far apart above its spine, in px. */
+const MISSING_LABEL_STEP = 12;
 /** How much of a spine has grown when its markers start to pop. */
 const MARKERS_AFTER_SPINE = 0.6;
 
@@ -33,7 +35,7 @@ type ChartOverlayProps = {
   view: ChartView;
   /** The latest week's score and levels, as the readout states them. */
   score: number;
-  levels: Record<Category, number>;
+  levels: Record<Category, number | null>;
   /** Weeks back of the hovered week, if any. */
   hoverBack: number | null;
 };
@@ -61,13 +63,22 @@ function ExtremeTag({ kind, point, value }: { kind: 'max' | 'min'; point: Plotte
 }
 
 /**
- * The chart's HTML overlay, positioned in percent of the plot so it stretches with the cell:
- * spine caps, the hot glow, every week's four category markers and risk dot, the latest point's
- * rings, axis tag and spine labels, and the MAX and MIN tags.
+ * The chart's HTML overlay: spine caps, category markers, risk dots, the latest point's rings and labels, and MAX / MIN tags.
+ * Everything is placed in percent of the plot so it stretches with the cell.
  */
 export function ChartOverlay({ plotted, view, score, levels, hoverBack }: ChartOverlayProps) {
   const visible = plotted.filter(isOnPlot);
   const latest = plotted[plotted.length - 1];
+  if (!latest) return null;
+  const latestExtent = extent(latest);
+  /** Where the latest week's label of a category sits: at its level, or stacked above the spine when it has none. */
+  const missing = CATEGORIES.filter((category) => latest.levels[category] === null);
+  const spineLabelTop = (category: Category): string => {
+    const level = latest.levels[category];
+    if (level !== null) return `${level}%`;
+    const offset = CAP_OFFSET + MISSING_LABEL_STEP * (missing.indexOf(category) + 1);
+    return `calc(${latestExtent.top}% - ${offset}px)`;
+  };
   const count = view.points.length;
   const byBack = new Map(plotted.map((point) => [point.back, point]));
   const extreme = (index: number) => (index < 0 ? undefined : byBack.get(count - 1 - index));
@@ -101,12 +112,14 @@ export function ChartOverlay({ plotted, view, score, levels, hoverBack }: ChartO
 
       {CATEGORIES.map((category, order) =>
         visible.map((point) => {
+          const level = point.levels[category];
+          if (level === null) return null;
           const hovered = point.back === hoverBack;
           return (
             <div
               key={`${category}:${point.back}`}
               className={styles.at}
-              style={{ left: `calc(${point.x}% + ${NUDGE[category]}px)`, top: `${point.levels[category]}%`, opacity: point.alpha }}
+              style={{ left: `calc(${point.x}% + ${NUDGE[category]}px)`, top: `${level}%`, opacity: point.alpha }}
             >
               <Enter kind="pop" at={spineAt(point) + CD.spine * MARKERS_AFTER_SPINE + order * CS.marker} duration={CD.markerPop}>
                 <CategoryMarker category={category} size={point.back === 0 || hovered ? 13 : 11} filled={hovered} />
@@ -147,7 +160,7 @@ export function ChartOverlay({ plotted, view, score, levels, hoverBack }: ChartO
         <div
           key={category}
           className={styles.spineLabelAt}
-          style={{ left: `calc(${latest.x}% + ${SPINE_LABEL_OFFSET}px)`, top: `${latest.levels[category]}%` }}
+          style={{ left: `calc(${latest.x}% + ${SPINE_LABEL_OFFSET}px)`, top: spineLabelTop(category) }}
         >
           <Enter kind="fromRight" at={CT.latest + CD.latestRing / 2 + order * CS.spineLabel} duration={CD.tag}>
             <div className={styles.spineLabel} style={{ '--category': CATEGORY_COLOR[category] } as CSSProperties}>

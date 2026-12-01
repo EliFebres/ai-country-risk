@@ -19,18 +19,11 @@ type RiskPulseProps = {
   /** The categories, in row order. */
   categories: Category[];
   pulse: CountrySnapshot['pulse'];
-  /** A state forced from the URL (`?state=`); null follows the data. */
-  forcedState: PulseState | null;
-  /** Freeze the sphere once the load sequence has landed (`?still=1`). */
-  frozen: boolean;
   /** A category whose composition marker pulses once, with a counter that changes per pulse. */
   pulseMarker: { category: Category; count: number } | null;
 };
 
-/**
- * The sphere being shown and, while the state changes, the one fading out under it
- * (ANIMATION_SPEC section 2, risk state change).
- */
+/** The sphere being shown and, while the risk state changes, the one fading out under it. */
 function useCrossfade(state: PulseState, reduced: boolean): { current: PulseState; leaving: PulseState | null } {
   const [shown, setShown] = useState<{ current: PulseState; leaving: PulseState | null }>({ current: state, leaving: null });
   useEffect(() => {
@@ -40,7 +33,6 @@ function useCrossfade(state: PulseState, reduced: boolean): { current: PulseStat
     const timer = window.setTimeout(() => setShown({ current: state, leaving: null }), CD.stateFade);
     return () => window.clearTimeout(timer);
     // Only a new state starts a crossfade.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, reduced]);
   return shown;
 }
@@ -49,9 +41,9 @@ function useCrossfade(state: PulseState, reduced: boolean): { current: PulseStat
  * The Risk Pulse: a wireframe sphere whose color and motion follow the risk state (calm, active
  * or chaotic), with the state legend above it and the score composition under it.
  */
-export function RiskPulse({ categories, pulse, forcedState, frozen, pulseMarker }: RiskPulseProps) {
+export function RiskPulse({ categories, pulse, pulseMarker }: RiskPulseProps) {
   const { reduced } = useLoad();
-  const state = forcedState ?? pulse.state;
+  const state = pulse.state;
   const { current, leaving } = useCrossfade(state, reduced);
   const pulseAt = useLoadDelay(CT.pulse);
   return (
@@ -64,11 +56,11 @@ export function RiskPulse({ categories, pulse, forcedState, frozen, pulseMarker 
       <div className={styles.sphereBox} style={{ '--pulse-at': `${pulseAt}ms` } as CSSProperties}>
         {leaving && (
           <div key={leaving} className={`${styles.sphere} ${styles.leaving}`}>
-            <Membrane state={leaving} frozen={frozen} />
+            <Membrane state={leaving} />
           </div>
         )}
         <div key={current} className={`${styles.sphere} ${leaving ? styles.arriving : ''}`}>
-          <Membrane state={current} frozen={frozen} />
+          <Membrane state={current} />
         </div>
       </div>
 

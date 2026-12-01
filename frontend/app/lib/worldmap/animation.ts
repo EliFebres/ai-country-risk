@@ -1,14 +1,10 @@
-// app/lib/worldmap/animation.ts
-//
-// The one timeline. Every load delay, duration, stagger and easing on the page is a named
-// constant here (ANIMATION_SPEC sections 1 and 2). All times are milliseconds.
+// The World Map's timeline: every load delay, duration, stagger and easing is a named constant here, in milliseconds.
 
 /**
- * The pace of the whole page. Every load and update timing below is multiplied by it:
- * 1 is the animation spec's pace, 1.2 is 20 % slower. Hover feedback, idle loop periods and the
- * reduced-motion fade are not affected.
+ * The pace of both pages: every load and update timing is multiplied by it (1.2 is 20 % slower than the base values).
+ * Hover feedback, idle loop periods and the reduced-motion fade are not affected.
  */
-export const TEMPO = 1.2;
+const TEMPO = 1.2;
 
 /** The same timings, multiplied by `TEMPO` and rounded to whole milliseconds. */
 export function paced<K extends string>(times: Record<K, number>): Record<K, number> {
@@ -18,10 +14,8 @@ export function paced<K extends string>(times: Record<K, number>): Record<K, num
 }
 
 /**
- * When each layer starts. The background and the map's sweep start at the first paint (see
- * MapFrame). Everything below is measured from the moment the live map has drawn, so the layers
- * always arrive in this order: the map, the risk scores just behind its sweep, then the UI
- * (header, sidebars, bottom bar).
+ * When each layer starts, measured from the moment the live map has drawn (the background and map sweep start at first paint).
+ * This keeps the order fixed: the map, the risk scores just behind its sweep, then the header, sidebars and bottom bar.
  */
 export const T = paced({
   terminator: 0,
@@ -68,7 +62,7 @@ export const D = {
     categoryRow: 250,
     dotLight: 200,
     severityFlash: 700,
-    /** Updates (section 3). */
+    /** Updates when the week or country changes. */
     update: 600,
     flash: 1000,
     colorFade: 400,
@@ -123,15 +117,18 @@ export const EASE = {
 } as const;
 
 /** Milliseconds to the seconds `motion` works in. */
-export const sec = (ms: number): number => ms / 1000;
+export function sec(ms: number): number {
+  return ms / 1000;
+}
 
 /** `some-name` from `someName`. */
-export const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+export function kebab(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
 
 /**
- * The timeline as CSS custom properties (`--t-markers: 120ms`, `--d-map-sweep: 1080ms`,
- * `--stagger-tick: 10ms`), set on the page root so CSS transitions and keyframes read the same
- * constants as the `motion` code.
+ * The timeline as CSS custom properties (`--t-markers`, `--d-map-sweep`, `--stagger-tick`) for the page root,
+ * so CSS transitions and keyframes read the same constants as the `motion` code.
  */
 export function timelineVars(): Record<string, string> {
   const vars: Record<string, string> = {};

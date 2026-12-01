@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 4, the SVG layer: band, area, spines, crosshair, glow pass, risk line.
+/* The chart's SVG layer: band, area, spines, crosshair, glow pass, risk line.
    --line-at and --latest-at are set on the svg, --at and --origin on each spine. */
 
 .layers {

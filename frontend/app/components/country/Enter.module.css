@@ -1,4 +1,4 @@
-/* One entrance per element (Country Detail ANIMATION_SPEC section 1). The page root carries
+/* One entrance per element. The page root carries
    data-started; --enter-at and --enter-d come from Enter.tsx. Transform and opacity only. */
 
 .enter {

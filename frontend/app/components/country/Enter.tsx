@@ -5,8 +5,8 @@ import { useLoadDelay } from '../worldmap/LoadContext';
 import { cx } from '../worldmap/ui/Label';
 import styles from './Enter.module.css';
 
-/** The entrances an element can play (ANIMATION_SPEC section 1). */
-export type EnterKind =
+/** The entrances an element can play; each is a keyframe in Enter.module.css. */
+type EnterKind =
   | 'fade'
   | 'fadeUp'
   | 'fadeUpSmall'

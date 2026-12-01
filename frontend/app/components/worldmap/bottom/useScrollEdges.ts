@@ -2,10 +2,7 @@
 
 import { useEffect, useState, type RefObject } from 'react';
 
-/**
- * Whether a scroll area has more content above and below what is shown, kept current as it
- * scrolls or resizes. Drives the soft fades at the edges of the bottom bar's scrolling lists.
- */
+/** Whether a scroll area has more content above and below what is shown, for its soft edge fades. */
 export function useScrollEdges(ref: RefObject<HTMLElement | null>): { above: boolean; below: boolean } {
   const [edges, setEdges] = useState({ above: false, below: false });
   useEffect(() => {

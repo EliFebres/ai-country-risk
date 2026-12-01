@@ -1,16 +1,17 @@
-// app/api/prices/route.ts
-//
-// Dedicated, lightweight feed for the bottom-bar "Prices" pane. Kept OUT of the
-// load-once /api/dashboard payload so the pane can poll it on its own ~5-minute
-// cadence (matching the prices daemon's write cadence) without re-pulling the
-// heavier combined payload. The fetcher's per-topic cache TTL still ensures Neon
-// is hit at most once per PRICES window no matter how many clients poll.
-import { getMarketPrices } from "@/app/lib/cached-fetchers";
-import { jsonRoute } from "@/app/lib/api";
+// GET /api/prices: the markets table with the latest quotes as JSON, refreshed every minute.
 
-export const runtime = "nodejs";
+import { NextResponse } from 'next/server';
+import { getMarketPrices } from '@/app/lib/worldmap/data';
 
-export const GET = jsonRoute(async () => {
-  const marketPrices = await getMarketPrices();
-  return { marketPrices };
-});
+/** The handler reads Postgres through `pg`, which needs Node. */
+export const runtime = 'nodejs';
+
+/** The current markets table. */
+export async function GET(): Promise<NextResponse> {
+  try {
+    return NextResponse.json(await getMarketPrices());
+  } catch (error) {
+    console.error('GET /api/prices failed:', error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: 'the prices could not be read' }, { status: 500 });
+  }
+}

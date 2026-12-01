@@ -2,14 +2,8 @@
 
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
-/**
- * How many whole rows fit in a list, so a row that would be cut off is not rendered at all
- * (DESIGN_SPEC section 7). Measures the list's height and its first row, and follows resizes.
- *
- * @param total - How many rows there are.
- * @param gap - The gap between rows, in design pixels.
- * @returns A ref for the list element and the number of rows to render.
- */
+/** A ref for a list and how many of its `total` rows fit whole, so a row that would be cut off is not rendered.
+ *  `gap` is the gap between rows, in design pixels. */
 export function useWholeRows<T extends HTMLElement>(total: number, gap: number = 0): { ref: RefObject<T | null>; fit: number } {
   const ref = useRef<T>(null);
   const [fit, setFit] = useState(total);

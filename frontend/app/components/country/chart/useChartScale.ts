@@ -6,11 +6,9 @@ import { EASE, sec } from '@/app/lib/worldmap/animation';
 import { CATEGORIES } from '@/app/lib/worldmap/tokens';
 import type { Category } from '@/app/lib/worldmap/types';
 import { CD } from '@/app/lib/country/animation';
+import { RANGE_WEEKS } from '@/app/lib/country/types';
 import type { CountrySnapshot, RangeKey } from '@/app/lib/country/types';
 import { useLoad } from '../../worldmap/LoadContext';
-
-/** Weeks each range shows; null is every week available (DESIGN_SPEC section 4). */
-export const RANGE_WEEKS: Record<RangeKey, number | null> = { '3M': 16, '6M': 28, '1Y': 52, ALL: null };
 
 /** Up to this many weeks, every second week is labelled; above it, about eight labels are spread. */
 const DENSE_LABEL_WEEKS = 16;
@@ -24,25 +22,26 @@ export const PX = (i: number, n: number): number => (n > 1 ? (100 * i) / (n - 1)
 /** Vertical position of a value on the shared 0 to 100 axis, in percent of the plot height. */
 export const PY = (v: number): number => 100 - v;
 /** A risk score (0 to 1) on the shared axis. */
-export const riskValue = (risk: number): number => risk * 100;
+const riskValue = (risk: number): number => risk * 100;
 /** A category level (0 to 4) on the shared axis. */
-export const levelValue = (level: number): number => level * 25;
+const levelValue = (level: number): number => level * 25;
 
 /** One week of the visible window. */
 export type WeekPoint = {
   /** ISO date of the week. */
   week: string;
   risk: number;
-  levels: Record<Category, number>;
+  /** Null where the week has no level for the category: no marker is drawn there. */
+  levels: Record<Category, number | null>;
 };
 
 /** The visible window of the chart for the active range. */
 export type ChartView = {
   /** The weeks shown, oldest first; the last one is the latest week. */
   points: WeekPoint[];
-  /** Index of the highest risk among the weeks before the latest; -1 with fewer than two weeks. */
+  /** Index of the highest risk among the weeks before the latest; -1 with fewer than two such weeks. */
   maxIndex: number;
-  /** Index of the lowest risk among the weeks before the latest; -1 with fewer than two weeks. */
+  /** Index of the lowest risk among the weeks before the latest; -1 with fewer than two such weeks. */
   minIndex: number;
   /** Indexes of the weeks that get an x label (the latest week has its own tag). */
   labelled: number[];
@@ -50,6 +49,8 @@ export type ChartView = {
 
 /** Indexes of the weeks to label: every second one up to 16 weeks, about eight above that. */
 function labelCadence(n: number): number[] {
+  // Two weeks sit at opposite edges, so the first never meets the latest week's tag.
+  if (n === 2) return [0];
   const step = n <= DENSE_LABEL_WEEKS ? 2 : Math.ceil(n / SPARSE_LABELS);
   const out: number[] = [];
   // The last label keeps clear of the latest week's tag.
@@ -57,13 +58,7 @@ function labelCadence(n: number): number[] {
   return out;
 }
 
-/**
- * The chart's visible window for a range: the last N weeks of the snapshot, the extremes among
- * them, and which weeks are labelled.
- *
- * @param snapshot - The week on screen.
- * @param range - The active range button.
- */
+/** The chart's visible window for a range: its last N weeks, the extremes among them, and which weeks are labelled. */
 export function useChartScale(snapshot: CountrySnapshot, range: RangeKey): ChartView {
   return useMemo(() => {
     const total = snapshot.weeks.length;
@@ -71,13 +66,14 @@ export function useChartScale(snapshot: CountrySnapshot, range: RangeKey): Chart
     const start = total - count;
     const points: WeekPoint[] = [];
     for (let i = start; i < total; i++) {
-      const levels = {} as Record<Category, number>;
-      for (const category of CATEGORIES) levels[category] = snapshot.series.categories[category][i];
+      const levels = {} as Record<Category, number | null>;
+      for (const category of CATEGORIES) levels[category] = snapshot.series.categories[category][i] ?? null;
       points.push({ week: snapshot.weeks[i], risk: snapshot.series.risk[i], levels });
     }
     let maxIndex = -1;
     let minIndex = -1;
-    for (let i = 0; i < points.length - 1; i++) {
+    // One earlier week would be both MAX and MIN, so the tags need two.
+    for (let i = 0; points.length > 2 && i < points.length - 1; i++) {
       if (maxIndex < 0 || points[i].risk >= points[maxIndex].risk) maxIndex = i;
       if (minIndex < 0 || points[i].risk < points[minIndex].risk) minIndex = i;
     }
@@ -95,8 +91,8 @@ export type Plotted = {
   x: number;
   /** Vertical position of the risk score, percent of the plot height. */
   risk: number;
-  /** Vertical position of each category level, percent of the plot height. */
-  levels: Record<Category, number>;
+  /** Vertical position of each category level, percent of the plot height; null where the week has no level. */
+  levels: Record<Category, number | null>;
   /** 1 when settled; between 0 and 1 while the week fades in or out during a range change. */
   alpha: number;
 };
@@ -105,16 +101,23 @@ export type Plotted = {
 function plot(view: ChartView): Plotted[] {
   const n = view.points.length;
   return view.points.map((point, i) => {
-    const levels = {} as Record<Category, number>;
-    for (const category of CATEGORIES) levels[category] = PY(levelValue(point.levels[category]));
+    const levels = {} as Record<Category, number | null>;
+    for (const category of CATEGORIES) {
+      const level = point.levels[category];
+      levels[category] = level === null ? null : PY(levelValue(level));
+    }
     return { back: n - 1 - i, week: point.week, x: PX(i, n), risk: PY(riskValue(point.risk)), levels, alpha: 1 };
   });
 }
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+/** A level mid-morph; a level missing on either side has nothing to travel from, so it takes the end state. */
+const mixLevel = (a: number | null, b: number | null, t: number): number | null => (a === null || b === null ? b : mix(a, b, t));
+
 /** Where the week `back` weeks before the latest sits in a window of `n` weeks (off the plot when `back >= n`). */
-const xOf = (back: number, n: number): number => (n > 1 ? 100 - (100 * back) / (n - 1) : 100);
+// A one-week window spaces weeks a plot width apart, so earlier weeks still leave to the left.
+const xOf = (back: number, n: number): number => 100 - (100 * back) / Math.max(1, n - 1);
 
 /**
  * The drawing between two settled drawings. Weeks are matched by their distance from the
@@ -131,8 +134,8 @@ function between(from: Plotted[], to: Plotted[], t: number): Plotted[] {
     const shape = b ?? a!;
     const start = a ?? { ...shape, x: xOf(back, from.length), alpha: 0 };
     const end = b ?? { ...shape, x: xOf(back, to.length), alpha: 0 };
-    const levels = {} as Record<Category, number>;
-    for (const category of CATEGORIES) levels[category] = mix(start.levels[category], end.levels[category], t);
+    const levels = {} as Record<Category, number | null>;
+    for (const category of CATEGORIES) levels[category] = mixLevel(start.levels[category], end.levels[category], t);
     out.push({
       back,
       week: shape.week,
@@ -146,11 +149,8 @@ function between(from: Plotted[], to: Plotted[], t: number): Plotted[] {
 }
 
 /**
- * The chart's drawing, morphing from the previous view to the new one whenever the range or the
- * week changes (ANIMATION_SPEC section 2). With reduced motion it jumps.
- *
- * @param view - The window to draw.
- * @returns The points to draw this frame, oldest first, and whether a morph is running.
+ * The points to draw this frame (oldest first) and whether a morph is running.
+ * A new view morphs from the previous one; with reduced motion it jumps.
  */
 export function useChartGeometry(view: ChartView): { plotted: Plotted[]; morphing: boolean } {
   const { reduced } = useLoad();
@@ -182,7 +182,6 @@ export function useChartGeometry(view: ChartView): { plotted: Plotted[]; morphin
     });
     return () => controls.stop();
     // A new view is the only thing that starts a morph.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, reduced]);
 
   return { plotted: state.plotted, morphing: state.morphing };

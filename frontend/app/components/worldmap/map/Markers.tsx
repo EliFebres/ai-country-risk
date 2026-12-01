@@ -22,17 +22,14 @@ const FIRST_POP = T.markers;
 type MarkersProps = {
   map: MapLibreMap;
   countries: Record<string, CountrySummary>;
-  /** ISO2 of the selected country. */
-  selected: string;
+  /** ISO2 of the selected country; null when none. */
+  selected: string | null;
   /** The map has been revealed; markers may pop in. */
   revealed: boolean;
   onSelect: (iso2: string) => void;
 };
 
-/**
- * The risk markers. MapLibre owns one positioned element per country (so markers follow the
- * camera and keep their screen size under zoom); React renders each `Marker` into its element.
- */
+/** The risk markers, each portalled into a MapLibre marker element so it follows the camera at a fixed screen size. */
 export function Markers({ map, countries, selected, revealed, onSelect }: MarkersProps) {
   const [elements, setElements] = useState<Record<string, HTMLDivElement>>({});
 

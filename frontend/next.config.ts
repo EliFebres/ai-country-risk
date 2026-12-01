@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The dev badge sits over the bottom bar and would show up in every design screenshot.
+  // The dev badge would sit over the bottom bar.
   devIndicators: false,
 };
 

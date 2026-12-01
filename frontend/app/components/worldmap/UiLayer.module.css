@@ -1,5 +1,3 @@
-/* DESIGN_SPEC section 2, layer 3. */
-
 .ui {
   position: absolute;
   inset: 0;
@@ -24,9 +22,8 @@
   position: relative;
 }
 
-/* Two rows: the sidebars (as tall as the taller sidebar's content; both stretch to it), then the
-   bottom bar, which takes all the height the sidebars do not (never less than its minimum), so
-   the two always meet. */
+/* Sidebars row sized to the taller sidebar; the bottom bar takes the rest (at least its minimum),
+   so the two always meet. */
 .grid {
   --bottom-bar-min: 100px;
   position: absolute;

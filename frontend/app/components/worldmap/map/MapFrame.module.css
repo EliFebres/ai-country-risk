@@ -1,7 +1,6 @@
-/* DESIGN_SPEC section 2, layer 2: the map fills the viewport, unscaled. */
+/* The map fills the viewport, unscaled. */
 
-/* Load: the map sweeps in left to right from the first paint (a CSS animation, so it does not
-   wait for any script). */
+/* The sweep is a CSS animation so it starts at the first paint, before any script runs. */
 .frame {
   position: absolute;
   inset: 0;
@@ -18,11 +17,8 @@
   }
 }
 
-/* The picture of the map: the square Web Mercator world, drawn where the live map's default view
-   puts it (defaultView in lib/worldmap/projection.ts). The world is as wide as the screen, or as
-   wide as the design's map box allows at the screen's height, whichever is smaller; the map's
-   center latitude sits at the middle of the screen (--map-center-from-top of the square's height
-   below its top edge). */
+/* The square Web Mercator picture, placed exactly where defaultView (lib/worldmap/projection.ts)
+   puts the live world, so the swap between them does not move. */
 .placeholder {
   position: absolute;
   left: 50%;

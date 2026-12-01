@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 6, countries. --band is the row's band color. */
+/* --band is the row's band color. */
 
 .lists {
   display: flex;
@@ -12,7 +12,7 @@
   flex-direction: column;
 }
 
-/* A row is a button; reset it to the reference's plain flex row. */
+/* A row is a button; reset it to a plain flex row. */
 .row {
   position: relative;
   display: flex;

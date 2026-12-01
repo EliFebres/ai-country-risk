@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 4: the chart cell's three parts (top row, plot block, legend). */
+/* The chart cell's three parts (top row, plot block, legend). */
 
 .top {
   display: flex;

@@ -1,5 +1,3 @@
-/* DESIGN_SPEC section 1, glass panel. */
-
 .panel {
   position: relative;
   box-sizing: border-box;
@@ -17,8 +15,7 @@
   box-shadow: var(--glass-shadow-bottom);
 }
 
-/* Map-only mode: the panel slides off screen toward its edge. This uses the `translate`
-   property, which adds to the `transform` its entrance animation writes, so the two never fight. */
+/* Map-only mode uses `translate`, which adds to the entrance's `transform`, so the two never fight. */
 .panel[data-tuck] {
   transition: translate var(--d-panel) var(--ease-enter), opacity var(--d-panel) linear;
 }

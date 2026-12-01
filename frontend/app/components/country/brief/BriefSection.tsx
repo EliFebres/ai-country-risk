@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties, ReactNode } from 'react';
+import { MISSING } from '@/app/lib/worldmap/format';
 import { CD } from '@/app/lib/country/animation';
 import { Code } from '../../worldmap/ui/Code';
 import { Label } from '../../worldmap/ui/Label';
@@ -46,10 +47,11 @@ export function BriefSection({ title, meta, barPct, at, children }: BriefSection
 }
 
 /** A paragraph of the brief. A new text fades up in place of the old one. */
-export function BriefParagraph({ text, at }: { text: string; at: number }) {
+export function BriefParagraph({ text, at }: { text: string | null; at: number }) {
+  const shown = text ?? MISSING;
   return (
-    <Enter key={text} as="p" className={styles.paragraph} kind="fadeUp" at={at} duration={CD.paragraph}>
-      {text}
+    <Enter key={shown} as="p" className={styles.paragraph} kind="fadeUp" at={at} duration={CD.paragraph}>
+      {shown}
     </Enter>
   );
 }

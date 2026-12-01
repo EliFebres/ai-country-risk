@@ -2,10 +2,7 @@
 
 import { createContext, useContext } from 'react';
 
-/**
- * Whether the page is in "map only" mode: the sidebars and the bottom bar tucked away off screen
- * so only the header and the world map show. Set by the header's map-only button.
- */
+/** Whether "map only" mode is on: sidebars and bottom bar tucked off screen, set by the header button. */
 const MapOnlyContext = createContext(false);
 
 /** Provides the map-only state to the panels. */

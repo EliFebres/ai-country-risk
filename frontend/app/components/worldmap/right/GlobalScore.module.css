@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 6, global risk score. The row itself is ui/scoreRow.module.css. */
+/* The global score's chart and captions; the row itself is ui/scoreRow.module.css. */
 
 .captions {
   display: flex;

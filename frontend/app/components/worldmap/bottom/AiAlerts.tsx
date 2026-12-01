@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { D, EASE, STAGGER, sec } from '@/app/lib/worldmap/animation';
+import { MISSING } from '@/app/lib/worldmap/format';
 import { SEVERITY_COLOR } from '@/app/lib/worldmap/tokens';
 import type { Alert, AlertSeverity } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
@@ -18,17 +19,12 @@ const CYCLE_MS = 6000;
 /** The severities the pane shows: only the most critical alerts (Watch-level items are left out). */
 const SHOWN_SEVERITIES: readonly AlertSeverity[] = ['Critical', 'Caution'];
 /** The pane never shows more than this many alerts, however many qualify. */
-export const MAX_SHOWN_ALERTS = 6;
+const MAX_SHOWN_ALERTS = 6;
 /** Every severity, most severe first, for the footer's breakdown. */
 const SEVERITIES: readonly AlertSeverity[] = ['Critical', 'Caution', 'Watch'];
 
-/**
- * The alerts the pane shows: the Critical and Caution ones, in rank order (1 is the most
- * important to the global economy), at most MAX_SHOWN_ALERTS.
- *
- * @param alerts - Every ranked alert of the week (the backend keeps the top 30).
- */
-export function criticalAlerts(alerts: Alert[]): Alert[] {
+/** The Critical and Caution alerts in rank order (1 matters most to the global economy), at most MAX_SHOWN_ALERTS. */
+function criticalAlerts(alerts: Alert[]): Alert[] {
   return alerts
     .filter((alert) => SHOWN_SEVERITIES.includes(alert.severity))
     .sort((a, b) => a.rank - b.rank)
@@ -42,12 +38,8 @@ type AiAlertsProps = {
   at: number;
 };
 
-/**
- * The AI alerts pane: the week's most critical alerts, whole rows only. When there are more
- * than fit, the list advances one row every 6 s while the page idles. On a tall bottom bar each
- * row also shows the AI's reason for its rank, and a footer breaks the week's alerts down by
- * severity, so the extra height carries information instead of empty space.
- */
+/** The week's most critical alerts as whole rows, advancing one row every 6 s while idle if they overflow.
+ *  A tall bar also shows each rank's reason and a severity footer, so the extra height carries information. */
 export function AiAlerts({ alerts, at }: AiAlertsProps) {
   const { started, idle } = useLoad();
   const delay = useLoadDelay(at);
@@ -106,10 +98,10 @@ export function AiAlerts({ alerts, at }: AiAlertsProps) {
                 <Code tone="bright" plain>
                   {alert.iso2}
                 </Code>
-                <Code className={styles.source}>{`${alert.source} // ${alert.age}`}</Code>
+                <Code className={styles.source}>{`${alert.source ?? MISSING} // ${alert.age ?? MISSING}`}</Code>
               </div>
               <div className={styles.title}>{alert.title}</div>
-              <div className={styles.why}>{alert.rationale}</div>
+              <div className={styles.why}>{alert.rationale ?? MISSING}</div>
             </motion.a>
           ))}
         </AnimatePresence>

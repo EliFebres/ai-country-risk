@@ -17,6 +17,7 @@ const fontMono = Share_Tech_Mono({
   display: 'block',
 });
 
+/** The page title and description of both pages. */
 export const metadata: Metadata = {
   title: 'AI Country Risk',
   description: 'Weekly geopolitical investment risk scores by country.',

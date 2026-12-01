@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 7: the trend glyph, in a 10 px box. --row offsets the idle pulse. */
+/* The trend glyph, in a 10 px box. --row offsets the idle pulse. */
 
 .box {
   flex: none;

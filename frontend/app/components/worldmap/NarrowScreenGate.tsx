@@ -8,13 +8,10 @@ import { Label } from './ui/Label';
 import styles from './NarrowScreenGate.module.css';
 
 /** The dashboard has no layout below this viewport width, in CSS pixels. */
-export const MIN_DESKTOP_WIDTH = 1200;
+const MIN_DESKTOP_WIDTH = 1200;
 
-/**
- * The narrow-screen gate (DESIGN_SPEC section 8): below `MIN_DESKTOP_WIDTH` a full-viewport
- * overlay says the dashboard is desktop only, with the live viewport width. No dismiss button;
- * the page behind keeps rendering.
- */
+/** Below `MIN_DESKTOP_WIDTH`, a full-viewport overlay saying the dashboard is desktop only.
+ *  It has no dismiss button; the page behind keeps rendering. */
 export function NarrowScreenGate() {
   /** The viewport width; null until the browser has told us (never on the server). */
   const [width, setWidth] = useState<number | null>(null);

@@ -1,5 +1,4 @@
-/* The markets table, laid out like the original dashboard's Prices pane. --at is the table's
-   moment in the load sequence, --i a row's place in the stagger. */
+/* --at is the table's moment in the load sequence, --i a row's place in the stagger. */
 
 .table {
   display: flex;
@@ -35,8 +34,7 @@
   text-align: left;
 }
 
-/* The groups scroll beneath the head with no visible scrollbar. Where there is more to see,
-   the edge fades out (14 px at the top, 18 px at the bottom) instead of cutting rows off. */
+/* No visible scrollbar: an edge with more to see fades out instead of cutting rows off. */
 .scroll {
   --fade-top: 0px;
   --fade-bottom: 0px;
@@ -88,9 +86,7 @@
   transition: background-color var(--hover-ms);
 }
 
-/* Zebra stripes on the asset rows: every second row in each group gets a faint grey-blue tint.
-   A group's children are its label then its rows, so odd children from the third on are the
-   group's 2nd, 4th... rows; the label row is never tinted and each group starts plain. */
+/* Zebra stripes: the label is child 1, so odd children are each group's 2nd, 4th... rows. */
 .group > .row:nth-child(odd) {
   background-color: rgba(159, 196, 255, 0.045);
 }

@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 5: the feed cell (head row, then articles, connections, chips). */
+/* The feed cell (head row, then articles, connections, chips). */
 
 .head {
   display: flex;
@@ -28,7 +28,7 @@
   min-width: 0;
 }
 
-/* Wider than the reference's 2 (with 170 px of connections instead of 190) so INFORMATION fits. */
+/* Wide enough for INFORMATION to fit on its chip. */
 .chips {
   display: flex;
   flex-direction: column;

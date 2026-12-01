@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 1: the page frame (header, then the 12-column grid). The page root and the
+/* The page frame (header, then the 12-column grid). The page root and the
    stage come from the World Map (WorldMapPage.module.css, Stage). */
 
 .ui {

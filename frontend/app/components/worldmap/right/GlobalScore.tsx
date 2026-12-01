@@ -1,7 +1,8 @@
 'use client';
 
+import { useMemo } from 'react';
 import { D } from '@/app/lib/worldmap/animation';
-import { deltaTone, formatDelta, formatScore, formatWeekShort, weeksBefore } from '@/app/lib/worldmap/format';
+import { deltaTone, formatDelta, formatScore, formatWeekShort } from '@/app/lib/worldmap/format';
 import type { WorldOverview } from '@/app/lib/worldmap/types';
 import { Code } from '../ui/Code';
 import { CountUp } from '../ui/CountUp';
@@ -10,20 +11,34 @@ import { Sparkline } from '../ui/Sparkline';
 import scoreRow from '../ui/scoreRow.module.css';
 import styles from './GlobalScore.module.css';
 
-/** The world sparkline's y domain (DESIGN_SPEC section 6). */
-const WORLD_DOMAIN: [number, number] = [0.38, 0.6];
+/** Height of the world sparkline's y window, as a share of the 0..1 score range. */
+const WORLD_WINDOW = 0.22;
+
+/** A WORLD_WINDOW-tall y domain centred on the series, kept inside 0..1, widened only if the series spans more. */
+function worldDomain(series: number[]): [number, number] {
+  if (series.length === 0) return [0, WORLD_WINDOW];
+  const min = Math.min(...series);
+  const max = Math.max(...series);
+  const height = Math.min(1, Math.max(WORLD_WINDOW, max - min));
+  const low = Math.min(1 - height, Math.max(0, (min + max) / 2 - height / 2));
+  return [low, low + height];
+}
 
 type GlobalScoreProps = {
   world: WorldOverview;
   /** ISO date of the week shown (the sparkline's right end). */
   runDate: string;
+  /** Every available week, oldest first; the series is the last of them up to `runDate`. */
+  weeks: string[];
   /** When the block enters during the load sequence, in ms. */
   at: number;
 };
 
 /** The global risk score with its weekly and 4-week changes, and the 16-week world sparkline. */
-export function GlobalScore({ world, runDate, at }: GlobalScoreProps) {
-  const firstWeek = weeksBefore(runDate, world.series_16w.length - 1);
+export function GlobalScore({ world, runDate, weeks, at }: GlobalScoreProps) {
+  const length = world.series_16w.length;
+  const firstWeek = length > 1 ? (weeks[weeks.indexOf(runDate) - (length - 1)] ?? null) : null;
+  const domain = useMemo(() => worldDomain(world.series_16w), [world.series_16w]);
   return (
     <div className={scoreRow.row}>
       <div className={scoreRow.figures}>
@@ -42,8 +57,8 @@ export function GlobalScore({ world, runDate, at }: GlobalScoreProps) {
         </div>
       </div>
       <div className={styles.chart}>
-        <Sparkline className={styles.spark} points={world.series_16w} domain={WORLD_DOMAIN} at={at} />
-        <Code className={styles.from}>{formatWeekShort(firstWeek)}</Code>
+        <Sparkline className={styles.spark} points={world.series_16w} domain={domain} at={at} />
+        {firstWeek !== null && <Code className={styles.from}>{formatWeekShort(firstWeek)}</Code>}
         <Code className={styles.to}>{formatWeekShort(runDate)}</Code>
       </div>
     </div>

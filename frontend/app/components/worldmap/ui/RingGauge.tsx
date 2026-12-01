@@ -2,14 +2,15 @@
 
 import { motion } from 'motion/react';
 import { D, EASE, sec } from '@/app/lib/worldmap/animation';
-import { colorForRisk } from '@/app/lib/risk';
+import { MISSING } from '@/app/lib/worldmap/format';
+import { colorForRisk } from '@/app/lib/worldmap/tokens';
 import { useDuration, useLoad, useLoadDelay } from '../LoadContext';
 import { Code } from './Code';
 import { CountUp } from './CountUp';
 import { Label } from './Label';
 import styles from './RingGauge.module.css';
 
-/** Gauge geometry in design pixels (DESIGN_SPEC section 5). */
+/** Gauge geometry in design pixels. */
 const SIZE = 48;
 const CENTER = SIZE / 2;
 const RADIUS = 19;
@@ -24,11 +25,11 @@ function parseValue(value: string): { prefix: string; amount: number; digits: nu
 
 type RingGaugeProps = {
   title: string;
-  /** Preformatted value shown in the ring, for example `7.8%`. */
-  value: string;
-  /** 0..1 share of the ring that is filled; also picks the band color. */
-  progress: number;
-  asOf: string;
+  /** Preformatted value shown in the ring, for example `7.8%`; null shows the dash. */
+  value: string | null;
+  /** 0..1 share of the ring that is filled; also picks the band color. Null leaves the ring empty. */
+  progress: number | null;
+  asOf: string | null;
   /** When the arc sweeps during the load sequence, in ms. */
   at: number;
 };
@@ -38,7 +39,7 @@ export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) 
   const { started } = useLoad();
   const delay = useLoadDelay(at);
   const sweepMs = useDuration(D.gauge);
-  const parsed = parseValue(value);
+  const parsed = value === null ? null : parseValue(value);
   return (
     <div className={styles.gauge}>
       <svg className={styles.ring} aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
@@ -48,19 +49,19 @@ export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) 
           cx={CENTER}
           cy={CENTER}
           r={RADIUS}
-          stroke={colorForRisk(progress)}
+          stroke={progress === null ? undefined : colorForRisk(progress)}
           strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
           transform={`rotate(-90 ${CENTER} ${CENTER})`}
           initial={{ strokeDashoffset: CIRCUMFERENCE }}
-          animate={{ strokeDashoffset: started ? CIRCUMFERENCE * (1 - progress) : CIRCUMFERENCE }}
+          animate={{ strokeDashoffset: started && progress !== null ? CIRCUMFERENCE * (1 - progress) : CIRCUMFERENCE }}
           transition={{ duration: sec(sweepMs), delay: sec(delay), ease: EASE.count }}
         />
         <text className={styles.value} x={CENTER} y="27.5">
-          {parsed ? (
+          {parsed || value === null ? (
             <CountUp
               svg
-              value={parsed.amount}
-              format={(v) => `${parsed.prefix}${v.toFixed(parsed.digits)}${parsed.suffix}`}
+              value={parsed ? parsed.amount : null}
+              format={(v) => (parsed ? `${parsed.prefix}${v.toFixed(parsed.digits)}${parsed.suffix}` : String(v))}
               delay={delay}
               duration={D.gauge}
               flash={false}
@@ -73,7 +74,7 @@ export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) 
       <Label tracking={6} tone="inherit" className={styles.title}>
         {title}
       </Label>
-      <Code>{asOf}</Code>
+      <Code>{asOf ?? MISSING}</Code>
     </div>
   );
 }

@@ -2,13 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { formatPrice, formatPriceChange } from '@/app/lib/worldmap/format';
-import { seededRandom } from '@/app/lib/worldmap/perturb';
 import type { AssetClass, MarketPrice } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
 import { useScrollEdges } from './useScrollEdges';
 import styles from './Markets.module.css';
 
-/** The asset classes in display order, as the original dashboard's Prices pane grouped them. */
+/** The asset classes in display order. */
 const CLASSES: { key: AssetClass; label: string }[] = [
   { key: 'stocks', label: 'Stocks' },
   { key: 'bonds', label: 'Bonds' },
@@ -16,57 +15,35 @@ const CLASSES: { key: AssetClass; label: string }[] = [
   { key: 'commodities', label: 'Commodities' },
 ];
 
-/** A fake tick moves a price's day change by this much: percent for prices, points for yields. */
-const TICK_STEP = { price: 0.1, yield: 0.01 } as const;
-/** Fake ticks arrive this far apart, in ms. */
-const TICK_MIN_MS = 5000;
-const TICK_MAX_MS = 9000;
+/** A row's last move between two polls: which way it went, and an id that restarts the flash. */
+type Tick = { up: boolean; id: number };
 
-/** One fake tick: how far a row's day change has moved so far, and which way it moved last. */
-type Tick = { offset: number; up: boolean; id: number };
-
-/**
- * Design-mode price movement: while the page idles, a seeded tick hits a random row every 5 to
- * 9 s. WIRE-UP: replace this hook with the real price feed (the old pane polled /api/prices every
- * 5 minutes); the row flash stays.
- */
-function useFakeTicks(markets: MarketPrice[], idle: boolean): Record<string, Tick> {
-  const [ticks, setTicks] = useState<Record<string, Tick>>({});
-  useEffect(() => setTicks({}), [markets]);
-  useEffect(() => {
-    const live = markets.filter((market) => market.chg !== null);
-    if (!idle || live.length === 0) return;
-    const random = seededRandom('market-ticks');
-    let timer: number;
-    let id = 0;
-    const schedule = () => {
-      timer = window.setTimeout(() => {
-        const market = live[Math.floor(random() * live.length)];
-        const up = random() >= 0.5;
-        const step = market.is_yield ? TICK_STEP.yield : TICK_STEP.price;
-        id += 1;
-        const tickId = id;
-        setTicks((current) => ({
-          ...current,
-          [market.symbol]: { up, id: tickId, offset: (current[market.symbol]?.offset ?? 0) + (up ? step : -step) },
-        }));
-        schedule();
-      }, TICK_MIN_MS + random() * (TICK_MAX_MS - TICK_MIN_MS));
-    };
-    schedule();
-    return () => window.clearTimeout(timer);
-  }, [idle, markets]);
-  return ticks;
+/** The direction a row moved between two polls: by its price, else by its day change; null when unmoved. */
+function moved(before: MarketPrice, after: MarketPrice): boolean | null {
+  if (before.px !== null && after.px !== null && before.px !== after.px) return after.px > before.px;
+  if (before.chg !== null && after.chg !== null && before.chg !== after.chg) return after.chg > before.chg;
+  return null;
 }
 
-/** A market row as it stands after any fake ticks: the day change moved, the price with it. */
-function withTick(market: MarketPrice, tick: Tick | undefined): MarketPrice {
-  if (!tick || market.chg === null) return market;
-  const chg = market.chg + tick.offset;
-  if (market.px === null) return { ...market, chg };
-  // A yield moves by the points themselves; a price by the percent.
-  const px = market.is_yield ? market.px + tick.offset : market.px * (1 + tick.offset / 100);
-  return { ...market, chg, px };
+/** The rows whose price or day change moved since the previous table, each with its latest move. */
+function useTicks(markets: MarketPrice[]): Record<string, Tick> {
+  const [ticks, setTicks] = useState<Record<string, Tick>>({});
+  const previous = useRef(markets);
+  const nextId = useRef(0);
+  useEffect(() => {
+    const before = new Map(previous.current.map((market) => [market.symbol, market]));
+    previous.current = markets;
+    const moves: Record<string, Tick> = {};
+    for (const market of markets) {
+      const old = before.get(market.symbol);
+      const up = old ? moved(old, market) : null;
+      if (up === null) continue;
+      nextId.current += 1;
+      moves[market.symbol] = { up, id: nextId.current };
+    }
+    if (Object.keys(moves).length > 0) setTicks((current) => ({ ...current, ...moves }));
+  }, [markets]);
+  return ticks;
 }
 
 /** The tone of a change: rising is teal, falling is red, unknown is dim. */
@@ -85,16 +62,12 @@ type MarketsProps = {
   at: number;
 };
 
-/**
- * The markets table, laid out like the original dashboard's Prices pane: Asset, Last, 1D, 1Q
- * and YTD, grouped into stocks, bonds, crypto and commodities. The column head stays put; the
- * groups scroll beneath it and fade out at the edges where there is more to see. A row's day
- * change flashes when it moves.
- */
+/** The markets table (Asset, Last, 1D, 1Q, YTD) grouped by asset class, scrolling under a fixed head.
+ *  A row's day change flashes when it moves. */
 export function Markets({ markets, at }: MarketsProps) {
-  const { started, idle } = useLoad();
+  const { started } = useLoad();
   const delay = useLoadDelay(at);
-  const ticks = useFakeTicks(markets, idle);
+  const ticks = useTicks(markets);
   const scrollRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(scrollRef);
   const groups = useMemo(
@@ -137,7 +110,6 @@ export function Markets({ markets, at }: MarketsProps) {
             <div className={styles.groupLabel}>{group.label}</div>
             {group.rows.map((market) => {
               const tick = ticks[market.symbol];
-              const row = withTick(market, tick);
               index += 1;
               return (
                 <div
@@ -147,20 +119,20 @@ export function Markets({ markets, at }: MarketsProps) {
                   style={{ '--i': index } as CSSProperties}
                 >
                   <span role="cell" className={styles.asset}>
-                    {row.label}
+                    {market.label}
                   </span>
                   <span role="cell" className={styles.last}>
-                    {formatPrice(row.px, row.is_yield)}
+                    {formatPrice(market.px, market.is_yield)}
                   </span>
-                  <span role="cell" className={`${styles.change} ${tone(row.chg)}`}>
+                  <span role="cell" className={`${styles.change} ${tone(market.chg)}`}>
                     {tick && <span key={tick.id} className={styles.flash} data-up={tick.up} />}
-                    {formatPriceChange(row.chg, row.is_yield)}
+                    {formatPriceChange(market.chg, market.is_yield)}
                   </span>
-                  <span role="cell" className={`${styles.change} ${tone(row.q)}`}>
-                    {formatPriceChange(row.q, row.is_yield)}
+                  <span role="cell" className={`${styles.change} ${tone(market.q)}`}>
+                    {formatPriceChange(market.q, market.is_yield)}
                   </span>
-                  <span role="cell" className={`${styles.change} ${tone(row.ytd)}`}>
-                    {formatPriceChange(row.ytd, row.is_yield)}
+                  <span role="cell" className={`${styles.change} ${tone(market.ytd)}`}>
+                    {formatPriceChange(market.ytd, market.is_yield)}
                   </span>
                 </div>
               );

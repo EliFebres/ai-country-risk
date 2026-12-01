@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 5: a category chip. --category is the category's color. */
+/* A category chip. --category is the category's color. */
 
 .chip {
   /* This line is full at the artboard's width, so its text only grows as the page gets wider. */

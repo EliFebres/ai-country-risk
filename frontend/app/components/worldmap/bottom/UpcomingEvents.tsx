@@ -18,13 +18,10 @@ const OPEN_SCROLL_MARGIN = 2;
 /** One line of the timeline: a day header, the NOW line, or an event. */
 type Line =
   | { kind: 'day'; key: string; name: string; date: string; today: boolean }
-  | { kind: 'now'; key: string }
+  | { kind: 'now'; key: string; time: string }
   | { kind: 'event'; key: string; event: CalendarEvent; when: Date; past: boolean; next: boolean };
 
-/**
- * The timeline's lines in time order: events grouped under their (local) day, with the NOW line
- * placed between the last event that has happened and the first that has not.
- */
+/** The timeline's lines: events grouped under their local day, with NOW between the past and the upcoming. */
 function buildLines(events: CalendarEvent[], now: Date): Line[] {
   const sorted = events
     .map((event) => ({ event, when: new Date(event.event_time) }))
@@ -34,7 +31,7 @@ function buildLines(events: CalendarEvent[], now: Date): Line[] {
   let day: string | null = null;
   let nowPlaced = false;
   const placeNow = () => {
-    lines.push({ kind: 'now', key: 'now' });
+    lines.push({ kind: 'now', key: 'now', time: formatClockTime(now) });
     nowPlaced = true;
   };
   for (const { event, when } of sorted) {
@@ -54,15 +51,12 @@ function buildLines(events: CalendarEvent[], now: Date): Line[] {
   return lines;
 }
 
-/**
- * The page's "now": the given clock, moving on in real time while the page idles (so the NOW
- * line and the dimming keep up), and standing still otherwise (so screenshots are repeatable).
- */
-function useNow(clock: Date, running: boolean): Date {
+/** The page clock, advanced between its updates while idle so the NOW line keeps up; null until there is a clock. */
+function useNow(clock: Date | null, running: boolean): Date | null {
   const [now, setNow] = useState(clock);
   useEffect(() => {
     setNow(clock);
-    if (!running) return;
+    if (!running || clock === null) return;
     const startedAt = Date.now();
     const timer = window.setInterval(() => setNow(new Date(clock.getTime() + Date.now() - startedAt)), TICK_MS);
     return () => window.clearInterval(timer);
@@ -72,42 +66,35 @@ function useNow(clock: Date, running: boolean): Date {
 
 type UpcomingEventsProps = {
   events: CalendarEvent[];
-  /** The page's clock (frozen in the design phase, see lib/worldmap/flags.ts). */
-  clock: Date;
+  /** The page's clock; null until the page has mounted (times depend on the visitor's time zone). */
+  clock: Date | null;
   /** When the timeline draws in during the load sequence, in ms. */
   at: number;
 };
 
-/**
- * The upcoming events as a timeline: grouped by day in the visitor's time zone, a rail with one
- * node per event (sized and colored by importance), a NOW line, past events dimmed, and the
- * next one highlighted. It opens with TODAY at the top (or NOW, when today has no events) and
- * scrolls with soft edges.
- */
+/** The upcoming events as a day-grouped timeline in the visitor's time zone, with a NOW line.
+ *  It opens scrolled to TODAY (or to NOW when today has no events). */
 export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
   const { started, idle } = useLoad();
   const delay = useLoadDelay(at);
   const now = useNow(clock, idle);
-  // Times depend on the visitor's time zone, so they are only worked out in the browser.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const lines = useMemo(() => (mounted ? buildLines(events, now) : []), [mounted, events, now]);
+  const ready = now !== null;
+  const lines = useMemo(() => (now ? buildLines(events, now) : []), [events, now]);
+  /** Countries whose flag file failed to load; they show the flagless mark instead. */
+  const [noFlag, setNoFlag] = useState<ReadonlySet<string>>(() => new Set());
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const todayRef = useRef<HTMLDivElement>(null);
   const nowRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(scrollRef);
 
-  // Open with today's header at the top (earlier days scrolled out of view above); when today has
-  // no events, open on the NOW line instead.
+  // Runs only when the list first appears, so later clock ticks leave the visitor's scroll alone.
   useLayoutEffect(() => {
     const area = scrollRef.current;
     const marker = todayRef.current ?? nowRef.current;
     if (!area || !marker) return;
     area.scrollTop = Math.max(0, marker.offsetTop - OPEN_SCROLL_MARGIN);
-    // Only when the list first appears; later ticks leave the visitor's scroll alone.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, events]);
+  }, [ready, events]);
 
   let index = 0;
   return (
@@ -146,7 +133,7 @@ export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
               </span>
               <span className={styles.nowLabel}>Now</span>
               <span className={styles.nowRule}>
-                <span className={styles.nowTime}>{formatClockTime(now)}</span>
+                <span className={styles.nowTime}>{line.time}</span>
               </span>
             </div>
           );
@@ -171,9 +158,15 @@ export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
             <div className={styles.what}>
               <div className={styles.name}>{event.event}</div>
               <div className={styles.country}>
-                {iso2 ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className={styles.flag} src={`/flags/${iso2}.svg`} alt="" width={12} height={8} />
+                {iso2 && !noFlag.has(iso2) ? (
+                  <img
+                    className={styles.flag}
+                    src={`/flags/${iso2}.svg`}
+                    alt=""
+                    width={12}
+                    height={8}
+                    onError={() => setNoFlag((current) => new Set(current).add(iso2))}
+                  />
                 ) : (
                   <span className={styles.flagless} />
                 )}

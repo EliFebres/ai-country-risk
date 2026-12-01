@@ -6,10 +6,7 @@ type CodeProps = {
   children: ReactNode;
   size?: TextSize;
   tone?: Tone;
-  /**
-   * Plain values (scores, deltas, tickers): Share Tech Mono with no letter-spacing, no case
-   * change and no ellipsis, as the reference writes them.
-   */
+  /** For scores, deltas and tickers: no letter-spacing, case change or ellipsis. */
   plain?: boolean;
   className?: string;
 };

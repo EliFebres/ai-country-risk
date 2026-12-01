@@ -1,5 +1,5 @@
-/* DESIGN_SPEC section 1: 9 px L shapes with a 1 px border, placed 1 px outside each corner
-   (so they lie on the panel's own border). --panel-at is when the panel lands (GlassPanel). */
+/* Placed 1 px outside each corner so they lie on the panel's own border.
+   --panel-at is when the panel lands (GlassPanel). */
 
 .bracket {
   position: absolute;

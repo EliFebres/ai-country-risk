@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 6: the membrane sphere. Its motion is SMIL (see lib/country/membrane.ts);
+/* The membrane sphere. Its motion is SMIL (see lib/country/membrane.ts);
    this file only assembles it on load. --pulse-at is set by RiskPulse; --i orders the parts. */
 
 .membrane {

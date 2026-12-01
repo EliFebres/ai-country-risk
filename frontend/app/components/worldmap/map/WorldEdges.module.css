@@ -1,5 +1,5 @@
-/* A transparent box over the world; its shadow paints everything around it in the page color.
-   The grid and glows (drawn over the map) carry on across it, so the edge reads as open ocean. */
+/* A transparent box over the world whose shadow paints everything around it in the page color;
+   the grid and glows carry on across it, so the edge reads as open ocean. */
 .world {
   position: absolute;
   pointer-events: none;

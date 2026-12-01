@@ -995,7 +995,7 @@ def test_rotating_sets_a_new_password_and_prints_the_login_once(monkeypatch: pyt
     readonly_role.run_readonly_role("create", rotate=True)
     out = capsys.readouterr().out
     assert [(s, p) for s, p in cur.executed if "PASSWORD" in s] == [
-        ("ALTER ROLE frontend_ro WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT PASSWORD %s", (_PASSWORD,))]
+        ("ALTER ROLE frontend_ro WITH PASSWORD %s", (_PASSWORD,))]
     assert out.count(_ROLE_URL) == 1 and out.count("frontend_ro:") == 1
 
 

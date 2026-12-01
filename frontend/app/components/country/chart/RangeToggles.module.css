@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 4: the range buttons. */
+/* The range buttons. */
 
 .toggles {
   display: flex;
@@ -20,14 +20,20 @@
   transition: color var(--hover-ms), border-color var(--hover-ms), background-color var(--hover-ms);
 }
 
-.toggle:hover {
+.toggle:enabled:hover {
   border-color: var(--control-border-hover);
   background-color: var(--control-bg-hover);
   color: var(--bright);
 }
 
-.toggle:active {
+.toggle:enabled:active {
   scale: 0.98;
+}
+
+/* A range longer than the history: dim like an inactive tab and faded like a dimmed feed row, with no hover. */
+.toggle:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 /* The active range: bright text; its border flashes once when it becomes active. */

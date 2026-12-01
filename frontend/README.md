@@ -1,103 +1,44 @@
-# AI Country Risk Dashboard — Frontend
+# Frontend
 
-A Next.js (App Router) terminal-style dashboard for country risk. It renders a MapLibre world map with per-country risk markers, a slide-in detail sidebar (risk reading + trend chart, economic gauges, AI summary, news), a global "World Risk Index" rail, a masthead status bar, and a bottom ticker bar.
+Two pages over the backend's database, built with Next.js 15, React 19 and TypeScript. Desktop
+only: below 1200 px wide the pages show a notice instead.
 
-All data comes from a Neon Postgres database, served through cached API routes that query the DB directly. There is **no** filesystem JSON file and **no** weekly refresh job — the previous `public/api/risk.json` / `POST /api/refresh-risk` flow has been removed.
+- **World Map** (`/`): a risk marker per country, the selected country's score, indicators,
+  summary and top articles, the world's mean, distribution and category trends, and a bottom bar
+  with live news, AI alerts, the economic calendar and market prices.
+- **Country Detail** (`/country/TR`): the score's history chart, the model's brief and watch
+  list, the articles behind each category, the data inputs and the score's composition.
 
-## Tech Stack
+Both take `?week=YYYY-MM-DD` and show the latest week without it.
 
-- **Next.js 15** (App Router, server components) + **React 19** + **TypeScript 5**
-- **Tailwind CSS 4** plus CSS design tokens in `app/globals.css` (`--amber-border`, `--risk-high/elev/low`, etc.)
-- **MapLibre GL 5** with OpenFreeMap dark tiles for the map
-- **Recharts 3** for the shared `RiskTrendChart` area chart
-- **pg 8** connecting to **Neon Postgres** for all data
+## Setup
 
-## Requirements
+```
+npm install
+cp .env.example .env    # then set DATABASE_URL to the read-only login
+npm run dev
+```
 
-- Node 18+ and npm
-- A Neon Postgres database
-- Env var: `DATABASE_URL` (must include SSL, e.g. with `sslmode=require`)
+`DATABASE_URL` must be the `frontend_ro` login, which can only `SELECT`. Create it, or get a new
+password for it, from the repo root with `python -m backend.main readonly-role create --rotate`.
 
-## Quick Start
+`npm test` runs the shaping tests, `npm run typecheck` the types, and `npm run build` a production
+build. None of them needs a database: the pages read it at request time.
 
-1. From the repo root: `cd frontend`
-2. Install deps: `npm i`
-3. Create `.env` with:
-   ```
-   DATABASE_URL=postgres://USER:PASSWORD@HOST/DB?sslmode=require
-   ```
-4. Run the dev server: `npm run dev`
-5. Open http://localhost:3000 — the map loads risk markers from `/api/risk`; clicking a country opens the sidebar, which loads its details from `/api/dashboard`.
+## Where the data comes from
 
-## Commands
+[`DATA.md`](DATA.md) lists every field of both pages with its table, column and conversion, and
+what is shown when the database does not hold it (a dash). Nothing is invented and nothing is
+written.
 
-- `npm run dev` — Start Next.js in development (Turbopack)
-- `npm run build` — Production build
-- `npm run start` — Run the production build
-- `npm run lint` — Lint
+## Reading order
 
-## Architecture
+1. `app/lib/worldmap/types.ts` and `app/lib/country/types.ts`: what each page shows.
+2. `app/lib/db.ts`: every SQL read.
+3. `app/lib/worldmap/shape.ts` and `app/lib/country/shape.ts`: rows to page data, with their tests beside them.
+4. `app/lib/worldmap/data.ts` and `app/lib/country/data.ts`: the cached reads the pages and the three `app/api` routes call.
+5. `app/components/worldmap/WorldMapPage.tsx`: the World Map's layout, week switching and selection.
+6. `app/components/country/CountryDetailPage.tsx`: the Country Detail page's layout and week switching.
 
-A single route (`app/page.tsx`) renders `TerminalDashboard`, the client orchestrator that owns selection state and lays out the panels:
-
-- **Map** (`app/components/Map.tsx`, via `MapClient.tsx`) — MapLibre map with SVG ring markers per country; loads `/api/risk` on mount.
-- **RiskSidebar** (`app/components/RiskSidebar.tsx`) — slide-in detail panel with Risk Reading + trend chart, Economic Gauges, AI Summary, and News sections; loads `/api/dashboard`.
-- **WorldRiskIndexRail** (`app/components/WorldRiskIndexRail.tsx`) — always-visible rail showing the global average trend, risk distribution, and top movers. The trend chart has a **metric dropdown selector** (avg risk plus the cross-country indicator averages) rendered through a **body-portaled overlay menu** so it floats above every panel, and it draws each series in average-baseline fill mode.
-- **Masthead** (`app/components/Masthead.tsx`) — top status bar (coverage count, live clock, idle-tour toggle).
-- **BottomBar** (`app/components/bottombar/`) — ticker bar with Live TV, World Markets, Prices, Econ Calendar, and AI Alerts panes.
-
-`RiskTrendChart` (`app/components/RiskTrendChart.tsx`) is a shared Recharts area chart used by the sidebar's Risk Reading section and the rail. It supports two fill modes via its `baseline` prop: `'zero'` (default — fills from the line down to zero) and `'average'` (draws a dashed reference line at the series mean and fills the band between the line and that mean with a symmetric gradient).
-
-## Data & API Routes
-
-All routes run on the Node.js runtime, respond to `GET`, and are wrapped by `jsonRoute` (`app/lib/api.ts`). They share the same `unstable_cache`-wrapped fetchers in `app/lib/cached-fetchers.ts`.
-
-| Route | Returns | Used by |
-| --- | --- | --- |
-| `/api/risk` | Latest risk score + history per country, with resolved map coordinates | Map (fast first paint) |
-| `/api/dashboard` | Indicators + articles + summaries, plus cross-country indicator average trends, AI alerts, and econ-calendar events, composed in parallel (one request) | Sidebar, rail, AI Alerts, Econ Calendar |
-| `/api/indicators` | Latest year/value for the target indicators per country | (individual topic) |
-| `/api/articles` | Top-3 articles per country's latest snapshot | (individual topic) |
-| `/api/risk-summary` | Latest AI bullet summary per country | (individual topic) |
-| `/api/prices` | Live market prices (stocks / bonds / crypto / commodities) from the prices daemon | Prices pane (polls ~5 min) |
-| `/api/econ-calendar` | Upcoming economic-calendar events | (individual topic) |
-
-On the client, `RISK_CACHE` (`app/lib/risk-client.ts`) and `DASHBOARD_CACHE` (`app/lib/dashboard-client.ts`) dedupe their fetches across components for the session. The Prices pane instead polls through `app/lib/prices-client.ts` on a ~5-minute cadence (no session memo — the server-side `unstable_cache` TTL protects Neon), so it keeps ticking with fresh data.
-
-## Caching
-
-Each topic is a single `unstable_cache` instance shared by every route that needs it, so Neon is queried at most once per TTL per topic. TTLs live in `app/lib/cache-ttl.ts`:
-
-- **Risk** — 12h
-- **Risk summaries** — 12h
-- **Indicators** — 24h
-- **Articles** — 6h
-- **Econ calendar** — 6h
-- **AI alerts** — 12h
-- **Prices** — 5 min (matches the prices daemon's write cadence)
-
-This is an in-memory/CDN cache — nothing is written to the filesystem.
-
-## Database
-
-Queries live in `app/lib/risk-server.ts` (`server-only`), which uses a process-wide pooled `pg` connection created from `DATABASE_URL`. The schema is expected to provide these tables:
-
-- `country` — ISO2 code + name
-- `risk_snapshot` — per-country risk scores over time (and `bullet_summary`)
-- `risk_snapshot_article` — news articles tied to a snapshot
-- `indicator` / `yearly_value` — World Bank indicator definitions and annual values
-- `recent_indicator` — freshest sub-annual (IMF) values, preferred over the annual `yearly_value` when present
-- `news_alert` — globally AI-ranked alerts feeding the AI Alerts pane
-- `economic_calendar_event` — upcoming events (with AI importance) feeding the Econ Calendar pane
-- `market_price` / `price_reference` — live prices + 1Q/YTD reference closes feeding the Prices pane
-
-Map positions are resolved from the static lookup in `app/lib/country-coords.ts` (by ISO2/name). Countries with no known position are skipped on the map.
-
-## Placeholder / Seed Features
-
-Most bottom-bar panes are now live-backed:
-
-- **Prices** — live from `/api/prices` (the prices daemon's `market_price` rows).
-- **AI Alerts** and **Econ Calendar** — live from the `/api/dashboard` payload (`news_alert` and `economic_calendar_event`).
-
-Only **World Markets** and **Live TV** still render seed data (`app/lib/terminal-seed.ts`) — they are wired into the UI but not yet connected to the database.
+Shared pieces (the header, the count-up number, the sparkline, the design tokens in
+`app/lib/worldmap/tokens.ts`) live under `worldmap` and are used by both pages.

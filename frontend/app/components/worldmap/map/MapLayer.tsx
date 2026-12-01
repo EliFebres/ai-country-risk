@@ -12,12 +12,12 @@ import { WorldEdges } from './WorldEdges';
 import styles from './MapLayer.module.css';
 
 type MapLayerProps = {
-  /** The moment the terminator is drawn for. */
-  clock: Date;
+  /** The moment the terminator is drawn for; null until the page has mounted. */
+  clock: Date | null;
   /** Every rated country, by ISO2. */
   countries: Record<string, CountrySummary>;
-  /** ISO2 of the selected country. */
-  selected: string;
+  /** ISO2 of the selected country; null when none. */
+  selected: string | null;
   /** ISO2 the visitor picked, which the camera moves to; null is the default framing. */
   focus: string | null;
   onSelect: (iso2: string) => void;
@@ -28,12 +28,9 @@ type MapLayerProps = {
 };
 
 /**
- * The map layer: the MapLibre basemap with the terminator and the markers over it.
- * It fills the viewport and sits outside the scaled stage (a scaled WebGL canvas would blur);
- * everything drawn over the map multiplies its sizes by `--s` instead.
- *
- * Drag pans and the wheel zooms. Selecting a country moves the camera to it; a double-click or
- * Escape returns to the default framing; Escape or a click on the empty map also deselects.
+ * The MapLibre basemap with the terminator and markers over it, outside the scaled stage (a scaled
+ * WebGL canvas would blur), so overlays multiply their sizes by `--s` instead.
+ * Double-click or Escape resets the camera; Escape or a click on the empty map also deselects.
  */
 export default function MapLayer({ clock, countries, selected, focus, onSelect, onDeselect, onReady }: MapLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -77,7 +74,7 @@ export default function MapLayer({ clock, countries, selected, focus, onSelect, 
     <div className={styles.layer}>
       <div ref={containerRef} className={styles.map} />
       {map && <WorldEdges map={map} />}
-      {map && <Terminator map={map} clock={clock} revealed={revealed} />}
+      {map && clock && <Terminator map={map} clock={clock} revealed={revealed} />}
       {map && (
         <Markers map={map} countries={countries} selected={selected} revealed={revealed} onSelect={onSelect} />
       )}

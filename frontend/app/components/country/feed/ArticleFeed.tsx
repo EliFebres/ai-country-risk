@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { seededRandom } from '@/app/lib/worldmap/perturb';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { seededRandom } from '@/app/lib/seeded-random';
 import { CATEGORY_COLOR } from '@/app/lib/worldmap/tokens';
 import type { Category } from '@/app/lib/worldmap/types';
 import { CD, CS, CT, LOOP } from '@/app/lib/country/animation';
@@ -29,6 +29,29 @@ type ArticleFeedProps = {
   /** A category to pulse once (a key input of it is hovered), with a counter that changes per pulse. */
   pulse: { category: Category; count: number } | null;
 };
+
+/** The smallest article slot, in px (`.slot` in ArticleFeed.module.css). */
+const SLOT_MIN_HEIGHT = 30;
+
+/**
+ * How many article slots fit the column at their smallest, so a row that would be cut off is not
+ * rendered and the slots keep the fixed fractions the curves land on.
+ */
+function useSlotsThatFit(total: number): { ref: RefObject<HTMLDivElement | null>; fit: number } {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [fit, setFit] = useState(total);
+  useLayoutEffect(() => {
+    const column = ref.current;
+    if (!column) return;
+    // clientHeight is in layout (design) pixels, so the stage scale does not matter.
+    const measure = () => setFit(Math.max(0, Math.min(total, Math.floor(column.clientHeight / SLOT_MIN_HEIGHT))));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, [total]);
+  return { ref, fit };
+}
 
 /** What the pointer is on inside the feed. */
 type FeedHover = { kind: 'article'; index: number } | { kind: 'category'; category: Category } | null;
@@ -67,12 +90,14 @@ function useSpark(linkCount: number, idle: boolean, onArrive: (link: number) => 
 }
 
 /**
- * The article feed mapped to the categories each article touched: the article rows on the left,
- * the category chips on the right, and a curve for every link between them. Hovering a row or a
- * chip lights its links and dims the rest.
+ * The article feed: article rows on the left, category chips on the right, and a curve for every link between them.
+ * Hovering a row or a chip lights its links and dims the rest.
  */
-export function ArticleFeed({ country, runDate, articles, categories, hoverWeek, pulse }: ArticleFeedProps) {
+export function ArticleFeed({ country, runDate, articles: all, categories, hoverWeek, pulse }: ArticleFeedProps) {
   const { idle } = useLoad();
+  // The heaviest articles come first, so the rows that fit are the ones that weigh most.
+  const { ref: articlesRef, fit } = useSlotsThatFit(all.length);
+  const articles = useMemo(() => all.slice(0, fit), [all, fit]);
   const [hover, setHover] = useState<FeedHover>(null);
   const hoverArticle = useCallback((index: number | null) => setHover(index === null ? null : { kind: 'article', index }), []);
   const hoverCategory = useCallback((category: Category | null) => setHover(category === null ? null : { kind: 'category', category }), []);
@@ -130,7 +155,7 @@ export function ArticleFeed({ country, runDate, articles, categories, hoverWeek,
       </Enter>
 
       <div className={styles.body}>
-        <div className={styles.articles}>
+        <div ref={articlesRef} className={styles.articles}>
           {articles.map((article, index) => (
             <div key={article.url} className={styles.slot}>
               <Enter className={styles.fill} kind="fromLeft" at={rowAt(index)} duration={CD.row}>
@@ -138,7 +163,7 @@ export function ArticleFeed({ country, runDate, articles, categories, hoverWeek,
                   article={article}
                   index={index}
                   emphasis={articleEmphasis(index)}
-                  inHoveredWeek={hoverWeek !== null && articleWeek(article.date, runDate) === hoverWeek}
+                  inHoveredWeek={hoverWeek !== null && article.date !== null && articleWeek(article.date, runDate) === hoverWeek}
                   onHover={hoverArticle}
                 />
               </Enter>

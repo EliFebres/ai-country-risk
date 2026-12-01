@@ -8,11 +8,7 @@ type MapOnlyButtonProps = {
   onToggle: () => void;
 };
 
-/**
- * The "map only" toggle: tucks the sidebars and the bottom bar away so only the world map shows,
- * and brings them back. Its icon is the standard sidebar pair: "close panel" while the panels
- * show, "open panel" (and the button lit) while they are tucked away.
- */
+/** The "map only" toggle: tucks the sidebars and bottom bar away so only the map shows, and brings them back. */
 export function MapOnlyButton({ active, onToggle }: MapOnlyButtonProps) {
   const label = active ? 'Show panels' : 'Map only';
   return (
@@ -25,8 +21,7 @@ export function MapOnlyButton({ active, onToggle }: MapOnlyButtonProps) {
       title={label}
       onClick={onToggle}
     >
-      {/* The standard sidebar icons: Lucide's panel-left-close (hide) and panel-left-open (show),
-          https://lucide.dev, ISC license. */}
+      {/* Lucide's panel-left-close / panel-left-open icons (https://lucide.dev, ISC license). */}
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"

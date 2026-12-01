@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 5, sparkline. --at is its moment in the load sequence. */
+/* --at is the sparkline's moment in the load sequence. */
 
 .spark {
   position: relative;

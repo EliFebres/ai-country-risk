@@ -24,19 +24,18 @@ type WorldPanelProps = {
   countries: Record<string, CountrySummary>;
   /** ISO date of the week shown. */
   runDate: string;
-  /** ISO2 of the selected country (marked on the distribution, highlighted in the lists). */
-  selected: string;
-  /** The selected country's level in each category (marked on the category trends). */
-  selectedLevels: Record<Category, number>;
+  /** Every available week, oldest first (the sparkline's first date). */
+  weeks: string[];
+  /** ISO2 of the selected country (marked on the distribution, highlighted in the lists); null when none. */
+  selected: string | null;
+  /** The selected country's level in each category (marked on the category trends); null when none. */
+  selectedLevels: Record<Category, number | null> | null;
   onSelect: (iso2: string) => void;
 };
 
-/**
- * The right sidebar: the world's risk state, global score, distribution by band, category
- * trends and the highest / lowest countries.
- */
-export function WorldPanel({ world, countries, runDate, selected, selectedLevels, onSelect }: WorldPanelProps) {
-  const worldState = stateOf(world.mean);
+/** The right sidebar: world risk state, global score, distribution, category trends and highest / lowest countries. */
+export function WorldPanel({ world, countries, runDate, weeks, selected, selectedLevels, onSelect }: WorldPanelProps) {
+  const worldState = world.mean === null ? null : stateOf(world.mean);
   const rated = Object.keys(countries).length;
   return (
     <GlassPanel
@@ -56,7 +55,7 @@ export function WorldPanel({ world, countries, runDate, selected, selectedLevels
       </Block>
 
       <Block at={blockAt(1)}>
-        <GlobalScore world={world} runDate={runDate} at={blockAt(1)} />
+        <GlobalScore world={world} runDate={runDate} weeks={weeks} at={blockAt(1)} />
       </Block>
 
       <SectionLabel title="Distribution" meta="By risk band" at={blockAt(2)} />
@@ -65,7 +64,7 @@ export function WorldPanel({ world, countries, runDate, selected, selectedLevels
       <SectionLabel title="Global category trends" meta="Mean level // 4 wk" at={blockAt(4)} />
       <CategoryTrends
         trends={world.category_trends}
-        selected={{ iso2: selected, levels: selectedLevels }}
+        selected={selected !== null && selectedLevels !== null ? { iso2: selected, levels: selectedLevels } : null}
         at={blockAt(5)}
       />
 

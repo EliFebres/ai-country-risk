@@ -9,10 +9,8 @@ type CountryChipProps = {
   at: number;
 };
 
-/**
- * The country the Country Detail page shows: a blue square, the name (typing in on load) and
- * the ISO code. Not a control; the country changes from the World Map or the URL.
- */
+/** The Country Detail page's country: a blue square, the name (typing in on load) and the ISO code.
+ *  Not a control; the country changes from the World Map or the URL. */
 export function CountryChip({ iso2, name, at }: CountryChipProps) {
   return (
     <div className={styles.chip}>

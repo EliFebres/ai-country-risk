@@ -1,5 +1,3 @@
-/* DESIGN_SPEC section 5, ring gauge. */
-
 .gauge {
   display: flex;
   flex-direction: column;

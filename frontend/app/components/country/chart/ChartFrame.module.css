@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 4: gridlines, frame brackets, ruler ticks, x diamonds, both axes, x strip. */
+/* The chart's gridlines, frame brackets, ruler ticks, x diamonds, both axes, x strip. */
 
 .grid {
   position: absolute;

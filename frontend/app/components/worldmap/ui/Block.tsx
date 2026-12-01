@@ -16,20 +16,14 @@ type BlockProps = {
   from?: { x?: number; y?: number };
   /** Length of the load entrance, in ms. */
   duration?: number;
-  /**
-   * Identity of the content. When it changes, the old content slides out to the left and the
-   * new content slides in from the right (ANIMATION_SPEC section 3, selecting a country).
-   */
+  /** Identity of the content; a change slides the old content out left and the new in from the right. */
   swapKey?: string;
   /** Position among the blocks that swap together; staggers the swap top to bottom. */
   index?: number;
   className?: string;
 };
 
-/**
- * One block of a panel. It fades and rises into place at its moment in the load sequence, and,
- * when given a `swapKey`, swaps its content with a slide whenever that key changes.
- */
+/** One block of a panel: it rises in at its load moment and, given a `swapKey`, slides its content on change. */
 export function Block({ children, at, from = { y: 6 }, duration = D.block, swapKey, index = 0, className }: BlockProps) {
   const { started, landed } = useLoad();
   const enterMs = useDuration(duration);

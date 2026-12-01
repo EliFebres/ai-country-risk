@@ -1,24 +1,20 @@
-// app/lib/country/membrane.ts
-//
-// The Risk Pulse sphere: a wireframe membrane in three risk states. A port of the design's
-// generator (handoff/country-detail/reference/membrane.py) with a seeded PRNG, so the sphere is
-// built at runtime from the state and is the same on every render. There is no whole-body
-// motion: every node jitters on its own closed track and every edge follows its two end nodes,
-// so the mesh breathes (calm) or strains (chaotic). The motion is SMIL; this file only returns
-// the numbers, components/country/pulse/Membrane.tsx draws them.
+// The Risk Pulse sphere's geometry and SMIL loops for each risk state, seeded so every render builds the same mesh.
+// Each node jitters on its own closed track and edges follow their end nodes; components/country/pulse/Membrane.tsx draws it.
 
-import { seededRandom } from '../worldmap/perturb';
+import { seededRandom } from '../seeded-random';
 import type { PulseState } from './types';
 
 /** What changes between the three states. */
 type StateSpec = {
-  /** Mesh color, the brighter color of hot edges, hubs and debris, and the halo's glow color. */
+  /** Mesh color. */
   color: string;
+  /** Color of hot edges, hubs and debris. */
   bright: string;
+  /** The halo's glow color. */
   glow: string;
   /** How far a node strays from its place, in px of the 300 px canvas. */
   amplitude: number;
-  /** A node's loop lasts between these, in seconds. */
+  /** Shortest and longest node loop, in seconds. */
   durMin: number;
   durMax: number;
   /** Period of the hub pulse and base of the hot-edge flash, in seconds. */
@@ -29,14 +25,15 @@ type StateSpec = {
   spread: number;
   /** Edges that flash. */
   hotEdges: number;
-  /** Where debris ends, in radii, and how long its flight lasts, in seconds. */
+  /** Where debris ends, in radii. */
   debrisReach: number;
+  /** Shortest and longest debris flight, in seconds. */
   debrisDurMin: number;
   debrisDurMax: number;
 };
 
-/** The three states (DESIGN_SPEC section 6, state table). */
-export const MEMBRANE_STATES: Record<PulseState, StateSpec> = {
+/** The look and motion of each state. */
+const MEMBRANE_STATES: Record<PulseState, StateSpec> = {
   low: { color: '#4ade80', bright: '#d9ffe6', glow: '#22c55e', amplitude: 0.9, durMin: 4.5, durMax: 7.5, pulse: 5.0, debris: 0, spread: 0.05, hotEdges: 6, debrisReach: 1.35, debrisDurMin: 1.6, debrisDurMax: 3.2 },
   medium: { color: '#9fc4ff', bright: '#eef5ff', glow: '#5f9bff', amplitude: 2.6, durMin: 1.4, durMax: 2.6, pulse: 2.2, debris: 10, spread: 0.1, hotEdges: 6, debrisReach: 1.35, debrisDurMin: 1.6, debrisDurMax: 3.2 },
   high: { color: '#ff4d4d', bright: '#ffe3e3', glow: '#ff2a2a', amplitude: 7.5, durMin: 0.5, durMax: 1.0, pulse: 0.7, debris: 40, spread: 0.38, hotEdges: 14, debrisReach: 1.9, debrisDurMin: 0.9, debrisDurMax: 1.7 },
@@ -54,16 +51,18 @@ const NODE_COUNT = 84;
 const NEIGHBORS = 4;
 /** Random offsets on a node's closed track. */
 const TRACK_STOPS = 4;
-/** Nodes that carry a glowing hub, picked among those not far behind the sphere. */
+/** Nodes that carry a glowing hub. */
 const HUB_COUNT = 9;
+/** Hubs are picked only among nodes in front of this depth, so they stay visible. */
 const HUB_MIN_Z = -0.2;
-/** Surface particles. Performance lever: 110 in the design, 80 if the sphere is too costly. */
-export const PARTICLE_COUNT = 110;
+/** Surface particles; lower it (to 80) if the sphere costs too much to draw. */
+const PARTICLE_COUNT = 110;
 /** The sphere's tilt: about x, then about y, in degrees. */
 const TILT_X = 22;
 const TILT_Y = -16;
-/** Start offsets between successive hot edges and hubs, in seconds. */
+/** Start offset between successive hot edges, in seconds. */
 const HOT_STEP = 0.37;
+/** Start offset between successive hubs, in seconds. */
 const HUB_STEP = 0.29;
 
 /** A value's closed loop for a SMIL `<animate>`: values, duration and (negative) start. */
@@ -73,7 +72,7 @@ export type Loop = { values: string; dur: string; begin: string };
 export type Track = { xs: string; ys: string; dur: string; begin: string };
 
 /** Everything needed to draw one sphere. Coordinates are px of the `MEMBRANE_SIZE` canvas. */
-export type Membrane = {
+type Membrane = {
   state: PulseState;
   color: string;
   bright: string;
@@ -124,16 +123,10 @@ function sample<T>(items: T[], count: number, random: () => number): T[] {
   return out;
 }
 
-/**
- * Build the sphere of one state.
- *
- * @param state - low (calm), medium (active) or high (chaotic).
- * @param particleCount - Surface particles to scatter.
- * @returns The sphere's parts; the same state always returns the same sphere.
- */
+/** The sphere of one state; the same state always returns the same sphere. */
 export function buildMembrane(state: PulseState, particleCount: number = PARTICLE_COUNT): Membrane {
   const spec = MEMBRANE_STATES[state];
-  // One seed for all three states, as in the design's generator: the three spheres share a mesh.
+  // One seed for all three states, so the three spheres share a mesh.
   const random = seededRandom('membrane:5');
   const uniform = (lo: number, hi: number): number => lo + (hi - lo) * random();
   const center = MEMBRANE_SIZE / 2;

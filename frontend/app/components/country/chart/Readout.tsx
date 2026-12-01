@@ -1,6 +1,6 @@
 'use client';
 
-import { deltaTone, formatDelta, formatScore } from '@/app/lib/worldmap/format';
+import { formatDelta, formatScore, MISSING } from '@/app/lib/worldmap/format';
 import { CATEGORIES } from '@/app/lib/worldmap/tokens';
 import { CD, CS, CT } from '@/app/lib/country/animation';
 import type { CountrySnapshot } from '@/app/lib/country/types';
@@ -19,15 +19,18 @@ const LEVEL_ZERO = 0.05;
 const formatLevelDelta = (delta: number): string =>
   Math.abs(delta) < LEVEL_ZERO ? '0.0' : `${delta > 0 ? '+' : '-'}${Math.abs(delta).toFixed(1)}`;
 
-/** Tone of a weekly level delta: up is the accent, down teal, flat dim. */
-const levelTone = (delta: number): 'accent' | 'teal' | 'dim' => (Math.abs(delta) < LEVEL_ZERO ? 'dim' : delta > 0 ? 'accent' : 'teal');
+/** Tone of a weekly level delta: up is the accent, down teal, flat or missing dim. */
+const levelTone = (delta: number | null): 'accent' | 'teal' | 'dim' =>
+  delta === null || Math.abs(delta) < LEVEL_ZERO ? 'dim' : delta > 0 ? 'accent' : 'teal';
 
 /**
  * The chart's readout, top right: the current score with its weekly delta, the rank, the
  * distance from the world mean, the repeat spread, and the weekly move of each category.
  */
 export function Readout({ readout }: { readout: CountrySnapshot['readout'] }) {
-  const rising = readout.delta_wk >= 0;
+  /** No earlier week: no triangle, and the dash in the neutral tone. */
+  const direction = readout.delta_wk === null ? 'none' : readout.delta_wk >= 0 ? 'true' : 'false';
+  const deltaTone = direction === 'none' ? 'dim' : direction === 'true' ? 'accent' : 'teal';
   const rowAt = CT.readout + CD.fade;
   return (
     <div className={styles.readout}>
@@ -38,10 +41,10 @@ export function Readout({ readout }: { readout: CountrySnapshot['readout'] }) {
       <div className={styles.scoreRow}>
         <div className={styles.delta}>
           <Enter kind="pop" at={CT.readout} duration={CD.dotPop}>
-            <div className={styles.triangle} data-rising={rising} />
+            <div className={styles.triangle} data-rising={direction} />
           </Enter>
           <Enter at={CT.readout} duration={CD.fade}>
-            <Code size={11} plain tone={rising ? 'accent' : 'teal'}>
+            <Code size={11} plain tone={deltaTone}>
               <CountUp value={readout.delta_wk} format={formatDelta} delay={CT.line} duration={CD.line} flash={false} />
               {' / WK'}
             </Code>
@@ -62,7 +65,10 @@ export function Readout({ readout }: { readout: CountrySnapshot['readout'] }) {
           <TypeIn text={`${formatDelta(readout.vs_world)} VS WORLD`} delay={rowAt} />
         </Code>
         <Code>
-          <TypeIn text={`REPEAT SPREAD ±${readout.repeat_spread.toFixed(2)}`} delay={rowAt} />
+          <TypeIn
+            text={`REPEAT SPREAD ${readout.repeat_spread === null ? MISSING : `±${readout.repeat_spread.toFixed(2)}`}`}
+            delay={rowAt}
+          />
         </Code>
       </div>
 

@@ -1,5 +1,3 @@
-/* DESIGN_SPEC section 7, live news. */
-
 .badge {
   display: flex;
   align-items: center;
@@ -19,9 +17,7 @@
   animation: dot-pulse 1.4s ease-in-out infinite;
 }
 
-/* Always 16:9: as wide as its column, and as tall as that width allows. When the column is
-   narrowed (by the 40 % cap or by the tables' room) the video shrinks in both directions
-   instead of stretching into a tall, letterboxed box; the space under it stays empty. */
+/* Always 16:9, so a narrowed column shrinks the video both ways instead of letterboxing it. */
 .box {
   position: relative;
   flex: none;

@@ -1,5 +1,4 @@
-/* DESIGN_SPEC section 6, distribution. --at is the block's moment in the load sequence,
-   --i an element's place in its stagger. */
+/* --at is the block's moment in the load sequence, --i an element's place in its stagger. */
 
 .block {
   display: flex;
@@ -20,8 +19,7 @@
   border-bottom: 1px solid var(--rule-strong);
 }
 
-/* One tick per country. Load: rises from the baseline, left to right. Update: glides to its
-   new place (a 1 px absolutely positioned element, so animating left is cheap). */
+/* One tick per country; animating `left` is cheap on a 1 px absolute element. */
 .tick {
   position: absolute;
   bottom: 0;
@@ -44,8 +42,7 @@
   }
 }
 
-/* The mean: a 2 px white line the full height of the strip, labelled above. It drops in after
-   the ticks and glides on updates. */
+/* The mean drops in after one tick stagger per rated country (`--ticks`) and glides on updates. */
 .mean {
   position: absolute;
   top: 0;
@@ -57,7 +54,7 @@
 
 .block[data-started='true'] .mean {
   opacity: 1;
-  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + 57 * var(--stagger-tick)) backwards;
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + var(--ticks) * var(--stagger-tick)) backwards;
 }
 
 @keyframes mean-drop {
@@ -96,9 +93,7 @@
   transform: translateX(-50%);
 }
 
-/* The selected country on the strip: a light blue line at its score, taller than the ticks and
-   shorter than the mean, with its code beside it on the side away from the mean. It drops in
-   with the mean and glides when the selection or the week changes. */
+/* The selected country's line, between tick and mean height so all three stay readable. */
 .selected {
   position: absolute;
   top: 0;
@@ -110,7 +105,7 @@
 
 .block[data-started='true'] .selected {
   opacity: 1;
-  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + 57 * var(--stagger-tick)) backwards;
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + var(--ticks) * var(--stagger-tick)) backwards;
 }
 
 .selectedLine {
@@ -146,8 +141,7 @@
   transition: color var(--d-color-fade) linear;
 }
 
-/* The band bar: three segments sized by their counts. Load: they grow from the left in turn.
-   Update: their shares tween from the previous widths. */
+/* Three segments sized by their band counts; flex-grow tweens their shares on updates. */
 .bandBar {
   position: relative;
   display: flex;
@@ -155,8 +149,7 @@
   gap: 2px;
 }
 
-/* Under the band bar, a caret at the selected country's place in the ranking (the band bar is
-   the same ranking, split by band). Sits in the gap above the counts. */
+/* A caret at the selected country's rank; the band bar is that same ranking split by band. */
 .caret {
   position: absolute;
   top: calc(100% + 1px);
@@ -172,7 +165,7 @@
 
 .block[data-started='true'] .caret {
   animation: mean-drop var(--d-mean-drop) var(--ease-enter)
-    calc(var(--at) + 57 * var(--stagger-tick) + 3 * var(--stagger-band-segment)) backwards;
+    calc(var(--at) + var(--ticks) * var(--stagger-tick) + 3 * var(--stagger-band-segment)) backwards;
 }
 
 .segment {
@@ -184,7 +177,7 @@
 
 .block[data-started='true'] .segment {
   animation: segment-grow var(--d-bar) var(--ease-count)
-    calc(var(--at) + 57 * var(--stagger-tick) + var(--i) * var(--stagger-band-segment)) backwards;
+    calc(var(--at) + var(--ticks) * var(--stagger-tick) + var(--i) * var(--stagger-band-segment)) backwards;
 }
 
 @keyframes segment-grow {

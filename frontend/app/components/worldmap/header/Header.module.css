@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 3. Sizes are content-box, as in the reference. */
+/* Sizes are content-box. */
 
 .header {
   position: relative;
@@ -80,8 +80,8 @@
   flex: none;
 }
 
-/* The bottom rule runs the full width of the screen (the header is centered on the stage, so
-   half the stage width either side of its middle), and draws left to right on load. */
+/* The bottom rule spans the whole stage (half its width either side of the centered header)
+   and draws left to right on load. */
 .rule,
 .sweep {
   position: absolute;

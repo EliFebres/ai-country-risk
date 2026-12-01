@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 4, terminator. An overlay in screen pixels, so widths multiply by --s.
+/* An overlay in screen pixels, so widths multiply by --s.
    Both paths have pathLength 1: dash values are fractions of the whole line. */
 
 .root {

@@ -18,8 +18,8 @@ type HeaderProps = {
   info: WorldSnapshot['header'];
   /** Which page tab is active. */
   active: PageTab;
-  /** ISO2 the Country Detail tab links to. */
-  detailIso2: string;
+  /** ISO2 the Country Detail tab links to; null when no country is rated. */
+  detailIso2: string | null;
   /** The country shown, for the chip after the title (the Country Detail page passes one). */
   country?: { iso2: string; name: string };
   /** When the header enters, in ms from the start of the load sequence. Defaults to the World Map's. */
@@ -38,10 +38,7 @@ const item = {
   shown: { opacity: 1, y: 0, transition: { duration: sec(D.header), ease: EASE.enter } },
 };
 
-/**
- * The page header: globe, title, the country chip (Country Detail) and week picker on the left, the two page tabs in the middle,
- * fullscreen, coverage, model and the GitHub link on the right. Shared by both pages.
- */
+/** The header both pages share: title, country chip and week picker left, page tabs middle, controls and status right. */
 export function Header({ info, active, detailIso2, country, at = T.header, weekPicker, sweepKey, mapOnly }: HeaderProps) {
   const { started } = useLoad();
   return (
@@ -102,7 +99,6 @@ export function Header({ info, active, detailIso2, country, at = T.header, weekP
           aria-label="Project repository on GitHub"
         >
           {/* GitHub's official white mark, from brand.github.com. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className={styles.githubMark} src="/brand/github-mark-white.svg" alt="" width={16} height={16} />
           GitHub
         </motion.a>

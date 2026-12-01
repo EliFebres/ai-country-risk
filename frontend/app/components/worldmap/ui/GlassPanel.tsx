@@ -27,11 +27,8 @@ type GlassPanelProps = {
   'aria-label'?: string;
 };
 
-/**
- * A glass panel: translucent gradient, 1 px border, blur, shadow and corner brackets. It slides
- * in on load. In map-only mode it slides off screen toward `tuckTo`, and cannot be reached by
- * keyboard there.
- */
+/** A glass panel with corner brackets that slides in on load.
+ *  In map-only mode it slides off toward `tuckTo` and is made inert. */
 export function GlassPanel({
   children,
   as = 'div',

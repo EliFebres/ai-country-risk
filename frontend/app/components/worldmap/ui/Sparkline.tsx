@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { animate } from 'motion/react';
 import { D, EASE, sec } from '@/app/lib/worldmap/animation';
 import { useLoad, useLoadDelay } from '../LoadContext';
@@ -10,10 +10,7 @@ import styles from './Sparkline.module.css';
 /** The three horizontal gridlines, in viewBox units (0..100). */
 const GRIDLINES = [25, 50, 75];
 
-/**
- * A series that glides to its new values: when `target` changes, every point is interpolated
- * from where it is now over the update duration.
- */
+/** A series that glides from where it is to `target` over the update duration whenever `target` changes. */
 function useTweenedSeries(target: number[], reduced: boolean): number[] {
   const [series, setSeries] = useState(target);
   const current = useRef(target);
@@ -38,8 +35,8 @@ function useTweenedSeries(target: number[], reduced: boolean): number[] {
 }
 
 type SparklineProps = {
-  /** The values, oldest first. */
-  points: number[];
+  /** The values, oldest first; missing ones are skipped. */
+  points: (number | null)[];
   /** The values at the bottom and the top of the chart. */
   domain: [number, number];
   /** When the line draws during the load sequence, in ms. */
@@ -47,20 +44,19 @@ type SparklineProps = {
   className?: string;
 };
 
-/**
- * A sparkline: three gridlines, a soft area, a white line and a glowing end dot. The line draws
- * left to right when it appears, and morphs to the new values when the points change.
- */
+/** A sparkline with gridlines, a soft area and a glowing end dot; it draws in left to right and morphs on change. */
 export function Sparkline({ points, domain, at, className }: SparklineProps) {
   const { started, reduced } = useLoad();
   const delay = useLoadDelay(at);
   const gradientId = useId();
-  const series = useTweenedSeries(points, reduced);
+  const values = useMemo(() => points.filter((value): value is number => value !== null && Number.isFinite(value)), [points]);
+  const series = useTweenedSeries(values, reduced);
   const [low, high] = domain;
-  const y = (value: number): number => 100 - ((value - low) / (high - low)) * 100;
+  const span = high > low ? high - low : 1;
+  const y = (value: number): number => 100 - ((value - low) / span) * 100;
   const coords = series.map((value, index) => `${((index / (series.length - 1)) * 100).toFixed(2)},${y(value).toFixed(2)}`);
   const line = coords.join(' ');
-  const lastY = y(series[series.length - 1]);
+  const last = series[series.length - 1];
 
   return (
     <div className={cx(styles.spark, className)} data-started={started} style={{ '--at': `${delay}ms` } as CSSProperties}>
@@ -74,14 +70,19 @@ export function Sparkline({ points, domain, at, className }: SparklineProps) {
         {GRIDLINES.map((grid) => (
           <line key={grid} className={styles.grid} x1="0" y1={grid} x2="100" y2={grid} />
         ))}
-        <g className={styles.draw}>
-          <polygon className={styles.area} points={`0,100 ${line} 100,100`} fill={`url(#${gradientId})`} />
-          <polyline className={styles.line} points={line} />
-        </g>
+        {series.length > 1 && (
+          <g className={styles.draw}>
+            <polygon className={styles.area} points={`0,100 ${line} 100,100`} fill={`url(#${gradientId})`} />
+            <polyline className={styles.line} points={line} />
+          </g>
+        )}
       </svg>
-      <div className={styles.dot} style={{ top: `${lastY}%` }}>
-        <div className={styles.dotGlow} />
-      </div>
+      {last !== undefined && (
+        // A single week has no line, so its dot stands alone in the middle.
+        <div className={styles.dot} style={{ top: `${y(last)}%`, left: series.length === 1 ? '50%' : undefined }}>
+          <div className={styles.dotGlow} />
+        </div>
+      )}
     </div>
   );
 }

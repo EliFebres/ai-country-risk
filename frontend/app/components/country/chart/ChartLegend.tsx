@@ -13,7 +13,7 @@ import styles from './ChartLegend.module.css';
 
 type ChartLegendProps = {
   score: number;
-  levels: Record<Category, number>;
+  levels: Record<Category, number | null>;
 };
 
 /** The chart's legend row: the risk score swatch and the four category markers, with the latest values. */

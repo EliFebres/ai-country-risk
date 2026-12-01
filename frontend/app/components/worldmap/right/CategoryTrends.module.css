@@ -1,5 +1,4 @@
-/* DESIGN_SPEC section 6, global category trends. --at is the block's moment in the load
-   sequence, --i the row, --level the bar's 0..1 fill. */
+/* --at is the block's moment in the load sequence, --i the row, --level the bar's 0..1 fill. */
 
 .rows {
   display: flex;
@@ -57,9 +56,7 @@
   }
 }
 
-/* The selected country's own level: a light blue mark across the bar (the Distribution's
-   selection color), its code above the first row's mark. Appears after the bars have grown and
-   glides when the selection or the week changes. */
+/* The selected country's own level, in the Distribution's selection color; it appears after the bars grow. */
 .pick {
   position: absolute;
   top: -3px;
