@@ -141,7 +141,10 @@
   left: 108px;
   top: calc(100% + 6px);
   z-index: 2;
-  padding: 3px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px;
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.04em;

@@ -102,6 +102,7 @@ export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProp
           data-started={load.started}
           data-idle={load.idle ? 'run' : 'off'}
           data-reduced={load.reduced}
+          suppressHydrationWarning
         >
           <Stage breath={fullscreenChanges}>
             <Background />

@@ -4,7 +4,7 @@
 // sample; at wire-up this function fetches the same type from the API and nothing above this
 // file changes.
 
-import { LATEST_WEEK_INDEX, PORTUGAL } from './sample';
+import { LATEST_WEEK_INDEX, sampleCountry } from './sample';
 import type { CountrySnapshot } from './types';
 
 export { LATEST_WEEK_INDEX };
@@ -17,6 +17,5 @@ export { LATEST_WEEK_INDEX };
  * @returns The snapshot, or null when the country is not rated.
  */
 export function getCountrySnapshot(iso2: string, weekIndex: number = LATEST_WEEK_INDEX): CountrySnapshot | null {
-  if (iso2 !== PORTUGAL.header.country.iso2 || weekIndex !== LATEST_WEEK_INDEX) return null;
-  return PORTUGAL;
+  return sampleCountry(iso2, weekIndex);
 }

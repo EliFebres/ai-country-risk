@@ -3,7 +3,7 @@
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
 import { formatWeekShort } from '@/app/lib/worldmap/format';
 import { stateOf } from '@/app/lib/worldmap/tokens';
-import type { Category, CountrySummary, RiskState, WorldOverview } from '@/app/lib/worldmap/types';
+import type { Category, CountrySummary, WorldOverview } from '@/app/lib/worldmap/types';
 import { Block } from '../ui/Block';
 import { Code } from '../ui/Code';
 import { GlassPanel } from '../ui/GlassPanel';

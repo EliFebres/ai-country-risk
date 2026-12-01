@@ -88,8 +88,10 @@ export function CompositionRow({ category, composition, index, at, pulse }: Comp
       </Code>
       <Code className={styles.checklist}>{`Q ${composition.checklist_answered}/${composition.checklist_total}`}</Code>
 
+      {/* Two lines: one would be wider than the cell. */}
       <div className={styles.explain} role="tooltip">
-        {`DATA ${level1(data)} ${news < 0 ? '-' : '+'} NEWS ${level1(Math.abs(news))} = ${level1(level)} // ${composition.checklist_answered} OF ${composition.checklist_total} QUESTIONS ANSWERED`}
+        <div>{`DATA ${level1(data)} ${news < 0 ? '-' : '+'} NEWS ${level1(Math.abs(news))} = ${level1(level)}`}</div>
+        <div>{`${composition.checklist_answered} OF ${composition.checklist_total} QUESTIONS ANSWERED`}</div>
       </div>
     </Enter>
   );

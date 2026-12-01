@@ -91,7 +91,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
     <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
       <LoadProvider value={load}>
         <MapOnlyProvider value={mapOnly}>
-        <div className={styles.page} style={TIMELINE_STYLE} data-idle={load.idle ? 'run' : 'off'} data-reduced={load.reduced}>
+        <div className={styles.page} style={TIMELINE_STYLE} data-idle={load.idle ? 'run' : 'off'} data-reduced={load.reduced} suppressHydrationWarning>
           <Stage>
             <Background />
           </Stage>
