@@ -7,7 +7,7 @@ import { useLoad, useLoadDelay } from '../LoadContext';
 import { useScrollEdges } from './useScrollEdges';
 import styles from './Markets.module.css';
 
-/** The asset classes in display order, as the original dashboard's Prices pane grouped them. */
+/** The asset classes in display order. */
 const CLASSES: { key: AssetClass; label: string }[] = [
   { key: 'stocks', label: 'Stocks' },
   { key: 'bonds', label: 'Bonds' },
@@ -62,12 +62,8 @@ type MarketsProps = {
   at: number;
 };
 
-/**
- * The markets table, laid out like the original dashboard's Prices pane: Asset, Last, 1D, 1Q
- * and YTD, grouped into stocks, bonds, crypto and commodities. The column head stays put; the
- * groups scroll beneath it and fade out at the edges where there is more to see. A row's day
- * change flashes when it moves.
- */
+/** The markets table (Asset, Last, 1D, 1Q, YTD) grouped by asset class, scrolling under a fixed head.
+ *  A row's day change flashes when it moves. */
 export function Markets({ markets, at }: MarketsProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);

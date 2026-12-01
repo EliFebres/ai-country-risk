@@ -1,4 +1,3 @@
-// app/lib/db.ts
 // Every SQL read the two pages make against the risk database (read-only login); one typed function per read.
 
 import 'server-only';
@@ -43,7 +42,7 @@ export type WeekScoreRow = {
 };
 
 /** One entry of `risk_snapshot.top_articles`, reduced to what the news cards show. */
-export type TopArticleRow = {
+type TopArticleRow = {
   rank: number | null;
   source: string | null;
   title: string | null;
@@ -53,7 +52,7 @@ export type TopArticleRow = {
 };
 
 /** One entry of `manifest.scoring.indicators`. */
-export type ScoredIndicatorRow = {
+type ScoredIndicatorRow = {
   code?: string;
   score?: number | null;
   value?: number | null;
@@ -62,7 +61,7 @@ export type ScoredIndicatorRow = {
 };
 
 /** One entry of `manifest.indicators`. */
-export type ManifestIndicatorRow = {
+type ManifestIndicatorRow = {
   code: string;
   period?: number | string | null;
   source?: string | null;
@@ -110,10 +109,10 @@ export type QuoteRow = { symbol: string; px: number | null; chg: number | null; 
 export type WorldMeanRow = { run_date: string; mean: number };
 
 /** `manifest.scoring.ledgers` of one snapshot, by lowercase ledger name. */
-export type LedgersRow = Record<string, { data?: number | null } | undefined>;
+type LedgersRow = Record<string, { data?: number | null } | undefined>;
 
 /** `manifest.scoring.news_scores` of one snapshot, by lowercase ledger name. */
-export type NewsScoresRow = Record<string, { n_answered?: number | null; n_questions?: number | null } | undefined>;
+type NewsScoresRow = Record<string, { n_answered?: number | null; n_questions?: number | null } | undefined>;
 
 /** One country's snapshot fields the Country Detail page reads beyond its scores. */
 export type CountryRow = {

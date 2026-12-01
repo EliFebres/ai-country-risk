@@ -1,4 +1,3 @@
-// app/lib/seeded-random.ts
 // A seeded pseudo-random generator for decorative animation geometry that must be the same on every render.
 
 /** Hash a string to a 32-bit seed (FNV-1a). */
@@ -11,12 +10,7 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
-/**
- * A seeded random number generator (mulberry32).
- *
- * @param seed - Any string; the same string always yields the same sequence.
- * @returns A function returning the next number in `[0, 1)`.
- */
+/** A seeded random generator (mulberry32) returning numbers in `[0, 1)`; the same seed always yields the same sequence. */
 export function seededRandom(seed: string): () => number {
   let a = hash(seed);
   return () => {

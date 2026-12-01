@@ -9,14 +9,9 @@ import type { LoadState } from './LoadContext';
 const CLOCK_TICK_MS = 60_000;
 
 /**
- * Runs the page's load sequence: waits for the fonts (and for `gateOpen`), starts the entrances,
- * and switches the idle loops on when the sequence has landed (and off while the tab is hidden).
- *
- * @param gateOpen - Anything else the sequence must wait for. The World Map passes "the map has
- *                   painted its first frame", so the map always leads. Pages without a map omit it.
- * @param doneAt - When the sequence has landed, in ms from its start. Defaults to the World Map's.
- * @returns The current time (null until the page has mounted, so server and browser render the
- *          same markup) and the load state to hand to `LoadProvider`.
+ * Runs the load sequence and returns a minute clock plus the load state for `LoadProvider`.
+ * The sequence waits for the fonts and `gateOpen` (the World Map passes "map painted", so the map
+ * leads); `doneAt` is when it lands. The clock is null until mount so server and browser markup match.
  */
 export function useLoadSequence(gateOpen: boolean = true, doneAt: number = T.done): { clock: Date | null; load: LoadState } {
   const prefersReduced = useReducedMotion() ?? false;

@@ -5,11 +5,8 @@ export function Background() {
   return <div className={styles.color} />;
 }
 
-/**
- * The two soft blue glows (which drift while idle) and the 48 px grid. Drawn over the map,
- * because the MapLibre canvas is opaque: the ocean is the page color, and this layer lights it.
- * Like the page color, they are there from the first paint.
- */
+/** The two soft blue glows (which drift while idle) and the 48 px grid, there from the first paint.
+ *  Drawn over the map because the MapLibre canvas is opaque: this layer lights its ocean. */
 export function Atmosphere() {
   return (
     <div className={styles.atmosphere}>

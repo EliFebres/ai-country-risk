@@ -2,9 +2,9 @@ import { CATEGORY_COLOR } from '@/app/lib/worldmap/tokens';
 import type { Category } from '@/app/lib/worldmap/types';
 
 /** The sizes a marker is drawn at, in design px. */
-export type MarkerSize = 9 | 10 | 11 | 13;
+type MarkerSize = 9 | 10 | 11 | 13;
 
-/** Stroke width at each size (World Map DESIGN_SPEC section 6, Country Detail section 4). */
+/** Stroke width at each size. */
 const STROKE: Record<MarkerSize, number> = { 9: 1.3, 10: 1.3, 11: 1.4, 13: 1.6 };
 
 /** The marker's fill: the page color, so lines behind it do not show through. */

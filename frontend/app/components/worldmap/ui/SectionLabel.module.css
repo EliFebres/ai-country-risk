@@ -1,8 +1,8 @@
-/* DESIGN_SPEC section 5, section label. The tinted bar is a pseudo-element so it can wipe in. */
+/* The tinted bar is a pseudo-element so it can wipe in. */
 
 .section {
   position: relative;
-  /* Extra room above every section, on top of the panel's 10 px gap between blocks (Eli). */
+  /* Extra room above every section, on top of the panel's 10 px gap between blocks. */
   margin-top: 11px;
   display: flex;
   align-items: center;

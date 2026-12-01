@@ -5,14 +5,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { terminatorLine } from '@/app/lib/worldmap/terminator';
 import styles from './Terminator.module.css';
 
-/**
- * The day/night line, computed for `clock` and drawn as an SVG overlay that follows the map's
- * camera. It draws west to east on load, then breathes, and a bright dash travels it every 12 s.
- *
- * @param map - The map to follow.
- * @param clock - The moment to draw the line for.
- * @param revealed - The map has been revealed, so the line may draw in.
- */
+/** The day/night line for `clock`, an SVG overlay that follows the map's camera and draws in once `revealed`. */
 export function Terminator({ map, clock, revealed }: { map: MapLibreMap; clock: Date; revealed: boolean }) {
   const lineRef = useRef<SVGPathElement>(null);
   const dashRef = useRef<SVGPathElement>(null);

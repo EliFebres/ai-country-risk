@@ -6,11 +6,9 @@ import { EASE, sec } from '@/app/lib/worldmap/animation';
 import { CATEGORIES } from '@/app/lib/worldmap/tokens';
 import type { Category } from '@/app/lib/worldmap/types';
 import { CD } from '@/app/lib/country/animation';
+import { RANGE_WEEKS } from '@/app/lib/country/types';
 import type { CountrySnapshot, RangeKey } from '@/app/lib/country/types';
 import { useLoad } from '../../worldmap/LoadContext';
-
-/** Weeks each range shows; null is every week available (DESIGN_SPEC section 4). */
-export const RANGE_WEEKS: Record<RangeKey, number | null> = { '3M': 16, '6M': 28, '1Y': 52, ALL: null };
 
 /** Up to this many weeks, every second week is labelled; above it, about eight labels are spread. */
 const DENSE_LABEL_WEEKS = 16;
@@ -24,9 +22,9 @@ export const PX = (i: number, n: number): number => (n > 1 ? (100 * i) / (n - 1)
 /** Vertical position of a value on the shared 0 to 100 axis, in percent of the plot height. */
 export const PY = (v: number): number => 100 - v;
 /** A risk score (0 to 1) on the shared axis. */
-export const riskValue = (risk: number): number => risk * 100;
+const riskValue = (risk: number): number => risk * 100;
 /** A category level (0 to 4) on the shared axis. */
-export const levelValue = (level: number): number => level * 25;
+const levelValue = (level: number): number => level * 25;
 
 /** One week of the visible window. */
 export type WeekPoint = {
@@ -60,13 +58,7 @@ function labelCadence(n: number): number[] {
   return out;
 }
 
-/**
- * The chart's visible window for a range: the last N weeks of the snapshot, the extremes among
- * them, and which weeks are labelled.
- *
- * @param snapshot - The week on screen.
- * @param range - The active range button.
- */
+/** The chart's visible window for a range: its last N weeks, the extremes among them, and which weeks are labelled. */
 export function useChartScale(snapshot: CountrySnapshot, range: RangeKey): ChartView {
   return useMemo(() => {
     const total = snapshot.weeks.length;
@@ -157,11 +149,8 @@ function between(from: Plotted[], to: Plotted[], t: number): Plotted[] {
 }
 
 /**
- * The chart's drawing, morphing from the previous view to the new one whenever the range or the
- * week changes (ANIMATION_SPEC section 2). With reduced motion it jumps.
- *
- * @param view - The window to draw.
- * @returns The points to draw this frame, oldest first, and whether a morph is running.
+ * The points to draw this frame (oldest first) and whether a morph is running.
+ * A new view morphs from the previous one; with reduced motion it jumps.
  */
 export function useChartGeometry(view: ChartView): { plotted: Plotted[]; morphing: boolean } {
   const { reduced } = useLoad();
@@ -193,7 +182,6 @@ export function useChartGeometry(view: ChartView): { plotted: Plotted[]; morphin
     });
     return () => controls.stop();
     // A new view is the only thing that starts a morph.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, reduced]);
 
   return { plotted: state.plotted, morphing: state.morphing };

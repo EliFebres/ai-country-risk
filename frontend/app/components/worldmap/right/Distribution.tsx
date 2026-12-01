@@ -33,10 +33,7 @@ type DistributionProps = {
 /** Beyond these scores the selected country's code sits on the inner side of its marker. */
 const LABEL_FLIP = { low: 0.1, high: 0.9 } as const;
 
-/**
- * Where a score falls in the ranking of all scores, 0..1 from lowest to highest: the share of
- * countries below it, counting ties as half. The band bar is the same ranking split by band.
- */
+/** A score's place in the ranking, 0..1: the share of countries below it, counting ties as half. */
 function rankShare(score: number, countries: Record<string, CountrySummary>): number {
   const scores = Object.values(countries).map((country) => country.score);
   const below = scores.filter((s) => s < score).length;
@@ -44,12 +41,8 @@ function rankShare(score: number, countries: Record<string, CountrySummary>): nu
   return (below + ties / 2) / scores.length;
 }
 
-/**
- * The distribution of scores: one tick per country on a 0..1 strip with the mean marked, the
- * axis, and a bar split by band with its counts. The selected country is marked on the strip
- * (a line at its score, with its code) and under the band bar (a caret at its place in the
- * ranking), and its band's count is lit. Everything glides to its new place on updates.
- */
+/** One tick per country on a 0..1 strip with the mean, then a bar split by band with counts.
+ *  The selected country is marked on both, and everything glides to its new place on updates. */
 export function Distribution({ countries, mean, bands, selected, at }: DistributionProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);
@@ -63,11 +56,10 @@ export function Distribution({ countries, mean, bands, selected, at }: Distribut
     const sorted = Object.keys(countries).sort((a, b) => countries[a].score - countries[b].score);
     return new Map(sorted.map((iso2, index) => [iso2, index]));
     // The stagger belongs to the load; later updates must not reshuffle it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <div className={styles.block} data-started={started} style={{ '--at': `${delay}ms` } as CSSProperties}>
+    <div className={styles.block} data-started={started} style={{ '--at': `${delay}ms`, '--ticks': Object.keys(countries).length } as CSSProperties}>
       <div className={styles.strip}>
         {Object.entries(countries).map(([iso2, country]) => (
           <div

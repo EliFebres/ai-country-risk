@@ -1,8 +1,5 @@
-// app/lib/country/animation.ts
-//
-// The Country Detail page's timeline (ANIMATION_SPEC sections 1 to 3). Every load delay,
-// duration and stagger of the page is a named constant here, in milliseconds, at the same
-// TEMPO as the World Map. Idle loop periods and hover feedback are not paced.
+// The Country Detail page's timeline: every load delay, duration, stagger and loop period, in milliseconds.
+// Load timings share the World Map's tempo; idle loops and hover feedback are not paced.
 
 import { D, kebab, paced, STAGGER, T } from '../worldmap/animation';
 
@@ -56,7 +53,7 @@ export const CD = paced({
   bar: 500,
   curve: 450,
   count: 600,
-  /** Updates (section 2). */
+  /** Updates when the week changes. */
   morph: 600,
   tagSwapOut: 250,
   tagSwapIn: 250,

@@ -8,10 +8,7 @@ type UiLayerProps = {
   children: ReactNode;
 };
 
-/**
- * The UI layer's frame (DESIGN_SPEC section 2, layer 3): the header on its fade, and under it
- * the overlay grid of 420 px, free space and 400 px that the panels sit in.
- */
+/** The UI layer: the header on its fade, and under it the 420 px / free / 400 px grid the panels sit in. */
 export function UiLayer({ header, children }: UiLayerProps) {
   return (
     <div className={styles.ui}>

@@ -1,4 +1,3 @@
-// app/lib/worldmap/shape.ts
 // Pure functions turning database rows into the World Map's contract types (see DATA.md).
 
 import type { AlertRow, CalendarRow, QuoteRow, RosterRow, WeekScoreRow, WorldDetailRow } from '../db';
@@ -32,7 +31,7 @@ export const TITLE = 'AI Country Risk';
 export const REPO_URL = 'https://github.com/EliFebres/ai-country-risk';
 
 /** Weeks in every sparkline. */
-export const HISTORY_WEEKS = 16;
+const HISTORY_WEEKS = 16;
 
 /** Rows in each of the highest / lowest lists. */
 const LIST_SIZE = 7;
@@ -41,10 +40,10 @@ const LIST_SIZE = 7;
 const NEWS_CARDS = 3;
 
 /** One indicator of the backend's registry. */
-export type RegistryIndicator = { label: string; name: string; unit: string | null; ledger: string; scored: boolean };
+type RegistryIndicator = { label: string; name: string; unit: string | null; ledger: string; scored: boolean };
 
 /** The backend's indicator registry: source short codes by full name, and indicators in registry order. */
-export type Registry = { sources: Record<string, string>; indicators: Record<string, RegistryIndicator> };
+type Registry = { sources: Record<string, string>; indicators: Record<string, RegistryIndicator> };
 
 /** The indicator registry exported from the backend. */
 export const REGISTRY: Registry = registryJson;
@@ -68,23 +67,16 @@ export const LEDGER_NAME: Record<Category, string> = {
   EDGE: 'edge',
 };
 
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+/** Whether a value is a finite number. */
+export const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
-/**
- * A stored `score_12m` as a 0..1 score.
- *
- * @throws Error when it is not an integer from 0 to 100.
- */
+/** A stored `score_12m` as a 0..1 score; throws when it is not an integer from 0 to 100. */
 export function scoreOf(raw: number, where: string): number {
   if (!Number.isInteger(raw) || raw < 0 || raw > 100) throw new Error(`${where}: score_12m ${String(raw)} is not an integer from 0 to 100`);
   return raw / 100;
 }
 
-/**
- * A ledger score (0..100) as a category level (0..4); null when it is missing.
- *
- * @throws Error when it is a number outside 0 to 100, or not a number at all.
- */
+/** A ledger score (0..100) as a category level (0..4), null when missing; throws when it is not a number from 0 to 100. */
 export function levelOf(raw: number | null | undefined, where: string): number | null {
   if (raw === null || raw === undefined) return null;
   if (!isNumber(raw) || raw < 0 || raw > 100) throw new Error(`${where}: ledger score ${String(raw)} is outside 0 to 100`);
@@ -99,7 +91,9 @@ export function byCategory<T>(fn: (category: Category) => T): Record<Category, T
 }
 
 /** `a - b`, or null when either is missing. */
-export const diff = (a: number | null, b: number | null): number | null => (a === null || b === null ? null : a - b);
+export function diff(a: number | null, b: number | null): number | null {
+  return a === null || b === null ? null : a - b;
+}
 
 /** The most common non-null value, or null when there is none (ties go to the first seen). */
 export function mostCommon(values: (string | null)[]): string | null {
@@ -114,7 +108,7 @@ export function mostCommon(values: (string | null)[]): string | null {
   return best;
 }
 
-/** A country's name from the roster. @throws Error when the roster does not hold it. */
+/** A country's name from the roster; throws when the roster does not hold it. */
 export function nameOf(names: Map<string, string>, iso2: string): string {
   const name = names.get(iso2);
   if (name === undefined) throw new Error(`country ${iso2} has a snapshot but no row in the country table`);
@@ -127,7 +121,7 @@ export function rankRows(rows: WeekScoreRow[], names: Map<string, string>): Week
 }
 
 /** The world mean (0..1) of one week's rows, or null when no country is rated. */
-export function worldMeanOf(rows: WeekScoreRow[]): number | null {
+function worldMeanOf(rows: WeekScoreRow[]): number | null {
   if (rows.length === 0) return null;
   for (const row of rows) scoreOf(row.score_12m, `${row.iso2} ${row.run_date}`);
   // Summing the stored integers before dividing keeps the mean free of float noise.
@@ -143,7 +137,7 @@ function meanLevel(rows: WeekScoreRow[], category: Category): number | null {
 }
 
 /** Group score rows by week, then by country. */
-export function byWeek(rows: WeekScoreRow[]): Map<string, Map<string, WeekScoreRow>> {
+function byWeek(rows: WeekScoreRow[]): Map<string, Map<string, WeekScoreRow>> {
   const weeks = new Map<string, Map<string, WeekScoreRow>>();
   for (const row of rows) {
     const week = weeks.get(row.run_date) ?? new Map<string, WeekScoreRow>();
@@ -166,7 +160,7 @@ export function weekWindow(weeks: string[], runDate: string): { last16: string[]
 
 const SEVERITIES: AlertSeverity[] = ['Critical', 'Caution', 'Watch'];
 
-/** One alert row as the bottom bar shows it. @throws Error on an unknown severity or a missing title. */
+/** One alert row as the bottom bar shows it; throws on an unknown severity or a missing title. */
 function shapeAlert(row: AlertRow, now: Date): Alert {
   const severity = SEVERITIES.find((s) => s === row.severity);
   if (severity === undefined) throw new Error(`alert rank ${row.rank}: unknown severity ${String(row.severity)}`);
@@ -187,7 +181,7 @@ function shapeAlert(row: AlertRow, now: Date): Alert {
 
 const IMPORTANCE: Record<string, Importance> = { h: 'high', m: 'medium', l: 'low' };
 
-/** One calendar row as the timeline shows it. @throws Error on an unknown importance. */
+/** One calendar row as the timeline shows it; throws on an unknown importance. */
 function shapeEvent(row: CalendarRow): CalendarEvent {
   const importance = row.importance === null ? undefined : IMPORTANCE[row.importance];
   if (importance === undefined) throw new Error(`calendar event ${row.event}: unknown importance ${String(row.importance)}`);
@@ -198,13 +192,9 @@ function shapeEvent(row: CalendarRow): CalendarEvent {
 const ASSET_CLASSES: AssetClass[] = ['stocks', 'bonds', 'crypto', 'commodities'];
 
 /** One asset of the backend's price list (markets.json). */
-export type MarketAsset = { symbol: string; label: string; asset_class: string; is_yield: boolean; sort_order: number };
+type MarketAsset = { symbol: string; label: string; asset_class: string; is_yield: boolean; sort_order: number };
 
-/**
- * The markets table: every listed asset with its latest quote, or nulls when it has none.
- *
- * @throws Error on an asset class the table does not know.
- */
+/** The markets table: every listed asset with its latest quote (nulls without one); throws on an unknown asset class. */
 export function shapeMarkets(quotes: QuoteRow[], assets: MarketAsset[] = marketsJson): MarketPrice[] {
   const bySymbol = new Map(quotes.map((quote) => [quote.symbol, quote]));
   return [...assets]
@@ -227,7 +217,7 @@ export function shapeMarkets(quotes: QuoteRow[], assets: MarketAsset[] = markets
     });
 }
 
-/** The four gauges of one country. @throws Error on an indicator risk score outside 0 to 100. */
+/** The four gauges of one country; throws on an indicator risk score outside 0 to 100. */
 function shapeGauges(row: WorldDetailRow): Gauge[] {
   return GAUGE_CODES.map((code) => {
     const registered = REGISTRY.indicators[code];
@@ -272,13 +262,7 @@ export type WorldRows = {
   events: CalendarRow[];
 };
 
-/**
- * One week of the World Map page.
- *
- * @param rows - The database rows (see `WorldRows`).
- * @param markets - The current markets table.
- * @param now - The moment ages are measured from.
- */
+/** One week of the World Map page; `now` is the moment ages are measured from. */
 export function shapeWorld(rows: WorldRows, markets: MarketPrice[], now: Date): WorldSnapshot {
   const { runDate } = rows;
   const names = new Map(rows.roster.map((c) => [c.iso2, c.name]));

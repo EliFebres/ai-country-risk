@@ -1,6 +1,4 @@
-// app/lib/worldmap/terminator.ts
-//
-// The day/night line (DESIGN_SPEC section 4): where the sun is on the horizon at a given moment.
+// The day/night line: where the sun is on the horizon at a given moment.
 
 const rad = (deg: number): number => (deg * Math.PI) / 180;
 const deg = (radians: number): number => (radians * 180) / Math.PI;
@@ -9,13 +7,8 @@ const MS_PER_DAY = 86_400_000;
 /** Longitude step of the polyline, in degrees. */
 const LON_STEP = 1;
 
-/**
- * The point on Earth directly under the sun.
- *
- * @param date - The moment, read in UTC.
- * @returns Latitude (the solar declination) and longitude in degrees, longitude in -180..180.
- */
-export function subsolarPoint(date: Date): { lat: number; lon: number } {
+/** The point on Earth directly under the sun at `date`: latitude (the solar declination) and longitude (-180..180), in degrees. */
+function subsolarPoint(date: Date): { lat: number; lon: number } {
   const startOfYear = Date.UTC(date.getUTCFullYear(), 0, 1);
   const dayOfYear = Math.floor((date.getTime() - startOfYear) / MS_PER_DAY) + 1;
   const hours = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
@@ -43,17 +36,14 @@ export function subsolarPoint(date: Date): { lat: number; lon: number } {
 }
 
 /** Latitude of the terminator at a longitude, for a given subsolar point (all in degrees). */
-export function terminatorLat(lon: number, sun: { lat: number; lon: number }): number {
+function terminatorLat(lon: number, sun: { lat: number; lon: number }): number {
   return deg(Math.atan(-Math.cos(rad(lon - sun.lon)) / Math.tan(rad(sun.lat))));
 }
 
 /** Highest latitude a Web Mercator map can place a point at. */
 const MAX_MERCATOR_LAT = 85;
 
-/**
- * The terminator as `[lon, lat]` points, west to east across the whole world.
- * Near the poles the latitude clamps to what a Mercator map can show.
- */
+/** The terminator as `[lon, lat]` points, west to east, with latitudes clamped to what a Mercator map can show. */
 export function terminatorLine(date: Date): [number, number][] {
   const sun = subsolarPoint(date);
   const points: [number, number][] = [];

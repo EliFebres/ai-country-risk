@@ -28,21 +28,13 @@ export function useLoad(): LoadState {
   return useContext(LoadContext);
 }
 
-/**
- * A delay from the load timeline that only applies while the page is loading: once the
- * sequence has landed, animations are updates and start at once.
- *
- * @param ms - The delay during the load sequence, in ms.
- */
+/** Returns `ms` while the page is loading and 0 once it has landed.
+ *  After landing, animations are updates and start at once. */
 export function useLoadDelay(ms: number): number {
   return useContext(LoadContext).landed ? 0 : ms;
 }
 
-/**
- * A duration that collapses to the short reduced-motion fade when motion is reduced.
- *
- * @param ms - The normal duration, in ms.
- */
+/** Returns `ms`, or the short reduced-motion fade when motion is reduced. */
 export function useDuration(ms: number): number {
   return useContext(LoadContext).reduced ? REDUCED_MS : ms;
 }

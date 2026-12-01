@@ -90,9 +90,8 @@ function useSpark(linkCount: number, idle: boolean, onArrive: (link: number) => 
 }
 
 /**
- * The article feed mapped to the categories each article touched: the article rows on the left,
- * the category chips on the right, and a curve for every link between them. Hovering a row or a
- * chip lights its links and dims the rest.
+ * The article feed: article rows on the left, category chips on the right, and a curve for every link between them.
+ * Hovering a row or a chip lights its links and dims the rest.
  */
 export function ArticleFeed({ country, runDate, articles: all, categories, hoverWeek, pulse }: ArticleFeedProps) {
   const { idle } = useLoad();

@@ -10,10 +10,7 @@ import styles from './Sparkline.module.css';
 /** The three horizontal gridlines, in viewBox units (0..100). */
 const GRIDLINES = [25, 50, 75];
 
-/**
- * A series that glides to its new values: when `target` changes, every point is interpolated
- * from where it is now over the update duration.
- */
+/** A series that glides from where it is to `target` over the update duration whenever `target` changes. */
 function useTweenedSeries(target: number[], reduced: boolean): number[] {
   const [series, setSeries] = useState(target);
   const current = useRef(target);
@@ -47,10 +44,7 @@ type SparklineProps = {
   className?: string;
 };
 
-/**
- * A sparkline: three gridlines, a soft area, a white line and a glowing end dot. The line draws
- * left to right when it appears, and morphs to the new values when the points change.
- */
+/** A sparkline with gridlines, a soft area and a glowing end dot; it draws in left to right and morphs on change. */
 export function Sparkline({ points, domain, at, className }: SparklineProps) {
   const { started, reduced } = useLoad();
   const delay = useLoadDelay(at);

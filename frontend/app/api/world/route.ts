@@ -1,4 +1,3 @@
-// app/api/world/route.ts
 // GET /api/world?week=YYYY-MM-DD: one week of the World Map as JSON (the latest week without one).
 
 import { NextResponse, type NextRequest } from 'next/server';

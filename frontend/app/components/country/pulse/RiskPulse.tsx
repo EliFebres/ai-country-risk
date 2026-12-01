@@ -23,10 +23,7 @@ type RiskPulseProps = {
   pulseMarker: { category: Category; count: number } | null;
 };
 
-/**
- * The sphere being shown and, while the state changes, the one fading out under it
- * (ANIMATION_SPEC section 2, risk state change).
- */
+/** The sphere being shown and, while the risk state changes, the one fading out under it. */
 function useCrossfade(state: PulseState, reduced: boolean): { current: PulseState; leaving: PulseState | null } {
   const [shown, setShown] = useState<{ current: PulseState; leaving: PulseState | null }>({ current: state, leaving: null });
   useEffect(() => {
@@ -36,7 +33,6 @@ function useCrossfade(state: PulseState, reduced: boolean): { current: PulseStat
     const timer = window.setTimeout(() => setShown({ current: state, leaving: null }), CD.stateFade);
     return () => window.clearTimeout(timer);
     // Only a new state starts a crossfade.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, reduced]);
   return shown;
 }

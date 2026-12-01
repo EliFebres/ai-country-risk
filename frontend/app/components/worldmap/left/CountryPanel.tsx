@@ -28,10 +28,8 @@ type CountryPanelProps = {
   ratedCount: number;
 };
 
-/**
- * The left sidebar: the selected country's head row, risk rating, economic indicators, AI
- * summary and latest news. Each block swaps on its own when another country is selected.
- */
+/** The left sidebar: the selected country's head row, risk rating, indicators, AI summary and news.
+ *  Each block swaps on its own when another country is selected. */
 export function CountryPanel({ detail, runDate, ratedCount }: CountryPanelProps) {
   const week = `WK OF ${formatWeekShort(runDate)}`;
   if (detail === null) {
@@ -56,7 +54,6 @@ export function CountryPanel({ detail, runDate, ratedCount }: CountryPanelProps)
       <div className={styles.head}>
         <Block at={blockAt(0)} swapKey={swapKey} index={0} className={styles.identity}>
           <div className={styles.nameRow}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               key={detail.iso2}
               className={styles.flag}

@@ -1,8 +1,5 @@
-// app/lib/worldmap/map-style.ts
-//
-// The MapLibre style of the basemap: the same OpenFreeMap vector tiles the old dashboard used
-// (its `dark` style), reduced to land, water, country borders and country names, in the
-// dashboard's colors (DESIGN_SPEC section 4).
+// The basemap's MapLibre style: OpenFreeMap vector tiles reduced to land, water, country borders and
+// country names, in the page's colors.
 
 import type { StyleSpecification } from 'maplibre-gl';
 
@@ -18,14 +15,12 @@ const MAP_COLOR = {
 const LABEL_OPACITY = 0.85;
 /** Width of country borders, in design pixels. */
 const BORDER_WIDTH = 1.1;
-/** Size of every country name, in design pixels: one size for all countries (Eli). */
+/** Size of every country name, in design pixels; one size for all countries. */
 const LABEL_SIZE = 8;
 
 /**
- * The basemap style.
- *
- * @param scale - The stage scale (`--s`). The map is not inside the scaled stage (a scaled WebGL
- *                canvas would blur), so line widths and text sizes are multiplied here instead.
+ * The basemap style at the stage scale `scale` (`--s`).
+ * The map sits outside the scaled stage (a scaled WebGL canvas would blur), so widths and text sizes are scaled here.
  */
 export function mapStyle(scale: number): StyleSpecification {
   return {

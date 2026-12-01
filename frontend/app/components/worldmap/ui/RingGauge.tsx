@@ -10,7 +10,7 @@ import { CountUp } from './CountUp';
 import { Label } from './Label';
 import styles from './RingGauge.module.css';
 
-/** Gauge geometry in design pixels (DESIGN_SPEC section 5). */
+/** Gauge geometry in design pixels. */
 const SIZE = 48;
 const CENTER = SIZE / 2;
 const RADIUS = 19;

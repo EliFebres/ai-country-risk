@@ -63,9 +63,8 @@ function ExtremeTag({ kind, point, value }: { kind: 'max' | 'min'; point: Plotte
 }
 
 /**
- * The chart's HTML overlay, positioned in percent of the plot so it stretches with the cell:
- * spine caps, the hot glow, every week's four category markers and risk dot, the latest point's
- * rings, axis tag and spine labels, and the MAX and MIN tags.
+ * The chart's HTML overlay: spine caps, category markers, risk dots, the latest point's rings and labels, and MAX / MIN tags.
+ * Everything is placed in percent of the plot so it stretches with the cell.
  */
 export function ChartOverlay({ plotted, view, score, levels, hoverBack }: ChartOverlayProps) {
   const visible = plotted.filter(isOnPlot);

@@ -1,4 +1,3 @@
-// app/lib/country/data.ts
 // The Country Detail page's server-side reads: cached database rows shaped into the page's contract.
 
 import 'server-only';
@@ -14,13 +13,11 @@ import {
   readShownWatchItems,
   readWorldMeans,
 } from '../db';
-import { getRoster, getWeeks, getWeekScores, resolveWeek } from '../worldmap/data';
+import { getRoster, getWeeks, getWeekScores, resolveWeek, WEEKLY_REVALIDATE } from '../worldmap/data';
 import { REGISTRY } from '../worldmap/shape';
 import { shapeCountry, type CountryRows } from './shape';
 import type { CountrySnapshot } from './types';
 
-/** Weekly data refreshes hourly. */
-const WEEKLY_REVALIDATE = 3600;
 /** The form of a country code. */
 const ISO2 = /^[A-Z]{2}$/;
 
@@ -50,11 +47,8 @@ const getCountryRows = unstable_cache(
 );
 
 /**
- * Everything the Country Detail page shows for one country in one week.
- *
- * @param iso2 - Country code, either case.
- * @param week - ISO date of the week; an unknown or malformed one gives the latest.
- * @returns The snapshot, or null when the country is not rated in or before that week.
+ * One country's Country Detail snapshot (`iso2` in either case) in `week`, or the latest week when `week` is unknown.
+ * Null when the country is not rated in or before that week.
  */
 export async function getCountrySnapshot(iso2: string, week?: string): Promise<CountrySnapshot | null> {
   const code = iso2.toUpperCase();

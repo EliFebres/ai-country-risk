@@ -32,15 +32,14 @@ type ConnectionsProps = {
 };
 
 /** The center of slot `index` of `count`, in percent of the height. */
-export const slotCenter = (index: number, count: number): number => ((index + 0.5) / count) * 100;
+const slotCenter = (index: number, count: number): number => ((index + 0.5) / count) * 100;
 
 /** The curve of a link in the stretched 100 x 100 box: flat out of the article, flat into the category. */
 const curve = (y1: number, y2: number): string => `M0 ${y1.toFixed(2)} C 52 ${y1.toFixed(2)}, 48 ${y2.toFixed(2)}, 100 ${y2.toFixed(2)}`;
 
 /**
- * The curves that map each article to the categories it touched, with a white dot at each
- * article and a ringed dot at each category. A stretched SVG, so the curves land on the rows at
- * any height.
+ * The curves from each article to the categories it touched, with an end dot on each side.
+ * A stretched SVG, so the curves land on the rows at any height.
  */
 export function Connections({ links, articleSlots, categorySlots, emphasisOf, drawAt, categoryColors, spark }: ConnectionsProps) {
   const id = useId().replace(/:/g, '');

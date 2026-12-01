@@ -1,10 +1,12 @@
-// app/lib/country/types.ts
 // The data contract of the Country Detail page; `null` is a value the database does not hold (shown as a dash).
 
 import type { Category } from '../worldmap/types';
 
-/** A range button of the chart. Ranges are week counts (see `RANGE_WEEKS` in useChartScale). */
+/** A range button of the chart; each stands for a number of weeks. */
 export type RangeKey = '3M' | '6M' | '1Y' | 'ALL';
+
+/** Weeks each range shows; ALL shows the whole history. */
+export const RANGE_WEEKS: Record<RangeKey, number | null> = { '3M': 16, '6M': 28, '1Y': 52, ALL: null };
 
 /** A range button and whether the history is long enough for it. */
 export type RangeOption = { key: RangeKey; enabled: boolean };
@@ -13,11 +15,9 @@ export type RangeOption = { key: RangeKey; enabled: boolean };
 export type PulseState = 'low' | 'medium' | 'high';
 
 /** One written section of the model brief. */
-export type BriefSection = {
+type BriefSection = {
   /** The code at the right of the section header (`WK 49 // +0.01`). */
   meta: string;
-  /** Width of the section header's bar, in percent. */
-  bar_pct: number | null;
   /** The paragraph. */
   text: string | null;
 };
@@ -111,7 +111,7 @@ export type CountrySnapshot = {
     generated: string;
     current_state: BriefSection;
     headed: BriefSection & { horizon_low: number | null; horizon_high: number | null };
-    watch_list: { meta: string; bar_pct: number; items: WatchItem[] };
+    watch_list: { meta: string; items: WatchItem[] };
   };
   articles: Article[];
   category_order: Category[];

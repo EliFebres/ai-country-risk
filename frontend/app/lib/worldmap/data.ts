@@ -1,4 +1,3 @@
-// app/lib/worldmap/data.ts
 // The World Map's server-side reads: cached database rows shaped into the page's contract.
 
 import 'server-only';
@@ -7,8 +6,8 @@ import { readAlerts, readCalendar, readQuotes, readRoster, readWeeks, readWeekSc
 import { GAUGE_CODES, shapeMarkets, shapeWorld, weekWindow, type WorldRows } from './shape';
 import type { MarketPrice, WorldSnapshot } from './types';
 
-/** Weekly data refreshes hourly. */
-const WEEKLY_REVALIDATE = 3600;
+/** Seconds the weekly rows stay cached: they refresh hourly. */
+export const WEEKLY_REVALIDATE = 3600;
 /** Quotes refresh every minute. */
 const QUOTES_REVALIDATE = 60;
 /** Calendar events the bottom bar lists at most. */
@@ -45,11 +44,7 @@ const getWorldRows = unstable_cache(
   { revalidate: WEEKLY_REVALIDATE },
 );
 
-/**
- * The week to show: `week` when it is a stored week, otherwise the latest.
- *
- * @returns The ISO date, or null when no week is stored.
- */
+/** The week to show: `week` when it is a stored week, otherwise the latest; null when no week is stored. */
 export function resolveWeek(weeks: string[], week?: string | null): string | null {
   if (week && ISO_DATE.test(week) && weeks.includes(week)) return week;
   return weeks[weeks.length - 1] ?? null;
@@ -60,12 +55,7 @@ export async function getMarketPrices(): Promise<MarketPrice[]> {
   return shapeMarkets(await getQuotes());
 }
 
-/**
- * Everything the World Map page shows for one week.
- *
- * @param week - ISO date of the week; an unknown or malformed one gives the latest.
- * @returns The snapshot, or null when the database holds no week.
- */
+/** The World Map snapshot of `week`, or of the latest week when `week` is unknown; null when no week is stored. */
 export async function getWorldSnapshot(week?: string): Promise<WorldSnapshot | null> {
   const runDate = resolveWeek(await getWeeks(), week);
   if (runDate === null) return null;

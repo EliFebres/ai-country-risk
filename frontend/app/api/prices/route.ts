@@ -1,4 +1,3 @@
-// app/api/prices/route.ts
 // GET /api/prices: the markets table with the latest quotes as JSON, refreshed every minute.
 
 import { NextResponse } from 'next/server';

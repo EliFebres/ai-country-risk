@@ -51,7 +51,7 @@ python frontend/scripts/export_registry.py
 | `details[iso2].history_16w` | `score_12m` of the last 16 weeks up to this one | ÷ 100, oldest first, only weeks that have a row | one value in week 1 |
 | `details[iso2].categories` | the four ledger scores | ÷ 25 | `null` per category |
 | `details[iso2].gauges` | `manifest.scoring.indicators` for four fixed codes, one per category: `FP.CPI.TOTL.ZG`, `GOV_WGI_RL.EST`, `RSF.PRESS.SCORE`, `SE.XPD.TOTL.GD.ZS` | `title` = registry name; `value` formatted by unit (see key inputs); `progress` = the indicator's stored risk score ÷ 100; `as_of` = its period (`2025`, `SEP 2026`) | `value`, `progress`, `as_of` `null` when the country has no such indicator |
-| `details[iso2].ai_summary` | `risk_snapshot.bullet_summary` | as stored | `null` |
+| `details[iso2].ai_summary` | `risk_snapshot.bullet_summary` | the stored `- ` bullet lines joined into one paragraph (`summaryParagraph`) | `null` |
 | `details[iso2].news` | `risk_snapshot.top_articles` (up to 3, by `rank`) | `source`, `title`, `url`, `image` as stored; `age` from `published_at` | empty list; `image`, `age` `null` |
 | `world.mean` | world mean | | `null` when no country is rated |
 | `world.delta`, `world.delta_4w` | world means of earlier weeks | change | `null` |
@@ -93,18 +93,16 @@ has no snapshot, and the page says `NOT RATED`.
 | `ranges` | `weeks` | each of 3M (16 weeks), 6M (28), 1Y (52), ALL with `enabled`: the history is at least that long; ALL is always enabled | never |
 | `range_default` | | 3M when enabled, otherwise ALL | never |
 | `brief.generated` | constant `GENERATED WEEKLY` | | never |
-| `brief.current_state.text` | `risk_snapshot.bullet_summary` | as stored | `null` |
+| `brief.current_state.text` | `risk_snapshot.bullet_summary` | the stored `- ` bullet lines joined into one paragraph (`summaryParagraph`) | `null` |
 | `brief.current_state.meta` | `run_date`, `readout.delta_wk` | `WK 49 // +0.01` (ISO week number) | `WK 49 // –` |
-| `brief.current_state.bar_pct` | `score_12m` | as a percent | never |
 | `brief.headed.text` | `country_outlook.headed_text` for the week | as stored (it writes its range as integers, `59-66`) | `null` |
 | `brief.headed.horizon_low`, `.horizon_high` | `country_outlook.horizon_4w.score_low`, `.score_high` | ÷ 100 | `null` |
 | `brief.headed.meta` | the horizon | `4 WK VIEW // 0.59 - 0.64` | `4 WK VIEW // –` |
-| `brief.headed.bar_pct` | `country_outlook.confidence` | × 100 | `null` |
 | `brief.watch_list.items` | latest week: `watch_item` where `shown_rank` is set, `ORDER BY shown_rank`. Earlier week: that week's `run_ledger` row (`job_type = 'watch'`), `detail.shown` item ids in their stored order. The backend chooses the five; the frontend never re-ranks. | `text` = `title`; `when` = `THIS WK` when due within the week, else `DEC 10`; `due_date` as stored | empty list; `when`, `due_date` `null` |
-| `brief.watch_list.meta`, `.bar_pct` | the items | `3 ITEMS`; items ÷ 5 as a percent | `0 ITEMS`, 0 |
+| `brief.watch_list.meta` | the items | `3 ITEMS` | `0 ITEMS` |
 | `articles` | `risk_snapshot.manifest.selected` joined to `article` on (`url`, `content_sha256`), with `risk_snapshot.article_scores` by `id`. Only articles a question cited (weight above 0), heaviest first. | `title` from the manifest; `source` = `article.publisher`; `date` = `page_published_at`, else `published_at`, as `NOV 26`; `categories` = the ledgers of the questions that cited it (`F` friction, `O` order, `I` information, `E` edge); `impact` = weight ÷ 100 | empty list; `date`, `source` `null` |
 | `category_order` | constant `CATEGORIES` | | never |
-| `key_inputs` | every entry of `manifest.scoring.indicators`, in category then registry order; `manifest.indicators` for its source and `as_of`; `indicators.json` for names | `name` = registry name; `value` by unit (`%…` → `29.7%`, `z-score` → `-0.53`, others one decimal at most); `vintage` = source code + period (`WGI 2025`), or + days since `as_of` for monthly series (`IMF 61D`) | empty list |
+| `key_inputs` | every entry of `manifest.scoring.indicators`, in category then registry order; `manifest.indicators` for its source and `as_of`; `indicators.json` for names | `name` = registry name; `value` by unit (`%…` → `29.7%`, `z-score` → `-0.53`, others one decimal at most); `vintage` = source code + period (`WGI 2025`), or + days from `as_of` to the week for monthly series (`IMF 16D`) | empty list |
 | `key_inputs[].trend` | `indicator_series`: the value the previous `as_of` gave for the same indicator | up, down, or flat when equal | `flat` when there is no earlier `as_of` |
 | `pulse.state` | `score_12m` | `stateOf` → low, medium, high | never |
 | `pulse.state_bands` | constants beside `stateOf` | | never |
@@ -112,7 +110,7 @@ has no snapshot, and the page says `NOT RATED`.
 | `pulse.composition[c].data_level` | `manifest.scoring.ledgers[c].data` | ÷ 25 | `null` |
 | `pulse.composition[c].news_delta` | | `level − data_level` | `null` when either is |
 | `pulse.composition[c].checklist_answered`, `.checklist_total` | `manifest.scoring.news_scores[c].n_answered`, `.n_questions` | | `null` |
-| `pulse.evidence` | the four `news_scores` | sums of answered and total | 0 of 0 |
+| `pulse.evidence` | `risk_snapshot.article_scores` | `passed` = articles a question cited (weight above 0); `total` = articles the scorer read | 0 of 0 |
 | `pulse.vintages` | `key_inputs` | the first three distinct vintages, joined with ` // ` | `null` |
 
 ## What the database does not hold
@@ -122,7 +120,7 @@ has no snapshot, and the page says `NOT RATED`.
 | `header.title`, `header.repo_url`, `brief.generated`, `pulse.state_bands`, `category_order` | constants |
 | `bottom.live_news` | a constant channel list; the `live_tv_channel` table is gone |
 | `selected` | derived: the rank 1 country |
-| `BriefSection.meta`, `bar_pct` | written from the values named above; they are display fields with no column of their own |
+| `BriefSection.meta` | written from the values named above; it is a display field with no column of its own |
 | a current-state text in `country_outlook` | there is none; `bullet_summary` is the current state |
 | World mean, rank, bands, changes | computed from `risk_snapshot` |
 | Quotes for symbols the price feed does not serve | the row is shown with dashes |

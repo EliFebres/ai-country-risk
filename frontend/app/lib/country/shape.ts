@@ -1,4 +1,3 @@
-// app/lib/country/shape.ts
 // Pure functions turning database rows into the Country Detail page's contract type (see DATA.md).
 
 import type {
@@ -16,6 +15,7 @@ import { formatDayShort, formatIndicatorValue, summaryParagraph } from '../world
 import {
   byCategory,
   diff,
+  isNumber,
   LEDGER_COLUMN,
   LEDGER_NAME,
   levelOf,
@@ -31,13 +31,8 @@ import {
 import { CATEGORIES, pulseStateOf, STATE_BANDS } from '../worldmap/tokens';
 import type { Category } from '../worldmap/types';
 import { formatDue, formatHorizonMeta, formatItemCount, formatVintage, formatWeekMeta } from './format';
+import { RANGE_WEEKS } from './types';
 import type { Article, Composition, CountrySnapshot, KeyInput, RangeKey, RangeOption, Trend, WatchItem } from './types';
-
-/** Weeks of history each range needs; ALL is always enabled. */
-const RANGE_WEEKS: Record<Exclude<RangeKey, 'ALL'>, number> = { '3M': 16, '6M': 28, '1Y': 52 };
-
-/** Items the backend shows on a full watch list. */
-const WATCH_LIST_SIZE = 5;
 
 /** Vintages the Risk Pulse footer lists. */
 const PULSE_VINTAGES = 3;
@@ -45,19 +40,15 @@ const PULSE_VINTAGES = 3;
 /** The category a checklist question code (`O2`) belongs to, by its letter. */
 const QUESTION_CATEGORY: Record<string, Category> = { F: 'FRICTION', O: 'ORDER', I: 'INFORMATION', E: 'EDGE' };
 
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
-
 /** The chart's range buttons for a history of `count` weeks, and the one selected on load. */
-export function rangesFor(count: number): { ranges: RangeOption[]; range_default: RangeKey } {
-  const ranges: RangeOption[] = [
-    ...(Object.keys(RANGE_WEEKS) as Exclude<RangeKey, 'ALL'>[]).map((key) => ({ key, enabled: count >= RANGE_WEEKS[key] })),
-    { key: 'ALL', enabled: true },
-  ];
-  return { ranges, range_default: count >= RANGE_WEEKS['3M'] ? '3M' : 'ALL' };
+function rangesFor(count: number): Pick<CountrySnapshot, 'ranges' | 'range_default'> {
+  // A range is offered once the history is as long as it; ALL has no length and is always offered.
+  const ranges: RangeOption[] = (Object.keys(RANGE_WEEKS) as RangeKey[]).map((key) => ({ key, enabled: count >= (RANGE_WEEKS[key] ?? 0) }));
+  return { ranges, range_default: ranges[0].enabled ? '3M' : 'ALL' };
 }
 
 /** Indices of the highest and lowest risk before the last point, within the last `span` points. */
-function extremes(risk: number[], span: number | null): { max_index: number | null; min_index: number | null } {
+function extremes(risk: number[], span: number | null): Pick<CountrySnapshot['series'], 'max_index' | 'min_index'> {
   const end = risk.length - 1;
   const start = span === null ? 0 : Math.max(0, risk.length - span);
   let max: number | null = null;
@@ -69,7 +60,7 @@ function extremes(risk: number[], span: number | null): { max_index: number | nu
   return { max_index: max, min_index: min };
 }
 
-/** The categories a question list touched, in display order. @throws Error on an unknown question letter. */
+/** The categories a question list touched, in display order; throws on an unknown question letter. */
 function categoriesOf(questions: string[], where: string): Category[] {
   const touched = new Set<Category>();
   for (const code of questions) {
@@ -151,7 +142,7 @@ function shapeWatch(rows: WatchRow[], runDate: string): WatchItem[] {
     .map((row) => ({ text: row.title, when: formatDue(row.due_date, runDate), due_date: row.due_date }));
 }
 
-/** A 0..100 outlook score as 0..1. @throws Error when it is outside 0 to 100. */
+/** A 0..100 outlook score as 0..1; throws when it is outside 0 to 100. */
 function horizonOf(raw: number | null, where: string): number | null {
   if (raw === null) return null;
   if (!isNumber(raw) || raw < 0 || raw > 100) throw new Error(`${where}: outlook score ${String(raw)} is outside 0 to 100`);
@@ -178,12 +169,7 @@ export type CountryRows = {
   series: SeriesRow[];
 };
 
-/**
- * One week of the Country Detail page for one country.
- *
- * @param rows - The database rows (see `CountryRows`).
- * @returns The snapshot, or null when the country has no row in or before the week.
- */
+/** One week of the Country Detail page for one country, or null when the country has no row in or before the week. */
 export function shapeCountry(rows: CountryRows): CountrySnapshot | null {
   const history = [...rows.history].sort((a, b) => a.run_date.localeCompare(b.run_date));
   const latest = history[history.length - 1];
@@ -231,13 +217,11 @@ export function shapeCountry(rows: CountryRows): CountrySnapshot | null {
       checklist_total: checklist?.n_questions ?? null,
     };
   });
-  const evidence = CATEGORIES.reduce(
-    (sum, c) => ({
-      passed: sum.passed + (composition[c].checklist_answered ?? 0),
-      total: sum.total + (composition[c].checklist_total ?? 0),
-    }),
-    { passed: 0, total: 0 },
-  );
+  // An article passes when at least one question cited it.
+  const evidence = {
+    passed: rows.articles.filter((article) => isNumber(article.weight) && article.weight > 0).length,
+    total: rows.articles.length,
+  };
   const outlook = rows.outlook;
   const horizonLow = horizonOf(outlook?.score_low ?? null, where);
   const horizonHigh = horizonOf(outlook?.score_high ?? null, where);
@@ -256,7 +240,7 @@ export function shapeCountry(rows: CountryRows): CountrySnapshot | null {
       risk,
       categories: byCategory((c) => history.map((h) => levelOf(h[LEDGER_COLUMN[c]], `${iso2} ${h.run_date} ${c}`))),
       world_mean: history.map((h) => meanOf(h.run_date)),
-      ...extremes(risk, range_default === 'ALL' ? null : RANGE_WEEKS[range_default]),
+      ...extremes(risk, RANGE_WEEKS[range_default]),
     },
     readout: {
       score,
@@ -272,15 +256,14 @@ export function shapeCountry(rows: CountryRows): CountrySnapshot | null {
     range_default,
     brief: {
       generated: 'GENERATED WEEKLY',
-      current_state: { meta: formatWeekMeta(runDate, delta), bar_pct: latest.score_12m, text: summaryParagraph(rows.row?.bullet_summary ?? null) },
+      current_state: { meta: formatWeekMeta(runDate, delta), text: summaryParagraph(rows.row?.bullet_summary ?? null) },
       headed: {
         meta: formatHorizonMeta(horizonLow, horizonHigh),
-        bar_pct: isNumber(outlook?.confidence) ? Math.round(outlook.confidence * 1000) / 10 : null,
         text: outlook?.headed_text ?? null,
         horizon_low: horizonLow,
         horizon_high: horizonHigh,
       },
-      watch_list: { meta: formatItemCount(watch.length), bar_pct: (watch.length * 100) / WATCH_LIST_SIZE, items: watch },
+      watch_list: { meta: formatItemCount(watch.length), items: watch },
     },
     articles: shapeArticles(rows.articles, where),
     category_order: [...CATEGORIES],

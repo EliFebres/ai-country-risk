@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 6: the score composition block. */
+/* The score composition block. */
 
 .composition {
   /* A row is full at the artboard's width, so its text only grows as the page gets wider. */

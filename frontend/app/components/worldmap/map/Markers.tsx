@@ -29,10 +29,7 @@ type MarkersProps = {
   onSelect: (iso2: string) => void;
 };
 
-/**
- * The risk markers. MapLibre owns one positioned element per country (so markers follow the
- * camera and keep their screen size under zoom); React renders each `Marker` into its element.
- */
+/** The risk markers, each portalled into a MapLibre marker element so it follows the camera at a fixed screen size. */
 export function Markers({ map, countries, selected, revealed, onSelect }: MarkersProps) {
   const [elements, setElements] = useState<Record<string, HTMLDivElement>>({});
 

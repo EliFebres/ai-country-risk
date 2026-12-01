@@ -1,12 +1,10 @@
-/* Design tokens for the dashboard (DESIGN_SPEC section 1). Components read these through
-   CSS Modules; lib/worldmap/tokens.ts mirrors the few that SVG attributes need as literals. */
+/* Design tokens and shared keyframes of both pages. Components read the tokens through CSS Modules;
+   lib/worldmap/tokens.ts mirrors the few that SVG attributes need as literals. */
 
 :root {
-  /* UI scale: CSS px per design px, kept between 0.85 and 1.2 (lib/worldmap/scale.ts). Set by the
-     inline script in layout.tsx before the first paint and by Stage.tsx on resize. */
+  /* CSS px per design px (lib/worldmap/scale.ts); set before first paint by layout.tsx's script, then by Stage.tsx. */
   --s: 1;
-  /* Multiplies every text size in the shared text components and the sidebars. 1 everywhere
-     except the sidebars and the bottom bar, which set it from their own scale below (Eli: both 5 % bigger). */
+  /* Multiplies every shared text size; the sidebars and bottom bar set it from their own scale below. */
   --text-scale: 1;
   --sidebar-text-scale: 1.05;
   --bottom-bar-text-scale: 1.05;
@@ -39,7 +37,7 @@
   --track: rgba(115, 144, 192, 0.18);
   --corner: #9cc3ff;
 
-  /* Risk bands (mirrored by lib/risk.ts, do not change) */
+  /* Risk bands (mirrored by lib/worldmap/tokens.ts) */
   --risk-high: #ff2d55; /* > 0.70 */
   --risk-elev: #ffd60a; /* 0.50 to 0.70 */
   --risk-low: #39ff14; /* < 0.50 */
@@ -105,8 +103,7 @@ body {
   outline-offset: 2px;
 }
 
-/* Keyframes shared by several components. Idle loops only run under [data-idle='run'],
-   which WorldMapPage sets once the load sequence is done (never with ?still=1 or reduced motion). */
+/* Keyframes shared by several components; idle loops run only under [data-idle='run'], set once the load is done. */
 
 @keyframes dot-pulse {
   0%,
@@ -128,7 +125,7 @@ body {
   }
 }
 
-/* Text that just changed flashes its direction color, then settles (ANIMATION_SPEC section 3). */
+/* Text that just changed flashes its direction color, then settles. */
 @keyframes flash-up {
   0%,
   60% {
@@ -143,9 +140,7 @@ body {
   }
 }
 
-/* Reduced motion (the OS setting or ?nomotion=1; the page root carries data-reduced): every
-   entrance becomes a 150 ms change in the same order, and nothing loops. Count-ups, type-ins and
-   idle loops are switched off in their components. */
+/* Reduced motion (data-reduced on the page root): every entrance becomes a 150 ms change and nothing loops. */
 [data-reduced='true'] *,
 [data-reduced='true'] *::before,
 [data-reduced='true'] *::after {

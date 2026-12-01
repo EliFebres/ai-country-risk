@@ -41,9 +41,8 @@ type CompositionRowProps = {
 };
 
 /**
- * How one category's level is made: a bar with the data half, the news delta on top of it
- * (solid when it raised the level, hatched when it lowered it) and a marker at the final level,
- * then the three numbers. Hovering it explains the row in words.
+ * How one category's level is made: a bar of the data half, the news delta on top and a marker at the final level.
+ * The news segment is solid when it raised the level and hatched when it lowered it; hovering explains the row in words.
  */
 export function CompositionRow({ category, composition, index, at, pulse }: CompositionRowProps) {
   const { level, news_delta: news, data_level: data } = composition;

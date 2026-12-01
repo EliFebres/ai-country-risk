@@ -51,8 +51,8 @@ function writeWeekToUrl(weeks: string[], weekIndex: number) {
 
 /**
  * The week the picker shows and the snapshot on screen. The picker moves at once; the snapshot
- * follows once the header's sweep has run (ANIMATION_SPEC section 3, week picker change) and the
- * week's data has arrived. A week that fails to load puts the picker back on the week shown.
+ * follows once the header's sweep has run and the week's data has arrived.
+ * A week that fails to load puts the picker back on the week shown.
  */
 function useWeek(initial: WorldSnapshot, reduced: boolean) {
   const [snapshot, setSnapshot] = useState(initial);
@@ -103,17 +103,10 @@ function useWeek(initial: WorldSnapshot, reduced: boolean) {
   return { snapshot, pickedWeek, changes, changeWeek };
 }
 
-/**
- * The World Map page: its layers back to front (background, map, glows and grid, UI), the
- * week and selection state, and the load sequence.
- *
- * @param initial - The snapshot the page opens on (the week in the URL, or the newest).
- */
+/** The World Map page: its layers back to front, the week and selection state, and the load sequence.
+ *  `initial` is the snapshot for the week in the URL, or the newest. */
 export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
-  /**
-   * The live map has drawn its first frame. The map's sweep has been running since the first paint
-   * (MapFrame); the rest of the load sequence starts here, so the map always leads.
-   */
+  // The rest of the load sequence waits for the live map's first frame, so the map always leads.
   const [mapReady, setMapReady] = useState(false);
   const onMapReady = useCallback(() => setMapReady(true), []);
   const { clock, load } = useLoadSequence(mapReady);

@@ -24,9 +24,8 @@ type RiskChartProps = {
 };
 
 /**
- * The centerpiece: the risk score over time with the four category levels hung on a spine at
- * every week. A top row (title, range buttons, readout), the plot with its x strip, and the
- * legend. The plot is a stretched SVG plus an HTML overlay in percent, so it fills any cell.
+ * The risk score over time, with the four category levels hung on a spine at every week.
+ * The plot is a stretched SVG plus an HTML overlay in percent, so it fills any cell.
  */
 export function RiskChart({ snapshot, hoverWeek, onHoverWeek }: RiskChartProps) {
   const [picked, setPicked] = useState<RangeKey>(snapshot.range_default);

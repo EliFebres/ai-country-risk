@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 3: the watch list rows. --rows is the row count, --row a row's index. */
+/* The watch list rows. --rows is the row count, --row a row's index. */
 
 .row {
   display: flex;

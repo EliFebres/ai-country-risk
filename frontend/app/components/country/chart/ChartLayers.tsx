@@ -31,9 +31,8 @@ export function extent(point: Plotted): { top: number; bottom: number } {
 }
 
 /**
- * The chart's stretched SVG layer, back to front: the latest-week band, the area under the risk
- * line, one spine per week, the crosshair from the latest point, the glow pass and the risk
- * line. Strokes do not scale, so the layer fills any cell without distorting line widths.
+ * The chart's stretched SVG layer: latest-week band, area, week spines, crosshair, glow and risk line.
+ * Strokes do not scale, so the layer fills any cell without distorting line widths.
  */
 export function ChartLayers({ plotted, hoverBack }: ChartLayersProps) {
   const id = useId().replace(/:/g, '');

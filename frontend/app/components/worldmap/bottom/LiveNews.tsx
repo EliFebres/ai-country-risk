@@ -9,10 +9,7 @@ import { Code } from '../ui/Code';
 import { Label } from '../ui/Label';
 import styles from './LiveNews.module.css';
 
-/**
- * A YouTube channel's current live stream, muted so it may autoplay. The same embed the
- * original dashboard's Live TV pane used.
- */
+/** A YouTube channel's current live stream, muted so it may autoplay. */
 const streamUrl = (channelId: string): string =>
   `https://www.youtube.com/embed/live_stream?channel=${channelId}&autoplay=1&mute=1`;
 
@@ -35,10 +32,7 @@ type LiveNewsProps = {
   at: number;
 };
 
-/**
- * The live news player: the first channel's YouTube live stream, muted, in the 16:9 box. Until
- * the stream has loaded (or when there is no channel), the box shows a play triangle.
- */
+/** The first channel's muted YouTube live stream in a 16:9 box, showing a play triangle until it loads. */
 export function LiveNews({ channels, at }: LiveNewsProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);

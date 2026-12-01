@@ -14,9 +14,8 @@ const FLIP_AT = 72;
 export type HoveredWeek = { plotted: Plotted; point: WeekPoint };
 
 /**
- * The chart's hover crosshair (ANIMATION_SPEC section 2): a vertical line on the hovered week
- * and a readout chip beside it with the week's date, score and four levels. It keeps its last
- * week while it fades out.
+ * The chart's hover crosshair: a line on the hovered week and a chip with its date, score and four levels.
+ * It keeps its last week while it fades out.
  */
 export function HoverCrosshair({ hovered }: { hovered: HoveredWeek | null }) {
   const last = useRef<HoveredWeek | null>(null);

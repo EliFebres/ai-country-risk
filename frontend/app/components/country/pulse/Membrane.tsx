@@ -31,9 +31,8 @@ type MembraneProps = {
 };
 
 /**
- * The Risk Pulse sphere of one state: halo, edges, flashing edges, nodes, hubs, surface
- * particles and debris, moving on SMIL loops (no JavaScript per frame). It assembles on load:
- * halo, nodes back to front, edges, hubs, particles.
+ * The Risk Pulse sphere of one state: halo, edges, nodes, hubs, particles and debris.
+ * It moves on SMIL loops so no JavaScript runs per frame.
  */
 export const Membrane = memo(function Membrane({ state }: MembraneProps) {
   const id = useId().replace(/:/g, '');

@@ -101,12 +101,10 @@ Each week, for each country:
 - A test suite of about 1,400 tests that uses no network, database or model, including one that replays a whole weekly run offline
 
 ### Dashboard
-- An interactive world map with a risk marker per country
-- A country panel with the score, its trend, the economic indicators and the top articles
-- A bottom bar with live prices, world markets, AI-ranked alerts and the economic calendar
-
-> [!NOTE]
-> The backend was rebuilt in November 2026 and now writes a new database schema. The dashboard's outlook, watch list, forecast report, calendar and prices panels read it. The map and the country panel still read the previous schema and are being updated next.
+- A world map with a risk marker per country, the selected country's score, indicators, summary and top articles, and the world's mean, distribution and category trends
+- A country page with the score's history chart, the model's brief and watch list, the articles behind each category, the data inputs and the score's composition
+- A bottom bar with live news, AI-ranked alerts, the economic calendar and market prices
+- Every value is read from the database through a read-only login; what the database does not hold is shown as a dash ([`frontend/DATA.md`](frontend/DATA.md))
 
 ## Configuration
 
@@ -138,7 +136,7 @@ The frontend reads one variable, `DATABASE_URL`, from `frontend/.env`.
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | Next.js 15 (App Router), React 19, TypeScript 5, Tailwind CSS 4, MapLibre GL 5, Recharts 3 |
+| **Frontend** | Next.js 15 (App Router), React 19, TypeScript 5, CSS modules, MapLibre GL 5, Motion, Vitest |
 | **Backend** | Python 3.12, LangChain with OpenAI (`gpt-6-luna`), pandas, DuckDB, pytest |
 | **Database** | PostgreSQL on Neon: twelve tables, created and verified by one `bootstrap` command |
 | **Data sources** | World Bank, V-Dem (via Our World in Data), RSF World Press Freedom Index, OECD PISA, Google News, Financial Modeling Prep |

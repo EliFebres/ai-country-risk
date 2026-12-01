@@ -1,4 +1,3 @@
-// app/lib/worldmap/types.ts
 // The data contract of the World Map page; `null` is a value the database does not hold (shown as a dash).
 
 /** Marker and list color band of a score: low `< 0.50`, elev `0.50 to 0.70`, high `> 0.70`. */

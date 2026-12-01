@@ -1,4 +1,3 @@
-// app/lib/worldmap/shape.test.ts
 // Tests of the World Map's row shaping, on hand-built rows.
 
 import { describe, expect, it } from 'vitest';

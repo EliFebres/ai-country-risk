@@ -11,12 +11,8 @@ function isMarkets(body: unknown): body is MarketPrice[] {
   return Array.isArray(body) && body.every((row) => typeof row === 'object' && row !== null && 'symbol' in row);
 }
 
-/**
- * The markets table, kept current: it starts from the snapshot's rows and polls `/api/prices`
- * every minute while the tab is visible. A failed poll keeps the rows already shown.
- *
- * @param initial - The rows the snapshot arrived with.
- */
+/** The markets rows, starting from `initial` and polled from `/api/prices` every minute while the tab is visible.
+ *  A failed poll keeps the rows already shown. */
 export function usePrices(initial: MarketPrice[]): MarketPrice[] {
   const [markets, setMarkets] = useState(initial);
   useEffect(() => setMarkets(initial), [initial]);

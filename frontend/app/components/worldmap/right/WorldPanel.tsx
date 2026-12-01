@@ -33,10 +33,7 @@ type WorldPanelProps = {
   onSelect: (iso2: string) => void;
 };
 
-/**
- * The right sidebar: the world's risk state, global score, distribution by band, category
- * trends and the highest / lowest countries.
- */
+/** The right sidebar: world risk state, global score, distribution, category trends and highest / lowest countries. */
 export function WorldPanel({ world, countries, runDate, weeks, selected, selectedLevels, onSelect }: WorldPanelProps) {
   const worldState = world.mean === null ? null : stateOf(world.mean);
   const rated = Object.keys(countries).length;

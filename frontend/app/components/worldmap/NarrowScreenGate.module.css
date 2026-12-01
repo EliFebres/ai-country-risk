@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 8. The gate is outside the scaled stage, so its sizes are real pixels. */
+/* The gate is outside the scaled stage, so its sizes are real pixels. */
 
 .gate {
   position: fixed;

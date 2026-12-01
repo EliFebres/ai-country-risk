@@ -1,16 +1,13 @@
-// app/lib/worldmap/projection.ts
-//
-// The map's framing: Web Mercator, the design's map box spanning longitude -180..180 and
-// latitude LAT_MIN..LAT_MAX (handoff reference/projection.json). MapLibre does the projecting;
-// this file turns "show the whole world" into a MapLibre camera and pan limits.
+// The map's framing: turns "show the whole world" (a Web Mercator box, longitude -180..180, latitude LAT_MIN..LAT_MAX)
+// into a MapLibre camera and pan limits; MapLibre does the projecting itself.
 
-/** Southern edge of the design's map box, in degrees. */
-export const LAT_MIN = -56;
-/** Northern edge of the design's map box, in degrees. */
-export const LAT_MAX = 72;
-/** Width of the design's map box in its own units. */
+/** Southern edge of the map box, in degrees. */
+const LAT_MIN = -56;
+/** Northern edge of the map box, in degrees. */
+const LAT_MAX = 72;
+/** Width of the map box in its own units (its aspect ratio is what matters). */
 export const MAP_W = 2000;
-/** Height of the design's map box in its own units. */
+/** Height of the map box in its own units. */
 export const MAP_H = 964;
 
 /** Width in CSS pixels of the whole world at MapLibre zoom 0. */
@@ -28,7 +25,7 @@ const inverseMercator = (y: number): number => deg(2 * Math.atan(Math.exp(y)) - 
 export const MERCATOR_LAT_LIMIT = inverseMercator(Math.PI);
 
 /** The latitude halfway (on screen) between the map box's southern and northern edges. */
-export const CENTER_LAT = inverseMercator((mercator(LAT_MAX) + mercator(LAT_MIN)) / 2);
+const CENTER_LAT = inverseMercator((mercator(LAT_MAX) + mercator(LAT_MIN)) / 2);
 
 /**
  * Where `CENTER_LAT` sits in the square Web Mercator world, as a fraction of its height from the
@@ -36,28 +33,24 @@ export const CENTER_LAT = inverseMercator((mercator(LAT_MAX) + mercator(LAT_MIN)
  */
 export const CENTER_FROM_TOP = (Math.PI - mercator(CENTER_LAT)) / (2 * Math.PI);
 
-/** The latitudes the visitor may see: the design's map box, or more when the screen is taller. */
-export type LatBand = { north: number; south: number };
+/** The latitudes the visitor may see: the map box, or more when the screen is taller. */
+type LatBand = { north: number; south: number };
 
 /** A MapLibre camera, and the band of latitudes the visitor may pan within. */
-export type MapView = {
+type MapView = {
   center: [number, number];
   zoom: number;
   band: LatBand;
 };
 
-/** Pixel x of a longitude, and pixel y of a latitude, in a world `worldPx` wide (and tall). */
+/** Pixel x of a longitude in a world `worldPx` wide. */
 const worldX = (lng: number, worldPx: number): number => ((lng + 180) / 360) * worldPx;
+/** Pixel y of a latitude in a world `worldPx` tall. */
 const worldY = (lat: number, worldPx: number): number => ((Math.PI - mercator(lat)) / (2 * Math.PI)) * worldPx;
 
 /**
- * The default view: the whole world in view. The design's map box (every longitude, latitude
- * LAT_MIN..LAT_MAX) is fitted inside the viewport and centered. When the screen is wider than
- * the box (ultrawide), the sides beyond the world are left empty; when it is taller, more of the
- * Arctic and the Southern Ocean shows.
- *
- * @param width - Viewport width in CSS pixels.
- * @param height - Viewport height in CSS pixels.
+ * The default view of a `width` x `height` CSS-pixel viewport: the map box fitted inside it and centered.
+ * A wider screen leaves the sides beyond the world empty; a taller one shows more of the Arctic and Southern Ocean.
  */
 export function defaultView(width: number, height: number): MapView {
   const worldPx = Math.min(width, (height * MAP_W) / MAP_H);
@@ -73,16 +66,8 @@ export function defaultView(width: number, height: number): MapView {
 }
 
 /**
- * Keeps the world on screen: the camera center the map may have, given the one it is about to
- * take. Along each axis, when the world (or the latitude band) is smaller than the screen it stays
- * centered; when it is larger, the camera may move only as far as keeps it covering the screen.
- *
- * @param center - The proposed camera center, `[lon, lat]`.
- * @param zoom - The proposed zoom.
- * @param width - Viewport width in CSS pixels.
- * @param height - Viewport height in CSS pixels.
- * @param band - The latitudes the visitor may see.
- * @returns The allowed center, `[lon, lat]`.
+ * The allowed camera center `[lon, lat]` for a proposed center and zoom, keeping the world on screen.
+ * Along each axis the world (or latitude band) stays centered when smaller than the screen, else must keep covering it.
  */
 export function constrainCenter(
   [lng, lat]: [number, number],

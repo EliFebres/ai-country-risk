@@ -28,12 +28,9 @@ type MapLayerProps = {
 };
 
 /**
- * The map layer: the MapLibre basemap with the terminator and the markers over it.
- * It fills the viewport and sits outside the scaled stage (a scaled WebGL canvas would blur);
- * everything drawn over the map multiplies its sizes by `--s` instead.
- *
- * Drag pans and the wheel zooms. Selecting a country moves the camera to it; a double-click or
- * Escape returns to the default framing; Escape or a click on the empty map also deselects.
+ * The MapLibre basemap with the terminator and markers over it, outside the scaled stage (a scaled
+ * WebGL canvas would blur), so overlays multiply their sizes by `--s` instead.
+ * Double-click or Escape resets the camera; Escape or a click on the empty map also deselects.
  */
 export default function MapLayer({ clock, countries, selected, focus, onSelect, onDeselect, onReady }: MapLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);

@@ -22,10 +22,7 @@ type StatusGroupProps = {
   at: number;
 };
 
-/**
- * The header's two status items: COVERAGE (rated / total, counting up on load) and MODEL
- * (typing in on load), with their dividers.
- */
+/** The header's COVERAGE (counting up on load) and MODEL (typing in on load) items, with their dividers. */
 export function StatusGroup({ coverage, model, itemVariants, at }: StatusGroupProps) {
   const statusAt = at + STAGGER.headerChild * STATUS_AFTER_CHILDREN;
   return (

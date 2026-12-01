@@ -62,12 +62,6 @@ The forecast ledger's noise floor is the median spread of `score_12m` across rep
 
 The outlook makes one call per country a week. A vote, like the scorer's, is worth it only if the ledger shows the outlook is noisy, which needs at least four matured 4-week grades (production's first is 2026-12-27). Fine-tuning on `forecast-export` needs twelve matured 12-week grades: the first is due 2027-02-21, the twelfth about 2027-05-09. Until then the export is empty by design.
 
-## 15. The frontend reads the old schema
-
-Most of the frontend's risk queries (`frontend/app/lib/risk-server.ts`) read tables and columns that no longer exist: `risk_snapshot.as_of` (now `run_date`) and `score` (now `score_12m`, an integer 0–100 rather than a 0–1 float); the tables `indicator`, `yearly_value`, `recent_indicator` (now `indicator_series`, keyed by indicator code), `risk_snapshot_article` (now `risk_snapshot.top_articles`) and `live_tv_channel`; and `news_alert.as_of` and `.global_rank`. Those queries fail or return empty. The reads that work are the outlook, the watch list, the outlook and watch grades, the forecast report, the economic calendar and market prices. `edge_score` is now a stress reading like the other three, and `article_scores` and `subscore_evidence` changed shape. The frontend has no tests. The owner has said the frontend is not touched on this branch until the backend is completely done.
-
-*Closes when:* the frontend is rewritten against the current schema (the indicator labels live in the backend's indicator registry; there is no table to join to), and its README with it. The rewritten watch list reads `ORDER BY shown_rank` over the rows where it is set and never re-ranks, so the top-five rule (one calendar release per slot) lives in the backend only; today's query (`risk-server.ts`, `ORDER BY importance DESC … LIMIT 5`) can still show four items of one release.
-
 ## 16. A rebuilt week can never be verified
 
 A week is replayed from the exact bytes stored for it. When those bytes are missing, the replay rebuilds the payload from the manifest's parts and marks it unverified, even when the rebuild is byte-identical. Comparing the rebuilt bytes with the stored hash would let a matching rebuild count as verified. That is a new capability, not a fix, and it matters only if stored inputs are ever pruned.

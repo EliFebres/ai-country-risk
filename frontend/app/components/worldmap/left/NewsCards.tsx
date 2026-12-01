@@ -41,7 +41,6 @@ export function NewsCards({ news, at }: { news: NewsItem[]; at: number }) {
         >
           <div className={styles.thumb}>
             {item.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img className={styles.image} src={item.image} alt="" />
             ) : (
               <div className={styles.placeholder}>

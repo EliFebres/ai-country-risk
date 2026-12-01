@@ -11,10 +11,7 @@ type TypeInProps = {
   delay?: number;
 };
 
-/**
- * Text that types in character by character once the load sequence starts, and again whenever
- * the text changes. The untyped rest keeps its space, so nothing around it moves.
- */
+/** Text that types in once the load starts and again on change; the untyped rest keeps its space so nothing moves. */
 export function TypeIn({ text, delay = 0 }: TypeInProps) {
   const { started, reduced } = useLoad();
   const [typed, setTyped] = useState(0);
@@ -40,7 +37,6 @@ export function TypeIn({ text, delay = 0 }: TypeInProps) {
       window.clearInterval(interval);
     };
     // The delay only matters on the first run.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text, started, reduced]);
 
   return (

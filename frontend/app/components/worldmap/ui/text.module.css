@@ -1,4 +1,4 @@
-/* The two text primitives (DESIGN_SPEC section 1, typography) and their shared sizes and tones. */
+/* The two text primitives (Label and Code) and their shared sizes and tones. */
 
 .label {
   font-family: var(--ui);
@@ -18,7 +18,7 @@
   min-width: 0;
 }
 
-/* Code as the reference writes short values: no spacing, no case change, no clipping. */
+/* Short values (scores, deltas, tickers): no spacing, no case change, no clipping. */
 .plain {
   font-family: var(--mono);
   font-weight: 400;

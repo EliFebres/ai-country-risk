@@ -1,5 +1,5 @@
-/* A score row: the 40 px display number with its captions on the left, a sparkline on the right.
-   Used by the left sidebar (risk rating) and the right sidebar (global risk score). */
+/* A score row: the big number and captions left, a sparkline right.
+   Shared by the risk rating (left sidebar) and the global risk score (right sidebar). */
 
 .row {
   display: flex;

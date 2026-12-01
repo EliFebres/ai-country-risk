@@ -1,13 +1,10 @@
-/* DESIGN_SPEC section 5, news cards. */
-
 .row {
   display: flex;
   gap: 8px;
   align-items: stretch;
 }
 
-/* A card is the picture on top and the text under it. On the artboard each was half of a
-   148 px card; the text area is now 101 px and the picture 85 px (Eli). */
+/* A card is the picture on top and the text under it. */
 .card {
   --thumb-height: 85px;
   --text-height: 101px;
@@ -84,7 +81,6 @@
 
 .title {
   font-family: var(--ui);
-  /* 12 px on the artboard; a little smaller (Eli). */
   font-size: calc(11px * var(--text-scale));
   font-weight: 600;
   line-height: 1.25;

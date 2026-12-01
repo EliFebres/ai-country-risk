@@ -21,10 +21,7 @@ type Line =
   | { kind: 'now'; key: string; time: string }
   | { kind: 'event'; key: string; event: CalendarEvent; when: Date; past: boolean; next: boolean };
 
-/**
- * The timeline's lines in time order: events grouped under their (local) day, with the NOW line
- * placed between the last event that has happened and the first that has not.
- */
+/** The timeline's lines: events grouped under their local day, with NOW between the past and the upcoming. */
 function buildLines(events: CalendarEvent[], now: Date): Line[] {
   const sorted = events
     .map((event) => ({ event, when: new Date(event.event_time) }))
@@ -54,10 +51,7 @@ function buildLines(events: CalendarEvent[], now: Date): Line[] {
   return lines;
 }
 
-/**
- * The page's "now": the given clock, moving on between its updates while the page idles (so the
- * NOW line and the dimming keep up). Null until the page has a clock.
- */
+/** The page clock, advanced between its updates while idle so the NOW line keeps up; null until there is a clock. */
 function useNow(clock: Date | null, running: boolean): Date | null {
   const [now, setNow] = useState(clock);
   useEffect(() => {
@@ -78,12 +72,8 @@ type UpcomingEventsProps = {
   at: number;
 };
 
-/**
- * The upcoming events as a timeline: grouped by day in the visitor's time zone, a rail with one
- * node per event (sized and colored by importance), a NOW line, past events dimmed, and the
- * next one highlighted. It opens with TODAY at the top (or NOW, when today has no events) and
- * scrolls with soft edges.
- */
+/** The upcoming events as a day-grouped timeline in the visitor's time zone, with a NOW line.
+ *  It opens scrolled to TODAY (or to NOW when today has no events). */
 export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
   const { started, idle } = useLoad();
   const delay = useLoadDelay(at);
@@ -98,15 +88,12 @@ export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
   const nowRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(scrollRef);
 
-  // Open with today's header at the top (earlier days scrolled out of view above); when today has
-  // no events, open on the NOW line instead.
+  // Runs only when the list first appears, so later clock ticks leave the visitor's scroll alone.
   useLayoutEffect(() => {
     const area = scrollRef.current;
     const marker = todayRef.current ?? nowRef.current;
     if (!area || !marker) return;
     area.scrollTop = Math.max(0, marker.offsetTop - OPEN_SCROLL_MARGIN);
-    // Only when the list first appears; later ticks leave the visitor's scroll alone.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, events]);
 
   let index = 0;
@@ -172,7 +159,6 @@ export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
               <div className={styles.name}>{event.event}</div>
               <div className={styles.country}>
                 {iso2 && !noFlag.has(iso2) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     className={styles.flag}
                     src={`/flags/${iso2}.svg`}

@@ -23,11 +23,8 @@ type CategoryTrendsProps = {
   at: number;
 };
 
-/**
- * One row per category: its marker and name, a bar for the world's mean level, the level, and
- * the 4-week move. The selected country's own level is marked on each bar (its code above the
- * first), and the marks glide when the selection or the week changes.
- */
+/** One row per category: a bar for the world's mean level, the level and the 4-week move.
+ *  The selected country's own level is marked on each bar. */
 export function CategoryTrends({ trends, selected, at }: CategoryTrendsProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);

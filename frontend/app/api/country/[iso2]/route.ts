@@ -1,4 +1,3 @@
-// app/api/country/[iso2]/route.ts
 // GET /api/country/TR?week=YYYY-MM-DD: one country's Country Detail week as JSON; 404 when it is not rated.
 
 import { NextResponse, type NextRequest } from 'next/server';

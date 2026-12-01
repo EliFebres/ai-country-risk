@@ -1,6 +1,5 @@
-/* DESIGN_SPEC section 2, layer 1. The reference paints all four layers as one background stack;
-   here the glows are their own elements so they can drift, and the glows and the grid sit over
-   the (opaque) map. All of it is there from the first paint: the load sequence starts with the map. */
+/* The page color, and the glows and grid drawn over the opaque map. The glows are their own
+   elements so they can drift; all of it is there from the first paint. */
 
 .atmosphere {
   position: absolute;

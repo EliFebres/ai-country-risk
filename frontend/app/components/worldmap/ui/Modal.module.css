@@ -1,5 +1,4 @@
-/* The modal layer and the modal itself. The layer covers the UI stage but lets the page be used
-   until a modal opens. */
+/* The modal layer covers the UI stage but lets clicks through until a modal opens. */
 
 .root {
   position: absolute;

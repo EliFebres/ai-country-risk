@@ -1,4 +1,4 @@
-/* The header's form controls (DESIGN_SPEC section 3). */
+/* The header's form controls: the week picker and the icon buttons. */
 
 .weekPicker {
   display: flex;

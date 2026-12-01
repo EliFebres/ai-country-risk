@@ -12,7 +12,7 @@ import { CountUp } from '../ui/CountUp';
 import { Label } from '../ui/Label';
 import styles from './Marker.module.css';
 
-/** Marker geometry in design pixels (DESIGN_SPEC section 4). */
+/** Marker geometry in design pixels. */
 const SIZE = 26;
 const CENTER = SIZE / 2;
 const RING_RADIUS = 11;
@@ -33,11 +33,8 @@ type MarkerProps = {
   onSelect: (iso2: string) => void;
 };
 
-/**
- * One country's risk ring: a track, an arc that fills clockwise from 12 o'clock to the score in
- * the band color, a disc and the score. Links to the country's detail page; a plain click
- * selects the country instead. Shows a tooltip on hover and the selected rings when selected.
- */
+/** One country's risk ring: an arc filled clockwise to the score in the band color, around the score.
+ *  It links to the detail page, but a plain click selects the country instead. */
 export function Marker({ iso2, country, selected, revealed, delay, index, onSelect }: MarkerProps) {
   const color = colorForRisk(country.score);
   /** After the first pop, later animations (updates) start at once. */

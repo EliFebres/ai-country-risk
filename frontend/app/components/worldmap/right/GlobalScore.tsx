@@ -11,13 +11,10 @@ import { Sparkline } from '../ui/Sparkline';
 import scoreRow from '../ui/scoreRow.module.css';
 import styles from './GlobalScore.module.css';
 
-/** Height of the world sparkline's y window (DESIGN_SPEC section 6 drew it as 0.38 to 0.60). */
+/** Height of the world sparkline's y window, as a share of the 0..1 score range. */
 const WORLD_WINDOW = 0.22;
 
-/**
- * The sparkline's y domain: a window of WORLD_WINDOW centred on the middle of the series' range,
- * kept inside 0..1, and widened only when the series spans more than the window.
- */
+/** A WORLD_WINDOW-tall y domain centred on the series, kept inside 0..1, widened only if the series spans more. */
 function worldDomain(series: number[]): [number, number] {
   if (series.length === 0) return [0, WORLD_WINDOW];
   const min = Math.min(...series);

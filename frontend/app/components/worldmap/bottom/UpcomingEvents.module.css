@@ -1,8 +1,5 @@
-/* The upcoming events timeline. --at is its moment in the load sequence, --i a line's place in
-   the stagger, --importance an event's importance color.
-
-   Every line shares three columns: time, rail, what. The rail cells stack into one
-   continuous vertical line that the event nodes and the NOW tick sit on. */
+/* Every line shares three columns (time, rail, what); the rail cells stack into one vertical line.
+   --at is the load moment, --i a line's stagger place, --importance an event's color. */
 
 .timeline {
   /* Lines measure their offsetTop from here (opening the list on NOW). */
@@ -58,8 +55,7 @@
   }
 }
 
-/* The rail: a 1 px line down the middle of its column, through every line. It draws down on
-   load, line by line. */
+/* The rail: a 1 px line down its column's middle, drawn down line by line on load. */
 .rail {
   grid-column: 2;
   grid-row: 1;

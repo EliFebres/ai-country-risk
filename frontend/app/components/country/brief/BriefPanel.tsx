@@ -25,10 +25,8 @@ const SECTIONS_ZOOM_MIN = 0.8;
 const SECTIONS_ZOOM_MAX = 1.35;
 
 /**
- * The model's written brief, the full height of the left column: where the country stands,
- * where the model expects it to go, and what to watch. The title and the head row stay at the top;
- * the body text of the three sections under them grows with the column's height until it is large, and any
- * height left after that stays empty at the bottom.
+ * The model's written brief in the left column: where the country stands, where it is headed, and what to watch.
+ * The sections' body text grows with the column's height up to a cap; any height left over stays empty at the bottom.
  */
 export function BriefPanel({ country, brief }: BriefPanelProps) {
   const sectionAt = (index: number): number => SECTIONS_AT + index * CS.section;
@@ -62,13 +60,13 @@ export function BriefPanel({ country, brief }: BriefPanelProps) {
 
       <div ref={boxRef} className={styles.sections}>
         <div ref={contentRef} className={styles.sectionsFit}>
-          <BriefSection title="Current state" meta={brief.current_state.meta} barPct={brief.current_state.bar_pct} at={sectionAt(0)}>
+          <BriefSection title="Current state" meta={brief.current_state.meta} barPct={64} at={sectionAt(0)}>
             <BriefParagraph text={brief.current_state.text} at={bodyAt(0)} />
           </BriefSection>
-          <BriefSection title="Where it is headed" meta={brief.headed.meta} barPct={brief.headed.bar_pct} at={sectionAt(1)}>
+          <BriefSection title="Where it is headed" meta={brief.headed.meta} barPct={52} at={sectionAt(1)}>
             <BriefParagraph text={brief.headed.text} at={bodyAt(1)} />
           </BriefSection>
-          <BriefSection title="Watch list" meta={brief.watch_list.meta} barPct={brief.watch_list.bar_pct} at={sectionAt(2)}>
+          <BriefSection title="Watch list" meta={brief.watch_list.meta} barPct={40} at={sectionAt(2)}>
             <WatchList items={brief.watch_list.items} at={bodyAt(2)} />
           </BriefSection>
         </div>

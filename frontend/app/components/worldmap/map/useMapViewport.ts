@@ -14,14 +14,11 @@ const FOCUS_ZOOM_IN = 1;
 /** If the tiles have not painted by then, reveal the map anyway. */
 const READY_TIMEOUT_MS = 4000;
 
-/**
- * Where a selected marker should sit, as an offset from the viewport center in design pixels:
- * the middle of the free region between the sidebars, under the header, above the bottom bar.
- */
+/** Offset from the viewport center (design px) that puts a selected marker in the middle of the free region. */
 const FOCUS_OFFSET: [number, number] = [10, -65];
 
 /** The map and the camera moves the page needs. */
-export type MapViewport = {
+type MapViewport = {
   /** The MapLibre map, once created. */
   map: MapLibreMap | null;
   /** The first frame with tiles has painted, so the map can be revealed. */
@@ -35,11 +32,8 @@ export type MapViewport = {
 /** The default view for the current window. */
 const currentView = () => defaultView(window.innerWidth, window.innerHeight);
 
-/**
- * Creates the MapLibre map in `containerRef` showing the whole world, and keeps it fitted on
- * resize. Drag pans and the wheel zooms about the cursor (up to 4x); the map can not be zoomed out
- * past the whole world or panned away from it.
- */
+/** Creates the MapLibre map in `containerRef` showing the whole world, refitted on resize.
+ *  It zooms in up to 4x and can never be zoomed out past, or panned away from, the whole world. */
 export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): MapViewport {
   const mapRef = useRef<MapLibreMap | null>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
@@ -57,12 +51,10 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
       zoom: view.zoom,
       minZoom: view.zoom,
       maxZoom: view.zoom + MAX_ZOOM_IN,
-      // With world copies off, MapLibre zooms in until the world covers the full screen width,
-      // which on an ultrawide hides half the world. With them on it does not; the copies beside
-      // the world are painted over by WorldEdges, and the camera is kept on the world below.
+      // Without copies MapLibre zooms until the world fills the width, hiding half of it on an ultrawide;
+      // WorldEdges paints the copies over.
       renderWorldCopies: true,
-      // MapLibre's maxBounds can not leave space beside the world, so the rule is applied here,
-      // to every camera change (drags, zooms, animations) before it is drawn.
+      // maxBounds cannot leave space beside the world, so every camera change is constrained here instead.
       transformCameraUpdate: ({ center, zoom }) => {
         const [lng, lat] = constrainCenter(
           [center.lng, center.lat],
@@ -85,8 +77,7 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     mapRef.current = created;
     setMap(created);
 
-    // Reveal on 'load' (tiles downloaded and drawn), not 'idle': idle also waits for label
-    // placement to settle, about 0.6 s later, and the map would sit hidden for no visible gain.
+    // 'load', not 'idle': idle also waits ~0.6 s for label placement, hiding the map for no visible gain.
     const markReady = () => setReady(true);
     created.once('load', markReady);
     const readyTimer = window.setTimeout(markReady, READY_TIMEOUT_MS);

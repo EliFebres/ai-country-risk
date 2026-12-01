@@ -60,9 +60,8 @@ async function fetchWeek(iso2: string, week: string, signal: AbortSignal): Promi
 }
 
 /**
- * The week the picker shows and the snapshot on screen. The data follows the picker once the
- * header's sweep has run and the week has arrived (ANIMATION_SPEC section 2, week change); a
- * week that cannot be read leaves the data as it is and puts the picker back.
+ * The week the picker shows and the snapshot on screen; the data follows once the header's sweep has run and the week has arrived.
+ * A week that cannot be read leaves the data as it is and puts the picker back.
  */
 function useWeek(iso2: string, initial: CountrySnapshot | null, latest: string | undefined, reduced: boolean) {
   const [pickedWeek, setPickedWeek] = useState(initial?.run_date ?? null);
@@ -131,9 +130,8 @@ function useTextScales(): RefObject<HTMLDivElement | null> {
 }
 
 /**
- * The Country Detail page: the stage, the background, the shared header with the country chip,
- * and the 12-column grid of five cells (brief, chart, feed, Risk Pulse, key inputs). Holds the
- * week state and runs the load sequence.
+ * The Country Detail page: the shared header and a 12-column grid of five cells (brief, chart, feed, Risk Pulse, key inputs).
+ * Holds the week state and runs the load sequence.
  */
 export function CountryDetailPage({ iso2, initial, weeks, info }: CountryDetailPageProps) {
   const { load } = useLoadSequence(true, CT.done);

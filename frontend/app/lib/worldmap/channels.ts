@@ -1,4 +1,3 @@
-// app/lib/worldmap/channels.ts
 // The live news channels the World Map's stream player offers.
 
 import type { LiveChannel } from './types';

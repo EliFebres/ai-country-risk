@@ -1,4 +1,3 @@
-// app/lib/country/shape.test.ts
 // Tests of the Country Detail page's row shaping, on hand-built rows.
 
 import { describe, expect, it } from 'vitest';
@@ -72,7 +71,6 @@ describe('shapeCountry', () => {
     expect(snap?.readout.vs_world).toBeCloseTo(0.2);
     expect(snap?.readout.rank).toBe(2);
     expect(snap?.readout.rated).toBe(3);
-    expect(snap?.brief.current_state.bar_pct).toBe(60);
     expect(snap?.pulse.state).toBe('medium');
   });
 
@@ -117,14 +115,14 @@ describe('shapeCountry', () => {
     base.history = [{ ...base.history[0], edge_score: null }];
     base.weekScores[0] = base.history[0];
     const snap = shapeCountry(base);
-    expect(snap?.brief.headed).toEqual({ meta: '4 WK VIEW // –', bar_pct: null, text: null, horizon_low: null, horizon_high: null });
+    expect(snap?.brief.headed).toEqual({ meta: '4 WK VIEW // –', text: null, horizon_low: null, horizon_high: null });
     expect(snap?.readout.repeat_spread).toBeNull();
     expect(snap?.readout.category_level.EDGE).toBeNull();
     expect(snap?.pulse.composition.EDGE).toEqual({ level: null, news_delta: null, data_level: 65.2 / 25, checklist_answered: null, checklist_total: null });
     expect(snap?.pulse.composition.INFORMATION.data_level).toBeNull();
     expect(snap?.pulse.composition.INFORMATION.news_delta).toBeNull();
-    expect(snap?.pulse.evidence).toEqual({ passed: 7, total: 15 });
-    expect(snap?.brief.watch_list).toEqual({ meta: '0 ITEMS', bar_pct: 0, items: [] });
+    expect(snap?.pulse.evidence).toEqual({ passed: 0, total: 0 });
+    expect(snap?.brief.watch_list).toEqual({ meta: '0 ITEMS', items: [] });
     expect(snap?.pulse.vintages).toBeNull();
   });
 
@@ -132,7 +130,7 @@ describe('shapeCountry', () => {
     const snap = shapeCountry(
       rows(1, { outlook: { headed_text: '59-66, up.', score_low: 59, score_high: 64, confidence: 0.38 }, repeat: { spread_12m: 1 } }),
     );
-    expect(snap?.brief.headed).toEqual({ meta: '4 WK VIEW // 0.59 - 0.64', bar_pct: 38, text: '59-66, up.', horizon_low: 0.59, horizon_high: 0.64 });
+    expect(snap?.brief.headed).toEqual({ meta: '4 WK VIEW // 0.59 - 0.64', text: '59-66, up.', horizon_low: 0.59, horizon_high: 0.64 });
     expect(snap?.readout.repeat_spread).toBe(0.01);
   });
 
@@ -146,12 +144,13 @@ describe('shapeCountry', () => {
     expect(list?.items.map((i) => i.text)).toEqual(['First', 'Second', 'Third']);
     expect(list?.items.map((i) => i.when)).toEqual(['THIS WK', null, 'JAN 12']);
     expect(list?.meta).toBe('3 ITEMS');
-    expect(list?.bar_pct).toBe(60);
   });
 
   it('lists only cited articles, heaviest first, with their categories', () => {
     const articles = [article('a1', 0, [], 1), article('a2', 2, ['O2'], 2), article('a3', 5, ['I3', 'F1', 'I1'], 3), article('a4', 2, ['E1'], 4)];
-    const list = shapeCountry(rows(1, { articles }))?.articles;
+    const snap = shapeCountry(rows(1, { articles }));
+    const list = snap?.articles;
+    expect(snap?.pulse.evidence).toEqual({ passed: 3, total: 4 });
     expect(list?.map((a) => a.url)).toEqual(['https://e.org/a3', 'https://e.org/a2', 'https://e.org/a4']);
     expect(list?.[0]).toEqual({ date: 'NOV 26', source: 'Pub', title: 'Title a3', impact: 0.05, categories: ['FRICTION', 'INFORMATION'], url: 'https://e.org/a3' });
   });

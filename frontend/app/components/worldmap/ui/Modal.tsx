@@ -20,11 +20,8 @@ type ModalProps = {
   children: ReactNode;
 };
 
-/**
- * A glass modal that rises into view over a dimmed page, drawn into the ModalRoot layer.
- * Closes with its close button, a click outside it, or Escape (which then does nothing else,
- * so it does not also deselect the map's country).
- */
+/** A glass modal over a dimmed page, drawn into the ModalRoot layer; closes on its button, an outside click or Escape.
+ *  It swallows that Escape so the map does not also deselect its country. */
 export function Modal({ open, onClose, title, meta, children }: ModalProps) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useEffect(() => setRoot(document.getElementById(MODAL_ROOT_ID)), []);

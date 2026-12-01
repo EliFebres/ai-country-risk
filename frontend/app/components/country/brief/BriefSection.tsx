@@ -12,8 +12,8 @@ type BriefSectionProps = {
   title: string;
   /** The code at the right of the header (`WK 16 // +0.01`). */
   meta: string;
-  /** Width of the header's bar, in percent; null draws it at zero width. */
-  barPct: number | null;
+  /** Width of the header's bar, in percent. */
+  barPct: number;
   /** When the section enters, in ms from the start of the load sequence. */
   at: number;
   /** The section's body: a paragraph or the watch list. */
@@ -29,7 +29,7 @@ export function BriefSection({ title, meta, barPct, at, children }: BriefSection
     <div className={styles.section}>
       <div className={styles.header}>
         {/* The bar re-wipes when the meta changes (a new week). */}
-        <Enter key={`bar:${meta}`} className={styles.bar} kind="growX" at={at} duration={CD.sectionWipe} style={{ width: `${barPct ?? 0}%` } as CSSProperties}>
+        <Enter key={`bar:${meta}`} className={styles.bar} kind="growX" at={at} duration={CD.sectionWipe} style={{ width: `${barPct}%` } as CSSProperties}>
           <div className={styles.barEdge} />
         </Enter>
         <Enter className={styles.title} at={at} duration={CD.fade}>

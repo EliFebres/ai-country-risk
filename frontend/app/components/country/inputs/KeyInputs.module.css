@@ -1,4 +1,4 @@
-/* DESIGN_SPEC section 7: the key inputs cell. */
+/* The key inputs cell. */
 
 .inputs {
   display: flex;
@@ -59,8 +59,7 @@
   --fade-bottom: 18px;
 }
 
-/* The rows spread over the height as they did beside the head: the empty first item takes the gap
-   the head used to have under it. */
+/* The rows spread over the height; the empty first item keeps a gap between the head and the first row. */
 .rows {
   min-height: 100%;
   display: flex;

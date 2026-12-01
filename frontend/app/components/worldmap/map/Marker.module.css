@@ -1,5 +1,4 @@
-/* DESIGN_SPEC section 4, risk markers. The marker lives in MapLibre's (unscaled) marker layer,
-   so the anchor takes 26 design px times --s and its body is scaled to match.
+/* Markers live in MapLibre's unscaled layer, so the anchor is 26 design px times --s and the body scales.
    --color is the band color, --wait the load delay, --i the west to east index. */
 
 .marker {

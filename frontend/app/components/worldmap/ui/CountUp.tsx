@@ -26,10 +26,8 @@ type CountUpProps = {
 };
 
 /**
- * A number that counts up from zero on load and tweens from its old value when it changes,
- * flashing the accent color when it rose and teal when it fell (ANIMATION_SPEC section 3).
- * A missing value shows the dash at the moment the count-up would have landed, with no digits
- * before it. With reduced motion it simply shows the value.
+ * A number that counts up from zero on load and tweens (with a direction flash) when it changes.
+ * A missing value shows the dash when the count-up would have landed; reduced motion shows the value at once.
  */
 export function CountUp({ value, format, delay = 0, duration = D.count, start, flash = true, svg = false, className }: CountUpProps) {
   const load = useLoad();
@@ -110,7 +108,6 @@ export function CountUp({ value, format, delay = 0, duration = D.count, start, f
       if (first && current === from) begun.current = false;
     };
     // Only a new value (or the start gate) restarts the tween.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, begin, load.reduced]);
 
   const Tag = svg ? 'tspan' : 'span';
