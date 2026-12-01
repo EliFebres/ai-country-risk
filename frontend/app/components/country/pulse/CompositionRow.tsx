@@ -83,7 +83,7 @@ export function CompositionRow({ category, composition, index, at, pulse }: Comp
         <CountUp value={data} format={level1} delay={barsAt} flash={false} />
         {` ${formatNews(news)}`}
       </Code>
-      <Code size={15} tone="bright" className={styles.level}>
+      <Code size={12} tone="bright" className={styles.level}>
         <CountUp value={level} format={level1} delay={barsAt} />
       </Code>
       <Code size={12} tone="mid" className={styles.checklist}>{`Q ${composition.checklist_answered}/${composition.checklist_total}`}</Code>

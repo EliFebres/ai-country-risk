@@ -5,7 +5,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* The hovered row rises over the rows after it, so its explainer covers them. */
@@ -35,7 +35,7 @@
 .bar {
   position: relative;
   flex: 1;
-  height: 10px;
+  height: 16px;
   background: var(--track);
 }
 
@@ -84,16 +84,16 @@
 /* The final level. */
 .markerAt {
   position: absolute;
-  top: -3px;
-  width: 1.5px;
-  height: 16px;
+  top: -4px;
+  width: 2px;
+  height: 24px;
   transform: translateX(-50%);
   transition: left var(--cd-morph) var(--ease-count);
 }
 
 .marker {
-  width: 1.5px;
-  height: 16px;
+  width: 2px;
+  height: 24px;
   background: var(--bright);
 }
 
@@ -118,7 +118,7 @@
   position: absolute;
   top: -2px;
   width: 1px;
-  height: 14px;
+  height: 20px;
   background: rgba(115, 144, 192, 0.35);
 }
 
@@ -130,7 +130,7 @@
 
 .level {
   flex: none;
-  width: calc(31px * var(--text-scale));
+  width: calc(24px * var(--text-scale));
   text-align: right;
 }
 
