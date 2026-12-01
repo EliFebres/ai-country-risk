@@ -1,0 +1,53 @@
+/* DESIGN_SPEC section 6: the Risk Pulse cell (head row, sphere box, composition). */
+
+.pulse {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The sphere never takes more than 56 % of the cell, so the composition always has room. */
+.sphereBox {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 56%;
+}
+
+.sphere {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* State change: the new sphere fades in over the old one, which fades out. */
+.leaving {
+  animation: sphere-out var(--cd-state-fade) var(--ease-count) both;
+}
+
+.arriving {
+  animation: sphere-in var(--cd-state-fade) var(--ease-count) both;
+}
+
+@keyframes sphere-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sphere-in {
+  from {
+    opacity: 0;
+  }
+}

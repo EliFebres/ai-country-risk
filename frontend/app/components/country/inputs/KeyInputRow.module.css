@@ -1,0 +1,45 @@
+/* DESIGN_SPEC section 7: one key input row. */
+
+.row {
+  border-bottom: 1px solid var(--rule);
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  transition: background-color var(--hover-ms);
+}
+
+.hit:hover {
+  background-color: var(--row-hover);
+}
+
+.marker {
+  flex: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.value {
+  flex: none;
+  width: 38px;
+  text-align: right;
+}
+
+.vintage {
+  flex: none;
+  width: 68px;
+  text-align: right;
+}

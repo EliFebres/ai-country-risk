@@ -1,0 +1,56 @@
+/* DESIGN_SPEC section 5: a category chip. --category is the category's color. */
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 26px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 10px 0 12px;
+  background: rgba(8, 16, 34, 0.78);
+  border: 1px solid rgba(118, 156, 224, 0.2);
+  border-left: 2px solid var(--category);
+  color: var(--bright);
+  transition: opacity var(--loop-link-hover), box-shadow var(--loop-link-hover), background-color var(--hover-ms);
+}
+
+.chip:hover {
+  background-color: rgba(14, 26, 52, 0.9);
+}
+
+/* Lit: the left border reads 3 px (an inset shadow, so nothing moves). */
+.chip[data-emphasis='lit'] {
+  box-shadow: inset 1px 0 0 var(--category);
+}
+
+.chip[data-emphasis='dim'] {
+  opacity: 0.45;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.count {
+  flex: none;
+  transition: color var(--loop-link-hover);
+}
+
+.chip[data-emphasis='lit'] .count {
+  color: var(--bright);
+}
+
+/* The marker pulses once. */
+.pulse {
+  animation: chip-pulse var(--cd-pulse-once) var(--ease-enter);
+}
+
+@keyframes chip-pulse {
+  50% {
+    transform: scale(1.3);
+  }
+}

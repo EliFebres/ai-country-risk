@@ -1,0 +1,119 @@
+/* DESIGN_SPEC section 3: the brief card, the full height of the left column. */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 14px 4px 0;
+}
+
+/* The top hairline with its two end ticks. */
+.hairline {
+  position: relative;
+  height: 10px;
+}
+
+.hairlineRule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 1px;
+  background: var(--bright);
+  opacity: 0.85;
+}
+
+.hairlineTickLeft,
+.hairlineTickRight {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 10px;
+  background: var(--bright);
+}
+
+.hairlineTickLeft {
+  left: 0;
+}
+
+.hairlineTickRight {
+  right: 0;
+}
+
+/* The right-edge bracket: a 1 px line fading downward, with a 6 px tick at its top. */
+.bracketAt {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  bottom: 0;
+  width: 1px;
+}
+
+.bracket {
+  width: 1px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--blue), transparent);
+}
+
+/* Idle: the fade travels down the bracket and returns. */
+:global([data-idle='run']) .bracket {
+  background: linear-gradient(180deg, var(--blue), transparent 50%, transparent);
+  background-size: 100% 200%;
+  animation: bracket-slide var(--loop-brief-bracket) ease-in-out infinite;
+}
+
+@keyframes bracket-slide {
+  0%,
+  100% {
+    background-position: 0 0;
+  }
+  50% {
+    background-position: 0 -40%;
+  }
+}
+
+.bracketTick {
+  position: absolute;
+  right: 0;
+  top: 40px;
+  width: 6px;
+  height: 1px;
+  background: var(--blue);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bright);
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid transparent;
+}
+
+/* The head row's rule, drawn left to right. */
+.headRule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--rule-mid);
+}

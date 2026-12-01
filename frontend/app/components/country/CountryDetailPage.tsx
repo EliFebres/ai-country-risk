@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { MotionConfig } from 'motion/react';
 import { D } from '@/app/lib/worldmap/animation';
-import type { WorldSnapshot } from '@/app/lib/worldmap/types';
+import type { Category, WorldSnapshot } from '@/app/lib/worldmap/types';
 import { CT, countryTimelineVars } from '@/app/lib/country/animation';
 import { getCountrySnapshot, LATEST_WEEK_INDEX } from '@/app/lib/country/data';
 import type { CountrySnapshot } from '@/app/lib/country/types';
@@ -16,9 +16,13 @@ import { Stage, useFullscreenChanges, useStageScale } from '../worldmap/Stage';
 import { Code } from '../worldmap/ui/Code';
 import { useLoadSequence } from '../worldmap/useLoadSequence';
 import pageStyles from '../worldmap/WorldMapPage.module.css';
+import { BriefPanel } from './brief/BriefPanel';
 import { Cell } from './Cell';
 import { RiskChart } from './chart/RiskChart';
 import { Enter } from './Enter';
+import { ArticleFeed } from './feed/ArticleFeed';
+import { KeyInputs } from './inputs/KeyInputs';
+import { RiskPulse } from './pulse/RiskPulse';
 import styles from './CountryDetailPage.module.css';
 
 /** The load timeline as CSS custom properties, for the CSS-driven animations. */
@@ -66,13 +70,19 @@ function useWeek(reduced: boolean) {
  * week state and runs the load sequence.
  */
 export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProps) {
-  const { load } = useLoadSequence(true, CT.done);
+  const { flags, load } = useLoadSequence(true, CT.done);
   useStageScale();
   const fullscreenChanges = useFullscreenChanges();
   const { pickedWeek, shownWeek, changes, changeWeek } = useWeek(load.reduced);
 
   /** ISO date of the week hovered on the chart; the feed lights the articles of that week. */
   const [hoverWeek, setHoverWeek] = useState<string | null>(null);
+
+  /** The category whose markers pulse once (one of its key inputs is hovered), and a counter per pulse. */
+  const [pulseMarker, setPulseMarker] = useState<{ category: Category; count: number } | null>(null);
+  const hoverInputCategory = useCallback((category: Category | null) => {
+    if (category) setPulseMarker((last) => ({ category, count: (last?.count ?? 0) + 1 }));
+  }, []);
 
   const snapshot = useMemo(
     () => (shownWeek === LATEST_WEEK_INDEX ? initial : (getCountrySnapshot(iso2, shownWeek) ?? initial)),
@@ -111,13 +121,34 @@ export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProp
               <div className={styles.grid}>
                 {snapshot ? (
                   <>
-                    <Cell area="brief" />
+                    <Cell area="brief">
+                      <BriefPanel country={snapshot.header.country.name} brief={snapshot.brief} />
+                    </Cell>
                     <Cell area="chart">
                       <RiskChart snapshot={snapshot} hoverWeek={hoverWeek} onHoverWeek={setHoverWeek} />
                     </Cell>
-                    <Cell area="feed" />
-                    <Cell area="pulse" />
-                    <Cell area="inputs" />
+                    <Cell area="feed">
+                      <ArticleFeed
+                        country={snapshot.header.country.name}
+                        runDate={snapshot.run_date}
+                        articles={snapshot.articles}
+                        categories={snapshot.category_order}
+                        hoverWeek={hoverWeek}
+                        pulse={pulseMarker}
+                      />
+                    </Cell>
+                    <Cell area="pulse">
+                      <RiskPulse
+                        categories={snapshot.category_order}
+                        pulse={snapshot.pulse}
+                        forcedState={flags.state}
+                        frozen={flags.still}
+                        pulseMarker={pulseMarker}
+                      />
+                    </Cell>
+                    <Cell area="inputs">
+                      <KeyInputs inputs={snapshot.key_inputs} runDate={snapshot.run_date} onHoverCategory={hoverInputCategory} />
+                    </Cell>
                   </>
                 ) : (
                   <Enter className={styles.notRated} at={CT.chartFrame} duration={D.fadeIn}>
