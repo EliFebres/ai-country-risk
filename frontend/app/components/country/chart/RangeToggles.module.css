@@ -7,7 +7,7 @@
 
 .toggle {
   font-family: var(--ui);
-  font-size: 9px;
+  font-size: calc(9px * var(--text-scale));
   font-weight: 700;
   letter-spacing: 0.14em;
   min-height: 22px;

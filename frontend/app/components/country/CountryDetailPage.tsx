@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { MotionConfig } from 'motion/react';
 import { D } from '@/app/lib/worldmap/animation';
 import type { Category, WorldSnapshot } from '@/app/lib/worldmap/types';
 import { CT, countryTimelineVars } from '@/app/lib/country/animation';
 import { getCountrySnapshot, LATEST_WEEK_INDEX } from '@/app/lib/country/data';
+import { textScales } from '@/app/lib/country/scale';
 import type { CountrySnapshot } from '@/app/lib/country/types';
 import { Atmosphere, Background } from '../worldmap/Background';
 import { Header } from '../worldmap/header/Header';
@@ -65,6 +66,25 @@ function useWeek(reduced: boolean) {
 }
 
 /**
+ * Keeps the page's text scales on an element as `--country-text` and `--country-text-tight`
+ * (see lib/country/scale.ts), before paint and on every resize.
+ */
+function useTextScales(): RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const apply = () => {
+      const scales = textScales(window.innerWidth, window.innerHeight);
+      ref.current?.style.setProperty('--country-text', scales.text.toFixed(3));
+      ref.current?.style.setProperty('--country-text-tight', scales.tight.toFixed(3));
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, []);
+  return ref;
+}
+
+/**
  * The Country Detail page: the stage, the background, the shared header with the country chip,
  * and the 12-column grid of five cells (brief, chart, feed, Risk Pulse, key inputs). Holds the
  * week state and runs the load sequence.
@@ -72,6 +92,7 @@ function useWeek(reduced: boolean) {
 export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProps) {
   const { flags, load } = useLoadSequence(true, CT.done);
   useStageScale();
+  const gridRef = useTextScales();
   const fullscreenChanges = useFullscreenChanges();
   const { pickedWeek, shownWeek, changes, changeWeek } = useWeek(load.reduced);
 
@@ -119,7 +140,7 @@ export function CountryDetailPage({ iso2, initial, info }: CountryDetailPageProp
                 }
                 sweepKey={changes ? String(changes) : undefined}
               />
-              <div className={styles.grid}>
+              <div ref={gridRef} className={styles.grid}>
                 {snapshot ? (
                   <>
                     <Cell area="brief">

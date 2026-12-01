@@ -190,3 +190,21 @@ decision 2 for this page only; the World Map keeps its rule.
   scale is unchanged (1.2 at 1920 x 1080, 1 at 1440 x 810).
 - The review pack in `design-check/final/country/` predates this change and was not reshot. At 1440 x 810 the brief
   now differs from the reference: sections start under the head row and the last watch item is on two lines.
+
+## After review: text in every cell grows with the screen's spare room (2026-11-30)
+
+Eli asked for the text size of everything to follow the screen, except the major titles and the header.
+
+- **Text scale.** `lib/country/scale.ts` turns the spare room of a screen that is not 16:9 into text size: all of a
+  wider page's extra width, 35 % of a taller page's extra height, capped at 1.3. `CountryDetailPage` writes it on
+  the grid as `--country-text`, which feeds the shared `--text-scale`. Every `Label`, `Code` and text rule in the
+  cells follows it, with the text columns that hold them. A 16:9 screen has no spare room: there the whole page
+  scale does the work and the factor is 1.
+- **Unchanged on purpose:** the header, `COUNTRY INFORMATION`, the big score, and the two axis titles (fixed gutters).
+- **Lines that are full at the artboard's width** only grow as the page gets wider (`--country-text-tight`): the
+  brief's head row and section headers, the Risk Pulse head, the category chips. Composition rows may go 8 % past it.
+- **Brief body** keeps its own fit to the column's height (`useFitZoom`).
+- Key input rows give up padding to larger text. The composition head and footer wrap in a narrow cell. Row 2 of
+  the grid never gets shorter than 243 px.
+- **Checked** at twelve sizes from 1200 x 675 to 3840 x 2160, including browser-window shapes (1920 x 950,
+  1536 x 730, 2560 x 1300): no cell overflows. Looked at 1920 x 950, 1280 x 1024 and 3440 x 1440.

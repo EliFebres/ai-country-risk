@@ -167,6 +167,8 @@
   top: -14px;
   transform: translate(-100%, -50%);
   white-space: nowrap;
+  /* The axis titles sit in fixed gutters at the cell's edges, so they keep their size. */
+  --text-scale: 1;
 }
 
 /* Category axis, in the 92 px right gutter. */
@@ -211,6 +213,7 @@
   top: -14px;
   transform: translate(0, -50%);
   white-space: nowrap;
+  --text-scale: 1;
 }
 
 /* The x strip under the plot. */
@@ -239,7 +242,7 @@
 
 .latestTag {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--text-scale));
   font-weight: 700;
   color: var(--bg);
   background: var(--bright);

@@ -8,7 +8,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 0;
+  /* Larger text takes the row's padding first, so nine rows still fit a cell that is no taller. */
+  padding: max(1px, calc(4px - (var(--text-scale) - 1) * 6px)) 0;
   transition: background-color var(--hover-ms);
 }
 
@@ -24,7 +25,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--ui);
-  font-size: 11px;
+  font-size: calc(11px * var(--text-scale));
   font-weight: 500;
   color: var(--mid);
   white-space: nowrap;
@@ -34,12 +35,12 @@
 
 .value {
   flex: none;
-  width: 38px;
+  width: calc(38px * var(--text-scale));
   text-align: right;
 }
 
 .vintage {
   flex: none;
-  width: 68px;
+  width: calc(68px * var(--text-scale));
   text-align: right;
 }

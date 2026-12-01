@@ -13,6 +13,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 4px 10px;
+  /* The title and the meta fill the line at the artboard's width, so they only grow with it. */
+  --text-scale: var(--country-text-tight);
 }
 
 /* The header's bar, from the left edge to its percentage. */
@@ -62,6 +64,7 @@
 .body {
   padding: 0 10px;
   zoom: var(--fit-zoom, 1);
+  --text-scale: 1;
 }
 
 .paragraph {

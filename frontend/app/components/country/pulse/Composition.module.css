@@ -1,6 +1,9 @@
 /* DESIGN_SPEC section 6: the score composition block. */
 
 .composition {
+  /* A row is full at the artboard's width apart from its bar, which can give up a little: the
+     text grows 8 % past the page's extra width at most. */
+  --text-scale: min(var(--country-text), calc(var(--country-text-tight) * 1.08));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -9,22 +12,25 @@
   min-height: 0;
 }
 
+/* In a narrow cell the key drops under the label, at the right, so RULE A never leaves the cell. */
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
 }
 
 .key {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
 
 .rule {
   font-family: var(--ui);
-  font-size: 9px;
+  font-size: calc(9px * var(--text-scale));
   font-weight: 600;
   letter-spacing: 0.14em;
   color: var(--blue);
@@ -36,9 +42,10 @@
 .footer {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 2px 10px;
   padding-top: 6px;
   border-top: 1px solid transparent;
 }

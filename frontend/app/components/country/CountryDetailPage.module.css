@@ -12,14 +12,20 @@
 }
 
 .grid {
+  /* Text in the cells grows with the screen's spare room (useTextScales). The header above the
+     grid and the major titles keep their size. */
+  --country-text: 1;
+  --country-text-tight: 1;
+  --text-scale: var(--country-text);
   flex: 1;
   min-height: 0;
   display: grid;
   gap: 14px;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   /* Row 1 (chart, Risk Pulse) and row 2 (feed, key inputs) keep the artboard's 453 : 243 split,
-     so a taller screen gives both more room. */
-  grid-template-rows: minmax(0, 453fr) minmax(0, 243fr);
+     so a taller screen gives both more room. On a page laid out shorter than the artboard, row 2
+     keeps its 243 px (seven article rows, nine key inputs) and the chart row gives the height up. */
+  grid-template-rows: minmax(0, 453fr) minmax(243px, 243fr);
 }
 
 /* An ISO2 that is not a rated country: one line where the chart would be. */

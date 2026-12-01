@@ -98,6 +98,8 @@
 }
 
 .head {
+  /* This line is full at the artboard's width, so its text only grows as the page gets wider. */
+  --text-scale: var(--country-text-tight);
   position: relative;
   display: flex;
   align-items: center;
