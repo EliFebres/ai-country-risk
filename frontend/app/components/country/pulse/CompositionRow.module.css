@@ -8,6 +8,11 @@
   gap: 10px;
 }
 
+/* The hovered row rises over the rows after it, so its explainer covers them. */
+.row:hover {
+  z-index: 3;
+}
+
 .name {
   display: flex;
   align-items: center;
