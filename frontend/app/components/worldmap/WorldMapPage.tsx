@@ -1,10 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { MotionConfig } from 'motion/react';
 import { D, timelineVars } from '@/app/lib/worldmap/animation';
-import { getCountryDetail, getWorldSnapshot, LATEST_WEEK_INDEX } from '@/app/lib/worldmap/data';
 import type { WorldSnapshot } from '@/app/lib/worldmap/types';
 import { Atmosphere, Background } from './Background';
 import { BottomBar } from './bottom/BottomBar';
@@ -28,35 +27,87 @@ const MapLayer = dynamic(() => import('./map/MapLayer'), { ssr: false });
 /** The load timeline as CSS custom properties, for the CSS-driven animations. */
 const TIMELINE_STYLE = timelineVars() as CSSProperties;
 
+/** A parsed /api/world body is a snapshot only when it has a week and the week list. */
+function isSnapshot(body: unknown): body is WorldSnapshot {
+  return typeof body === 'object' && body !== null && 'run_date' in body && 'weeks' in body;
+}
+
+/** One week's snapshot from the server. */
+async function fetchWeek(week: string): Promise<WorldSnapshot> {
+  const response = await fetch(`/api/world?week=${encodeURIComponent(week)}`);
+  if (!response.ok) throw new Error(`GET /api/world answered ${response.status}`);
+  const body: unknown = await response.json();
+  if (!isSnapshot(body)) throw new Error('GET /api/world answered something other than a snapshot');
+  return body;
+}
+
+/** Point the address bar at a week without a navigation; the latest week has no `?week=`. */
+function writeWeekToUrl(weeks: string[], weekIndex: number) {
+  const url = new URL(window.location.href);
+  if (weekIndex === weeks.length - 1) url.searchParams.delete('week');
+  else url.searchParams.set('week', weeks[weekIndex]);
+  window.history.replaceState(window.history.state, '', url);
+}
+
 /**
- * The week the picker shows and the week whose data is on screen. The data follows the picker
- * after the header's sweep has run (ANIMATION_SPEC section 3, week picker change).
+ * The week the picker shows and the snapshot on screen. The picker moves at once; the snapshot
+ * follows once the header's sweep has run (ANIMATION_SPEC section 3, week picker change) and the
+ * week's data has arrived. A week that fails to load puts the picker back on the week shown.
  */
-function useWeek(reduced: boolean) {
-  const [pickedWeek, setPickedWeek] = useState(LATEST_WEEK_INDEX);
-  const [shownWeek, setShownWeek] = useState(LATEST_WEEK_INDEX);
+function useWeek(initial: WorldSnapshot, reduced: boolean) {
+  const [snapshot, setSnapshot] = useState(initial);
+  const [pickedWeek, setPickedWeek] = useState(() => initial.weeks.indexOf(initial.run_date));
   const [changes, setChanges] = useState(0);
+  const cache = useRef(new Map<string, WorldSnapshot>([[initial.run_date, initial]]));
+  const shown = useRef(initial);
+  shown.current = snapshot;
   const timer = useRef<number | undefined>(undefined);
+  /** Only the latest change may land; an earlier one finishing late is ignored. */
+  const request = useRef(0);
 
   const changeWeek = useCallback(
     (weekIndex: number) => {
+      const { weeks } = shown.current;
+      const week = weeks[weekIndex];
+      if (week === undefined) return;
       setPickedWeek(weekIndex);
       setChanges((count) => count + 1);
+      writeWeekToUrl(weeks, weekIndex);
+      request.current += 1;
+      const id = request.current;
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setShownWeek(weekIndex), reduced ? 0 : D.weekSweep);
+      const sweep = new Promise<void>((resolve) => {
+        timer.current = window.setTimeout(resolve, reduced ? 0 : D.weekSweep);
+      });
+      const cached = cache.current.get(week);
+      const data = cached ? Promise.resolve(cached) : fetchWeek(week);
+      Promise.all([data, sweep]).then(
+        ([next]) => {
+          cache.current.set(week, next);
+          if (id === request.current) setSnapshot(next);
+        },
+        (error: unknown) => {
+          console.error('Week change failed:', error instanceof Error ? error.message : error);
+          if (id !== request.current) return;
+          const current = shown.current;
+          const index = current.weeks.indexOf(current.run_date);
+          setPickedWeek(index);
+          writeWeekToUrl(current.weeks, index);
+        },
+      );
     },
     [reduced],
   );
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  return { pickedWeek, shownWeek, changes, changeWeek };
+  return { snapshot, pickedWeek, changes, changeWeek };
 }
 
 /**
  * The World Map page: its layers back to front (background, map, glows and grid, UI), the
  * week and selection state, and the load sequence.
  *
- * @param initial - The snapshot the page opens on (the newest week).
+ * @param initial - The snapshot the page opens on (the week in the URL, or the newest).
  */
 export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
   /**
@@ -65,27 +116,21 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
    */
   const [mapReady, setMapReady] = useState(false);
   const onMapReady = useCallback(() => setMapReady(true), []);
-  const { flags, load } = useLoadSequence(mapReady);
+  const { clock, load } = useLoadSequence(mapReady);
   useStageScale();
   const fullscreenChanges = useFullscreenChanges();
   /** Map-only mode: the sidebars and the bottom bar tucked away (the header's map-only button). */
   const [mapOnly, setMapOnly] = useState(false);
   const toggleMapOnly = useCallback(() => setMapOnly((on) => !on), []);
 
-  const { pickedWeek, shownWeek, changes, changeWeek } = useWeek(load.reduced);
-  const snapshot = useMemo(
-    () => (shownWeek === LATEST_WEEK_INDEX ? initial : getWorldSnapshot(shownWeek)),
-    [initial, shownWeek],
-  );
+  const { snapshot, pickedWeek, changes, changeWeek } = useWeek(initial, load.reduced);
 
   /** The country the visitor picked; null means the snapshot's own selected country. */
   const [picked, setPicked] = useState<string | null>(null);
   const deselect = useCallback(() => setPicked(null), []);
-  const selected = picked ?? snapshot.selected;
-  const detail = useMemo(
-    () => (selected === snapshot.selected ? snapshot.selected_detail : getCountryDetail(selected, shownWeek)),
-    [snapshot, selected, shownWeek],
-  );
+  // A picked country the shown week did not rate falls back to the week's own selection.
+  const selected = picked !== null && snapshot.details[picked] ? picked : snapshot.selected;
+  const detail = selected === null ? null : (snapshot.details[selected] ?? null);
 
   return (
     <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
@@ -97,7 +142,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
           </Stage>
           <MapFrame liveReady={mapReady}>
             <MapLayer
-              clock={flags.clock}
+              clock={clock}
               countries={snapshot.countries}
               selected={selected}
               focus={picked}
@@ -125,11 +170,12 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 world={snapshot.world}
                 countries={snapshot.countries}
                 runDate={snapshot.run_date}
+                weeks={snapshot.weeks}
                 selected={selected}
-                selectedLevels={detail.categories}
+                selectedLevels={detail?.categories ?? null}
                 onSelect={setPicked}
               />
-              <BottomBar data={snapshot.bottom} clock={flags.clock} />
+              <BottomBar data={snapshot.bottom} clock={clock} />
             </UiLayer>
             <ModalRoot />
           </Stage>

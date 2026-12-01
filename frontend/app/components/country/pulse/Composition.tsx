@@ -1,5 +1,6 @@
 'use client';
 
+import { MISSING } from '@/app/lib/worldmap/format';
 import type { Category } from '@/app/lib/worldmap/types';
 import { CD, CS } from '@/app/lib/country/animation';
 import type { CountrySnapshot } from '@/app/lib/country/types';
@@ -53,7 +54,7 @@ export function Composition({ categories, pulse, at, pulseMarker }: CompositionP
           <Code tone="mid">{`EVIDENCE ${pulse.evidence.passed}/${pulse.evidence.total} ARTICLES PASS`}</Code>
         </Enter>
         <Enter at={footerAt} duration={CD.fade}>
-          <Code>{pulse.vintages}</Code>
+          <Code>{pulse.vintages ?? MISSING}</Code>
         </Enter>
       </div>
     </div>

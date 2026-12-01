@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import { MISSING } from '@/app/lib/worldmap/format';
 import { CATEGORY_COLOR } from '@/app/lib/worldmap/tokens';
 import type { Category } from '@/app/lib/worldmap/types';
 import { CD } from '@/app/lib/country/animation';
@@ -20,8 +21,13 @@ const NEWS_ZERO = 0.05;
 const TICKS = [25, 50, 75];
 
 const level1 = (v: number): string => v.toFixed(1);
-/** A news delta: `+0.2`, `-0.1`, or `0.0`. */
-const formatNews = (delta: number): string => (Math.abs(delta) < NEWS_ZERO ? '0.0' : `${delta > 0 ? '+' : '-'}${Math.abs(delta).toFixed(1)}`);
+/** A level, or the dash when there is none. */
+const levelText = (v: number | null): string => (v === null ? MISSING : level1(v));
+/** A news delta: `+0.2`, `-0.1`, `0.0`, or the dash when there is none. */
+const formatNews = (delta: number | null): string =>
+  delta === null ? MISSING : Math.abs(delta) < NEWS_ZERO ? '0.0' : `${delta > 0 ? '+' : '-'}${Math.abs(delta).toFixed(1)}`;
+/** A count of the checklist, or the dash when there is none. */
+const countText = (v: number | null): string => (v === null ? MISSING : String(v));
 
 type CompositionRowProps = {
   category: Category;
@@ -42,7 +48,8 @@ type CompositionRowProps = {
 export function CompositionRow({ category, composition, index, at, pulse }: CompositionRowProps) {
   const { level, news_delta: news, data_level: data } = composition;
   const pct = (v: number): string => `${((v / MAX_LEVEL) * 100).toFixed(1)}%`;
-  const direction = Math.abs(news) < NEWS_ZERO ? 'none' : news > 0 ? 'up' : 'down';
+  // The news segment needs both ends; without them the bar shows only what is known.
+  const direction = news === null || data === null || level === null || Math.abs(news) < NEWS_ZERO ? 'none' : news > 0 ? 'up' : 'down';
   const barsAt = at + CD.fade / 2;
   return (
     <Enter
@@ -61,19 +68,21 @@ export function CompositionRow({ category, composition, index, at, pulse }: Comp
       </div>
 
       <div className={styles.bar}>
-        <div className={styles.dataAt} style={{ width: pct(data) }}>
+        <div className={styles.dataAt} style={{ width: pct(data ?? 0) }}>
           <Enter className={styles.data} kind="growX" at={barsAt} duration={CD.bar} />
         </div>
-        {direction !== 'none' && (
+        {direction !== 'none' && data !== null && level !== null && (
           <div className={styles.newsAt} style={{ left: pct(Math.min(data, level)), width: pct(Math.abs(level - data)) }}>
             <Enter className={styles.news} kind="growX" at={barsAt + CD.bar} duration={CD.fade} style={{ transformOrigin: direction === 'up' ? '0 50%' : '100% 50%' }}>
               <div className={styles.newsFill} data-direction={direction} />
             </Enter>
           </div>
         )}
-        <div className={styles.markerAt} style={{ left: pct(level) }}>
-          <Enter className={styles.marker} kind="fromLeft" at={barsAt + CD.bar} duration={CD.fade} />
-        </div>
+        {level !== null && (
+          <div className={styles.markerAt} style={{ left: pct(level) }}>
+            <Enter className={styles.marker} kind="fromLeft" at={barsAt + CD.bar} duration={CD.fade} />
+          </div>
+        )}
         {TICKS.map((tick) => (
           <Enter key={tick} className={styles.tick} at={barsAt} duration={CD.fade} style={{ left: `${tick}%` }} />
         ))}
@@ -86,12 +95,14 @@ export function CompositionRow({ category, composition, index, at, pulse }: Comp
       <Code size={12} tone="bright" className={styles.level}>
         <CountUp value={level} format={level1} delay={barsAt} />
       </Code>
-      <Code size={12} tone="mid" className={styles.checklist}>{`Q ${composition.checklist_answered}/${composition.checklist_total}`}</Code>
+      <Code size={12} tone="mid" className={styles.checklist}>
+        {`Q ${countText(composition.checklist_answered)}/${countText(composition.checklist_total)}`}
+      </Code>
 
       {/* Two lines: one would be wider than the cell. */}
       <div className={styles.explain} role="tooltip">
-        <div>{`DATA ${level1(data)} ${news < 0 ? '-' : '+'} NEWS ${level1(Math.abs(news))} = ${level1(level)}`}</div>
-        <div>{`${composition.checklist_answered} OF ${composition.checklist_total} QUESTIONS ANSWERED`}</div>
+        <div>{`DATA ${levelText(data)} ${news !== null && news < 0 ? '-' : '+'} NEWS ${levelText(news === null ? null : Math.abs(news))} = ${levelText(level)}`}</div>
+        <div>{`${countText(composition.checklist_answered)} OF ${countText(composition.checklist_total)} QUESTIONS ANSWERED`}</div>
       </div>
     </Enter>
   );

@@ -10,7 +10,7 @@ import styles from './Terminator.module.css';
  * camera. It draws west to east on load, then breathes, and a bright dash travels it every 12 s.
  *
  * @param map - The map to follow.
- * @param clock - The moment to draw the line for (frozen in the design phase).
+ * @param clock - The moment to draw the line for.
  * @param revealed - The map has been revealed, so the line may draw in.
  */
 export function Terminator({ map, clock, revealed }: { map: MapLibreMap; clock: Date; revealed: boolean }) {

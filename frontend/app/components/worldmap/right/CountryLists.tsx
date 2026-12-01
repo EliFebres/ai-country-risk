@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { D, EASE, STAGGER, sec } from '@/app/lib/worldmap/animation';
-import { colorForRisk } from '@/app/lib/risk';
+import { colorForRisk } from '@/app/lib/worldmap/tokens';
 import { formatScore } from '@/app/lib/worldmap/format';
 import type { RankedCountry } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
@@ -16,7 +16,7 @@ type ListProps = {
   title: string;
   tone: Tone;
   rows: RankedCountry[];
-  selected: string;
+  selected: string | null;
   onSelect: (iso2: string) => void;
   at: number;
 };
@@ -68,7 +68,7 @@ type CountryListsProps = {
   highest: RankedCountry[];
   lowest: RankedCountry[];
   /** ISO2 of the selected country; its row is highlighted. */
-  selected: string;
+  selected: string | null;
   onSelect: (iso2: string) => void;
   /** When the first rows enter during the load sequence, in ms. */
   at: number;

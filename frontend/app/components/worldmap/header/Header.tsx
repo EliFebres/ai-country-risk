@@ -18,8 +18,8 @@ type HeaderProps = {
   info: WorldSnapshot['header'];
   /** Which page tab is active. */
   active: PageTab;
-  /** ISO2 the Country Detail tab links to. */
-  detailIso2: string;
+  /** ISO2 the Country Detail tab links to; null when no country is rated. */
+  detailIso2: string | null;
   /** The country shown, for the chip after the title (the Country Detail page passes one). */
   country?: { iso2: string; name: string };
   /** When the header enters, in ms from the start of the load sequence. Defaults to the World Map's. */

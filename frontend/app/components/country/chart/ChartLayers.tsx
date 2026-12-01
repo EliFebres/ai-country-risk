@@ -24,9 +24,9 @@ type ChartLayersProps = {
 /** When the risk line reaches a horizontal position during the load sequence, in ms. */
 export const lineReaches = (x: number): number => CT.line + (CD.line * Math.max(0, x)) / 100;
 
-/** The highest and lowest of a week's five positions (smaller is higher on screen). */
+/** The highest and lowest of a week's drawn positions (smaller is higher on screen). */
 export function extent(point: Plotted): { top: number; bottom: number } {
-  const ys = [point.risk, ...CATEGORIES.map((category) => point.levels[category])];
+  const ys = [point.risk, ...CATEGORIES.flatMap((category) => point.levels[category] ?? [])];
   return { top: Math.min(...ys), bottom: Math.max(...ys) };
 }
 
@@ -39,11 +39,13 @@ export function ChartLayers({ plotted, hoverBack }: ChartLayersProps) {
   const id = useId().replace(/:/g, '');
   const { landed } = useLoad();
   const latest = plotted[plotted.length - 1];
-  const line = plotted.map((point) => `${point.x.toFixed(2)},${point.risk.toFixed(2)}`).join(' ');
-  const first = plotted[0];
-  const area = `${first.x.toFixed(2)},100 ${line} ${latest.x.toFixed(2)},100`;
   /** After the load sequence everything new appears at once. */
   const at = (ms: number): string => `${landed ? 0 : ms}ms`;
+  if (!latest) return null;
+  // A single week is a point: no line and no area under it.
+  const hasLine = plotted.length > 1;
+  const line = plotted.map((point) => `${point.x.toFixed(2)},${point.risk.toFixed(2)}`).join(' ');
+  const area = `${plotted[0].x.toFixed(2)},100 ${line} ${latest.x.toFixed(2)},100`;
 
   return (
     <svg
@@ -98,9 +100,11 @@ export function ChartLayers({ plotted, hoverBack }: ChartLayersProps) {
 
       <rect className={styles.band} x={latest.x - BAND_HALF_WIDTH} y={0} width={BAND_HALF_WIDTH * 2} height={100} fill={`url(#${id}-band)`} />
 
-      <g clipPath={`url(#${id}-reveal)`}>
-        <polygon points={area} fill={`url(#${id}-fill)`} />
-      </g>
+      {hasLine && (
+        <g clipPath={`url(#${id}-reveal)`}>
+          <polygon points={area} fill={`url(#${id}-fill)`} />
+        </g>
+      )}
 
       {plotted.filter(isOnPlot).map((point) => {
         const { top, bottom } = extent(point);
@@ -132,12 +136,16 @@ export function ChartLayers({ plotted, hoverBack }: ChartLayersProps) {
       <line className={cx(styles.cross, styles.crossH)} x1={0} x2={latest.x} y1={latest.risk} y2={latest.risk} vectorEffect="non-scaling-stroke" />
       <line className={cx(styles.cross, styles.crossV)} x1={latest.x} x2={latest.x} y1={100} y2={latest.risk} vectorEffect="non-scaling-stroke" />
 
-      <g clipPath={`url(#${id}-reveal-glow)`}>
-        <polyline className={styles.glow} points={line} filter={`url(#${id}-glow)`} vectorEffect="non-scaling-stroke" />
-      </g>
-      <g clipPath={`url(#${id}-reveal)`}>
-        <polyline className={styles.line} points={line} vectorEffect="non-scaling-stroke" />
-      </g>
+      {hasLine && (
+        <>
+          <g clipPath={`url(#${id}-reveal-glow)`}>
+            <polyline className={styles.glow} points={line} filter={`url(#${id}-glow)`} vectorEffect="non-scaling-stroke" />
+          </g>
+          <g clipPath={`url(#${id}-reveal)`}>
+            <polyline className={styles.line} points={line} vectorEffect="non-scaling-stroke" />
+          </g>
+        </>
+      )}
     </svg>
   );
 }

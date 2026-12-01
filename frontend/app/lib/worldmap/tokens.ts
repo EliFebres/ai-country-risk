@@ -1,12 +1,29 @@
 // app/lib/worldmap/tokens.ts
-//
-// The few design tokens that SVG attributes and inline computed styles need as literals.
-// They mirror globals.css; change both together.
+// Risk thresholds and the design tokens SVG attributes and inline styles need as literals (mirrors globals.css).
 
-import { RISK_COLORS } from '../risk';
+import type { PulseState } from '../country/types';
 import type { AlertSeverity, Category, Importance, RiskBand, RiskState } from './types';
 
-/** Color of each risk band (from lib/risk.ts, which mirrors the `--risk-*` tokens). */
+/** Risk color scale, mirroring the `--risk-*` tokens in globals.css. */
+export const RISK_COLORS = {
+  high: '#ff2d55', // > 0.70
+  elev: '#ffd60a', // 0.50–0.70
+  low: '#39ff14', // < 0.50
+} as const;
+
+/**
+ * Map a 0..1 risk score to its terminal color.
+ *
+ * @param r - Risk score (0..1); higher is worse.
+ * @returns The hex color matching the `--risk-*` token for that band.
+ */
+export function colorForRisk(r: number): string {
+  if (r > 0.7) return RISK_COLORS.high;
+  if (r >= 0.5) return RISK_COLORS.elev;
+  return RISK_COLORS.low;
+}
+
+/** Color of each risk band. */
 export const BAND_COLOR: Record<RiskBand, string> = RISK_COLORS;
 
 /** Color of each risk state (`--state-*`). */
@@ -41,7 +58,7 @@ export const IMPORTANCE_COLOR: Record<Importance, string> = {
   low: '#9fc4ff',
 };
 
-/** Band of a score. Same thresholds as `colorForRisk` in lib/risk.ts. */
+/** Band of a score. Same thresholds as `colorForRisk`. */
 export function bandOf(score: number): RiskBand {
   if (score > 0.7) return 'high';
   if (score >= 0.5) return 'elev';
@@ -54,3 +71,17 @@ export function stateOf(score: number): RiskState {
   if (score >= 0.4) return 'active';
   return 'calm';
 }
+
+/** The Risk Pulse's name for a score's state: same thresholds as `stateOf`. */
+export function pulseStateOf(score: number): PulseState {
+  if (score > 0.7) return 'high';
+  if (score >= 0.4) return 'medium';
+  return 'low';
+}
+
+/** The score range of each Risk Pulse state, as the pulse legend writes it. */
+export const STATE_BANDS: Record<PulseState, string> = {
+  low: '< 0.40',
+  medium: '0.40 - 0.70',
+  high: '> 0.70',
+};

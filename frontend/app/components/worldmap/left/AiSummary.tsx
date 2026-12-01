@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { MISSING } from '@/app/lib/worldmap/format';
 import { Modal } from '../ui/Modal';
 import styles from './AiSummary.module.css';
 
 type AiSummaryProps = {
-  /** The AI-written summary. */
-  text: string;
+  /** The AI-written summary; null shows the dash. */
+  text: string | null;
   /** The country it is about, for the full summary's heading. */
   country: string;
   /** The week, for example "WK OF OCT 19". */
@@ -40,9 +41,9 @@ export function AiSummary({ text, country, week }: AiSummaryProps) {
   return (
     <div className={styles.box}>
       <p ref={ref} className={styles.summary}>
-        {text}
+        {text ?? MISSING}
       </p>
-      {cut && (
+      {cut && text !== null && (
         <button type="button" className={styles.more} onClick={() => setOpen(true)}>
           Read more <span className={styles.arrow}>&rarr;</span>
         </button>

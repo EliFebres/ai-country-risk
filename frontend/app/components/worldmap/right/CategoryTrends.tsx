@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { deltaTone, formatDelta } from '@/app/lib/worldmap/format';
+import { deltaTone, formatDelta, MISSING } from '@/app/lib/worldmap/format';
 import { CATEGORIES, CATEGORY_COLOR } from '@/app/lib/worldmap/tokens';
 import type { Category, CategoryTrend } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
@@ -17,8 +17,8 @@ const oneDecimal = (value: number): string => value.toFixed(1);
 
 type CategoryTrendsProps = {
   trends: Record<Category, CategoryTrend>;
-  /** The selected country and its level in each category, marked on every bar. */
-  selected: { iso2: string; levels: Record<Category, number> };
+  /** The selected country and its level in each category, marked on every bar; null when none. */
+  selected: { iso2: string; levels: Record<Category, number | null> } | null;
   /** When the first row enters during the load sequence, in ms. */
   at: number;
 };
@@ -35,6 +35,7 @@ export function CategoryTrends({ trends, selected, at }: CategoryTrendsProps) {
     <div className={styles.rows} data-started={started} style={{ '--at': `${delay}ms` } as CSSProperties}>
       {CATEGORIES.map((category, index) => {
         const { mean_level, move_4w } = trends[category];
+        const level = selected?.levels[category] ?? null;
         return (
           <div key={category} className={styles.row} style={{ '--i': index } as CSSProperties}>
             <div className={styles.name}>
@@ -46,19 +47,22 @@ export function CategoryTrends({ trends, selected, at }: CategoryTrendsProps) {
             <div className={styles.track}>
               <div
                 className={styles.fill}
-                style={{ background: CATEGORY_COLOR[category], '--level': mean_level / MAX_LEVEL } as CSSProperties}
+                style={{ background: CATEGORY_COLOR[category], '--level': (mean_level ?? 0) / MAX_LEVEL } as CSSProperties}
               />
-              <div
-                className={styles.pick}
-                style={{ left: `${(selected.levels[category] / MAX_LEVEL) * 100}%` }}
-                aria-label={`${selected.iso2} ${category.toLowerCase()} ${oneDecimal(selected.levels[category])}`}
-              >
-                {index === 0 && (
-                  <Code size={8} tone="blue" plain className={styles.pickLabel}>
-                    {selected.iso2}
-                  </Code>
-                )}
-              </div>
+              {selected !== null && (
+                // A missing level has no place on the bar, so its mark is hidden.
+                <div
+                  className={styles.pick}
+                  style={{ left: `${((level ?? 0) / MAX_LEVEL) * 100}%`, visibility: level === null ? 'hidden' : undefined }}
+                  aria-label={`${selected.iso2} ${category.toLowerCase()} ${level === null ? MISSING : oneDecimal(level)}`}
+                >
+                  {index === 0 && (
+                    <Code size={8} tone="blue" plain className={styles.pickLabel}>
+                      {selected.iso2}
+                    </Code>
+                  )}
+                </div>
+              )}
             </div>
             <Code size={10} tone="bright" className={styles.level}>
               <CountUp value={mean_level} format={oneDecimal} delay={at} />

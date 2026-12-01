@@ -2,6 +2,7 @@
 
 import { motion, type Variants } from 'motion/react';
 import { D, STAGGER } from '@/app/lib/worldmap/animation';
+import { MISSING } from '@/app/lib/worldmap/format';
 import { Code } from '../ui/Code';
 import { CountUp } from '../ui/CountUp';
 import { Label } from '../ui/Label';
@@ -14,7 +15,7 @@ const STATUS_AFTER_CHILDREN = 6;
 
 type StatusGroupProps = {
   coverage: { rated: number; total: number };
-  model: string;
+  model: string | null;
   /** The entrance each direct child plays, staggered by the header. */
   itemVariants: Variants;
   /** When the header enters, in ms from the start of the load sequence. */
@@ -40,7 +41,7 @@ export function StatusGroup({ coverage, model, itemVariants, at }: StatusGroupPr
       <motion.div className={styles.item} variants={itemVariants}>
         <Label>Model</Label>
         <Code size={10} tone="mid">
-          <TypeIn text={model} delay={statusAt} />
+          <TypeIn text={model ?? MISSING} delay={statusAt} />
         </Code>
       </motion.div>
       <motion.div className={headerStyles.divider} variants={itemVariants} />

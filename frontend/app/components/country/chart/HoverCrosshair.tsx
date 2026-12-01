@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, type CSSProperties } from 'react';
-import { formatScore, formatWeekShort } from '@/app/lib/worldmap/format';
+import { formatScore, formatWeekShort, MISSING } from '@/app/lib/worldmap/format';
 import { CATEGORIES, CATEGORY_COLOR } from '@/app/lib/worldmap/tokens';
 import { Code } from '../../worldmap/ui/Code';
 import type { Plotted, WeekPoint } from './useChartScale';
@@ -37,7 +37,7 @@ export function HoverCrosshair({ hovered }: { hovered: HoveredWeek | null }) {
         <div className={styles.levels}>
           {CATEGORIES.map((category) => (
             <div key={category} className={styles.level} style={{ '--category': CATEGORY_COLOR[category] } as CSSProperties}>
-              {`${category.charAt(0)} ${point.levels[category].toFixed(1)}`}
+              {`${category.charAt(0)} ${point.levels[category]?.toFixed(1) ?? MISSING}`}
             </div>
           ))}
         </div>

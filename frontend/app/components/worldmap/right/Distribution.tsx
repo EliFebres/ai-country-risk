@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, type CSSProperties } from 'react';
+import { formatScore } from '@/app/lib/worldmap/format';
 import { BAND_COLOR } from '@/app/lib/worldmap/tokens';
 import type { CountrySummary, RiskBand } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
@@ -19,12 +20,12 @@ const wholeNumber = (value: number): string => String(Math.round(value));
 type DistributionProps = {
   /** Every rated country, by ISO2: one tick each. */
   countries: Record<string, CountrySummary>;
-  /** The world mean (the white marker). */
-  mean: number;
+  /** The world mean (the white marker); null hides the marker. */
+  mean: number | null;
   /** How many countries are in each band. */
   bands: Record<RiskBand, number>;
-  /** ISO2 of the selected country, marked on the strip and under the band bar. */
-  selected: string;
+  /** ISO2 of the selected country, marked on the strip and under the band bar; null when none. */
+  selected: string | null;
   /** When the ticks start rising during the load sequence, in ms. */
   at: number;
 };
@@ -52,10 +53,10 @@ function rankShare(score: number, countries: Record<string, CountrySummary>): nu
 export function Distribution({ countries, mean, bands, selected, at }: DistributionProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);
-  const pick = countries[selected];
+  const pick = selected === null ? undefined : countries[selected];
   /** The code sits on the side away from the mean (and away from the strip's ends). */
   const labelOnLeft = pick
-    ? pick.score > LABEL_FLIP.high || (pick.score < mean && pick.score > LABEL_FLIP.low)
+    ? pick.score > LABEL_FLIP.high || (mean !== null && pick.score < mean && pick.score > LABEL_FLIP.low)
     : false;
   /** Left to right order of the ticks, which staggers their rise. Fixed after the first render. */
   const order = useMemo(() => {
@@ -81,20 +82,22 @@ export function Distribution({ countries, mean, bands, selected, at }: Distribut
             }
           />
         ))}
-        <div className={styles.mean} style={{ left: `${mean * 100}%` }}>
-          <div className={styles.meanLine}>
-            <div className={styles.meanGlow} />
+        {mean !== null && (
+          <div className={styles.mean} style={{ left: `${mean * 100}%` }}>
+            <div className={styles.meanLine}>
+              <div className={styles.meanGlow} />
+            </div>
+            <Code size={8} className={styles.meanLabel}>
+              Mean
+            </Code>
           </div>
-          <Code size={8} className={styles.meanLabel}>
-            Mean
-          </Code>
-        </div>
+        )}
         {pick && (
           <div
             className={styles.selected}
             style={{ left: `${pick.score * 100}%` }}
             data-label={labelOnLeft ? 'left' : 'right'}
-            aria-label={`${pick.name}, ${pick.score.toFixed(2)}`}
+            aria-label={`${pick.name}, ${formatScore(pick.score)}`}
           >
             <div className={styles.selectedLine} />
             <Code size={8} tone="blue" plain className={styles.selectedLabel}>

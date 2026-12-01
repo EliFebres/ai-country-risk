@@ -1,5 +1,6 @@
 'use client';
 
+import { MISSING } from '@/app/lib/worldmap/format';
 import { formatImpact } from '@/app/lib/country/format';
 import type { Article } from '@/app/lib/country/types';
 import { Code } from '../../worldmap/ui/Code';
@@ -35,10 +36,10 @@ export function ArticleRow({ article, index, emphasis, inHoveredWeek, onHover }:
       onFocus={() => onHover(index)}
       onBlur={() => onHover(null)}
     >
-      <Code className={styles.date}>{article.date}</Code>
+      <Code className={styles.date}>{article.date ?? MISSING}</Code>
       <div className={styles.title}>{article.title}</div>
       <Code tone="bright" className={styles.source}>
-        {article.source}
+        {article.source ?? MISSING}
       </Code>
       <Code plain tone={article.impact >= 0 ? 'accent' : 'teal'} className={styles.impact}>
         {formatImpact(article.impact)}

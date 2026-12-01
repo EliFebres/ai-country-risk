@@ -7,7 +7,7 @@
 // so the mesh breathes (calm) or strains (chaotic). The motion is SMIL; this file only returns
 // the numbers, components/country/pulse/Membrane.tsx draws them.
 
-import { seededRandom } from '../worldmap/perturb';
+import { seededRandom } from '../seeded-random';
 import type { PulseState } from './types';
 
 /** What changes between the three states. */

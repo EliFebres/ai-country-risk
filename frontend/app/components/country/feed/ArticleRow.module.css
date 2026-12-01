@@ -54,6 +54,11 @@
 
 .source {
   flex: none;
+  /* Publisher names run long ("MEDIA AND LAW STUDIES ASSOCIATION (MLSA)"): cut them like the headline, so the headline keeps most of the row. */
+  max-width: 34%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .impact {

@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { D, EASE, STAGGER, sec } from '@/app/lib/worldmap/animation';
+import { MISSING } from '@/app/lib/worldmap/format';
 import type { NewsItem } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
 import { Code } from '../ui/Code';
@@ -52,7 +53,7 @@ export function NewsCards({ news, at }: { news: NewsItem[]; at: number }) {
             <div className={styles.source}>{item.source}</div>
             <div className={styles.title}>{item.title}</div>
             <Code plain className={styles.age}>
-              {item.age}
+              {item.age ?? MISSING}
             </Code>
           </div>
         </motion.a>

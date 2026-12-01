@@ -1,42 +1,43 @@
 // app/lib/country/types.ts
-//
-// The data contract of the Country Detail page. It mirrors sample/country.json field by field;
-// at wire-up the API returns this same shape and nothing above lib/country/data.ts changes.
+// The data contract of the Country Detail page; `null` is a value the database does not hold (shown as a dash).
 
 import type { Category } from '../worldmap/types';
 
 /** A range button of the chart. Ranges are week counts (see `RANGE_WEEKS` in useChartScale). */
 export type RangeKey = '3M' | '6M' | '1Y' | 'ALL';
 
+/** A range button and whether the history is long enough for it. */
+export type RangeOption = { key: RangeKey; enabled: boolean };
+
 /** The Risk Pulse state as the data names it: low is calm, medium is active, high is chaotic. */
 export type PulseState = 'low' | 'medium' | 'high';
 
 /** One written section of the model brief. */
 export type BriefSection = {
-  /** The code at the right of the section header (`WK 16 // +0.01`). */
+  /** The code at the right of the section header (`WK 49 // +0.01`). */
   meta: string;
   /** Width of the section header's bar, in percent. */
-  bar_pct: number;
+  bar_pct: number | null;
   /** The paragraph. */
-  text: string;
+  text: string | null;
 };
 
 /** One row of the watch list. */
 export type WatchItem = {
   text: string;
-  /** How the due date is written (`THIS WK`, `OCT 24`). */
-  when: string;
+  /** How the due date is written (`THIS WK`, `DEC 10`). */
+  when: string | null;
   /** ISO date the item is due. */
-  due_date: string;
+  due_date: string | null;
 };
 
 /** One article of the feed and the categories it touched. */
 export type Article = {
-  /** Display date without a year (`OCT 19`). */
-  date: string;
-  source: string;
+  /** Display date without a year (`NOV 26`). */
+  date: string | null;
+  source: string | null;
   title: string;
-  /** The article's effect on the risk score; positive raises risk. */
+  /** The article's weight in the score: the levels of the questions that cited it, divided by 100. */
   impact: number;
   categories: Category[];
   url: string;
@@ -49,36 +50,36 @@ export type Trend = 'up' | 'down' | 'flat';
 export type KeyInput = {
   category: Category;
   name: string;
-  /** Already formatted (`7.8%`, `-0.4`, `61`). */
+  /** Already formatted (`29.7%`, `-0.53`, `476`). */
   value: string;
   trend: Trend;
-  /** Source and age of the figure (`CPI 12D`). */
+  /** Source and age of the figure (`WGI 2025`, `IMF 16D`). */
   vintage: string;
 };
 
 /** How a category's level is made: the data half, the news delta, and the checklist behind it. */
 export type Composition = {
   /** The final level, 0 to 4. */
-  level: number;
+  level: number | null;
   /** What the news moved it by. */
-  news_delta: number;
+  news_delta: number | null;
   /** The level from data alone. */
-  data_level: number;
-  checklist_answered: number;
-  checklist_total: number;
+  data_level: number | null;
+  checklist_answered: number | null;
+  checklist_total: number | null;
 };
 
 /** One week of the Country Detail page for one country: everything the page shows, nothing it computes itself. */
 export type CountrySnapshot = {
   /** ISO date of the week shown (the last entry of `weeks`). */
   run_date: string;
-  /** Every week of history, ISO Mondays, oldest first. */
+  /** The country's weeks up to the one shown, ISO dates, oldest first. */
   weeks: string[];
   header: {
     title: string;
     country: { iso2: string; name: string };
     coverage: { rated: number; total: number };
-    model: string;
+    model: string | null;
     repo_url: string;
   };
   /** One value per entry of `weeks`, oldest first. */
@@ -86,30 +87,30 @@ export type CountrySnapshot = {
     /** Risk score, 0 to 1. */
     risk: number[];
     /** Category levels, 0 to 4. */
-    categories: Record<Category, number[]>;
+    categories: Record<Category, (number | null)[]>;
     /** World mean risk, 0 to 1. */
     world_mean: number[];
     /** Index of the highest risk before the latest week, within the default range. */
-    max_index: number;
+    max_index: number | null;
     /** Index of the lowest risk before the latest week, within the default range. */
-    min_index: number;
+    min_index: number | null;
   };
   readout: {
     score: number;
-    delta_wk: number;
+    delta_wk: number | null;
     rank: number;
     rated: number;
     vs_world: number;
-    repeat_spread: number;
-    category_delta_wk: Record<Category, number>;
-    category_level: Record<Category, number>;
+    repeat_spread: number | null;
+    category_delta_wk: Record<Category, number | null>;
+    category_level: Record<Category, number | null>;
   };
-  ranges: RangeKey[];
+  ranges: RangeOption[];
   range_default: RangeKey;
   brief: {
     generated: string;
     current_state: BriefSection;
-    headed: BriefSection & { horizon_low: number; horizon_high: number };
+    headed: BriefSection & { horizon_low: number | null; horizon_high: number | null };
     watch_list: { meta: string; bar_pct: number; items: WatchItem[] };
   };
   articles: Article[];
@@ -120,6 +121,6 @@ export type CountrySnapshot = {
     state_bands: Record<PulseState, string>;
     composition: Record<Category, Composition>;
     evidence: { passed: number; total: number };
-    vintages: string;
+    vintages: string | null;
   };
 };

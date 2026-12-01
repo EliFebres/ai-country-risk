@@ -12,7 +12,7 @@ export type LoadState = {
   started: boolean;
   /** The load sequence has finished (about 2.4 s after it started). Later animations are updates. */
   landed: boolean;
-  /** The load sequence has landed and idle loops may run. Never true with `?still=1`. */
+  /** The load sequence has landed and idle loops may run (not while the tab is hidden). */
   idle: boolean;
   /** Reduced motion: no loops, no count-ups, short fades only. */
   reduced: boolean;

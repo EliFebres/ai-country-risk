@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { motion } from 'motion/react';
 import { D, EASE, sec } from '@/app/lib/worldmap/animation';
-import { colorForRisk } from '@/app/lib/risk';
+import { colorForRisk } from '@/app/lib/worldmap/tokens';
 import { deltaTone, formatDelta, formatScore } from '@/app/lib/worldmap/format';
 import type { CountrySummary } from '@/app/lib/worldmap/types';
 import { Code } from '../ui/Code';

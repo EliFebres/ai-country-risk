@@ -12,12 +12,12 @@ import { WorldEdges } from './WorldEdges';
 import styles from './MapLayer.module.css';
 
 type MapLayerProps = {
-  /** The moment the terminator is drawn for. */
-  clock: Date;
+  /** The moment the terminator is drawn for; null until the page has mounted. */
+  clock: Date | null;
   /** Every rated country, by ISO2. */
   countries: Record<string, CountrySummary>;
-  /** ISO2 of the selected country. */
-  selected: string;
+  /** ISO2 of the selected country; null when none. */
+  selected: string | null;
   /** ISO2 the visitor picked, which the camera moves to; null is the default framing. */
   focus: string | null;
   onSelect: (iso2: string) => void;
@@ -77,7 +77,7 @@ export default function MapLayer({ clock, countries, selected, focus, onSelect, 
     <div className={styles.layer}>
       <div ref={containerRef} className={styles.map} />
       {map && <WorldEdges map={map} />}
-      {map && <Terminator map={map} clock={clock} revealed={revealed} />}
+      {map && clock && <Terminator map={map} clock={clock} revealed={revealed} />}
       {map && (
         <Markers map={map} countries={countries} selected={selected} revealed={revealed} onSelect={onSelect} />
       )}

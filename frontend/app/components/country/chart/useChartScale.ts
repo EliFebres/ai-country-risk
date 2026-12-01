@@ -33,16 +33,17 @@ export type WeekPoint = {
   /** ISO date of the week. */
   week: string;
   risk: number;
-  levels: Record<Category, number>;
+  /** Null where the week has no level for the category: no marker is drawn there. */
+  levels: Record<Category, number | null>;
 };
 
 /** The visible window of the chart for the active range. */
 export type ChartView = {
   /** The weeks shown, oldest first; the last one is the latest week. */
   points: WeekPoint[];
-  /** Index of the highest risk among the weeks before the latest; -1 with fewer than two weeks. */
+  /** Index of the highest risk among the weeks before the latest; -1 with fewer than two such weeks. */
   maxIndex: number;
-  /** Index of the lowest risk among the weeks before the latest; -1 with fewer than two weeks. */
+  /** Index of the lowest risk among the weeks before the latest; -1 with fewer than two such weeks. */
   minIndex: number;
   /** Indexes of the weeks that get an x label (the latest week has its own tag). */
   labelled: number[];
@@ -50,6 +51,8 @@ export type ChartView = {
 
 /** Indexes of the weeks to label: every second one up to 16 weeks, about eight above that. */
 function labelCadence(n: number): number[] {
+  // Two weeks sit at opposite edges, so the first never meets the latest week's tag.
+  if (n === 2) return [0];
   const step = n <= DENSE_LABEL_WEEKS ? 2 : Math.ceil(n / SPARSE_LABELS);
   const out: number[] = [];
   // The last label keeps clear of the latest week's tag.
@@ -71,13 +74,14 @@ export function useChartScale(snapshot: CountrySnapshot, range: RangeKey): Chart
     const start = total - count;
     const points: WeekPoint[] = [];
     for (let i = start; i < total; i++) {
-      const levels = {} as Record<Category, number>;
-      for (const category of CATEGORIES) levels[category] = snapshot.series.categories[category][i];
+      const levels = {} as Record<Category, number | null>;
+      for (const category of CATEGORIES) levels[category] = snapshot.series.categories[category][i] ?? null;
       points.push({ week: snapshot.weeks[i], risk: snapshot.series.risk[i], levels });
     }
     let maxIndex = -1;
     let minIndex = -1;
-    for (let i = 0; i < points.length - 1; i++) {
+    // One earlier week would be both MAX and MIN, so the tags need two.
+    for (let i = 0; points.length > 2 && i < points.length - 1; i++) {
       if (maxIndex < 0 || points[i].risk >= points[maxIndex].risk) maxIndex = i;
       if (minIndex < 0 || points[i].risk < points[minIndex].risk) minIndex = i;
     }
@@ -95,8 +99,8 @@ export type Plotted = {
   x: number;
   /** Vertical position of the risk score, percent of the plot height. */
   risk: number;
-  /** Vertical position of each category level, percent of the plot height. */
-  levels: Record<Category, number>;
+  /** Vertical position of each category level, percent of the plot height; null where the week has no level. */
+  levels: Record<Category, number | null>;
   /** 1 when settled; between 0 and 1 while the week fades in or out during a range change. */
   alpha: number;
 };
@@ -105,16 +109,23 @@ export type Plotted = {
 function plot(view: ChartView): Plotted[] {
   const n = view.points.length;
   return view.points.map((point, i) => {
-    const levels = {} as Record<Category, number>;
-    for (const category of CATEGORIES) levels[category] = PY(levelValue(point.levels[category]));
+    const levels = {} as Record<Category, number | null>;
+    for (const category of CATEGORIES) {
+      const level = point.levels[category];
+      levels[category] = level === null ? null : PY(levelValue(level));
+    }
     return { back: n - 1 - i, week: point.week, x: PX(i, n), risk: PY(riskValue(point.risk)), levels, alpha: 1 };
   });
 }
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+/** A level mid-morph; a level missing on either side has nothing to travel from, so it takes the end state. */
+const mixLevel = (a: number | null, b: number | null, t: number): number | null => (a === null || b === null ? b : mix(a, b, t));
+
 /** Where the week `back` weeks before the latest sits in a window of `n` weeks (off the plot when `back >= n`). */
-const xOf = (back: number, n: number): number => (n > 1 ? 100 - (100 * back) / (n - 1) : 100);
+// A one-week window spaces weeks a plot width apart, so earlier weeks still leave to the left.
+const xOf = (back: number, n: number): number => 100 - (100 * back) / Math.max(1, n - 1);
 
 /**
  * The drawing between two settled drawings. Weeks are matched by their distance from the
@@ -131,8 +142,8 @@ function between(from: Plotted[], to: Plotted[], t: number): Plotted[] {
     const shape = b ?? a!;
     const start = a ?? { ...shape, x: xOf(back, from.length), alpha: 0 };
     const end = b ?? { ...shape, x: xOf(back, to.length), alpha: 0 };
-    const levels = {} as Record<Category, number>;
-    for (const category of CATEGORIES) levels[category] = mix(start.levels[category], end.levels[category], t);
+    const levels = {} as Record<Category, number | null>;
+    for (const category of CATEGORIES) levels[category] = mixLevel(start.levels[category], end.levels[category], t);
     out.push({
       back,
       week: shape.week,

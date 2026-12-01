@@ -18,6 +18,7 @@ export const COUNTRY_COORDS: Record<string, [number, number]> = {
   CL: [-71.1, -31.8],       // Chile
   CN: [105, 35],            // China
   CO: [-73, 4],             // Colombia
+  CZ: [15.47, 49.82],       // Czechia
   DK: [10.5683, 55.6761],   // Denmark
   FI: [25.62, 63.3],        // Finland
   FR: [2, 46.6],            // France
@@ -32,6 +33,7 @@ export const COUNTRY_COORDS: Record<string, [number, number]> = {
   IT: [12.8, 42.6],         // Italy
   JP: [139.2, 36.5],        // Japan
   KE: [38.52, 1.36],        // Kenya
+  KW: [47.48, 29.31],       // Kuwait
   LU: [5.7, 49.85],         // Luxembourg
   MY: [102.2, 4.5],         // Malaysia
   MX: [-102, 23.6],         // Mexico
@@ -53,6 +55,7 @@ export const COUNTRY_COORDS: Record<string, [number, number]> = {
   ES: [-4.8, 39.4],         // Spain
   SE: [14.5, 59.65],        // Sweden
   CH: [8, 46.75],           // Switzerland
+  TW: [120.96, 23.7],       // Taiwan
   TH: [101, 15],            // Thailand
   UA: [31, 49.5],           // Ukraine
   AE: [54, 24],             // United Arab Emirates
@@ -80,6 +83,8 @@ const NAME_TO_ISO2: Record<string, string> = {
   chile: "CL",
   china: "CN",
   colombia: "CO",
+  czechia: "CZ",
+  "czech republic": "CZ",
   denmark: "DK",
   finland: "FI",
   france: "FR",
@@ -94,6 +99,7 @@ const NAME_TO_ISO2: Record<string, string> = {
   italy: "IT",
   japan: "JP",
   kenya: "KE",
+  kuwait: "KW",
   luxembourg: "LU",
   malaysia: "MY",
   mexico: "MX",
@@ -115,6 +121,7 @@ const NAME_TO_ISO2: Record<string, string> = {
   spain: "ES",
   sweden: "SE",
   switzerland: "CH",
+  taiwan: "TW",
   thailand: "TH",
   ukraine: "UA",
   "united arab emirates": "AE",

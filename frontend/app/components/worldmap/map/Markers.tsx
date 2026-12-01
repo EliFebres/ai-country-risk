@@ -22,8 +22,8 @@ const FIRST_POP = T.markers;
 type MarkersProps = {
   map: MapLibreMap;
   countries: Record<string, CountrySummary>;
-  /** ISO2 of the selected country. */
-  selected: string;
+  /** ISO2 of the selected country; null when none. */
+  selected: string | null;
   /** The map has been revealed; markers may pop in. */
   revealed: boolean;
   onSelect: (iso2: string) => void;

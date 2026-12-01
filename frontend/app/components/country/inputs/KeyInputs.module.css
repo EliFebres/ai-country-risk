@@ -27,3 +27,47 @@
   height: 1px;
   background: var(--rule-mid);
 }
+
+/* Rows past the cell's height scroll beneath the head with no visible scrollbar, and the edge fades
+   where there is more to see (the World Map's markets list does the same). */
+.scroll {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll[data-more-above='true'] {
+  --fade-top: 14px;
+}
+
+.scroll[data-more-below='true'] {
+  --fade-bottom: 18px;
+}
+
+/* The rows spread over the height as they did beside the head: the empty first item takes the gap
+   the head used to have under it. */
+.rows {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.rows::before {
+  content: '';
+}

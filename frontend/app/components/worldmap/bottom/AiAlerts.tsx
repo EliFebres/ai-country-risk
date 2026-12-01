@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { D, EASE, STAGGER, sec } from '@/app/lib/worldmap/animation';
+import { MISSING } from '@/app/lib/worldmap/format';
 import { SEVERITY_COLOR } from '@/app/lib/worldmap/tokens';
 import type { Alert, AlertSeverity } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
@@ -106,10 +107,10 @@ export function AiAlerts({ alerts, at }: AiAlertsProps) {
                 <Code tone="bright" plain>
                   {alert.iso2}
                 </Code>
-                <Code className={styles.source}>{`${alert.source} // ${alert.age}`}</Code>
+                <Code className={styles.source}>{`${alert.source ?? MISSING} // ${alert.age ?? MISSING}`}</Code>
               </div>
               <div className={styles.title}>{alert.title}</div>
-              <div className={styles.why}>{alert.rationale}</div>
+              <div className={styles.why}>{alert.rationale ?? MISSING}</div>
             </motion.a>
           ))}
         </AnimatePresence>

@@ -11,6 +11,7 @@ import { AiAlerts } from './AiAlerts';
 import { LiveNews, LiveBadge } from './LiveNews';
 import { Markets, marketsUp } from './Markets';
 import { UpcomingEvents } from './UpcomingEvents';
+import { usePrices } from './usePrices';
 import { useFittingColumns, type FlexColumn } from './useFittingColumns';
 import styles from './BottomBar.module.css';
 
@@ -66,8 +67,9 @@ const COLUMNS: FlexColumn[] = [
  * news box shrinks first, then tables that still would not fit are left out, from the right;
  * on a tall, narrow bar Upcoming events moves under the video rather than going.
  */
-export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date }) {
-  const { up, total } = marketsUp(data.markets);
+export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date | null }) {
+  const markets = usePrices(data.markets);
+  const { up, total } = marketsUp(markets);
   const measureRef = useRef<HTMLDivElement>(null);
   const fit = useFittingColumns(measureRef, COLUMNS);
   const show = (key: string) => COLUMNS.findIndex((column) => column.key === key) < fit.count;
@@ -111,7 +113,7 @@ export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date })
       )}
       {show('markets') && (
         <Column title="Markets" meta={`${up}/${total} up`} className={styles.markets} at={columnAt(3)}>
-          <Markets markets={data.markets} at={columnAt(3)} />
+          <Markets markets={markets} at={columnAt(3)} />
         </Column>
       )}
     </GlassPanel>

@@ -6,7 +6,7 @@ import type { PulseState } from '@/app/lib/country/types';
 import { useLoad } from '../../worldmap/LoadContext';
 import styles from './Membrane.module.css';
 
-/** With `?still=1` the sphere is frozen at this moment of its loops, in seconds, so screenshots repeat. */
+/** Under reduced motion the sphere holds this moment of its loops, in seconds, the same frame every time. */
 const FROZEN_AT = 4;
 
 const f1 = (v: number): string => v.toFixed(1);
@@ -28,8 +28,6 @@ function Follow({ x, y, track }: { x: string; y: string; track: Track }) {
 
 type MembraneProps = {
   state: PulseState;
-  /** Freeze the loops once the load sequence has landed (`?still=1`). */
-  frozen: boolean;
 };
 
 /**
@@ -37,7 +35,7 @@ type MembraneProps = {
  * particles and debris, moving on SMIL loops (no JavaScript per frame). It assembles on load:
  * halo, nodes back to front, edges, hubs, particles.
  */
-export const Membrane = memo(function Membrane({ state, frozen }: MembraneProps) {
+export const Membrane = memo(function Membrane({ state }: MembraneProps) {
   const id = useId().replace(/:/g, '');
   const { landed, idle, reduced } = useLoad();
   const svg = useRef<SVGSVGElement>(null);
@@ -45,17 +43,17 @@ export const Membrane = memo(function Membrane({ state, frozen }: MembraneProps)
   const { nodes, center } = membrane;
 
   // The loops run from the first paint, so the sphere is already breathing as it assembles. They
-  // stop under reduced motion, with ?still=1, and while the tab is hidden.
+  // stop under reduced motion and while the tab is hidden.
   useEffect(() => {
     const node = svg.current;
     if (!node) return;
     if (reduced || (landed && !idle)) {
-      if (frozen || reduced) node.setCurrentTime(FROZEN_AT);
+      if (reduced) node.setCurrentTime(FROZEN_AT);
       node.pauseAnimations();
     } else {
       node.unpauseAnimations();
     }
-  }, [landed, idle, reduced, frozen]);
+  }, [landed, idle, reduced]);
 
   const edge = (a: number, b: number) => ({ x1: f1(nodes[a].x), y1: f1(nodes[a].y), x2: f1(nodes[b].x), y2: f1(nodes[b].y) });
   const order = (index: number): CSSProperties => ({ '--i': index }) as CSSProperties;
