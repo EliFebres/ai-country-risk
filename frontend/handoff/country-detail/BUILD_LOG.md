@@ -169,3 +169,24 @@ Regenerate the states with `node scripts/design/states-country.mjs`.
 3. Keep committing the review pack (42 MB)?
 4. The repo has no ESLint config; add one at wire-up?
 5. The load timeline was not tuned against exact frame times; tune it on a production build?
+
+## After review: the page scales with the screen (2026-11-30)
+
+Eli asked for this page to scale everything, text included, and to look right on any desktop. This replaces
+decision 2 for this page only; the World Map keeps its rule.
+
+- **Scale.** `/country/*` uses `fitScale` (`lib/worldmap/scale.ts`): the 1440 x 810 artboard fitted inside the
+  screen, with no upper or lower clamp. A 16:9 screen of any size shows the same picture. Another shape gets extra
+  design px on its longer side. The head script and `useStageScale` pick the rule from the path.
+- **Rows.** The grid rows are 453fr and 243fr, the artboard's split, so a taller screen gives the chart, the sphere,
+  the feed and the key inputs more height together. Before, row 2 kept its content height.
+- **Brief.** The title and the head row stay at the top of the column. The three sections follow from the top. Their
+  body text grows with the column's height (`useFitZoom`, a searched factor from 0.8 to 1.35, written to
+  `--fit-zoom`), section headers keep their size, and height left after 1.35 stays empty at the bottom.
+- **Watch list** items wrap to a second line and are no longer cut with an ellipsis.
+- **Checked** with `scripts/design/sweep.mjs` at 1200 x 675, 1280 x 720, 1280 x 1024, 1440 x 810, 1440 x 900,
+  1600 x 1200, 1920 x 1080, 1920 x 1200, 2560 x 1080, 3440 x 1440 and 3840 x 2160: no cell overflows; the shots at
+  1280 x 720, 1280 x 1024, 1440 x 810, 1920 x 1200, 2560 x 1080 and 3440 x 1440 were looked at. The World Map's
+  scale is unchanged (1.2 at 1920 x 1080, 1 at 1440 x 810).
+- The review pack in `design-check/final/country/` predates this change and was not reshot. At 1440 x 810 the brief
+  now differs from the reference: sections start under the head row and the last watch item is on two lines.

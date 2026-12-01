@@ -3,7 +3,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: calc(6px * var(--fit-zoom, 1));
 }
 
 .header {
@@ -58,8 +58,10 @@
   flex: none;
 }
 
+/* The body grows with the column: --fit-zoom comes from BriefPanel. The header keeps its size. */
 .body {
   padding: 0 10px;
+  zoom: var(--fit-zoom, 1);
 }
 
 .paragraph {

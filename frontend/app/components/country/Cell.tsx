@@ -10,5 +10,5 @@ export type CellArea = 'brief' | 'chart' | 'feed' | 'pulse' | 'inputs';
  * page background; the cell only places and clips it.
  */
 export function Cell({ area, children }: { area: CellArea; children?: ReactNode }) {
-  return <section className={cx(styles.cell, styles[area])}>{children}</section>;
+  return <section className={cx(styles.cell, styles[area])} data-cell={area}>{children}</section>;
 }

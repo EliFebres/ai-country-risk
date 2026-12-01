@@ -7,7 +7,6 @@
   gap: 10px;
   flex: 1;
   min-height: 0;
-  justify-content: space-between;
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
@@ -116,4 +115,21 @@
   bottom: -1px;
   height: 1px;
   background: var(--rule-mid);
+}
+
+/* The room under the title and the head row, which stay at the top of the column on every screen. */
+.sections {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The three sections, one under the other from the top. BriefPanel sets --fit-zoom on this block
+   (useFitZoom): the sections' body text and the gaps between them grow with the column's height,
+   and space is left under the block only once the factor has reached its largest value. */
+.sectionsFit {
+  --fit-zoom: 1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(20px * var(--fit-zoom));
+  padding-top: 4px;
 }
