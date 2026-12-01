@@ -62,7 +62,9 @@ def create(rotate: bool = False) -> bool:
                 cur.execute(f"CREATE ROLE {ROLE} WITH {attributes} PASSWORD %s", (password,))
             elif rotate:
                 password = secrets.token_urlsafe(32)
-                cur.execute(f"ALTER ROLE {ROLE} WITH {attributes} PASSWORD %s", (password,))
+                # The password alone: a managed host's owner is no superuser, and restating
+                # NOSUPERUSER is refused there even when it changes nothing.
+                cur.execute(f"ALTER ROLE {ROLE} WITH PASSWORD %s", (password,))
             cur.execute(f'GRANT CONNECT ON DATABASE "{database}" TO {ROLE}')
             cur.execute(f"GRANT USAGE ON SCHEMA public TO {ROLE}")
             cur.execute(f"REVOKE CREATE ON SCHEMA public FROM {ROLE}")

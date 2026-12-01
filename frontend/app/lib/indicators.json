@@ -1,0 +1,132 @@
+{
+ "sources": {
+  "IMF": "IMF",
+  "OECD PISA": "PISA",
+  "RSF World Press Freedom Index": "RSF",
+  "V-Dem via OWID": "VDEM",
+  "World Bank SPI": "SPI",
+  "World Bank WDI": "WDI",
+  "World Bank WGI": "WGI"
+ },
+ "indicators": {
+  "FP.CPI.TOTL.ZG": {
+   "label": "Inflation (% y/y)",
+   "name": "Inflation",
+   "unit": "% y/y",
+   "ledger": "friction",
+   "scored": true
+  },
+  "SI.POV.GINI": {
+   "label": "Income inequality (Gini)",
+   "name": "Income inequality",
+   "unit": "index",
+   "ledger": "friction",
+   "scored": false
+  },
+  "GC.XPN.INTP.RV.ZS": {
+   "label": "Interest payments (% revenue)",
+   "name": "Interest payments",
+   "unit": "% revenue",
+   "ledger": "friction",
+   "scored": true
+  },
+  "OWID.VDEM.CORRUPTION": {
+   "label": "Political corruption index (0-1, higher = more corrupt)",
+   "name": "Political corruption index",
+   "unit": "index (0-1)",
+   "ledger": "friction",
+   "scored": false
+  },
+  "GOV_WGI_RQ.EST": {
+   "label": "Regulatory quality (z-score)",
+   "name": "Regulatory quality",
+   "unit": "z-score",
+   "ledger": "friction",
+   "scored": true
+  },
+  "GOV_WGI_CC.EST": {
+   "label": "Control of corruption (z-score)",
+   "name": "Control of corruption",
+   "unit": "z-score",
+   "ledger": "friction",
+   "scored": true
+  },
+  "GOV_WGI_PV.EST": {
+   "label": "Political stability (z-score)",
+   "name": "Political stability",
+   "unit": "z-score",
+   "ledger": "order",
+   "scored": true
+  },
+  "GOV_WGI_RL.EST": {
+   "label": "Rule of law (z-score)",
+   "name": "Rule of law",
+   "unit": "z-score",
+   "ledger": "order",
+   "scored": true
+  },
+  "SL.UEM.TOTL.ZS": {
+   "label": "Unemployment (% labour force)",
+   "name": "Unemployment",
+   "unit": "%",
+   "ledger": "order",
+   "scored": false
+  },
+  "NY.GDP.PCAP.KD.ZG": {
+   "label": "GDP per-capita growth (% y/y)",
+   "name": "GDP per-capita growth",
+   "unit": "% y/y",
+   "ledger": "order",
+   "scored": false
+  },
+  "GOV_WGI_GE.EST": {
+   "label": "Government effectiveness (z-score)",
+   "name": "Government effectiveness",
+   "unit": "z-score",
+   "ledger": "order",
+   "scored": true
+  },
+  "IQ.SPI.OVRL": {
+   "label": "Statistical performance (0-100)",
+   "name": "Statistical performance",
+   "unit": "score",
+   "ledger": "information",
+   "scored": true
+  },
+  "RSF.PRESS.SCORE": {
+   "label": "Press freedom (0-100, higher = freer)",
+   "name": "Press freedom",
+   "unit": "score",
+   "ledger": "information",
+   "scored": true
+  },
+  "GOV_WGI_VA.EST": {
+   "label": "Voice and accountability (z-score)",
+   "name": "Voice and accountability",
+   "unit": "z-score",
+   "ledger": "information",
+   "scored": true
+  },
+  "BX.KLT.DINV.WD.GD.ZS": {
+   "label": "FDI inflow (% GDP)",
+   "name": "FDI inflow",
+   "unit": "% GDP",
+   "ledger": "edge",
+   "scored": true
+  },
+  "SE.XPD.TOTL.GD.ZS": {
+   "label": "Education spending (% GDP)",
+   "name": "Education spending",
+   "unit": "% GDP",
+   "ledger": "edge",
+   "scored": true
+  },
+  "OECD.PISA.MEAN": {
+   "label": "PISA mean score (maths/reading/science)",
+   "name": "PISA mean score",
+   "unit": "score",
+   "ledger": "edge",
+   "scored": true
+  }
+ }
+}
