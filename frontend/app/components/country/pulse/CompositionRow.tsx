@@ -55,7 +55,7 @@ export function CompositionRow({ category, composition, index, at, pulse }: Comp
         <div key={pulse} className={pulse ? styles.pulse : undefined}>
           <CategoryMarker category={category} size={11} />
         </div>
-        <Label tracking={10} tone="mid">
+        <Label size={10} tracking={10} tone="mid">
           {category}
         </Label>
       </div>
@@ -79,14 +79,14 @@ export function CompositionRow({ category, composition, index, at, pulse }: Comp
         ))}
       </div>
 
-      <Code className={styles.parts}>
+      <Code size={10} tone="mid" className={styles.parts}>
         <CountUp value={data} format={level1} delay={barsAt} flash={false} />
         {` ${formatNews(news)}`}
       </Code>
-      <Code size={10} tone="bright" className={styles.level}>
+      <Code size={12} tone="bright" className={styles.level}>
         <CountUp value={level} format={level1} delay={barsAt} />
       </Code>
-      <Code className={styles.checklist}>{`Q ${composition.checklist_answered}/${composition.checklist_total}`}</Code>
+      <Code size={10} tone="mid" className={styles.checklist}>{`Q ${composition.checklist_answered}/${composition.checklist_total}`}</Code>
 
       {/* Two lines: one would be wider than the cell. */}
       <div className={styles.explain} role="tooltip">

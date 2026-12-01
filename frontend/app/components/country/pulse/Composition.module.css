@@ -1,9 +1,8 @@
 /* DESIGN_SPEC section 6: the score composition block. */
 
 .composition {
-  /* A row is full at the artboard's width apart from its bar, which can give up a little: the
-     text grows 8 % past the page's extra width at most. */
-  --text-scale: min(var(--country-text), calc(var(--country-text-tight) * 1.08));
+  /* A row is full at the artboard's width, so its text only grows as the page gets wider. */
+  --text-scale: var(--country-text-tight);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -12,13 +11,13 @@
   min-height: 0;
 }
 
-/* In a narrow cell the key drops under the label, at the right, so RULE A never leaves the cell. */
+/* Always one line: the label is short enough to leave the key and RULE A room in the narrowest cell. */
 .head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .key {

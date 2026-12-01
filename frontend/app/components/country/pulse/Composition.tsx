@@ -28,9 +28,9 @@ export function Composition({ categories, pulse, at, pulseMarker }: CompositionP
   return (
     <div className={styles.composition}>
       <Enter className={styles.head} at={at} duration={CD.fade}>
-        <Label>Score composition // data + news</Label>
+        <Label>Score composition</Label>
         <div className={styles.key}>
-          {/* Shorter than the reference's key, which overflowed and pushed RULE A out of the cell. Single spaces: the spec's double-spaced key is 16 px too wide for the cell at 1440. */}
+          {/* The key names the four value columns. The label lost its `// DATA + NEWS` tail, which the key repeats, so the head row always fits on one line. */}
           <Code>DATA NEWS LVL Q</Code>
           <div className={styles.rule}>RULE A</div>
         </div>
