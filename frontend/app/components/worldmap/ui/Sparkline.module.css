@@ -1,0 +1,81 @@
+/* --at is the sparkline's moment in the load sequence. */
+
+.spark {
+  position: relative;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--dim);
+  stroke-opacity: 0.18;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  fill: none;
+  stroke: var(--white);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The line and its area are revealed left to right (a clip that opens), which draws the line. */
+.draw {
+  clip-path: inset(-10% 100% -10% 0);
+}
+
+.spark[data-started='true'] .draw {
+  clip-path: inset(-10% -2% -10% 0);
+  animation: spark-draw var(--d-sparkline) var(--ease-count) var(--at) backwards;
+}
+
+@keyframes spark-draw {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+}
+
+/* The end dot: 7 px, white, glowing. It pops when the line reaches it. */
+.dot {
+  position: absolute;
+  left: 100%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 6px var(--white);
+  transform: scale(0);
+}
+
+.spark[data-started='true'] .dot {
+  transform: scale(1);
+  animation: spark-dot var(--d-spark-dot) var(--ease-enter) calc(var(--at) + var(--d-sparkline)) backwards;
+}
+
+@keyframes spark-dot {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* Idle: the glow breathes 6 px to 10 px (a second, larger glow fades in and out). */
+.dotGlow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--white);
+  opacity: 0;
+}
+
+:global([data-idle='run']) .dotGlow {
+  animation: glow-breath 2s ease-in-out infinite;
+}

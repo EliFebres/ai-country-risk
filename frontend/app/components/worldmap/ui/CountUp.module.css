@@ -1,0 +1,9 @@
+/* The flash keyframes live in globals.css (several components use them). */
+
+.count[data-flash='up'] {
+  animation: flash-up var(--d-flash) var(--ease-count);
+}
+
+.count[data-flash='down'] {
+  animation: flash-down var(--d-flash) var(--ease-count);
+}

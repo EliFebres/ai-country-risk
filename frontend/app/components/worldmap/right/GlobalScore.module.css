@@ -1,0 +1,32 @@
+/* The global score's chart and captions; the row itself is ui/scoreRow.module.css. */
+
+.captions {
+  display: flex;
+  gap: 10px;
+}
+
+/* The chart leaves 14 px under the sparkline for the two date codes. */
+.chart {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 14px;
+}
+
+.spark {
+  height: 64px;
+}
+
+.from,
+.to {
+  position: absolute;
+  bottom: 0;
+}
+
+.from {
+  left: 0;
+}
+
+.to {
+  right: 0;
+}

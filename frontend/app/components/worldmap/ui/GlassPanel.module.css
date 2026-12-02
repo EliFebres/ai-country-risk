@@ -1,0 +1,37 @@
+.panel {
+  position: relative;
+  box-sizing: border-box;
+  background: var(--glass-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+  pointer-events: auto;
+  /* Clip content to the panel but leave the 1 px border area visible for the corner brackets. */
+  overflow: clip;
+  overflow-clip-margin: 1px;
+}
+
+.bottom {
+  box-shadow: var(--glass-shadow-bottom);
+}
+
+/* Map-only mode uses `translate`, which adds to the entrance's `transform`, so the two never fight. */
+.panel[data-tuck] {
+  transition: translate var(--d-panel) var(--ease-enter), opacity var(--d-panel) linear;
+}
+
+.panel[data-tucked='true'] {
+  pointer-events: none;
+}
+
+.panel[data-tuck='left'][data-tucked='true'] {
+  translate: calc(-100% - 40px) 0;
+}
+
+.panel[data-tuck='right'][data-tucked='true'] {
+  translate: calc(100% + 40px) 0;
+}
+
+.panel[data-tuck='down'][data-tucked='true'] {
+  translate: 0 calc(100% + 40px);
+}

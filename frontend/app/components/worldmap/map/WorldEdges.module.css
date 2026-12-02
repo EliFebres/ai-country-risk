@@ -1,0 +1,7 @@
+/* A transparent box over the world whose shadow paints everything around it in the page color;
+   the grid and glows carry on across it, so the edge reads as open ocean. */
+.world {
+  position: absolute;
+  pointer-events: none;
+  box-shadow: 0 0 0 100vmax var(--bg);
+}

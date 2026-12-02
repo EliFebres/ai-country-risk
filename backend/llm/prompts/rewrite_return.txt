@@ -1,0 +1,3 @@
+
+
+Return only the rewritten article body as `text`: no HEADLINE or ARTICLE label, and not the headline itself.

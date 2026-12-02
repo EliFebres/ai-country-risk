@@ -1,0 +1,66 @@
+name: tests
+
+# The backend suite and the frontend's checks on every push and pull request
+# to the working branches. Neither touches a network, database or model (the
+# backend's rule is enforced in backend/testing/conftest.py; the frontend only
+# reads its database at request time), so they need no secrets and set no
+# variable that reaches a service.
+
+on:
+  push:
+    branches: [backend-update, frontend-wiring, testing, main]
+  pull_request:
+    branches: [backend-update, frontend-wiring, testing, main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/constraints.txt
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -c backend/constraints.txt
+
+      - name: Test
+        run: python backend/test.py -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

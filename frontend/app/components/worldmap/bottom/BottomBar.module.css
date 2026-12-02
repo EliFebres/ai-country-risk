@@ -1,0 +1,64 @@
+.bar {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  padding: 10px 14px;
+  --text-scale: var(--bottom-bar-text-scale);
+  /* The bar is a size container, so its columns can be sized from its height (cqh units). */
+  container-type: size;
+}
+
+/* Covers the bar's content box so the column fit can read the room the columns share. */
+.measure {
+  position: absolute;
+  inset: 10px 14px;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 16:9 and as tall as the bar allows (less the head row), capped at --live-max from useFittingColumns. */
+.live {
+  --live-head: calc(16px * var(--text-scale));
+  flex: 0 0 min(calc((100cqh - var(--live-head)) * 16 / 9), var(--live-max, 50%));
+}
+
+.alerts {
+  flex: 3 1 0;
+}
+
+.events {
+  flex: 2 1 0;
+}
+
+/* Three narrow columns (Exchange, UTC, Status). */
+.markets {
+  flex: 2 1 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* On a tall bar, a table that no longer fits beside the video moves under it instead of disappearing. */
+.stacked {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}

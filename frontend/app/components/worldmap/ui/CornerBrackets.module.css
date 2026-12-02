@@ -1,0 +1,58 @@
+/* Placed 1 px outside each corner so they lie on the panel's own border.
+   --panel-at is when the panel lands (GlassPanel). */
+
+.bracket {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.topLeft { top: -1px; left: -1px; }
+.topRight { top: -1px; right: -1px; }
+.bottomLeft { bottom: -1px; left: -1px; }
+.bottomRight { bottom: -1px; right: -1px; }
+
+.armX,
+.armY {
+  position: absolute;
+  background: var(--corner);
+}
+
+.armX { width: 10px; height: 1px; }
+.armY { width: 1px; height: 10px; }
+
+/* Each arm starts at its bracket's corner and grows away from it. */
+.topLeft .armX, .topLeft .armY { top: 0; left: 0; transform-origin: 0 0; }
+.topRight .armX, .topRight .armY { top: 0; right: 0; transform-origin: 100% 0; }
+.bottomLeft .armX, .bottomLeft .armY { bottom: 0; left: 0; transform-origin: 0 100%; }
+.bottomRight .armX, .bottomRight .armY { bottom: 0; right: 0; transform-origin: 100% 100%; }
+
+.armX { transform: scaleX(0); }
+.armY { transform: scaleY(0); }
+
+:global([data-panel-in='true']) > .bracket .armX,
+:global([data-panel-in='true']) > .bracket .armY {
+  transform: none;
+  transition: transform var(--d-bracket) var(--ease-enter) var(--panel-at, 0ms);
+}
+
+/* Idle: each corner dips to half opacity once every 8 s, two seconds after the previous one. */
+@keyframes bracket-dip {
+  0%,
+  20%,
+  100% {
+    opacity: 1;
+  }
+  10% {
+    opacity: 0.5;
+  }
+}
+
+:global([data-idle='run']) .bracket {
+  animation: bracket-dip 8s ease-in-out infinite;
+}
+
+:global([data-idle='run']) .topRight { animation-delay: 2s; }
+:global([data-idle='run']) .bottomRight { animation-delay: 4s; }
+:global([data-idle='run']) .bottomLeft { animation-delay: 6s; }

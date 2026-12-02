@@ -1,0 +1,132 @@
+/* Sizes are content-box. */
+
+.header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: nowrap;
+  padding: 2px 4px 10px;
+  /* The visible rule is .rule below, so it can draw in; this keeps its 1 px of height. */
+  border-bottom: 1px solid transparent;
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.left {
+  gap: 12px;
+}
+
+.right {
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bright);
+  white-space: nowrap;
+}
+
+.divider {
+  width: 1px;
+  height: 16px;
+  background: var(--rule-strong);
+  flex: none;
+}
+
+/* The repository link reads as one more status item: the same text size, no box. */
+.github {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  white-space: nowrap;
+  text-decoration: none;
+  font-family: var(--ui);
+  font-size: calc(10px * var(--text-scale));
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mid);
+  transition: color var(--hover-ms);
+}
+
+.github:hover {
+  color: var(--bright);
+}
+
+.githubMark {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.75;
+  transition: opacity var(--hover-ms);
+}
+
+.github:hover .githubMark {
+  opacity: 1;
+}
+
+/* The bottom rule spans the whole stage (half its width either side of the centered header)
+   and draws left to right on load. */
+.rule,
+.sweep {
+  position: absolute;
+  left: calc(50% - var(--stage-width) / 2);
+  right: calc(50% - var(--stage-width) / 2);
+  bottom: -1px;
+  height: 1px;
+  transform-origin: 0 50%;
+}
+
+.rule {
+  background: var(--border);
+  transform: scaleX(0);
+}
+
+.header[data-started='true'] .rule {
+  transform: scaleX(1);
+  transition: transform var(--d-header-rule) var(--ease-enter) var(--t-header);
+}
+
+/* Week change: a bright 1 px sweep runs along the rule, left to right. */
+.sweep {
+  background: linear-gradient(90deg, transparent, var(--blue) 60%, var(--bright));
+  box-shadow: 0 0 8px var(--blue);
+  animation: week-sweep var(--d-week-sweep) linear both;
+}
+
+@keyframes week-sweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  80% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* The map-only and fullscreen buttons, side by side. */
+.iconButtons {
+  display: flex;
+  gap: 6px;
+}

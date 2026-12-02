@@ -1,0 +1,55 @@
+/* The gate is outside the scaled stage, so its sizes are real pixels. */
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(6, 11, 23, 0.92);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family: var(--ui);
+  color: var(--mid);
+}
+
+.panel {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 420px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--glass-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* The header's title style. */
+.title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bright);
+  white-space: nowrap;
+}
+
+.text {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--mid);
+}
+
+.readout {
+  overflow: visible;
+}

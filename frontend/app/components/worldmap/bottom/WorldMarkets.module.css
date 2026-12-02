@@ -1,0 +1,166 @@
+/* --at is the table's moment in the load sequence, --i a row's place in the stagger, --rows the row count. */
+
+/*
+ * The table is a size container, so its rows and text are sized from the room it has (cqh and cqw units):
+ * --row spreads the rows over a tall bar, and --type grows the text with them until the column's width is used up.
+ * At their floor (22px) the rows no longer fit a short bar, and the list scrolls.
+ */
+.table {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  --row: clamp(22px, calc((100cqh - 22px) / var(--rows)), 36px);
+  --type: clamp(22px, min(var(--row), 7.3cqw), 30px);
+}
+
+/* Exchange, UTC session, Status: the head and every row share these columns. */
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--type) * 3.82) calc(var(--type) * 2.28);
+  column-gap: 8px;
+  align-items: center;
+}
+
+/* The column head stays put above the scroll area. */
+.head {
+  flex: none;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--ui);
+  font-size: calc(var(--type) * 0.41 * var(--text-scale));
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.exchangeHead {
+  text-align: left;
+}
+
+/* No visible scrollbar: an edge with more to see fades out instead of cutting rows off. */
+.scroll {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll[data-more-above='true'] {
+  --fade-top: 14px;
+}
+
+.scroll[data-more-below='true'] {
+  --fade-bottom: 18px;
+}
+
+.row {
+  box-sizing: border-box;
+  min-height: var(--row);
+  padding: 3px 0;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+  transition: background-color var(--hover-ms);
+}
+
+.row:nth-child(even) {
+  background-color: rgba(159, 196, 255, 0.045);
+}
+
+.row:hover,
+.row:nth-child(even):hover {
+  background-color: rgba(159, 196, 255, 0.1);
+}
+
+/* Flag, code, then the full name in whatever room is left. */
+.exchange {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.flag {
+  display: block;
+  flex: none;
+  width: calc(var(--type) * 0.545);
+  height: calc(var(--type) * 0.364);
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(159, 196, 255, 0.25);
+}
+
+.code {
+  flex: none;
+  font-family: var(--ui);
+  font-size: calc(var(--type) * 0.5 * var(--text-scale));
+  font-weight: 500;
+  color: var(--mid);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--ui);
+  font-size: calc(var(--type) * 0.41 * var(--text-scale));
+  color: var(--dim);
+}
+
+.session,
+.status {
+  font-family: var(--mono);
+  font-size: calc(var(--type) * 0.455 * var(--text-scale));
+  text-align: right;
+}
+
+.session {
+  color: var(--bright);
+}
+
+.status {
+  font-size: calc(var(--type) * 0.41 * var(--text-scale));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.status[data-open='true'] {
+  color: var(--teal);
+}
+
+.status[data-open='false'] {
+  color: var(--state-chaotic);
+}
+
+/* Load: rows fade in top to bottom. */
+.row {
+  opacity: 0;
+}
+
+.table[data-started='true'] .row {
+  opacity: 1;
+  animation: exchange-fade var(--d-row-fade) linear calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+}
+
+@keyframes exchange-fade {
+  from {
+    opacity: 0;
+  }
+}

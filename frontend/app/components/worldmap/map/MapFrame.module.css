@@ -1,0 +1,41 @@
+/* The map fills the viewport, unscaled. */
+
+/* The sweep is a CSS animation so it starts at the first paint, before any script runs. */
+.frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: map-sweep var(--d-map-sweep) linear both;
+}
+
+@keyframes map-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* The square Web Mercator picture, placed exactly where defaultView (lib/worldmap/projection.ts)
+   puts the live world, so the swap between them does not move. */
+.placeholder {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, calc(100vh * var(--map-box-aspect)));
+  aspect-ratio: 1;
+  transform: translate(-50%, calc(-100% * var(--map-center-from-top)));
+  pointer-events: none;
+  transition: opacity var(--d-map-swap) linear;
+}
+
+.placeholder[data-live='true'] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    animation: none;
+  }
+}

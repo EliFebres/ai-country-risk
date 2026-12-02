@@ -1,0 +1,7 @@
+/* The state legend: three state dots in a row. */
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

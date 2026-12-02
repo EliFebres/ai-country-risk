@@ -1,0 +1,251 @@
+/* The chart's gridlines, frame brackets, ruler ticks, x diamonds, both axes, x strip. */
+
+.grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gridMajor,
+.gridMinor,
+.gridWeek {
+  stroke: #7390c0;
+  stroke-width: 1;
+  visibility: hidden;
+}
+
+.gridMajor {
+  stroke-opacity: 0.22;
+}
+
+.gridMinor {
+  stroke-opacity: 0.08;
+}
+
+.gridWeek {
+  stroke-opacity: 0.12;
+  stroke-dasharray: 2 5;
+}
+
+/* Major gridlines fade in, then the minor ones and the week lines. */
+:global([data-started='true']) .gridMajor,
+:global([data-started='true']) .gridMinor,
+:global([data-started='true']) .gridWeek {
+  visibility: visible;
+  animation: grid-fade var(--cd-grid-major) var(--ease-enter) var(--ct-chart-frame) both;
+}
+
+:global([data-started='true']) .gridMinor,
+:global([data-started='true']) .gridWeek {
+  animation-duration: var(--cd-grid-minor);
+  animation-delay: calc(var(--ct-chart-frame) + var(--cd-grid-major));
+}
+
+@keyframes grid-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Corner brackets: 12 x 12, two 1.5 px arms that draw from the corner. */
+.bracket {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+}
+
+.armX,
+.armY {
+  position: absolute;
+  background: var(--blue);
+}
+
+.armX {
+  width: 12px;
+  height: 1.5px;
+}
+
+.armY {
+  width: 1.5px;
+  height: 12px;
+}
+
+.topLeft {
+  top: 0;
+  left: 0;
+}
+
+.topRight {
+  top: 0;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.bottomLeft {
+  bottom: 0;
+  left: 0;
+  transform: scaleY(-1);
+}
+
+.bottomRight {
+  bottom: 0;
+  right: 0;
+  transform: scale(-1);
+}
+
+.armX,
+.armY {
+  top: 0;
+  left: 0;
+}
+
+/* Idle: each bracket dips to .6 and back, offset per corner (the inline animation-delay). */
+:global([data-idle='run']) .bracket {
+  animation-name: bracket-dip;
+  animation-duration: var(--loop-bracket-dip);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bracket-dip {
+  0%,
+  70%,
+  100% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.6;
+  }
+}
+
+/* Top ruler ticks and x-axis diamonds, one per week. */
+.tickAt {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 5px;
+  pointer-events: none;
+}
+
+.tick {
+  width: 1px;
+  height: 5px;
+  background: var(--blue);
+  opacity: 0.55;
+}
+
+.diamondAt {
+  position: absolute;
+  top: 100%;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.diamond {
+  width: 5px;
+  height: 5px;
+  background: var(--blue);
+  opacity: 0.75;
+}
+
+/* Risk axis, in the 40 px left gutter. */
+.riskLabel {
+  position: absolute;
+  left: -8px;
+  transform: translate(-100%, -50%);
+}
+
+.riskTitle {
+  position: absolute;
+  left: -8px;
+  top: -14px;
+  transform: translate(-100%, -50%);
+  white-space: nowrap;
+  /* The axis titles sit in fixed gutters at the cell's edges, so they keep their size. */
+  --text-scale: 1;
+}
+
+/* Category axis, in the 92 px right gutter. */
+.categoryLabel {
+  position: absolute;
+  left: calc(100% + 68px);
+  transform: translate(0, -50%);
+}
+
+.categoryTick {
+  position: absolute;
+  left: calc(100% + 58px);
+  width: 6px;
+  height: 1px;
+}
+
+.categoryTickBar {
+  width: 6px;
+  height: 1px;
+  background: #7390c0;
+  opacity: 0.6;
+}
+
+.categoryAxis {
+  position: absolute;
+  left: calc(100% + 62px);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.categoryAxisLine {
+  width: 1px;
+  height: 100%;
+  background: #7390c0;
+  opacity: 0.35;
+}
+
+.categoryTitle {
+  position: absolute;
+  left: calc(100% + 58px);
+  top: -14px;
+  transform: translate(0, -50%);
+  white-space: nowrap;
+  --text-scale: 1;
+}
+
+/* The x strip under the plot. */
+.strip {
+  position: relative;
+  height: 24px;
+  margin: 4px 92px 0 40px;
+}
+
+.weekLabel {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.weekText {
+  white-space: nowrap;
+  transition: color var(--hover-ms);
+}
+
+/* The hovered week's label when the cadence gave it none: it covers its neighbours. */
+.weekExtra {
+  padding: 2px 4px;
+  background: rgba(8, 16, 34, 0.92);
+}
+
+.latestTag {
+  font-family: var(--mono);
+  font-size: calc(10px * var(--text-scale));
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--bright);
+  padding: 2px 6px;
+  white-space: nowrap;
+}

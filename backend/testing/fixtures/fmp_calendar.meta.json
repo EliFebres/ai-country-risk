@@ -1,0 +1,5 @@
+{
+  "source_url": "https://financialmodelingprep.com/stable/economic-calendar?from=2026-11-29&to=2026-12-13&apikey=REDACTED",
+  "fetched": "2026-11-29",
+  "trimmed": "kept 5 of 1151 events: two High and one Medium in the allowlist, one Low, one kept-impact event outside the allowlist"
+}

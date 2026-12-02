@@ -1,0 +1,148 @@
+/* The chart's SVG layer: band, area, spines, crosshair, glow pass, risk line.
+   --line-at and --latest-at are set on the svg, --at and --origin on each spine. */
+
+.layers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The line and the area are revealed left to right by a clip that grows with the line. */
+.reveal {
+  transform-box: fill-box;
+  transform-origin: 0 0;
+  transform: scaleX(0);
+}
+
+:global([data-started='true']) .reveal {
+  transform: none;
+  animation: layer-reveal var(--cd-line) linear var(--line-at) both;
+}
+
+/* The glow pass trails the line. */
+:global([data-started='true']) .revealGlow {
+  animation-delay: calc(var(--line-at) + var(--cd-glow-lag));
+}
+
+@keyframes layer-reveal {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.glow {
+  fill: none;
+  stroke: #9fc4ff;
+  stroke-width: 7;
+  stroke-opacity: 0.35;
+}
+
+.line {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* A spine grows from its risk point outward in both directions. */
+.spine {
+  transform-box: fill-box;
+  transform-origin: 50% var(--origin);
+  visibility: hidden;
+}
+
+:global([data-started='true']) .spine {
+  visibility: visible;
+  animation: spine-grow var(--cd-spine) var(--ease-enter) var(--at) both;
+}
+
+@keyframes spine-grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+
+/* Idle: the latest spine breathes. */
+:global([data-idle='run']) .spineLatest {
+  animation: spine-breath var(--loop-latest-spine) ease-in-out infinite;
+}
+
+@keyframes spine-breath {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.band {
+  visibility: hidden;
+}
+
+:global([data-started='true']) .band {
+  visibility: visible;
+  animation: layer-fade var(--cd-latest-glow) var(--ease-enter) var(--latest-at) both;
+}
+
+@keyframes layer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The crosshair draws from the latest point outward: left along the score, and down. */
+.cross {
+  stroke: #ffffff;
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  transform-box: fill-box;
+  visibility: hidden;
+}
+
+.crossH {
+  transform-origin: 100% 50%;
+}
+
+.crossV {
+  transform-origin: 50% 0;
+}
+
+:global([data-started='true']) .cross {
+  visibility: visible;
+  animation: cross-draw-h var(--cd-crosshair) var(--ease-enter) var(--latest-at) both;
+}
+
+:global([data-started='true']) .crossV {
+  animation-name: cross-draw-v;
+}
+
+@keyframes cross-draw-h {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes cross-draw-v {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Idle: the dashes march toward the latest point (one 7 unit period every 6 s). */
+:global([data-idle='run']) .cross {
+  animation: cross-march var(--loop-crosshair-march) linear infinite;
+}
+
+@keyframes cross-march {
+  to {
+    stroke-dashoffset: -7;
+  }
+}

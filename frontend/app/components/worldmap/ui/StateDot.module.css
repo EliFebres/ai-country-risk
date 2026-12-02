@@ -1,0 +1,22 @@
+/* A risk state dot and its label. --state is the state's color. */
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--state);
+  flex: none;
+  opacity: 0.4;
+  transition: opacity 300ms, box-shadow 300ms;
+}
+
+.state[data-lit='true'] .dot {
+  opacity: 1;
+  box-shadow: 0 0 6px var(--state);
+}

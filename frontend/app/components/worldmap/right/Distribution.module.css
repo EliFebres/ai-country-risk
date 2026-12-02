@@ -1,0 +1,187 @@
+/* --at is the block's moment in the load sequence, --i an element's place in its stagger. */
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 2px;
+  opacity: 0;
+}
+
+.block[data-started='true'] {
+  opacity: 1;
+  transition: opacity var(--d-fade-in) linear var(--at);
+}
+
+.strip {
+  position: relative;
+  height: 26px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+/* One tick per country; animating `left` is cheap on a 1 px absolute element. */
+.tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 12px;
+  opacity: 0.75;
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: left var(--d-update) var(--ease-count), background-color var(--d-color-fade) linear;
+}
+
+.block[data-started='true'] .tick {
+  transform: none;
+  animation: tick-rise var(--d-tick-rise) var(--ease-enter) calc(var(--at) + var(--i) * var(--stagger-tick)) backwards;
+}
+
+@keyframes tick-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* The mean drops in after one tick stagger per rated country (`--ticks`) and glides on updates. */
+.mean {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  opacity: 0;
+  transition: left var(--d-update) var(--ease-count);
+}
+
+.block[data-started='true'] .mean {
+  opacity: 1;
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + var(--ticks) * var(--stagger-tick)) backwards;
+}
+
+@keyframes mean-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.meanLine {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  height: 26px;
+  background: var(--white);
+  box-shadow: 0 0 6px var(--white);
+}
+
+/* Idle: the glow breathes with the sparkline dots. */
+.meanGlow {
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 0 10px var(--white);
+  opacity: 0;
+}
+
+:global([data-idle='run']) .meanGlow {
+  animation: glow-breath 2s ease-in-out infinite;
+}
+
+.meanLabel {
+  position: absolute;
+  left: 0;
+  top: -2px;
+  transform: translateX(-50%);
+}
+
+/* The selected country's line, between tick and mean height so all three stay readable. */
+.selected {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  opacity: 0;
+  transition: left var(--d-update) var(--ease-count);
+}
+
+.block[data-started='true'] .selected {
+  opacity: 1;
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter) calc(var(--at) + var(--ticks) * var(--stagger-tick)) backwards;
+}
+
+.selectedLine {
+  position: absolute;
+  left: -1px;
+  bottom: 0;
+  width: 2px;
+  height: 20px;
+  background: var(--blue);
+  box-shadow: 0 0 6px var(--blue);
+}
+
+.selectedLabel {
+  position: absolute;
+  top: 4px;
+  line-height: 1;
+}
+
+.selected[data-label='right'] .selectedLabel {
+  left: 4px;
+}
+
+.selected[data-label='left'] .selectedLabel {
+  right: 4px;
+}
+
+.spread {
+  display: flex;
+  justify-content: space-between;
+}
+
+.count {
+  transition: color var(--d-color-fade) linear;
+}
+
+/* Three segments sized by their band counts; flex-grow tweens their shares on updates. */
+.bandBar {
+  position: relative;
+  display: flex;
+  height: 8px;
+  gap: 2px;
+}
+
+/* A caret at the selected country's rank; the band bar is that same ranking split by band. */
+.caret {
+  position: absolute;
+  top: calc(100% + 1px);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 4px solid var(--blue);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 3px var(--blue));
+  transition: left var(--d-update) var(--ease-count);
+}
+
+.block[data-started='true'] .caret {
+  animation: mean-drop var(--d-mean-drop) var(--ease-enter)
+    calc(var(--at) + var(--ticks) * var(--stagger-tick) + 3 * var(--stagger-band-segment)) backwards;
+}
+
+.segment {
+  flex-basis: 0;
+  opacity: 0.8;
+  transform-origin: 0 50%;
+  transition: flex-grow var(--d-bar) var(--ease-count);
+}
+
+.block[data-started='true'] .segment {
+  animation: segment-grow var(--d-bar) var(--ease-count)
+    calc(var(--at) + var(--ticks) * var(--stagger-tick) + var(--i) * var(--stagger-band-segment)) backwards;
+}
+
+@keyframes segment-grow {
+  from {
+    transform: scaleX(0);
+  }
+}

@@ -1,0 +1,40 @@
+/* A score row: the big number and captions left, a sparkline right.
+   Shared by the risk rating (left sidebar) and the global risk score (right sidebar). */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.figures {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+
+.scoreRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* The 40 px display number. */
+.score {
+  font-family: var(--ui);
+  font-size: calc(40px * var(--text-scale));
+  font-weight: 600;
+  line-height: 0.9;
+  color: var(--bright);
+}
+
+.delta {
+  padding-top: 2px;
+}
+
+.spark {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+}

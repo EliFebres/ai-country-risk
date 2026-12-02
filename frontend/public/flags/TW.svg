@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="600" viewBox="-60 -40 240 160">
+<rect fill="#fe0000" x="-60" y="-40" width="240" height="160"/>
+<rect fill="#000095" x="-60" y="-40" width="120" height="80"/>
+<path id="r" fill="#fff" d="M8,0 0,30-8,0 0,-30zM0,8 30,0 0,-8-30,0z"/>
+<use xlink:href="#r" transform="rotate(30)"/>
+<use xlink:href="#r" transform="rotate(60)"/>
+<circle fill="#000095" r="17"/>
+<circle fill="#fff" r="15"/>
+</svg>

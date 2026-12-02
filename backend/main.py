@@ -1,572 +1,244 @@
-import os
-import sys
+"""The one executable.
+
+    python -m backend.main etl              # the weekly ETL
+    python -m backend.main prices           # the live-prices poll loop (--once for a single tick)
+    python -m backend.main run              # the supervisor: both, one process
+    python -m backend.main forecast-report  # the forecast ledger (also: bootstrap, report, forecast-export)
+    python -m backend.main replay ...       # stored weeks through another model (--help for the flags)
+    python -m backend.main benchmark ...    # a candidate model against the stored references (costs money)
+    python -m backend.main backup           # every table to CSV, read-only (also: audit, week-report, readonly-role)
+
+Argument parsing and dispatch only: each command is a row in `COMMANDS` and `FLAGS`, its handler
+imported by name only once chosen. Every command but `benchmark` first prints the command, the
+project root and the database it resolved (password stripped), after loading and checking backend/.env.
+"""
+
+from __future__ import annotations
+
+import argparse
 import pathlib
-import requests
+import sys
+from collections.abc import Callable
+from importlib import import_module
+from typing import Any, NamedTuple
 
-from typing import List, Dict, Tuple
-from collections import defaultdict
-from datetime import datetime, timezone, timedelta
+# --- Make "backend/" importable ----------------------------------------------
+# The repo root must be on sys.path before the first backend.* import (a PEP 420 namespace
+# package), so this duplicates util/paths.py, which an invariant test checks it agrees with.
+_REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-# --- Resolve project root so "backend/" is importable ------------------------
-project_root = pathlib.Path.cwd().resolve()
-while not (project_root / "backend").is_dir():
-    if project_root.parent == project_root:
-        raise RuntimeError("Could not find project root containing 'backend/'")
-    project_root = project_root.parent
-
-if str(project_root) not in sys.path:
-    sys.path.insert(0, str(project_root))
-
-# --- Internal Imports -------------------------------------------
-from backend.utils import constants
-from backend.utils import data_retrieval
-from backend.utils.ai import langchain_llm
-from backend.utils.ai import calendar_ranker
-from backend.utils.ai import alerts_ranker
-from backend.utils.data_upsert import data_push
-from backend.utils.news_fetching import fetch_links
-from backend.utils.data_fetching import fetch_metrics
-from backend.utils.data_fetching import country_data_fetch
-from backend.utils.data_fetching import fmp_calendar_fetch
-from backend.utils.data_fetching import imf_macro_fetch
-from backend.utils.news_fetching.url_resolver import resolve_google_news_url
-from backend.utils.news_fetching.simple_scraper import get_article_assets
-from backend.utils.news_fetching.source_filter import is_blocked_url
-from backend.utils.news_fetching.advanced_scraper import scrape_one as crawlbase_scrape_one
-
-# --- Paths ------------------------------------------------------------------
-BACKEND_DIR    = project_root / "backend"
-PROCESSED_DATA = BACKEND_DIR / "data" / "wb_panel_wide"
+from backend.util import env, log, paths  # noqa: E402  (must follow the sys.path insert)
 
 
-# --- Helpers ----------------------------------------------------------------
-def _to_utc_iso(dt: datetime) -> str:
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+class Command(NamedTuple):
+    """One command: the module and function that handle it, and its help line."""
 
-def _crawlbase_token() -> str:
-    # Prefer JS token, then standard token
-    return os.getenv("CRAWLBASE_JS_TOKEN") or os.getenv("CRAWLBASE_TOKEN") or ""
+    module: str
+    function: str
+    help: str
 
-def _has_country_partition(root: pathlib.Path, iso2: str) -> bool:
-    """
-    Return True if a partition dir like country_code=XX exists and has at least one .parquet file.
-    """
-    part_dir = root / f"country_code={iso2}"
-    if not part_dir.is_dir():
-        return False
-    try:
-        return any(p.suffix == ".parquet" for p in part_dir.glob("*.parquet"))
-    except Exception:
-        return False
 
-def _parse_date_for_sort(date_str: str | None):
-    """Parse publication date for sorting. Returns datetime(1970-01-01) for invalid/missing dates."""
-    if not date_str:
-        return datetime(1970, 1, 1)
-    try:
-        # Try ISO (allow trailing Z)
-        return datetime.fromisoformat(date_str.replace('Z', '+00:00'))
-    except Exception:
-        pass
-    try:
-        # Try date-only
-        return datetime.strptime(date_str[:10], "%Y-%m-%d")
-    except Exception:
-        return datetime(1970, 1, 1)
+COMMANDS: dict[str, Command] = {
+    "etl": Command(
+        "backend.util.pipeline", "run_etl",
+        "run the weekly ETL once: panels, calendar, IMF, per-country scoring, alerts",
+    ),
+    "prices": Command(
+        "backend.data_fetching.prices_loop", "run_daemon",
+        "poll live market prices continuously (--once for a single tick)",
+    ),
+    "run": Command(
+        "backend.util.supervisor", "run_supervisor",
+        "the supervisor: prices continuously, the ETL when the data says it is due",
+    ),
+    "bootstrap": Command(
+        "backend.data_upsert.store", "ensure_schema",
+        "build an empty database into the full twelve-table schema",
+    ),
+    "report": Command(
+        "backend.llm.quality_report", "run_report",
+        "the weekly quality report: state per country, and what changed against its own history",
+    ),
+    "forecast-report": Command("backend.llm.forecast.report", "run_report",
+                               "the forecast ledger: grade matured outlooks, then hit rates, Brier, calibration, systematic errors"),
+    "forecast-export": Command("backend.llm.forecast.export", "run_export",
+                               "the matured outlooks with payloads and grades, as JSONL under backend/data/exports/"),
+    "replay": Command("backend.llm.replay", "run_replay",
+                      "re-score stored weeks through another model from the database alone, into snapshot_diagnostic"),
+    "backup": Command("backend.data_upsert.backup", "run_backup",
+                      "every table of the database to CSV under backend/data/backups/, read-only"),
+    "audit": Command("backend.data_upsert.audit", "run_audit",
+                     "does the record say what the code means: read-only checks, a JSON report under "
+                     "backend/data/reports/"),
+    "week-report": Command("backend.data_upsert.week_report", "run_week_report",
+                           "one week, every country, from the database, read-only: JSON and Markdown under "
+                           "backend/data/reports/"),
+    "readonly-role": Command("backend.data_upsert.readonly_role", "run_readonly_role",
+                             "the frontend's read-only role: create it (or rotate its password), prove what "
+                             "it cannot do, or read an outlook as it"),
+    "benchmark": Command("backend.benchmark.run", "run_benchmark",
+                         "a candidate model against the production instrument's stored references: the scorer "
+                         "on six frozen payloads, the gate on 60 hand-labelled articles; costs money, no database"),
+}
 
-def _score_article_relevance(article: Dict, country_name: str) -> float:
-    """
-    Score article relevance (0-1) based on title/summary content.
-    Higher = more relevant to geopolitical risk.
-    """
-    title = (article.get("title") or "").lower()
-    summary = (article.get("summary") or article.get("snippet") or "").lower()
-    text = f"{title} {summary}"
-    country_lower = country_name.lower()
+#: Commands that never open a database: no database is resolved or announced.
+NO_DATABASE = {"benchmark"}
 
-    # Must mention country (very small base if not, to allow backfill as absolute last resort)
-    if country_lower not in text:
-        return 0.1
+# Each command's flags, passed to its handler by name. A command absent here takes none.
+FLAGS: dict[str, list[tuple[str, dict[str, Any]]]] = {
+    "prices": [("--once", {"action": "store_true", "help": "run a single tick and exit, instead of looping"})],
+    "etl": [
+        ("--test-set", {"action": "store_true", "help": "run only the test-set countries (roster_mod.TEST_SET)"}),
+        ("--countries", {"nargs": "+", "metavar": "ISO2",
+                         "help": "run only these roster countries, e.g. to re-run one after a failure"}),
+        ("--dry-run", {"action": "store_true",
+                       "help": "run the week against a local stand-in seeded read-only from production; write one "
+                               "report per country under backend/data/reports/dry-run/<date>/, never the database"}),
+    ],
+    "backup": [("--label", {"default": "", "help": "added to the filenames, e.g. before-migration"})],
+    "audit": [
+        ("--label", {"default": "", "help": "names the report, audit_<label>.json; default today's UTC date"}),
+        ("--only", {"default": "", "help": "comma-separated check names, e.g. stamps,caches; default all"}),
+    ],
+    "week-report": [
+        ("run_date", {"help": "the run_date to report, YYYY-MM-DD"}),
+        ("--log", {"default": "", "help": "that day's run log, from which the story counts are read"}),
+    ],
+    "readonly-role": [
+        ("action", {"choices": ("create", "prove", "outlook"),
+                    "help": "create the role (printing a new login once, never storing it), prove what it "
+                            "cannot do, or read one country's outlook as it"}),
+        ("--rotate", {"action": "store_true", "help": "with create: set a new password and print the login once"}),
+        ("--iso2", {"default": "PT", "help": "with outlook: the country to read"}),
+    ],
+    "run": [("--once", {"action": "store_true",
+                        "help": "one tick, then exit: the form a daily scheduled task runs"})],
+    "replay": [
+        ("--model", {"required": True, "help": "the model id to replay through"}),
+        ("--params", {"default": "none", "help": "reasoning effort, or gpt4o for the legacy request shape"}),
+        ("--countries", {"nargs": "+", "required": True, "help": "ISO-2 codes"}),
+        ("--from", {"dest": "from_date", "required": True, "help": "first run_date, inclusive"}),
+        ("--to", {"dest": "to_date", "required": True, "help": "last run_date, inclusive"}),
+        ("--cap-usd", {"type": float, "default": 1.0, "help": "metered spend ceiling for the whole replay"}),
+        ("--role", {"choices": ("scorer", "gate"), "default": "scorer", "help": "which model's role is replayed"}),
+        ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
+        ("--kind", {"choices": ("replay", "rescore"), "default": "replay",
+                    "help": "the diagnostic kind written; rescore: the kind used when measuring a model switch"}),
+    ],
+    "benchmark": [
+        ("--model", {"required": True, "help": "the candidate model id (priced in util/usage.py)"}),
+        ("--effort", {"default": None, "help": "the scorer's reasoning effort (none, low, medium, high, xhigh, "
+                                               "max); unset sends no effort parameter"}),
+        ("--gate-effort", {"default": None, "help": "the gate's reasoning effort, if not --effort"}),
+        ("--cap-usd", {"type": float, "default": 1.0, "help": "refuse a projection above this; the meter holds it too"}),
+        ("--project-only", {"action": "store_true", "help": "print the cost projection and stop"}),
+    ],
+}
 
-    score = 0.3  # Base score for mentioning country
 
-    # HIGH relevance keywords (government/policy/economy/security)
-    high_keywords = [
-        'government', 'ministry', 'parliament', 'president', 'prime minister',
-        'central bank', 'interest rate', 'monetary policy', 'inflation', 'gdp',
-        'election', 'cabinet', 'policy', 'budget', 'fiscal', 'trade',
-        'military', 'defense', 'conflict', 'sanctions', 'war', 'coup', 'security'
-    ]
+def _resolve(command: str) -> Callable[..., Any]:
+    """Import a handler only once its command has been chosen, so one broken import stops nothing else."""
+    spec = COMMANDS[command]
+    return getattr(import_module(spec.module), spec.function)
 
-    # MEDIUM relevance keywords
-    medium_keywords = [
-        'economy', 'economic', 'finance', 'currency', 'debt', 'growth',
-        'minister', 'official', 'regulation', 'law', 'reform'
-    ]
 
-    # LOW relevance (noise - entertainment/sports)
-    noise_keywords = [
-        'sport', 'football', 'soccer', 'basketball', 'tennis', 'cricket',
-        'music', 'entertainment', 'celebrity', 'festival', 'award',
-        'movie', 'film', 'actor', 'singer', 'concert'
-    ]
-
-    high_count = sum(1 for kw in high_keywords if kw in text)
-    medium_count = sum(1 for kw in medium_keywords if kw in text)
-    noise_count = sum(1 for kw in noise_keywords if kw in text)
-
-    score += min(high_count * 0.15, 0.5)     # Up to +0.5 for high keywords
-    score += min(medium_count * 0.08, 0.2)   # Up to +0.2 for medium keywords
-    score -= noise_count * 0.2               # Penalty for noise
-
-    # Bonus for high keywords in the title
-    if any(kw in title for kw in high_keywords):
-        score += 0.15
-
-    return max(0.0, min(1.0, score))
-
-def _rank_ids_by(
-    ids: List[str],
-    items_by_id: Dict[str, Dict],
-    impact_map: Dict[str, float],
-) -> List[str]:
-    """
-    Rank a list of article IDs by:
-      1) impact DESC
-      2) published recency DESC
-      3) precomputed relevance_score DESC (if present)
-    """
-    def key_fn(aid: str) -> Tuple[float, datetime, float]:
-        it = items_by_id.get(aid, {})
-        impact = float(impact_map.get(aid, 0.0))
-        dt = _parse_date_for_sort(it.get("published"))
-        rel = float(it.get("relevance_score", 0.0))
-        return (impact, dt, rel)
-    return sorted(ids, key=key_fn, reverse=True)
-
-def _fetch_relevant_news(country_name: str, max_articles: int = 20) -> List[Dict]:
-    """
-    Fetch news via 4 queries:
-      - Broad catch-all (country only)
-      - Government/Political
-      - Economic/Central Bank
-      - Security/Military
-    Score by relevance and return up to max_articles. If the filtered set is < 3,
-    relax the threshold and fill from the broader pool to ensure >=3 when possible.
-    """
-    queries = [
-        # NEW: Broad catch-all to maximize recall; noise is filtered by scoring
-        f'"{country_name}"',
-
-        # Government/Political
-        f'"{country_name}" (government OR president OR prime minister OR parliament OR election OR cabinet OR coup OR protest)',
-
-        # Economic/Central Bank
-        f'"{country_name}" (central bank OR interest rate OR inflation OR GDP OR currency OR monetary policy OR IMF OR World Bank)',
-
-        # Security/Military
-        f'"{country_name}" (military OR defense OR conflict OR war OR attack OR sanctions OR security OR terrorism)',
-    ]
-
-    all_items: List[Dict] = []
-    seen_urls = set()
-
-    for query in queries:
-        items = fetch_links.gnews_rss(
-            query=query,
-            max_results=15,           # up to ~60 raw before de-dupe
-            expand=True,
-            extract_chars=24000,
-            build_summary=True,
-            summary_words=240,
-        )
-
-        for item in items:
-            url = item.get("link", "")
-            if url and url not in seen_urls:
-                seen_urls.add(url)
-                all_items.append(item)
-
-    # Score each article
-    for item in all_items:
-        item["relevance_score"] = _score_article_relevance(item, country_name)
-
-    # High-quality filter first
-    filtered = [it for it in all_items if it.get("relevance_score", 0) >= 0.3]
-    filtered.sort(key=lambda x: (x.get("relevance_score", 0.0), _parse_date_for_sort(x.get("published"))), reverse=True)
-
-    # If we have very few, relax threshold to ensure >=3 (if possible)
-    if len(filtered) < 3:
-        print(f"[{country_name}] Only {len(filtered)} high-relevance items (>=0.3). Relaxing threshold to ensure 3.")
-        relaxed = sorted(
-            all_items,
-            key=lambda x: (x.get("relevance_score", 0.0), _parse_date_for_sort(x.get("published"))),
-            reverse=True,
-        )
-        # Keep top 'max_articles', but ensure at least 3 if available
-        filtered = relaxed[:max(max_articles, 3)]
-
-    return filtered[:max_articles]
-
-def ensure_missing_country_panels(root: pathlib.Path,
-                                  indicators: dict,
-                                  start: int | None = None,
-                                  end: int | None = None) -> None:
-    """
-    Make sure every country in constants.COUNTRY_ROSTER has a partition under root.
-    Only (re)build and write partitions that are missing or empty.
-    """
-    root.mkdir(parents=True, exist_ok=True)
-
-    roster = constants.COUNTRY_ROSTER
-    iso3_by_iso2 = constants.ISO3_BY_ISO2
-
-    missing = []
-    for country in roster:
-        iso2 = str(country["iso2"]).strip()
-        if not iso2:
-            continue
-        if not _has_country_partition(root, iso2):
-            missing.append(iso2)
-
-    if not missing:
-        print(f"All {len(roster)} countries already have parquet partitions in {root}.")
-        return
-
-    print(f"Backfilling {len(missing)} missing panels → {missing}")
-    for iso2 in missing:
-        try:
-            panel = fetch_metrics.build_country_panel(
-                iso2,
-                indicators,
-                start=start,
-                end=end,
-                tidy_fetch=True,
-            )
-
-            # Merge non-WB indicators (e.g. Political Corruption Index from OWID)
-            panel = country_data_fetch.merge_extra_indicators(panel, iso2, iso3_by_iso2)
-
-            if panel is None or panel.empty:
-                print(f"[{iso2}] No rows for selected indicators — skipping write.")
-                continue
-
-            country_data_fetch.ingest_panel_wide(panel, iso2, root)
-            print(f"[{iso2}] Wrote panel with {panel.shape[0]} years × {panel.shape[1]} indicators.")
-        except Exception as e:
-            print(f"[{iso2}] ERROR while backfilling panel: {e}")
-
-# --- Main -------------------------------------------------------------------
-def main() -> None:
-    """Loop countries → payload → news → LLM score → enrich Top-3 images if missing → DB."""
-    print(f"=== AI Country Risk run started at {_to_utc_iso(datetime.now(timezone.utc))} UTC ===")
-
-    # 0) Ensure/Backfill panels per country (incremental, idempotent)
-    #    World Bank indicators are fetched per-country; non-WB indicators
-    #    (Political Corruption Index) are merged in via merge_extra_indicators.
-    ensure_missing_country_panels(
-        root=PROCESSED_DATA,
-        indicators=constants.INDICATORS,
-        start=None,
-        end=None,
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the parser: one subcommand per `COMMANDS` row, with its `FLAGS`."""
+    parser = argparse.ArgumentParser(
+        prog="python -m backend.main",
+        description="AI Country Risk backend. One executable, thirteen commands.",
     )
+    subparsers = parser.add_subparsers(dest="command", metavar="command", required=True)
+    for name, spec in COMMANDS.items():
+        sub = subparsers.add_parser(name, help=spec.help, description=spec.help)
+        for flag, options in FLAGS.get(name, ()):
+            sub.add_argument(flag, **options)
+    return parser
 
-    # 0b) Economic calendar (FMP) for the front-end Econ Calendar pane. Guarded
-    #     so a calendar failure never aborts the country/risk loop below.
-    try:
-        events = fmp_calendar_fetch.fetch_economic_calendar()
-        if events:
-            # AI-rank the next-14-day subset by importance to investors (US-tilted).
-            # Failure here must not block the upsert, so it is guarded separately.
-            cutoff = datetime.now(timezone.utc) + timedelta(days=constants.CAL_RANK_HORIZON_DAYS)
-            subset = [ev for ev in events if ev["event_time"] <= cutoff]
-            for i, ev in enumerate(subset, start=1):
-                ev["_rank_id"] = f"e{i}"
-            try:
-                scores = calendar_ranker.rank_calendar_events(subset)
-                scored_at = datetime.now(timezone.utc)
-                for ev in subset:
-                    s = scores.get(ev.get("_rank_id"))
-                    if s:
-                        ev["ai_importance"] = s.get("importance")
-                        ev["ai_rationale"]  = s.get("rationale")
-                        ev["ai_scored_at"]  = scored_at
-                print(f"[econ-calendar] AI-ranked {len(scores)}/{len(subset)} next-14d events")
-            except Exception as rank_err:
-                print(f"[econ-calendar] ranking ERROR: {rank_err}")
 
-            data_push.upsert_economic_events(events)
-            print(f"[econ-calendar] upserted {len(events)} events")
-        else:
-            print("[econ-calendar] no events fetched (skipping upsert)")
-    except Exception as e:
-        print(f"[econ-calendar] ERROR: {e}")
+def main(argv: list[str] | None = None) -> None:
+    """Parse the command line, check the environment, and run the chosen command's handler.
 
-    # 0c) Refresh fast-moving indicators (Inflation) from the IMF at monthly
-    #     frequency into `recent_indicator`. World Bank values are annual and lag
-    #     1–2 years; the front-end prefers this fresher value and falls back to the
-    #     WB annual one when a country has no IMF observation. Guarded per-country
-    #     so an IMF gap or outage never blocks the risk loop below.
-    if constants.IMF_RECENT_INDICATORS:
-        refreshed = 0
-        for c in constants.COUNTRY_ROSTER:
-            try:
-                recent = imf_macro_fetch.fetch_recent_indicators(c["iso3"])
-                if recent:
-                    data_push.upsert_recent_indicators(c["iso2"], recent)
-                    refreshed += 1
-            except Exception as e:
-                print(f"[imf-refresh] {c['iso2']} ERROR: {e}")
-        print(f"[imf-refresh] refreshed {refreshed}/{len(constants.COUNTRY_ROSTER)} countries")
+    Args:
+        argv: The arguments after the program name; None reads `sys.argv`.
 
-    # Map "Country_Name" → "iso2" from the hardcoded roster
-    country_map = {c["name"]: c["iso2"] for c in constants.COUNTRY_ROSTER}
+    Raises:
+        SystemExit: On a usage error, a missing required key, or a `run` that exits non-zero.
+    """
+    env.utf8_console()
+    # The one logging setup (util/log.py); nowhere else configures logging.
+    log.configure()
+    args = _build_parser().parse_args(argv)
 
-    # Pool every country's Top-3 articles for the post-loop global alert ranking.
-    global_alert_pool: List[Dict] = []
+    # Load, validate and announce before the handler is imported, so a missing key is named first.
+    env.load()
+    env.require(args.command)
+    if args.command not in NO_DATABASE:
+        env.announce(args.command, paths.PROJECT_ROOT)
 
-    for country_name, iso2 in country_map.items():
-        try:
-            # 1) Macro payload (pretty, JSON-serializable). ALL_INDICATORS adds
-            #    the merged non-WB indicators (Political Corruption Index) so they
-            #    reach both the LLM payload and the DB upsert.
-            payload = data_retrieval.prepare_llm_payload_pretty(
-                country_iso=iso2,
-                indicators=constants.ALL_INDICATORS,
-                since=2015,
-                lookback=10,
-                deltas=(1, 5),
-            )
+    options = {k: v for k, v in vars(args).items() if k != "command"}
+    if args.command == "etl":
+        dry = options.pop("dry_run")
+        options = {"only": etl_selection(options.pop("test_set"), options.pop("countries"))}
+        options = {k: v for k, v in options.items() if v}
+        if dry:
+            from backend.util import dry_run
 
-            # 2) Fetch relevant news using multi-query strategy with relevance filtering (+ BROAD query)
-            items = _fetch_relevant_news(country_name or iso2, max_articles=20)
+            dry_run.run(**options)
+            return
+    result = _resolve(args.command)(**options)
+    if args.command == "bootstrap":
+        print_bootstrap(result)
+    if args.command == "run" and isinstance(result, int) and result:
+        sys.exit(result)
 
-            if items:
-                avg_rel = sum(it.get("relevance_score", 0) for it in items) / len(items)
-                print(f"[{iso2}] Fetched {len(items)} articles (avg relevance: {avg_rel:.2f})")
 
-            # --- Resolve and do light enrichment using ONLY the simple scraper ---
-            with requests.Session() as _sess:
-                # a) Replace news.google.com wrappers with publisher URLs
-                for it in items:
-                    link = it.get("link")
-                    if isinstance(link, str) and "news.google.com" in link:
-                        it["link"] = resolve_google_news_url(link, session=_sess)
+def etl_selection(test_set: bool, countries: list[str] | None) -> list[str] | None:
+    """Return the `only` list for `etl`, or None for the whole roster.
 
-                # a2) Defense-in-depth: drop denylisted sources now that links are
-                #     resolved, in case a wrapper couldn't be resolved earlier.
-                before = len(items)
-                items = [it for it in items if not is_blocked_url(it.get("link"))]
-                removed = before - len(items)
-                if removed:
-                    print(f"[{iso2}] Blocked {removed} article(s) from denylisted sources.")
+    An unknown code is refused, since `run_etl` would otherwise run nothing and exit cleanly.
 
-                # b) Ensure summary/content and thumbnail (simple scraper, single GET)
-                for it in items:
-                    link = it.get("link")
-                    if not isinstance(link, str) or not link.startswith("http"):
-                        continue
+    Args:
+        test_set: `--test-set`: the roster's `TEST_SET`.
+        countries: `--countries`: ISO-2 codes in any case, or None.
 
-                    cur_sum = (it.get("summary") or "").strip()
-                    source  = (it.get("source")  or "").strip()
-                    need_summary = (not cur_sum) or (len(cur_sum.split()) < 8) or (cur_sum.lower() == source.lower())
-                    need_image = not it.get("image")
+    Returns:
+        The upper-cased codes, `TEST_SET`, or None when neither flag was given.
 
-                    if need_summary or need_image:
-                        thumb, summary, full_text = get_article_assets(link, session=_sess, max_words=160)
-                        if need_summary and summary:
-                            it["summary"] = summary
-                        if full_text:
-                            it["content"] = full_text[:24000]
-                        if need_image and thumb:
-                            it["image"] = thumb
+    Raises:
+        SystemExit: If both flags are given, or a code is not in the roster.
+    """
+    from backend.util import roster as roster_mod
 
-            # Assign stable ids ("a1","a2",...)
-            for i, it in enumerate(items, start=1):
-                it["id"] = f"a{i}"
+    if test_set and countries:
+        raise SystemExit("etl: --test-set and --countries are exclusive")
+    if test_set:
+        return list(roster_mod.TEST_SET)
+    if not countries:
+        return None
+    roster = {c["iso2"] for c in roster_mod.COUNTRY_ROSTER}
+    wanted = [c.upper() for c in countries]
+    unknown = [c for c in wanted if c not in roster]
+    if unknown:
+        raise SystemExit(f"etl: not in the roster: {', '.join(unknown)}")
+    return wanted
 
-            # 3) LLM scoring
-            llm_output = langchain_llm.country_llm_score(
-                country_display=country_name,
-                payload=payload,
-                articles=items,
-                model="gpt-4o-2024-08-06",
-                seed=42,
-            )
 
-            # 4) Rank and select Top-3 using AI's TOPIC CLUSTERING, with guaranteed length=3
-            try:
-                # Build maps from AI output
-                article_scores = llm_output.get("news_article_scores") or []
-                imp_map: Dict[str, float] = {}
-                topic_map: Dict[str, str] = {}  # article_id -> topic_group
+def print_bootstrap(present: dict[str, bool]) -> None:
+    """Print what bootstrap verified: each table, then the drift check.
 
-                for e in article_scores:
-                    if not isinstance(e, dict):
-                        continue
-                    aid = e.get("id", "")
-                    if not aid:
-                        continue
-                    try:
-                        imp_map[aid] = float(e.get("impact", 0.0))
-                    except (ValueError, TypeError):
-                        imp_map[aid] = 0.0
-                    topic_map[aid] = e.get("topic_group", "unknown")
-            except Exception:
-                imp_map = {}
-                topic_map = {}
+    Args:
+        present: Table name to whether it was verified, as `store.ensure_schema` returns it.
+    """
+    from backend.data_upsert import store
 
-            items_by_id = {it.get("id"): it for it in items if isinstance(it, dict) and it.get("id")}
-
-            def ensure_top_three(
-                items_by_id: Dict[str, Dict],
-                imp_map: Dict[str, float],
-                topic_map: Dict[str, str] | None,
-            ) -> List[str]:
-                # If we have impact but no topic info, just impact-rank fallback.
-                if not items_by_id:
-                    return []
-
-                all_ids = list(items_by_id.keys())
-
-                # If we have some impact scores, fill missing ones with 0.0 so ranking is stable
-                if imp_map:
-                    for aid in all_ids:
-                        imp_map.setdefault(aid, 0.0)
-
-                # Prefer topic representatives ONLY if we have >=3 distinct topics
-                if topic_map:
-                    topics = defaultdict(list)
-                    for aid, tg in topic_map.items():
-                        if aid in items_by_id:  # ensure exists
-                            topics[tg].append(aid)
-
-                    topic_reps: List[Tuple[str, float, str]] = []
-                    for tg, ids in topics.items():
-                        # Best in topic by (impact, recency, relevance)
-                        best = _rank_ids_by(ids, items_by_id, imp_map)[0] if ids else None
-                        if best:
-                            topic_reps.append((best, imp_map.get(best, 0.0), tg))
-
-                    topic_reps.sort(key=lambda t: t[1], reverse=True)
-                    distinct_topic_count = len(topics)
-
-                    if distinct_topic_count >= 3:
-                        top_ids = [aid for aid, _, _ in topic_reps[:3]]
-                        print(f"[{iso2}] AI identified {distinct_topic_count} topics (used 1/article).")
-                        return top_ids
-
-                    # If topics <=2, still use the best representative(s) then fill to 3
-                    chosen = [aid for aid, _, _ in topic_reps[:3]]  # at most 2 here typically
-                    remaining = [aid for aid in all_ids if aid not in chosen]
-                    # Rank remaining by (impact, recency, relevance) and fill
-                    ranked_remaining = _rank_ids_by(remaining, items_by_id, imp_map)
-                    needed = 3 - len(chosen)
-                    chosen += ranked_remaining[:max(0, needed)]
-                    print(f"[{iso2}] Only {distinct_topic_count} topic(s). Backfilled to 3 with best remaining.")
-                    return chosen[:3]
-
-                # No topic map at all → fall back to global ranking by impact/recency/relevance
-                ranked = _rank_ids_by(all_ids, items_by_id, imp_map)
-                return ranked[:3]
-
-            # Main selection path
-            if imp_map:
-                top_ids = ensure_top_three(items_by_id, imp_map, topic_map or {})
-            else:
-                # No impact from LLM (edge), fall back to relevance+recency from fetch stage
-                ranked_ids = sorted(
-                    items_by_id.keys(),
-                    key=lambda iid: (
-                        items_by_id[iid].get("relevance_score", 0.0),
-                        _parse_date_for_sort(items_by_id[iid].get("published")),
-                    ),
-                    reverse=True,
-                )
-                top_ids = ranked_ids[:3]
-                print(f"[{iso2}] No LLM impacts. Used relevance+recency fallback.")
-
-            # 5) Enrich ONLY the Top-3 with missing images using the advanced scraper
-            cb_token = _crawlbase_token()
-            if cb_token:
-                for iid in top_ids:
-                    it = items_by_id.get(iid)
-                    if not it:
-                        continue
-                    if it.get("image"):  # only if image is missing
-                        continue
-                    link = it.get("link") or ""
-                    if not isinstance(link, str) or not link.startswith("http"):
-                        continue
-
-                    rec = crawlbase_scrape_one(link, cb_token, respect_robots=True)
-                    if rec.get("error") or rec.get("skipped"):
-                        continue
-                    # Fill image if Crawlbase found one
-                    if rec.get("image_url"):
-                        it["image"] = rec["image_url"]
-                    # Backfill published if missing
-                    if (not it.get("published")) and rec.get("published_at"):
-                        it["published"] = rec["published_at"]
-
-            # 6) Build Top-3 payload AFTER enrichment
-            top_articles = []
-            for r, iid in enumerate(top_ids, start=1):
-                it = items_by_id.get(iid, {})
-                try:
-                    impact = float(imp_map.get(iid, 0.0))
-                except Exception:
-                    impact = None
-
-                top_articles.append({
-                    "rank": r,
-                    "id": it.get("id"),
-                    "url": it.get("link") or "",
-                    "title": it.get("title") or "",
-                    "source": it.get("source") or "",
-                    "published_at": it.get("published") or None,
-                    "impact": float(impact) if impact is not None else None,
-                    "summary": it.get("summary") or it.get("snippet") or "",
-                    "image": it.get("image"),
-                })
-
-            # 6b) Add this country's Top-3 to the global alert pool (ranked after the loop)
-            for a in top_articles:
-                global_alert_pool.append({**a, "country_iso2": iso2, "country_name": country_name})
-
-            # 7) Upsert to DB
-            data_push.upsert_snapshot(
-                {**payload, "llm_output": llm_output, "top_articles": top_articles},
-                country_name=country_name
-            )
-
-            # Optional progress print
-            sc = llm_output.get("score")
-            print(f"[{iso2}] score={sc}")
-            print(f"article_url: {[a['url'] for a in top_articles]}")
-            print(f"img_url: {[a['image'] for a in top_articles]}")
-
-        except Exception as e:
-            print(f"[{iso2}] ERROR: {e}")
-
-    # 8) Global news alerts: rank the pooled Top-3 articles by importance to the
-    #    global economy and persist the top-N. Guarded so a failure here never
-    #    affects the per-country snapshots already written above.
-    try:
-        ranked_alerts = alerts_ranker.rank_global_alerts(global_alert_pool)
-        if ranked_alerts:
-            data_push.upsert_news_alerts(
-                ranked_alerts, as_of=datetime.now(timezone.utc).date()
-            )
-            print(f"[alerts] ranked {len(ranked_alerts)}/{len(global_alert_pool)} pooled articles, stored {len(ranked_alerts)}")
-        else:
-            print(f"[alerts] no alerts ranked from {len(global_alert_pool)} pooled articles (skipping upsert)")
-    except Exception as e:
-        print(f"[alerts] ERROR: {e}")
-
-    print(f"=== Run finished at {_to_utc_iso(datetime.now(timezone.utc))} UTC ===")
+    print(f"[bootstrap] {sum(present.values())}/{len(present)} tables present")
+    for name, ok in present.items():
+        print(f"  {name:<26} verify={ok}")
+    drifted = store.schema_drift()
+    print("[bootstrap] drift: clean" if not drifted else f"[bootstrap] drift: {drifted}")
 
 
 if __name__ == "__main__":

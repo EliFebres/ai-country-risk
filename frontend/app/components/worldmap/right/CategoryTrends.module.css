@@ -1,0 +1,103 @@
+/* --at is the block's moment in the load sequence, --i the row, --level the bar's 0..1 fill. */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+}
+
+.rows[data-started='true'] .row {
+  opacity: 1;
+  transition: opacity var(--d-category-row) linear calc(var(--at) + var(--i) * var(--stagger-row));
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 92px;
+  flex: none;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  background: var(--track);
+}
+
+/* The fill is as wide as the track and scaled to its level, so it animates as a transform. */
+.fill {
+  position: absolute;
+  inset: 0;
+  opacity: 0.8;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.rows[data-started='true'] .fill {
+  transform: scaleX(var(--level));
+  /* Update: from the previous width. Load: from zero, in the row's turn. */
+  transition: transform var(--d-bar) var(--ease-count);
+  animation: fill-grow var(--d-bar) var(--ease-count) calc(var(--at) + var(--i) * var(--stagger-row)) backwards;
+}
+
+@keyframes fill-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The selected country's own level, in the Distribution's selection color; it appears after the bars grow. */
+.pick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--blue);
+  box-shadow: 0 0 6px var(--blue);
+  opacity: 0;
+  transition: left var(--d-update) var(--ease-count);
+}
+
+.rows[data-started='true'] .pick {
+  opacity: 1;
+  animation: pick-in var(--d-mean-drop) var(--ease-enter)
+    calc(var(--at) + var(--i) * var(--stagger-row) + var(--d-bar)) backwards;
+}
+
+@keyframes pick-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+.pickLabel {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  line-height: 1;
+}
+
+.level {
+  flex: none;
+  width: 22px;
+  text-align: right;
+}
+
+.move {
+  flex: none;
+  width: 34px;
+  text-align: right;
+}

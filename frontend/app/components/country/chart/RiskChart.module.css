@@ -1,0 +1,73 @@
+/* The chart cell's three parts (top row, plot block, legend). */
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.plotBlock {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-top: 10px;
+}
+
+/* The 40 px left margin holds the risk axis, the 92 px right margin the category axis. */
+.plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 18px 92px 0 40px;
+}
+
+/* Idle: a faint vertical line sweeps the plot left to right, 2 s of every 14. */
+.scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.scan::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(159, 196, 255, 0.18), transparent);
+}
+
+:global([data-idle='run']) .scan {
+  animation: scan-sweep var(--loop-scan-every) linear infinite;
+}
+
+/* 2 s of travel in a 14 s cycle is its first seventh. */
+@keyframes scan-sweep {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  14.28% {
+    opacity: 1;
+    transform: translateX(100%);
+  }
+  14.3%,
+  100% {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}

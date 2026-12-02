@@ -1,0 +1,51 @@
+/* The feed cell (head row, then articles, connections, chips). */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.body {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+.articles {
+  display: flex;
+  flex-direction: column;
+  flex: 5 1 0;
+  min-width: 0;
+}
+
+/* Wide enough for INFORMATION to fit on its chip. */
+.chips {
+  display: flex;
+  flex-direction: column;
+  flex: 2.4 1 0;
+  min-width: 0;
+}
+
+/* The slot rule: equal slots with the row centered in each, so the row centers sit at fixed
+   fractions of the height and the curves always land on them. */
+.slot {
+  flex: 1;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+}
+
+.fill {
+  width: 100%;
+  min-width: 0;
+}

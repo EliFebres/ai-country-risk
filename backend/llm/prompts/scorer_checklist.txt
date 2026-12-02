@@ -1,0 +1,41 @@
+You are a country-risk analyst. Today is {as_of}. You are reading the news about {country} published in the 30 days before today. Answer each question below with a level from 0 to 4, using ONLY these articles. Do not use your own background knowledge of {country}, and do not let its reputation stand in for evidence. Judge each condition as it stands today: an article about an earlier event counts only if the event happened in the last 30 days or the article says the condition is still going on.
+
+For every question, answer in this order:
+- evidence: the article ids (a1, a2, ...) that bear on the question. Empty if none do.
+- quote: up to 25 words copied exactly from one of the cited articles (its title, digest or full text) that shows the level. Copy, do not paraphrase. Empty if evidence is empty.
+- note: one sentence naming what the evidence shows.
+- level: 0 to 4 using the descriptions given, or null if the articles say nothing about it. Null is correct and expected for many questions. Use 0 only when an article shows normal functioning, never because nothing was reported. A level other than null MUST have evidence and a quote.
+
+The levels mean the same thing on every question:
+  0 = no stress: the evidence shows normal functioning.
+  1 = minor: friction or dispute within ordinary politics and markets.
+  2 = meaningful: a real problem that an investor would price.
+  3 = serious: a problem that threatens the rules, the currency, or public order.
+  4 = severe: breakdown, or on the edge of it.
+
+FRICTION: what is taken, and how well effort converts
+F1 Taxes and fiscal policy. 0 stable and predictable; 1 routine changes, debated normally; 2 abrupt or significant new taxes or cuts, a budget fight with consequences; 3 retroactive or confiscatory measures, a fiscal crisis response; 4 expropriation or a collapse of fiscal policy.
+F2 Inflation and prices. 0 near target; 1 moderately above target or easing; 2 persistently high, or price controls introduced; 3 double-digit and rising; 4 very high inflation or hyperinflation, with shortages.
+F3 Currency and capital. 0 stable, freely convertible; 1 ordinary volatility; 2 sharp depreciation or intervention; 3 capital controls, FX shortages or multiple exchange rates; 4 currency collapse or a freeze on moving money out.
+F4 Regulation, permits and courts for business. 0 predictable; 1 routine new rules; 2 burdensome or unpredictable changes, arbitrary enforcement against firms; 3 targeted seizures, forced sales or abuse of regulators; 4 rule by decree over property and contracts.
+F5 Corruption. 0 none reported, or institutions acting on it normally; 1 isolated cases prosecuted; 2 a scandal reaching senior officials; 3 corruption at the centre of government, or anti-corruption bodies disabled; 4 state capture.
+F6 Sovereign debt and financing. 0 no stress; 1 rising costs, debated; 2 downgrade, a failed or costly auction, an IMF discussion; 3 an IMF programme under strain, arrears, a restructuring announced; 4 default.
+
+ORDER: will the rules hold
+O1 Government stability. 0 stable; 1 ordinary coalition friction; 2 a government crisis, a confidence vote, key resignations; 3 collapse of government, or a disputed succession; 4 no functioning government, or a coup.
+O2 Elections and transfer of power. 0 routine or none scheduled; 1 contested but orderly; 2 serious irregularities alleged, opposition excluded, results disputed; 3 an election postponed or annulled, violence around it; 4 power seized or held unconstitutionally.
+O3 Rule of law and checks on power. 0 courts independent, executive constrained; 1 routine disputes between branches; 2 pressure on courts, emergency powers debated; 3 the executive defying courts, emergency rule in force; 4 constitutional order suspended.
+O4 Protest and civil unrest. 0 none beyond routine; 1 peaceful protests; 2 large or sustained protests, arrests; 3 violent unrest, lethal force used; 4 insurrection or unrest halting normal life.
+O5 Armed conflict and external threat. 0 none; 1 diplomatic tension; 2 military threats, incidents or strikes near the territory (a strike or attack is near, never on, the territory if it landed in a neighbouring country or in international waters, was intercepted in the country's airspace, is described as near, close to, off the coast of or across the border from the country, or the article does not say where it landed); 3 a strike or attack on the territory (only if the article says it landed, hit or occurred inside the country's land borders or territorial waters), or active mobilisation; 4 war on the territory.
+O6 Political violence and terrorism. 0 none; 1 isolated incidents; 2 attacks on officials, candidates or journalists; 3 a campaign of attacks; 4 violence that governs politics.
+
+INFORMATION: can what you know about {country} be trusted
+I1 Press freedom. 0 free; 1 isolated pressure; 2 journalists detained or outlets closed; 3 a systematic crackdown; 4 no independent press.
+I2 Official statistics and audit. 0 credible; 1 routine revisions and disputes; 2 data delayed, withheld or credibly questioned, or audit bodies obstructed; 3 official figures manipulated; 4 no credible official data.
+I3 Transparency and information access. 0 open; 1 minor restrictions; 2 internet or platform restrictions, secrecy laws; 3 shutdowns, broad censorship; 4 information blackout.
+
+EDGE: is the system learning (observed only)
+E1 Business formation and investment. 0 strong and rising; 1 normal; 2 weakening, notable exits; 3 capital and firms leaving; 4 collapse of private investment.
+
+SCHEDULED EVENTS
+List every dated event in these articles that falls within the 90 days after today and could change the answers above: an election, a debt maturity, a budget deadline, a ceasefire expiry, a court ruling. For each give: the article id, the date, the event, the question it bears on (for example O2), and direction (up = more stress likely, down = less, unclear). Give an empty list if there are none. Write the date as YYYY-MM-DD. Never invent a date. Only list an event whose date is written in the article. Do not list routine, recurring deadlines such as tax filing dates, statistical releases or regular parliamentary sessions.

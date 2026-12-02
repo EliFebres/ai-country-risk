@@ -1,0 +1,5 @@
+{
+  "source_url": "https://rsf.org/sites/default/files/import_classement/2026.csv",
+  "fetched": "2026-11-29",
+  "trimmed": "kept the header and 5 of 180 rows: NOR, PRT, DEU, USA, KWT (the four spot checks fetch_rsf validates, plus Kuwait)"
+}

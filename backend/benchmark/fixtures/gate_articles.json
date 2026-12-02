@@ -1,0 +1,1030 @@
+{
+ "about": "Eli's 60 labelled gate articles (b01-b30 from blind-labels.csv + blind-labels-key.json, h01-h30 from blind-labels-v3.csv + blind-labels-v3-key.json), exported once from the dev database on 2026-11-29 through gate_eval.load_set (store.read_articles and digest_engine.cached_body_quality) under db.read_only(), before the dev database was retired. `item` is what relevance.classify reads: title, source, the stripped body's first 1500 characters as `text`, the abstract as `snippet`, the date and body_quality where a digest had judged the body. `truth` is the label collapsed to binary (structural and incident are relevant).",
+ "exported_at": "2026-11-29T20:26:55+00:00",
+ "source_database": "dev",
+ "body_input_chars": 1500,
+ "rows": [
+  {
+   "id": "b01",
+   "set": "v2",
+   "iso2": "PE",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "3cbb4258899e4fd6cb13e7750a0f4c64d7b4c73433f2c801245fc55ce1f20e72",
+   "body_chars": 1999,
+   "item": {
+    "title": "Shot dead the journalist and regional candidate Susy Aponte Polo during a rally in Peru - Demócrata",
+    "source": "Demócrata",
+    "text": "The journalist and aspiring regional governor Susy Isabel Aponte Polo has been shot dead this Saturday while participating in a campaign event in the city of Caraz, in the northwest of Peru, as confirmed by Peruvian authorities.\nThe attack occurred around 12:40 PM (local time) and also left a man injured by gunfire, who remains hospitalized. According to information from the Police, Aponte Polo died shortly after being transferred to the same medical center due to the severity of the injuries sustained.\nSecurity forces have arrested a Venezuelan citizen as the presumed responsible for the crime, who was found with a pistol during the operation. The suspect remains in police custody awaiting interrogation.\nWitnesses to the incident, cited by the RPP network, have reported that the attacker allegedly shot the candidate from behind, aiming for the head. For now, more details or the motive for the attack are unknown, although local media point to the possibility of a politically motivated attack to silence the journalist's voice.\nAponte Polo was known for her investigative work on corruption cases in the judicial sphere before making the leap to political life. Her murder has generated unanimous condemnation from institutions. Progressive Senator Ruth Luque has described the attack as \"very serious\" and has called for the identification of those responsible, while the National Jury of Elections (JNE) has requested clarification of what happened to ensure a \"peaceful electoral pro",
+    "snippet": "Demócrata",
+    "publisher_link": "https://www.democrata.es/en/international/shot-dead-the-journalist-and-regional-candidate-susy-aponte-polo-during-a-rally-in-peru/",
+    "page_published_at": "2026-09-20 01:50:37+00:00"
+   }
+  },
+  {
+   "id": "b02",
+   "set": "v2",
+   "iso2": "NZ",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "681165c952fb2dd26c6e0ec9fdf13da53d7f413854299d629e4a2ed53105185a",
+   "body_chars": 1847,
+   "item": {
+    "title": "Real estate agency fined $18k after six-year breach - NZ Herald",
+    "source": "NZ Herald",
+    "text": "During that time, the authority said it received no complaints about One Up Realty and identified no other compliance concerns.  \nThe authority said the agency had made numerous genuine attempts to appoint an auditor   without success.\nAccording to the authority’s decision, when an auditor conducted a retrospective audit, no irregularities were found in the handling of trust funds.  \nLast month, the agency was fined $18,000 after admitting a charge of reckless contravention of the Real Estate Agents Act 2008.\nThe authority’s chief executive, Belinda Moffat, said the case highlighted the critical importance of compliance with trust account audit regulations by real estate companies.\n“Real estate agencies handle significant client and customer funds in relation to property transactions. Trust account obligations exist for the protection of consumers and their funds,” Moffat said.\n“If trust accounts are not managed correctly, this could result in financial loss to consumers, reputational damage to the agency, and loss of trust and confidence in the industry as a whole.” \nShe said the tribunal’s decision served as a reminder that failure to comply with audit regulations relating to trust accounts is a serious breach that can have significant consequences, including consumer harm.\n“Agencies’ systems and practices must be fully compliant and company officers are responsible and accountable for ensuring that they remain so.”\nOne Up Realty was contacted for comment. \nCatherine Hutton",
+    "snippet": "NZ Herald",
+    "publisher_link": "https://www.nzherald.co.nz/nz/one-up-realty-fined-18000-after-six-year-trust-account-audit-breach/ITOJ2OGQCJHQ3EFGBKY5F6QTXE/",
+    "page_published_at": "2026-09-19 03:00:00+00:00"
+   }
+  },
+  {
+   "id": "b03",
+   "set": "v2",
+   "iso2": "HK",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "6d1742e59b18eb4e2a1241a9ee6f63b1408b5fb52396a19993aa1cd6ea4c8541",
+   "body_chars": 12000,
+   "item": {
+    "title": "Hong Kong Profits Tax Filing Guide 2026: Deadlines, Requirements and Preparation - China Briefing",
+    "source": "China Briefing",
+    "text": "The Hong Kong Profits Tax Filing Guide 2026 helps businesses navigate the latest tax return deadlines, filing requirements, and compliance obligations. With new e-filing rules for certain multinational groups, ongoing BES extensions, and provisional tax payment requirements, companies should understand the key deadlines and preparation steps to avoid penalties and ensure timely compliance with the Inland Revenue Department.\nThe Inland Revenue Department (IRD) issued the 2025/26 Profits Tax Return to active companies on 1 April 2026. The standard filing deadline is one month from issue, but most established companies don’t file on that timetable, because a tax representative can apply for a significantly longer window under the Block Extension Scheme (BES). Filing is only half the picture, too. Hong Kong’s provisional tax system means companies are often paying next year’s estimated tax bill before this year’s return is even settled.\nThis guide covers who needs to file, the 2026 deadlines, what’s changed this cycle, how provisional tax and payment actually work, and what happens if something is missed.\nHong Kong Profits Tax Filing 2026: Key Takeaways\n- Hong Kong Profits Tax Returns (BIR51) were issued on 1 April 2026.\n- Companies without a tax representative must generally file by 4 May 2026.\n- Companies using a tax representative may qualify for extended deadlines under the Block Extension Scheme.\n- Loss-making companies must still file a Profits Tax Return.\n- Audited financi",
+    "snippet": "China Briefing",
+    "publisher_link": "https://www.china-briefing.com/news/hong-kong-profits-tax-filing-guide-2026/",
+    "page_published_at": "2026-09-18 10:41:01+00:00"
+   }
+  },
+  {
+   "id": "b04",
+   "set": "v2",
+   "iso2": "PE",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "7b734a885513ab8afb15c51975f3a8c6a1d37f08614aa12dcecaa43212c97aee",
+   "body_chars": 2216,
+   "item": {
+    "title": "Peru: Two arrested for murder of journalist and candidate in regional elections - voz.us",
+    "source": "voz.us",
+    "text": "Peru: Two arrested for murder of journalist and candidate in regional elections\nSusy Aponte, a candidate for the Regional Government of Áncash, was shot and killed during a campaign event in Caraz. The Prosecutor's Office is investigating the crime as a suspected contract killing.\nTwo people were arrested in Peru for their alleged involvement in the murder of journalist and candidate for the Regional Government of Áncash, Susy Aponte Polo, which occurred this Saturday, Sept. 19, in the city of Caraz. The Huaylas Provincial Corporate Criminal Prosecutor's Office is investigating the case as an alleged contract killing.\nAccording to El Comercio, Attorney General Tomás Gálvez confirmed that authorities had arrested the alleged hitman and noted that the involvement of other individuals was also being investigated, including an alleged financier and the person who is said to have transported the attacker.\n\"The hitman has already been arrested, as has an alleged financier—at least that is the immediate impression—and another person who was transporting the hitman. So far, three people have been arrested, and the case is being clarified,\" Gálvez stated.\nThe attorney general explained that the investigation is being conducted jointly by the Public Prosecutor's Office and the National Police and that there is already evidence that could establish links between those involved and the murder.\nRegarding the possible masterminds behind the crime, Gálvez indicated that the Prosecutor's Off",
+    "snippet": "voz.us",
+    "publisher_link": "https://voz.us/en/world/260921/39283/peru-two-people-arrested-for-the-murder-of-journalist-and-candidate-in-the-regional-elections.html",
+    "page_published_at": "2026-09-21 13:59:24+00:00"
+   }
+  },
+  {
+   "id": "b05",
+   "set": "v2",
+   "iso2": "SG",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "ceb52d5323588c198729469955009d02f20a83f73e403a8034939953a9dbadba",
+   "body_chars": 3143,
+   "item": {
+    "title": "Malaysian man who is alleged mastermind of scam syndicate operating in S’pore arrested - straitstimes.com",
+    "source": "straitstimes.com",
+    "text": "Malaysian man who is alleged mastermind of scam syndicate operating in S’pore arrested\n- A 27-year-old Malaysian man, nicknamed \"Da Xiang\", was arrested for masterminding a scam and money laundering syndicate operating in Singapore involving impersonation of government officials.\n- He coordinated Malaysian runners to collect cash, gold, and valuables from victims and is linked to laundering at least $500,000 in illicit proceeds.\n- Singapore police thanked the Royal Malaysia Police for their help and warned the public to be vigilant against scam calls, stressing cooperation is vital to dismantle cross-border criminal networks.\nAI generated\nSINGAPORE – A 27-year-old Malaysian man who is alleged to be the mastermind of a scam and money laundering syndicate operating in Singapore was arrested on Sept 22.\nIn a statement on the same day, the police said the man, nicknamed “Da Xiang”, was allegedly responsible for recruiting and coordinating Malaysians to carry out government official impersonation scams here.\nThe Royal Malaysia Police arrested him in Malaysia on Sept 22 and handed him over to the Singapore police.\nPreliminary investigations revealed that Da Xiang had physically met with at least four Malaysian runners on multiple occasions in Malaysia, assigned tasks, coordinated ATM withdrawals, and disbursed their earnings from these jobs.\nUnder his instructions, the runners brought gold items collected from scam victims during their assignments back to Johor Bahru and handed the",
+    "snippet": "straitstimes.com",
+    "publisher_link": "https://www.straitstimes.com/singapore/malaysian-man-who-is-alleged-mastermind-of-scam-syndicate-operating-in-spore-arrested",
+    "page_published_at": "2026-09-22 15:56:00+00:00"
+   }
+  },
+  {
+   "id": "b06",
+   "set": "v2",
+   "iso2": "CZ",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "5c860b3022947c42d4a5022b486d2db47ebc2eb8db8c5c17fb14fce6c2701009",
+   "body_chars": 2589,
+   "item": {
+    "title": "Petr Pavel addresses Armenia-Czech Republic cooperation in defence sector - Armenpress",
+    "source": "Armenpress",
+    "text": "Petr Pavel addresses Armenia-Czech Republic cooperation in defence sector\n3 minute read\nCzech President Petr Pavel has spoken about cooperation between Armenia and the Czech Republic in the defence sector. As the Armenpress correspondent reports from Prague, the Czech President addressed the issue during a joint press conference with Armenian President Vahagn Khachaturyan in Prague.\nPavel noted that the role of presidents is to create avenues and opportunities for cooperation between countries in various fields, which, in his view, has been achieved between Armenia and the Czech Republic.\n“It seems to me that those avenues and doors are already open. We have companies operating in the defence industry that are ready to provide support and hold negotiations on these issues. Now we should leave it to our ministers to expand these opportunities and contribute to the development of ties,” the Czech President said.\nReferring to the possibility of Armenia joining the European Union, Petr Pavel said:\n“Today, of course, we did not specifically discuss the precise path towards Armenia’s accession to the European Union. We are talking about expanding relations between Armenia and the European Union. Any expansion of relations with the European Union requires compliance with certain criteria and the implementation of certain steps.”\nAccording to him, it is in the interests of Armenia and the Czech Republic for these ties to be as close as possible.\nThe presidents’ joint press conference",
+    "snippet": "Armenpress",
+    "publisher_link": "https://armenpress.am/en/article/1259634",
+    "page_published_at": "2026-09-03 15:13:00+00:00"
+   }
+  },
+  {
+   "id": "b07",
+   "set": "v2",
+   "iso2": "IN",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "580d6cb4ae0d48c3e9dabda8b2863adacea8d93a6ae9d692159907fcb961e735",
+   "body_chars": 1891,
+   "item": {
+    "title": "White House confirms temporary 10 per cent tariff for India after US Supreme Court ruling | Akashvani News - News On AIR",
+    "source": "News On AIR",
+    "text": "In the wake of the US Supreme Court’s decision on tariffs, US President Donald Trump said there is no change in the trade deal with India and emphasised that the India deal is on. He said that his relationship with India is fantastic and they are doing trade with India. President Trump said this at a news conference last night in the White House hours after the US Supreme Court verdict striking down his sweeping tariffs. Earlier this month, Trump issued an Executive Order removing the 25 per cent punitive tariffs imposed on India. Under the trade deal, Washington will charge a reduced tariff on New Delhi, lowering it from 25 per cent to 18 per cent.\nMeanwhile, a White House official has clarified that the tariff on India will drop to 10 per cent temporarily following US President Donald Trump’s announcement of a new global tariff. The new tariff will replace the earlier International Emergency Economic Powers Act (IEEPA)-based duties that were struck down by the Supreme Court. The clarification by the White House indicates that the newly announced 10 per cent global tariff under Section 122 is not in addition to previously imposed IEEPA tariffs on India, but replaces them for now. The White House response confirms that, at least temporarily, the applicable rate for India would fall to 10 per cent under the new Section 122 authority. The current adjustment reflects both legal constraints imposed by the US court and the administration’s stated intent to continue pursuing, throu",
+    "snippet": "News On AIR",
+    "publisher_link": "https://newsonair.gov.in/white-house-says-india-to-face-temporary-10-per-cent-tariff-after-new-us-order/",
+    "page_published_at": "2026-09-22 19:12:57+00:00"
+   }
+  },
+  {
+   "id": "b08",
+   "set": "v2",
+   "iso2": "ES",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "306a85b16f6c25c544348232801d73a12b14d6f803e47742db098345d5604145",
+   "body_chars": 2707,
+   "item": {
+    "title": "Spain Allows US Extradition Case Against Anti-Israel Donor to Proceed - Algemeiner.com",
+    "source": "Algemeiner.com",
+    "text": "Spain Allows US Extradition Case Against Anti-Israel Donor to Proceed\nError: Contact form not found.\nby Reuters and Algemeiner Staff\nSpain on Tuesday allowed a US extradition request for anti-Israel donor James Cox Chambers to proceed to court, despite protests from the government’s left-wing coalition partners who argue the case is politically motivated.\nThe case is politically sensitive for Spain‘s Socialist-led government, whose anti-Israel stance has drawn rebuke from the Trump administration and contributed to wider tensions with Washington.\nChambers, 41, an American multimillionaire media heir known as Fergie, was arrested at the request of US authorities on July 10 while on holiday in Ibiza. He is currently in pre-trial detention in Madrid.\nA self-described anti-imperialist and communist, Chambers has called in interviews and on social media for the destruction of the United States. He received $250 million after divesting from his family’s media conglomerate, Cox Enterprises, in 2023, his spokesperson said.\nChambers has donated over $1 million to humanitarian causes in Gaza and paid legal fees for some members of the activist group Palestine Action, according to his legal team.\nThe group was designated as a terrorist organization by the US and UK for its actions which include targeting Israel-linked defense companies by blocking entrances and spraying paint.\nThe United States has not publicly detailed the charges against Chambers. His legal team says they include mone",
+    "snippet": "Algemeiner.com",
+    "publisher_link": "https://www.algemeiner.com/2026/09/22/spain-allows-us-extradition-case-anti-israel-donor-proceed/",
+    "page_published_at": "2026-09-22 15:25:00+00:00"
+   }
+  },
+  {
+   "id": "b09",
+   "set": "v2",
+   "iso2": "FR",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "844b166594cf138fac7926b10c00a1de6ba7202b2f5cd18ff66a872f3ee5e144",
+   "body_chars": 9580,
+   "item": {
+    "title": "MOPGA 2027: Visiting Fellowship Program for Early Career Researchers - Campus France",
+    "source": "Campus France",
+    "text": "Since 2018, the Make Our Planet Great Again (MOPGA) initiative has continued to attract strong interest from the international scientific community, drawing a growing number of talented researchers eager to contribute to research addressing major environmental and climate challenges.\nWidely recognized by French research laboratories and institutions, MOPGA has become a flagship programme for postdoctoral mobility in France and one of the leading fellowship programmes of the French Ministry for Europe and Foreign Affairs (MEAE).\nIn line with its continued commitment to the Paris Agreement, and as a key actor in the fight against climate change, France is launching a new edition of the MOPGA programme to strengthen scientific contributions to the issues addressed at the Conferences of the Parties (COPs).\nThis tenth call for applications, funded by the French Ministry for Europe and Foreign Affairs (MEAE), in partnership with the Ministry of Higher Education, Research and Space (MESRE), and implemented by Campus France, will enable young international researchers to carry out a research project in France, thereby fostering collaboration with leading French research institutions.\nRESEARCH THEMES\nFive broad research areas are eligible:\n- Earth system sciences;\n- Climate change and sustainability sciences;\n- Energy transition;\n- Societal challenges related to environmental issues;\n- Human, animal and environmental health, as defined under the One Health approach.*\nInnovative approa",
+    "snippet": "Campus France",
+    "publisher_link": "https://www.campusfrance.org/en/mopga-2027",
+    "page_published_at": "2026-09-15 12:00:00+00:00"
+   }
+  },
+  {
+   "id": "b10",
+   "set": "v2",
+   "iso2": "AU",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "9916140d293896cd39979ae7575966f4aa1ae8ffc1f80b018a6e6e863444dc26",
+   "body_chars": 5868,
+   "item": {
+    "title": "No evidence of a 'wage-price spiral' in Australia - abc.net.au",
+    "source": "ABC News & Headlines – Australian Broadcasting Corporation",
+    "text": "analysis\nNo evidence of 'wage-price spiral' in Australia, RBA board member says\nIain Ross, a member of the Reserve Bank's monetary policy board, gave a very interesting speech last night.\nHe rejected the idea that Australia had almost experienced runaway wage growth in recent years that could have fed into damaging inflation.\n\"I want to talk about wage-price spirals,\" he said.\n\"The threat of rising wages has been a persistent theme in the financial press since inflation began rising sharply from mid-2021.\n\"A number of media commentators have raised the risk of a wage-price spiral, pointing to the 1970s when the oil price shock collided with large pay rises flowing through the economy.\n\"[But] the labour market framework of today is very different to that of the 1970s and 1980s.\n\"There is no evidence of the emergence of a wage-price spiral in the present circumstances and recent data suggest such an outcome is unlikely.\"\nThe formation of wage-price spirals\nRoss is a former president of the Fair Work Commission, a former judge of the Federal Court and Supreme Court of Victoria, and a former assistant secretary of the Australian Council of Trade Unions (ACTU).\nNobody on the RBA's nine-person monetary policy board has as much practical experience with Australia's labour market and wage-setting institutions.\nIt is rare these days to hear a speech from an RBA board member that focuses so heavily on the reality of Australia's modern wage-setting institutions and the decline in worker",
+    "snippet": "abc.net.au",
+    "publisher_link": "https://www.abc.net.au/news/2026-09-23/no-evidence-of-a-wage-price-spiral-in-australia-rba-iain-ross/107180770",
+    "page_published_at": "2026-09-22 20:48:14+00:00"
+   }
+  },
+  {
+   "id": "b11",
+   "set": "v2",
+   "iso2": "TH",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "83483f8e0b3cb86e9ff792c0f95db27d48b78f9e03c9e3e148053e73e9bf12fe",
+   "body_chars": 1873,
+   "item": {
+    "title": "Australian man accused of teenage girl's murder appears in Thailand court - ABC News - Breaking News, Latest News and Videos",
+    "source": "ABC News - Breaking News, Latest News and Videos",
+    "text": "Australian man accused of teenage girl's murder appears in Thailand court\nAn Australian man has appeared in a Thai court for the first time on charges of murder and concealment of a body in connection with the death of a teenage girl\nBANGKOK -- An Australian man appeared in court for the first time Friday on charges of murder and concealment of a body in connection with the death of a teenage girl in an eastern tourist city in Thailand, police said.\nSimon Peter Carman was arrested in June after the 17-year-old girl was reported missing in Pattaya City, about 150 kilometers (93 miles) southeast of Bangkok, and a suitcase containing her body was found shortly after.\nCarman was indicted by prosecutors Thursday on the charges, according to Pattaya City Police. He has also been charged with two counts of indecent acts on a minor.\nThe city's police chief, Anek Srathongyoo, told The Associated Press that Carman made an appearance at the Pattaya Provincial Court to give a statement in response to the indictment. He said they are awaiting the court’s decision on whether to take the case to trial.\nCarman, who denied all charges, is being detained at the Pattaya Remand Prison.\nA conviction on the charge of premeditated murder carries a possible death penalty.\nPolice said the girl was last seen on security footage walking into a condominium with Carman. He was later seen leaving the building alone with a large suitcase, and security footage showed him loading the suitcase onto a motorbik",
+    "snippet": "ABC News - Breaking News, Latest News and Videos",
+    "publisher_link": "https://abcnews.com/International/wireStory/australian-man-accused-teenage-girls-murder-appears-thailand-136550969",
+    "page_published_at": "2026-09-18 07:27:20+00:00"
+   }
+  },
+  {
+   "id": "b12",
+   "set": "v2",
+   "iso2": "AU",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "50dcffae97de9a539de6e4ff6e93a69f30a1dfef97e4a3bd69c791c453f350b0",
+   "body_chars": 5528,
+   "item": {
+    "title": "Capping accounting partners weakens audit quality: EY Australia - Accounting Times",
+    "source": "Accounting Times",
+    "text": "Capping accounting partners weakens audit quality: EY Australia\n18 September 2026 • 3 minute read\nEY Australia’s submission to Treasury’s options paper on regulating Australian accounting, auditing and consulting firms said the accounting giant does not support mandating changes to the legal structure and organisational form of multidisciplinary audit firms.\nThe options paper proposed reducing the partnership limit for accounting firms (currently 1,000) and requiring a percentage of partners to be registered to deliver regulated services. Under this option, accounting partnerships would be limited to natural persons, and the definition of “accounting partnership” would be clarified.\nA portion of partners would also be required to be registered as tax agents, registered company auditors (RCAs), and insolvency practitioners to deliver the relevant regulated services. They would be subject to a code of conduct to maintain their registration.\nHowever, EY Australia said it does not believe this measure would address underlying concerns about governance and accountability in large partnership firms. Instead, it said other reform options that strengthen the regulatory framework would be more effective in achieving these outcomes.\nNoting that the partner caps in Australia are relatively low compared with the size and scale of partnerships in other countries, the firm also argued that a cap on partner numbers would stifle the growth of audit firms and limit their ability to attract, r",
+    "snippet": "Accounting Times",
+    "publisher_link": "https://www.accountingtimes.com.au/profession/capping-accounting-partners-weakens-audit-quality-ey-australia",
+    "page_published_at": "2026-09-17 09:04:39+00:00"
+   }
+  },
+  {
+   "id": "b13",
+   "set": "v2",
+   "iso2": "MY",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "d5690b3a6bbc7be7e8a200f22fdbb686bbd0540230ad7b1155b88c7647bf4146",
+   "body_chars": 953,
+   "item": {
+    "title": "Malaysia politics: Najib's house arrest order facing legal challenges, calls for transparency - CNA",
+    "source": "CNA",
+    "text": "Malaysia politics: Najib's house arrest order facing legal challenges, calls for transparency\nMalaysia’s Attorney-General says former PM Najib Razak has yet to pay the RM50 million or more than US$12 million fine, required for him to serve the rest of his prison term under house arrest. Mohd Dusuki Mokhtar says it must be paid at the Kuala Lumpur High Court. Meanwhile the house-arrest order is facing legal challenges, amid calls for greater transparency over how the conditional pardon was granted. Melissa Goh reports.\nMalaysia’s Attorney-General says former PM Najib Razak has yet to pay the RM50 million or more than US$12 million fine, required for him to serve the rest of his prison term under house arrest. Mohd Dusuki Mokhtar says it must be paid at the Kuala Lumpur High Court. Meanwhile the house-arrest order is facing legal challenges, amid calls for greater transparency over how the conditional pardon was granted. Melissa Goh reports.",
+    "snippet": "CNA",
+    "publisher_link": "https://www.channelnewsasia.com/watch/malaysia-politics-najibs-house-arrest-order-facing-legal-challenges-calls-transparency-6399801",
+    "page_published_at": "2026-09-21 14:52:13+00:00"
+   }
+  },
+  {
+   "id": "b14",
+   "set": "v2",
+   "iso2": "MX",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "ea5af17833085d41c3bbe973159393e8861c357021eaf1ce91d94cfffc33a367",
+   "body_chars": 9926,
+   "item": {
+    "title": "Trump administration begins building border wall in Big Bend region of Texas - PBS",
+    "source": "PBS",
+    "text": "By — Rebecca Santana, Associated Press Rebecca Santana, Associated Press Leave your feedback Share Copy URL https://www.pbs.org/newshour/politics/trump-administration-begins-building-border-wall-in-big-bend-region-of-texas Email Facebook Twitter LinkedIn Pinterest Tumblr Share on Facebook Share on Twitter Trump administration begins building border wall in Big Bend region of Texas Politics Sep 18, 2026 8:07 PM EDT COMSTOCK, Texas (AP) — The Trump administration has started building the border wall through a west Texas section of the Big Bend region, marking the first major construction in an area of the U.S.-Mexico border where the administration's plans have met with heavy opposition. READ MORE: Trump's border wall construction is desecrating sacred sites, Indigenous leaders say The start of construction marks an important milestone in the administration's $46 billion plan to line the border with walls, barriers, roads and technology as it seeks to make good on a key campaign promise by President Donald Trump to finish the wall. And it comes as Customs and Border Protection says it has doubled the pace at which it is building the wall across the U.S.-Mexico border. Customs and Border Protection said in a statement to The Associated Press that \"border wall panel installation is underway\" in a 47-mile stretch of Hudspeth County in west Texas known as Big Bend 1. There are a total of five project areas that make up the roughly 500-mile Big Bend region stretching from an area of",
+    "snippet": "PBS",
+    "publisher_link": "https://www.pbs.org/newshour/politics/trump-administration-begins-building-border-wall-in-big-bend-region-of-texas",
+    "page_published_at": "2026-09-19 00:07:59+00:00"
+   }
+  },
+  {
+   "id": "b15",
+   "set": "v2",
+   "iso2": "CA",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "5ec9642a7eb294b26b0f4489e1d1abac2fe4d2142bfb3629a917e2a04fa8eb66",
+   "body_chars": 2338,
+   "item": {
+    "title": "Pay cynicism has doubled since 2024 - just as Canada's transparency rules expand - Benefits and Pensions Monitor",
+    "source": "Benefits and Pensions Monitor",
+    "text": "Six provinces now require pay disclosure, per Marsh report\nShare of employees who believe it's easier to get a pay raise by quitting and rejoining their employer has more than doubled since 2024, from 18% to 42%, Marsh's 2026 Global Talent Trends report finds.\nThis finding lands as Canada's own patchwork of provincial pay transparency laws continues to expand.\nThe report, drawn from a survey of nearly 12,000 C-suite executives, HR leaders, employees and investors across 16 countries, found only 22% of HR leaders say their organization transparently shares pay ranges. Globally, 77% of organizations are developing or have developed pay transparency strategies, but full implementation remains limited to just 14%.\nIn Canada, compliance pressure is mounting from multiple directions. Ontario's new job-posting salary disclosure requirements took effect on 1 January 2026 for employers with 25 or more employees, joining British Columbia, Prince Edward Island, Newfoundland and Labrador, Nova Scotia and, as of this year, New Brunswick, bringing the total to six provinces with enacted or proposed pay transparency legislation.\nMarsh's data suggests the business case extends well beyond compliance. Almost all investors surveyed, 92%, said they would either avoid or reduce investment in an organization with issues related to employee pay, while the firm's separate Global Pay Transparency report found employees who believe they are paid fairly are 85% more engaged and 60% more committed.\nThe",
+    "snippet": "Benefits and Pensions Monitor",
+    "publisher_link": "https://www.benefitsandpensionsmonitor.com/benefits/hr/pay-cynicism-has-doubled-since-2024-just-as-canadas-transparency-rules-expand/394154",
+    "page_published_at": "2026-09-17 12:23:34+00:00"
+   }
+  },
+  {
+   "id": "b16",
+   "set": "v2",
+   "iso2": "IN",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "5ce5210d9a9ab227c6c9ab3b8f1e391bc9df135f59710200452abb2a2b997852",
+   "body_chars": 697,
+   "item": {
+    "title": "India launches research centre for space observations in Assam - TV BRICS",
+    "source": "TV BRICS",
+    "text": "India launches research centre for space observations in Assam\nThe state has joined a national scientific programme\nThe foundation stone has been laid in Assam, a north-eastern state of India, for an advanced radar research complex for the Indian Space Research Organisation (ISRO). This was reported by IANS, a TV BRICS partner.\nThe advanced research centre will be equipped with modern radar systems and optical telescopes designed to track space objects and strengthen India’s space observation capabilities.\nThe project is expected to contribute to the country’s efforts to improve space object monitoring and will also enable Assam to become part of the national ecosystem for space research.",
+    "snippet": "TV BRICS",
+    "publisher_link": "https://tvbrics.com/en/news/india-launches-research-centre-for-space-observations-in-assam/",
+    "page_published_at": "2026-09-22 12:11:36+00:00"
+   }
+  },
+  {
+   "id": "b17",
+   "set": "v2",
+   "iso2": "GR",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "cf31555767575312eb9795fa23079944957f29b094801f07026ddac88fd2e5a9",
+   "body_chars": 5852,
+   "item": {
+    "title": "Fugitive Kosta Diamantis accuses Gov. Ned Lamont of corruption in 10-page email - CTPost",
+    "source": "CTPost",
+    "text": "In a 10-page email obtained by CT Insider, fugitive Kosta Diamantis accused Gov. Ned Lamont of \"waging legal warfare against me\" to divert attention from the governor's own corruption, a charge the governor's spokeperson labeled \"absurd.\"\nBefore his sentencing Thursday in federal court, Diamantis fled to Greece, where he holds a passport and dual citizenship. The former head of the state's school construction office faced up to 12 years in prison after a jury convicted him of more than a dozen public corruption charges, including bribery, extortion, conspiracy and lying to investigators.\nAdvertisement\nArticle continues below this ad\nDiamantis in the email to his lawyer, Norm Pattis, described a web of state and federal officials that shielded Lamont amid \"a culture and practice of retaliation for disloyalty.\"\n\"The Lamont (Department of Justice) of Connecticut used the Governor's political and legal apparatus to insulate Governor Lamont, (state First Lady) Annie Lamont and the mountain of business dealings within a singular network of business colleagues, former business partners and family members,\" Diamantis wrote.\nIn a statement on Monday, Lamont's spokesperson, Cathryn Vaulman, called the accusations \"baseless and frankly absurd.\"\nAdvertisement\nArticle continues below this ad\nWant more CT Post?\n“These are baseless and frankly absurd allegations intended to distract from the fact that Kosta Diamantis broke the law by using his official position to repeatedly solicit and acc",
+    "snippet": "CTPost",
+    "publisher_link": "https://www.ctpost.com/connecticut/article/ct-fugitive-kosta-diamantis-email-ned-lamont-22440680.php",
+    "page_published_at": "2026-09-21 14:39:12+00:00"
+   }
+  },
+  {
+   "id": "b18",
+   "set": "v2",
+   "iso2": "TR",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "094448784a87fbac1c7b317eebc1fc23651d3ae63f62ce49e53d3376501e67a8",
+   "body_chars": 3405,
+   "item": {
+    "title": "Greek LGBTQI+ Groups Plan Protest Rally in Solidarity With Turkey’s LGBTQI+ Community - tovima.com",
+    "source": "tovima.com",
+    "text": "LGBTQI+ collectives and organizations in Greece have called on the public to join a protest outside the Turkish Embassy in Athens, on Friday, September 25, in solidarity with Turkey’s LGBTQI+ community.\nThe rally is scheduled to begin at 6:30 p.m. and comes after Turkish authorities launched a wave of raids and arrests on Sunday, targeting LGBTQI+ rights organizations, activists and journalists. According to rights groups, more than 100 people have been detained so far. Police carried out simultaneous raids in Istanbul, Ankara, İzmir, Aydın and Mersin, while at least 62 people were remanded in custody.\nAccording to The Guardian, Turkey’s Interior Ministry released a video that showed police searching filing cabinets, seizing rainbow flags and escorting people away in handcuffs, alongside raids on nightclubs and activists’ homes.\nTurkish Justice Minister Akın Gürlek said the operation, dubbed “My Family is Safe”, was intended to protect children, families and social order. The crackdown has also prompted protests in Turkey. Police used tear gas against demonstrators in İzmir, while at least 150 protesters were detained in Istanbul.\nThe European Commission, the United Nations, and human rights organizations have criticised the crackdown, warning that stigmatizing LGBTQI+ people and criminalizing advocacy undermine fundamental rights and conflict with standards expected of EU candidate countries.\n“Very concerned by reports of mass arrests and detention of over 150 LGBTIQ+ indivi",
+    "snippet": "tovima.com",
+    "publisher_link": "https://www.tovima.com/society/greek-lgbtqi-groups-plan-protest-rally-in-solidarity-with-turkeys-lgbtqi-community/",
+    "page_published_at": "2026-09-22 16:30:44+00:00"
+   }
+  },
+  {
+   "id": "b19",
+   "set": "v2",
+   "iso2": "TR",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "0314ab045ada967eec1ed1e5264df87fb15b1d917b5190ac91091d7e868ffe91",
+   "body_chars": 2030,
+   "item": {
+    "title": "Protest in Manhattan targets Turkey LGBTQ+ crackdown - Spectrum News NY1",
+    "source": "Spectrum News NY1",
+    "text": "Ten years after leaving Turkey to build a future she says she couldn’t see there, Bey K. came to her former country’s front door in New York, worried about those still back home.\n“It’s really hard to see my beloved queer community disappearing back home,” Bey said.\nThis week, Turkish authorities raided LGBTQ+ and HIV organizations, detained dozens, then detained dozens more who protested their arrests in Istanbul.\n“One of my friends just shared on Instagram, just shared she’s taking a shower every night before going to bed because she doesn’t know if in the morning they’re going to take her,” Bey said.\nTurkey’s justice minister says the operation called “My Family is Safe” is meant to protect children, families and public order. It’s part of President Recep Tayyip Erdogan’s broader family initiative as he warns of declining population growth.\nErdogan also portrayed LGBTQ+ movements as a threat to the traditional family.\n“Unfortunately, in Turkey, the queer community is an easy scapegoat,” Turkish immigrant Nur A. said.\nAt the protest, demonstrators watched as a consulate worker pulled down a sign supporting the community. In just days, the Turkish president will be in the city with other world leaders for the United Nations General Assembly, bringing the debate they’re having outside this building much closer to the world stage.\n“The NYPD is prepared to work with organizers of protesters and facilitate First Amendment activity, and as always, and as always, we have no toleran",
+    "snippet": "Spectrum News NY1",
+    "publisher_link": "https://ny1.com/nyc/all-boroughs/news/2026/09/19/protest-in-manhattan-targets-turkey-lgbtq--crackdown",
+    "page_published_at": "2026-09-19 01:21:00+00:00"
+   }
+  },
+  {
+   "id": "b20",
+   "set": "v2",
+   "iso2": "PL",
+   "eli_label": "structural",
+   "truth": "relevant",
+   "content_sha256": "465abbd4fe8d7534f84a9fd631f23175ef6c4bf6d94377710bd205e15828858c",
+   "body_chars": 3034,
+   "item": {
+    "title": "Russia hits Poland-Ukraine border area amid wave of attacks targeting gas stations, Kyiv says - Scripps News",
+    "source": "Scripps News",
+    "text": "A Russian drone hit a gas station near Ukraine’s border with Poland, Ukrainian authorities said, the latest in a series of targeted attacks as both sides escalate their air war.\nAttacks on gas stations have become so common one Ukrainian network has started installing mesh cages around its facilities in the capital, Kyiv, to reduce the impact zone during strikes.\nThe latest attack, in the small, northwest Ukrainian town of Yahodyn, happened just hundreds of meters from the border with Poland, a Polish official told Reuters and drew swift condemnation from Ukraine.\n“Russia’s barbaric strikes at the Ukraine-Poland border crossing point in Yahodyn are not just a continuation of its attacks on our state borders. This is Putin’s terror ‘knocking’ directly on the doors of the EU and NATO,” Foreign Minister Andrii Sybiha wrote on X.\nRELATED STORY | Ukraine's 'Highway of Death': How drones are strangling Russia's southern supply line\nDebris from the attack set fire to the gas station building and several trucks parked nearby, Ukrainian broadcaster Suspilne reported.\nThe border crossing was briefly shut but was operating normally again by 10 a.m. local time Sunday.\nYadogin is one of several Ukrainian-Polish border crossings through which a significant amount of military and humanitarian aid is delivered to the country.\nIn another incident, Ukrainian Railways said that a Russian drone struck a passenger train’s locomotive Sunday morning in Volyn, two kilometers (1.2 miles) from the bor",
+    "snippet": "Scripps News",
+    "publisher_link": "https://www.scrippsnews.com/world/europe/russia-hits-poland-ukraine-border-area-amid-wave-of-attacks-targeting-gas-stations-kyiv-says",
+    "page_published_at": "2026-09-13 15:38:26.753000+00:00"
+   }
+  },
+  {
+   "id": "b21",
+   "set": "v2",
+   "iso2": "TR",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "791b0d1cefdeeaf500d3fb5a3cec1b98d36f5e58cdd39aa405d7741e837b69cd",
+   "body_chars": 3631,
+   "item": {
+    "title": "Turkey must release journalist Ahmet Polad following his transfer from Syria after months of captivity - Committee to Protect Journalists",
+    "source": "Committee to Protect Journalists",
+    "text": "New York, September 18, 2026–The Committee to Protect Journalists calls on Turkish authorities to immediately release Ahmet Polad, a Kurdish-Turkish journalist who was transferred to Turkey this month after nearly eight months of enforced disappearance in Syria and is reported to be in extremely poor health.\nPolad’s lawyer, Özlem Gümüştaş, told CPJ on Friday that the journalist, whose birth name is Mehmet Nizam Aslan and who has also been identified in previous reports as Ahmed Polad, had been transferred to Turkey and arrested but was in need of emergency medical treatment.\nOn January 18, 2026, Polad and German journalist Eva Maria Michelmann were detained while reporting from the northern Syrian city of Raqqa, as government forces advanced on the territory controlled by the Kurdish-led Syrian Democratic Forces (SDF). After months of denying knowledge, authorities admitted holding them in custody.\nBoth worked for Etkin News Agency (ETHA) and Özgür TV, which operates across several cities in Europe.\nMichelmann was released on June 19 but at the time the whereabouts of Polad were unknown.\nGümüştaş told CPJ that Polad was transferred to Turkey on September 8 and arrested by a court in Istanbul on September 11 despite being in extremely poor health. The lawyer had not seen the arrest warrant and did not know what charges Polad faced as the case was classified.\nGümüştaş said Polad was regularly beaten and starved during his time in Syria and needs emergency medical care.\n“Ahmet P",
+    "snippet": "Committee to Protect Journalists",
+    "publisher_link": "https://cpj.org/2026/09/turkey-must-release-journalist-ahmet-polad-following-his-transfer-from-syria-after-months-of-captivity/",
+    "page_published_at": "2026-09-18 15:09:21+00:00"
+   }
+  },
+  {
+   "id": "b22",
+   "set": "v2",
+   "iso2": "IT",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "5a71414c38600bde5e20b50b6363886f435a72d33a0dd6a182a957ec8efb9dc3",
+   "body_chars": 11350,
+   "item": {
+    "title": "Italy Tops EU in Salary Transparency, Most Member States Miss Deadline - News and Statistics - IndexBox",
+    "source": "IndexBox",
+    "text": "Italy Leads Europe in Pay Transparency as EU Deadline Missed\nA recent analysis of job advertisements across Europe reveals that a large share of Europeans apply for jobs without knowing the offered salary, as many adverts omit this information. According to the European Commission, this lack of transparency can contribute to pay discrimination and the gender pay gap. To address this, the EU adopted the Pay Transparency Directive, with a June 7 implementation deadline, but most member states have missed it.\nData from the global hiring platform Indeed shows that Italy, the only major European economy to have implemented the directive, saw the share of job postings with salary information rise from 26% in July 2025 to 61% in July 2026. This makes Italy the leader among the five largest European economies in pay transparency. Pawel Adrjan, director of economic research at Indeed, noted that Italy is emerging as a frontrunner and that regulation is making a real difference.\nA PwC article from early August indicated that only five EU member states had transposed the directive by November: Italy, Slovakia, Malta, Lithuania, and Greece. Spain has made limited progress, Germany has delayed implementation until early 2027, and France's position remains unspecified. The UK, though no longer an EU member, has had the highest share of salary-inclusive job postings on Indeed since early 2020, with 40% in January 2020, while France had 20%.\nIn July 2026, Italy overtook the UK for the first t",
+    "snippet": "IndexBox",
+    "publisher_link": "https://www.indexbox.io/blog/italy-leads-europe-in-pay-transparency-as-eu-deadline-missed/",
+    "page_published_at": "2026-09-08 04:20:55+00:00"
+   }
+  },
+  {
+   "id": "b23",
+   "set": "v2",
+   "iso2": "CL",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "19a1c0cc8bd702e88b49fdfff4c4c37d7df1f7867e0122a9cc1a58b75ae0c114",
+   "body_chars": 5094,
+   "item": {
+    "title": "Weak economy puts pressure on Chile government's goals - upi.com",
+    "source": "upi.com",
+    "text": "Sept. 2 (UPI) -- Weak economic activity and employment figures in Chile are increasing pressure on President José Antonio Kast's government, which has made restoring economic growth, investment and job creation central priorities of its agenda.\nChile's Monthly Economic Activity Index, which measures activity across sectors of the economy, fell 1.5% in July from a year earlier, marking its worst performance in more than three years.\nThe decline comes as the labor market also struggles to recover. The unemployment rate reached 9.5% in the May-July period, its highest level since 2021, while the number of employed people fell 0.2% and the number of unemployed rose 10.4%.\nThe figures are putting pressure on one of Kast's main economic goals.\nHis presidential platform set a target of raising Chile's annual gross domestic product growth to 4% by the end of his term. Shortly after the government took office, however, Finance Minister Jorge Quiroz lowered the growth outlook in March, setting a target of up to 3.5% by 2030.\n\"It is not good to look at the figure through a microscope. It is better to look at things through a telescope,\" Quiroz said Tuesday. \"What you see is that we are coming from a very long period, many years of economic stagnation, with an economy that is extremely resilient to different shocks.\"\nQuiroz emphasized the importance of moving forward with recently approved reforms that, among other provisions, include a tax cut for large companies and tax mechanisms aime",
+    "snippet": "upi.com",
+    "publisher_link": "https://www.upi.com/Top_News/World-News/2026/09/02/latam/4301788365391/",
+    "page_published_at": "2026-09-02 07:00:00+00:00"
+   }
+  },
+  {
+   "id": "b24",
+   "set": "v2",
+   "iso2": "PL",
+   "eli_label": "structural",
+   "truth": "relevant",
+   "content_sha256": "b896f3abf28c2c00b8fa1065ca4f8a6618c5d555e5cae9f08ef244b87ff5be56",
+   "body_chars": 2167,
+   "item": {
+    "title": "Russian drone hits train near Ukraine-Poland border soon after dignitaries passed through - NPR",
+    "source": "NPR",
+    "text": "Russian drone hits train near Ukraine-Poland border soon after dignitaries passed through\nKYIV, Ukraine — A Russian drone struck a train near the Ukraine- Poland border on Sunday shortly after senior visiting officials — including the former prime ministers of the U.K. and Sweden -- passed through, Ukraine's state rail operator said.\nAccording to Ukrzaliznytsia, a diplomatic train carrying Boris Johnson, Carl Bildt and security advisers from several European Union states had purposely left the station at Yahodyn ahead of schedule. The visitors were on their way back from a security conference in Kyiv.\n\"It is highly probable that the Russian drone 's intended target was in fact the diplomatic train, which had departed the station earlier than scheduled,\" the company said in a Telegram post.\nBildt, the former Swedish PM, shared a video on X of the attack at Yahodyn station, near the Yahodyn-Dorohusk border crossing with Poland.\n\"This wasn't our train, but the one just minutes after us by the Polish border crossing,\" Bildt said. \"It was evacuated as the Russian drone approached and no one was hurt. Very good safety system. Our train just had an evacuation warning.\"\nBildt, Johnson and fellow passengers had been in Kyiv for the Yalta European Strategy conference, which is an annual gathering of leaders and experts across politics, business, security and media.\nAnother train, with former CIA Director David Petraeus on board, was still at Yahodyn station when the drone struck, accor",
+    "snippet": "NPR",
+    "publisher_link": "https://www.npr.org/2026/09/14/g-s1-143140/russian-drone-ukrainian-train",
+    "page_published_at": "2026-09-14 05:46:26+00:00"
+   }
+  },
+  {
+   "id": "b25",
+   "set": "v2",
+   "iso2": "BE",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "4e2cd8f5963e9a13373fbbfcf2ac8eb4b58625f37f623d5a024122e29ee0d4d6",
+   "body_chars": 3935,
+   "item": {
+    "title": "Belgium abandons Gaza students with university places, as Italy shows evacuations are possible - EUobserver",
+    "source": "EUobserver",
+    "text": "Belgium’s king and the country’s foreign minister both say they can do no more to evacuate 13 Gaza students to take up the scholarships they won at Belgian universities — yet other European states, led by Italy, have shown it can be done.\nAll it took to get out “several dozen” Gaza students via Jordan was a “limited diplomatic effort”, a Dutch diplomat told EUobserver.\nAnd the UK extracted over 100 of them for the 2026/2027 academic year.\nThe group of 13 Gaza students trying to reach Belgium had their hopes raised when the Royal Palace of King Philippe replied to their appeals in July.\nThe palace had highlighted their case with Belgian foreign minister Maxime Prévot, it said on a page emblazoned with a purple crown letterhead.\nBut the students’ hopes were dashed on 10 August, when Prévot’s ministry told them there was nothing it could do.\n“In the current situation, no adjustment of the visa procedure [e.g. to permit online visa applications] can in itself remove the main obstacle: the possibility of actually leaving Gaza,” a Belgian foreign ministry spokesperson told EUobserver on 20 August.\n\"Minister Prévot understands the frustration of the students, but we also have to be honest: Once it becomes possible to make progress again, other particularly vulnerable groups – children, for example – will probably have to be considered first,\" they added.\nBut for her part, Salwa Abu Elhaj, a 23-year-old from Al-Maghazi in central Gaza, who lives in a refugee tent and who won a master",
+    "snippet": "EUobserver",
+    "publisher_link": "https://euobserver.com/233237/belgium-abandonsgaza-students-with-university-places-as-italy-shows-evacuations-are-possible/",
+    "page_published_at": "2026-08-24 07:00:00+00:00"
+   }
+  },
+  {
+   "id": "b26",
+   "set": "v2",
+   "iso2": "JP",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "81dccd410d94510c181bedfc0c1016b13633b49b2891c9e5451830fd2c442e7b",
+   "body_chars": 7358,
+   "item": {
+    "title": "Oregon, Big Ten Network and DAZN Expand Access for Fans in Japan - University of Oregon Athletics",
+    "source": "University of Oregon Athletics",
+    "text": "Oregon, Big Ten Network and DAZN Expand Access for Fans in Japan\n08/27/26 | Football\nEUGENE, Ore. – The University of Oregon, Big Ten Network and DAZN, the world's leading sports entertainment platform, announced a coordinated content and distribution effort that builds on the momentum of Oregon football's summer trip to Japan, where head coach Dan Lanning and seven Oregon student-athletes traveled to Tokyo in June for the Tokyo Oregon Football Showcase hosted by Division Street Events and the Japan Gridiron Association.\n \nDAZN, which through an agreement with the Big Ten Network streams all Big Ten football games internationally, will make Oregon's home game against Portland State available free-to-view to fans in Japan and worldwide (outside of the US). The game kicks off at 7:30 p.m. PT Friday, September 18, which is 11:30 a.m. Saturday the 19th in Japan (JST). Fans outside of the US can create a free account on www.dazn.com to watch Oregon's game against Portland State and can purchase an annual or monthly subscription to access all Oregon football games.\n \n\"The Tokyo Oregon Football Showcase created real connections, and this is a special way to build on the momentum created by our visit,\" Oregon athletic director Rob Mullens said. \"Working with Big Ten Network and DAZN lets us bring Oregon football to fans in Japan and in all international markets DAZN serves, and we look forward to continuing to add additional content and other elements to this partnership.\"\n \nShay Seg",
+    "snippet": "University of Oregon Athletics",
+    "publisher_link": "https://goducks.com/news/2026/8/27/football-oregon-big-ten-network-and-dazn-expand-access-for-fans-in-japan",
+    "page_published_at": "2026-08-27 07:00:00+00:00"
+   }
+  },
+  {
+   "id": "b27",
+   "set": "v2",
+   "iso2": "ZA",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "543d990afecd11317db8cbf361a9643ded02d81afc1551ccf667396e207cec5d",
+   "body_chars": 2843,
+   "item": {
+    "title": "Zimbabwe secures funding for over $65 million border upgrade with Zambia to ease delays on vital copperbelt trade route - Business Insider Africa",
+    "source": "Business Insider Africa",
+    "text": "- Zimbabwe has secured funding to modernize the key Chirundu border post with Zambia, crucial for connecting the central African Copperbelt to southern African ports.\n- Major construction at Chirundu will start in October under a public-private partnership, aiming to finish in about 18 months.\n- Originally commissioned as a one-stop border post in 2009, Chirundu handles essential goods like copper, cobalt, and agricultural products between Zambia and Zimbabwe.\n- The upgrade will bring new infrastructure and advanced technology to speed up cargo processing, lower congestion, and reduce delays for freight operators.\nRead Also\nThe project has reached financial close under a public-private partnership involving the Chirundu Border Consortium, with major construction works expected to begin in October. The upgrade is expected to take about 18 months to complete.\nThe Chirundu One Stop Border Post (OSBP) was launched in December 2009 under a bilateral agreement between Zimbabwe and Zambia, providing a key route for goods moving between the Copperbelt and ports in South Africa and Mozambique.\nDON'T MISS THIS: MrBeast, YouTube’s most popular creator, builds a $10 million village in Ghana to keep children out of cocoa farm labour\nThe border handles copper, cobalt, fuel, mining equipment, fertiliser, agricultural products and other goods moving through the region.\nHowever, congestion and outdated infrastructure have continued to create delays for freight operators. Zambia’s border devel",
+    "snippet": "Business Insider Africa",
+    "publisher_link": "https://africa.businessinsider.com/local/markets/zimbabwe-secures-funding-for-over-dollar65-million-border-upgrade-with-zambia-to-ease/kl3q3e9",
+    "page_published_at": "2026-09-22 15:22:56+00:00"
+   }
+  },
+  {
+   "id": "b28",
+   "set": "v2",
+   "iso2": "RU",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "99d94ccfc7819619bbc6a76f067c118753b93d8e42fdc8f63be7f0e6518db96e",
+   "body_chars": 2320,
+   "item": {
+    "title": "Russia: Putin party retains majority in parliamentary vote - dw.com",
+    "source": "dw.com",
+    "text": "Russia: Putin party retains majority in parliamentary vote\nSeptember 21, 2026Russia's electoral commission on Monday said that the ruling United Russia party has won the parliamentary election.\nIt's the first parliamentary poll since Russia's full-scale invasion of Ukraine and President Vladimir Putin has cast it as a referendum of support for what is termed in Russia, the \"special military operation.\"\nParties that support Putin and the Kremlin's war in Ukraine are the only ones registered to run, and the opposition was barred from taking part.\nThe polls took place amid rising prices, a crackdown on political opponents and the internet, fuel shortages and rumors of another mobilization drive following the elections.\nWhat do we know about the Russian election results?\nThe Central Election Commission said that with 95% of ballots counted, the party of Russian President Vladimir Putin won 57.83% of the vote.\nCommission chair Ella Pamfilova said that according to the preliminary results, United Russia would get 355 seats in the 450-seat Duma, giving the party around 20 more seats than it currently holds and marking the strongest result in its history.\nThe parliamentary vote was also the first to include residents of four regions in Ukraine — those being Donetsk, Luhansk, Kherson and Zaporizhzhia — that were occupied and illegally annexed by Moscow later that year.\nVoting was also held in Crimea, which was illegally annexed by Russia in 2014. Kyiv denounced the voting in those reg",
+    "snippet": "dw.com",
+    "publisher_link": "https://www.dw.com/en/russia-putin-party-retains-majority-in-controlled-parliamentary-vote/a-79353231",
+    "page_published_at": "2026-09-21 10:48:06.854000+00:00"
+   }
+  },
+  {
+   "id": "b29",
+   "set": "v2",
+   "iso2": "NO",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "fa30fa6d42c362ace06e6d8de354036ec2d00507f4d0bc4066346be61bd2f85e",
+   "body_chars": 2515,
+   "item": {
+    "title": "Russia Identifies US Missile Sites in Norway It Would Target in a Military Conflict - UNITED24 Media",
+    "source": "UNITED24 Media",
+    "text": "- Category\n- World\nRussia Identifies US Missile Sites in Norway It Would Target in a Military Conflict\nRussia has identified US missile deployment sites and their command-and-control centers in Norway as potential targets in the event of a military conflict, following Washington’s reported deployment of a missile system capable of launching Tomahawk cruise missiles.\nWe bring you stories from the ground. Your support keeps our team in the field.\nAccording to Reuters on September 7, Russia’s Foreign Ministry said Moscow would pay “particular attention” to locations associated with the US missile systems, warning that the deployment had further undermined prospects for strategic stability talks between Russia and the United States.\nThe Russian Foreign Ministry specifically pointed to a US missile system based on Mk-41 launchers deployed in Norway. The launchers can accommodate different types of missiles, including Tomahawk cruise missiles.\nMoscow claimed that missiles launched from Norway could reach a significant portion of European Russia, including Moscow. Reuters reported that US media had indicated Washington delivered the new missile launch system to Norway in August.\nRussia’s Foreign Ministry said the deployment sites and command-and-control centers associated with the US systems “would become targets in the event of a military conflict.”\nThe ministry also argued that the deployment of US ground-based intermediate-range missile systems in Europe had effectively eliminate",
+    "snippet": "UNITED24 Media",
+    "publisher_link": "https://united24media.com/world/russia-identifies-us-missile-sites-in-norway-it-would-target-in-a-military-conflict-22311",
+    "page_published_at": "2026-09-07 12:48:24+00:00"
+   }
+  },
+  {
+   "id": "b30",
+   "set": "v2",
+   "iso2": "AE",
+   "eli_label": "incident",
+   "truth": "relevant",
+   "content_sha256": "5203009ef89e4aa16f8cb62cbb8d297e8a82cec5785d95d3877ec307d8cc3c8f",
+   "body_chars": 2425,
+   "item": {
+    "title": "Ethiopia and UAE expand cooperation in investment, trade, tourism and technology - TV BRICS",
+    "source": "TV BRICS",
+    "text": "Ethiopia and UAE expand cooperation in investment, trade, tourism and technology\nThe two countries are strengthening economic ties as Ethiopia promotes new investment opportunities and seeks greater cooperation in technology and expertise\nEthiopia and the United Arab Emirates are expanding cooperation across investment, trade, tourism and technology as the two countries seek to translate their growing bilateral relations into new economic opportunities, as reported by ENA, a TV BRICS partner.\nEthiopia's Special Envoy and Ambassador Extraordinary and Plenipotentiary to the UAE, Jemal Beker, said the countries are stepping up efforts to deepen their partnership across several economic sectors.\nAccording to the ambassador, Ethiopia's ongoing macroeconomic reforms are helping improve the investment environment, attract international capital and strengthen the country's integration into the global economy.\nEthiopia is promoting its renewable energy potential, large and youthful workforce, strategic geographical position and international connectivity among its key advantages for investors. The country is using international conferences, investment events and direct engagement with stakeholders to present opportunities across its economy.\nJemal also highlighted the participation of an Ethiopian delegation led by President Taye Atske Selassie in an annual global investment meeting in the UAE as an opportunity to present Ethiopia's investment potential and strengthen bilateral econom",
+    "snippet": "TV BRICS",
+    "publisher_link": "https://tvbrics.com/en/news/ethiopia-and-uae-expand-cooperation-in-investment-trade-tourism-and-technology/",
+    "page_published_at": "2026-09-21 12:03:13+00:00"
+   }
+  },
+  {
+   "id": "h01",
+   "set": "v3",
+   "iso2": "TW",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "02adb8ba05d6df915721e83ef52aa24d05a27ef0e6bc6900f708fe4a243be8ad",
+   "body_chars": 2550,
+   "item": {
+    "title": "Taiwan Cement Giant Makes Rare Wartime Investment in Ukraine - Kyiv Post",
+    "source": "Kyiv Post",
+    "text": "Taiwan Cement Corporation (TCC), one of the world’s largest cement producers, is set to become a strategic investor in PJSC Ivano-Frankivskcement (IFCEM), Ukraine’s leading cement manufacturer. The deal marks a rare example of a global industrial group investing in a Ukrainian manufacturing asset while the country remains at war.\nThe IFCEM deal brings one of the global cement industry’s heavyweights directly into Ukraine’s reconstruction effort, where cement and concrete will play a central role in future infrastructure projects.\nJOIN US ON TELEGRAM\nFollow our coverage of the war on the @Kyivpost_official.\nThe transaction will be carried out between the owners of the Ukrainian group and TCC Group EMEA Holdings B.V., the Netherlands-based subsidiary of TCC Group Holdings Co., Ltd., according to an IFCEM statement published on Wednesday.\nOn the sellers’ side are CemInWest S.A., a Swiss company and IFCEM’s majority shareholder, along with the owners of three affiliated companies: Ivano-Frankivskdakh LLC, Krugips LLC, and Krumix LLC.\nTCC will receive a 100% stake in the businesses which is valued at €750 million ($857 million), Focus Taiwan reported, citing press conference comments made by TCC Group Holdings Vice President Shelly Yeh.\nCompletion of the transaction remains subject to antitrust clearance and other regulatory approvals in the relevant jurisdictions, as well as customary closing conditions, the company said.\nRussia Must Answer for Crimes in Crimea, Zelensky Says\nIFC",
+    "snippet": "Kyiv Post",
+    "publisher_link": "https://www.kyivpost.com/post/85245",
+    "page_published_at": "2026-09-23 16:35:02+00:00"
+   }
+  },
+  {
+   "id": "h02",
+   "set": "v3",
+   "iso2": "US",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "2e5543ab06daa13f4e86edd989206cebed0fa5dc5968461b0f63a812ff2a403e",
+   "body_chars": 12000,
+   "item": {
+    "title": "Judge questions Trump's ban of three prominent news outlets from White House - PBS",
+    "source": "PBS",
+    "text": "By — Jocelyn Noveck, Associated Press Jocelyn Noveck, Associated Press By — Michael Kunzelman, Associated Press Michael Kunzelman, Associated Press Leave your feedback Share Copy URL https://www.pbs.org/newshour/politics/trump-administrations-ban-of-three-prominent-news-outlets-from-white-house-is-in-court Email Facebook Twitter LinkedIn Pinterest Tumblr Share on Facebook Share on Twitter Judge questions Trump's ban of three prominent news outlets from White House Politics Updated on Sep 23, 2026 6:13 PM EDT — Published on Sep 23, 2026 4:19 PM EDT WASHINGTON (AP) — A federal judge weighing whether to block President Donald Trump's ban of three news outlets from White House grounds expressed some skepticism Wednesday in response to the government's defense of the move. U.S. District Judge Timothy Kelly, who was nominated by Trump in 2017, didn't rule from the bench after hearing arguments in an extraordinary showdown between Trump and media outlets whose coverage he dislikes. Educate your inbox Subscribe to Here’s the Deal, our politics newsletter for analysis you won’t find anywhere else. Enter your email address Subscribe Form error message goes here. Thank you. Please check your inbox to confirm. But the judge questioned whether the administration met its legal responsibilities and provided the news outlets with adequate due process before banning them on Friday, assailing what he called \"fake news.\" More recently, the president has said negative coverage was dangerous for t",
+    "snippet": "PBS",
+    "publisher_link": "https://www.pbs.org/newshour/politics/trump-administrations-ban-of-three-prominent-news-outlets-from-white-house-is-in-court",
+    "page_published_at": "2026-09-23 20:19:22+00:00"
+   }
+  },
+  {
+   "id": "h03",
+   "set": "v3",
+   "iso2": "PT",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "0c1c25204e3118754d2024378e89ae06d5ad7a21e1d5755caea88928d9d8e1f2",
+   "body_chars": 1085,
+   "item": {
+    "title": "Inflation is expected to accelerate in Portugal - The Portugal News",
+    "source": "The Portugal News",
+    "text": "In the Economic and Budgetary Outlook released on 24 September, the CFP forecasts the Harmonised Index of Consumer Prices (HICP) to rise to 3.2% in 2026, up 0.3 percentage points from its April estimate, mainly due to the energy component.\nBy 2027, inflation is expected to decrease to 2.6%, \"alongside the reduction in energy prices in international markets and the dissipation of the base effect associated with the increase recorded in 2026,\" the institution indicated.\nThe CFP also warned that the food component constitutes a \"counterweight\" to this trajectory, given that the Eurosystem's projections for June point to a peak in food inflation in the euro area in the second quarter of 2027, mainly due to the increased cost of energy and fertilisers in 2026.\n\"Added to this scenario is the risk of a halt in cereal exports through the Black Sea, following the escalation of attacks on ports and commercial ships within the framework of the conflict between Russia and Ukraine, which affects two of the world's largest wheat exporters,\" the report says.\nFollow us on social media",
+    "snippet": "The Portugal News",
+    "publisher_link": "https://www.theportugalnews.com/news/2026-09-25/inflation-is-expected-to-accelerate-in-portugal/1091206",
+    "page_published_at": "2026-09-25 08:03:00+00:00"
+   }
+  },
+  {
+   "id": "h04",
+   "set": "v3",
+   "iso2": "US",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "c1d4e1a05f70345b24d87a335a835f36b427bc2c161b2ad1f9a5eb7bca9d94cc",
+   "body_chars": 12000,
+   "item": {
+    "title": "What’s happening this week in economics? - Deloitte",
+    "source": "Deloitte",
+    "text": "Moreover, the announcement was greeted with a sigh of relief by investors who were concerned that the Fed might succumb to pressure from the US administration. Instead, the decision was widely viewed as reinforcing Fed independence and, more importantly, the independence of Chair Warsh. Given the decision was largely anticipated, it did not lead to a major shift in bond yields or currency values. However, US equity prices did fall sharply. On the other hand, prices on the tech-heavy Nasdaq index were barely down.\nThe Fed announcement included a dot plot of interest-rate predictions by policy committee members, although Chair Warsh, once again, did not participate in this exercise. The predictions indicate that the majority of committee members expect to raise the interest rate at least one more time this year. As for the futures market, it currently indicates an implied probability of 50.1% that there will be one more rate hike and a 38.6% probability of two hikes before the end of the year. The probability of no rate hike is 11.3%.\nAt his press conference, the Fed Chair said that “the American economy appears to be strengthening. New hiring, private-sector earnings, business capital investment—each of these markers has improved in recent months and is pointing in a good direction. Credit flows have been robust, particularly for businesses. And, as I said at the policy symposium in Jackson Hole, I would be hard-pressed to describe broad financial conditions as restrictive. Th",
+    "snippet": "Deloitte",
+    "publisher_link": "https://www.deloitte.com/us/en/insights/topics/economy/global-economic-outlook/weekly-update.html",
+    "page_published_at": "2026-09-21 18:30:00+00:00"
+   },
+   "note": "load_set's latest-version rule gives the body stored 2026-11-29; this is the version Eli labelled, stored 2026-09-25 (its content_sha256 is the key's). The first 1500 characters differ between the two."
+  },
+  {
+   "id": "h05",
+   "set": "v3",
+   "iso2": "KW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "0632e7faa416dc40020fa1f474e70102132bc047a60eb808082148821bb81ab7",
+   "body_chars": 1575,
+   "item": {
+    "title": "Somalia, Kuwait Discuss Cooperation to Combat Corruption - Shabelle Media",
+    "source": "Shabelle Media",
+    "text": "KUWAIT CITY, Kuwait — Somalia’s Minister of Justice and Constitutional Affairs Hassan Maalim Mohamud has held talks with Rana Al-Fares, head of Kuwait’s anti-corruption authority, on strengthening cooperation to combat corruption and improve government accountability.\nThe meeting focused on sharing expertise and practices in preventing and fighting corruption, building institutional capacity and promoting transparency and accountability within government institutions, Somalia’s Justice Ministry said.\nAl-Fares proposed closer cooperation between the two countries through the exchange of knowledge and experience, highlighting the importance of learning from effective practices and procedures used in the fight against corruption.\nMohamud welcomed the proposal and stressed the importance of sustained cooperation between Somali and Kuwaiti institutions, including training programmes and capacity-building initiatives.\nThe Somali minister said stronger institutional capacity would help improve efforts to prevent corruption and enhance transparency within government agencies.\nThe discussions form part of Somalia’s broader efforts to strengthen public institutions and improve governance through greater cooperation with international partners.\nBoth sides also emphasized the value of exchanging technical knowledge and institutional experience to support more effective anti-corruption measures.\nThe meeting in Kuwait comes as Somalia continues efforts to strengthen accountability and tran",
+    "snippet": "Shabelle Media",
+    "publisher_link": "https://shabellemedia.com/somalia-kuwait-discuss-cooperation-to-combat-corruption/",
+    "page_published_at": "2026-09-23 11:19:05+00:00"
+   }
+  },
+  {
+   "id": "h06",
+   "set": "v3",
+   "iso2": "TW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "b2444f58fa76cbf3c1d96e71b1f4fce7afb6ddc81648788fb8e722ac0c0569d9",
+   "body_chars": 12000,
+   "item": {
+    "title": "China & Taiwan Update, September 11, 2026 - Institute for the Study of War",
+    "source": "Institute for the Study of War",
+    "text": "Toplines\nTaiwan’s Executive Yuan proposed a supplementary budget aimed at accelerating the development and procurement project timelines within Taiwan’s domestic defense industry. The supplementary budget would allocate an additional $145.7 billion New Taiwan Dollars (NTD), or roughly $4.6 billion USD, beyond the existing allocations within the 2026 Central Government General Budget.[1] Specific allocations include $55.9 billion NTD ($1.77 billion USD) for uncrewed systems, $13 billion NTD ($411 million USD) for seven national defense programs including the Chiang Kung missile, $7.3 billion NTD ($231 million USD) to replenish critically low ammunition stocks, and $64.5 billion NTD ($2.0 billion USD) for two classified projects.[2] Director of the Ministry of National Defense (MND) Strategic Planning Department Huang Wen-chi stated that many of the items excluded from the original special defense budget passed on May 8 are included in this supplementary budget proposal.[3] These items include 600+ surveillance and reconnaissance unmanned aerial vehicles (UAVs), 40,000+ attack UAVs, and 100+ small suicide drone boats.[4]\nThis supplementary budget bill would provide immediate funding for Taiwan’s domestic defense industry. The special defense budget, which was passed in May 2026, included $780 billion NTD ($24.67 billion USD) in defense spending after significant debate within the Taiwanese Legislative Yuan (LY). The final version of the special defense budget omitted funding fo",
+    "snippet": "Institute for the Study of War",
+    "publisher_link": "https://understandingwar.org/research/china-taiwan/china-taiwan-update-september-11-2026/",
+    "page_published_at": "2026-09-11 19:41:20+00:00"
+   }
+  },
+  {
+   "id": "h07",
+   "set": "v3",
+   "iso2": "US",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "e5379907e52ea85bf9e0500402c3bc0733702c99562d780a4bebc210a0cbebf3",
+   "body_chars": 1591,
+   "item": {
+    "title": "Chairman Moran Leads Nomination Hearing for Chair of the Board of Veterans’ App... - Senate Committee on Veterans' Affairs (.gov)",
+    "source": "Senate Committee on Veterans' Affairs (.gov)",
+    "text": "Chairman Moran Leads Nomination Hearing for Chair of the Board of Veterans’ Appeals & Judges on the United States Court of Appeals for Veterans Claims\n| \n WASHINGTON – U.S. Senator Jerry Moran (R-Kan.) – chairman of the Senate Committee on Veterans’ Affairs – yesterday led the committee in considering the nominations of the Honorable Maria C. Lopez to be Chair of the Board of Veterans’ Appeals and Robert R. Fleck, David M. Jones, Daniel F. Rendleman and James L. Quinn to be Judges on the United States Court of Appeals for Veterans Claims. “These institutions provide a critical avenue for accountability and due process for veterans and their family members nationwide,” said Sen. Moran. “The men and women whose nominations are under consideration each have extensive records of public service through serving in the military, justice system, Executive Branch and in the halls of the United States Senate. I look forward to learning more about how these nominees plan to continue that service in these roles, and, if confirmed, what they plan to achieve on behalf of veterans and their families.” During the hearing, Sen. Moran also spoke about the increase of cases in the United States Court of Appeals for Veterans Claims and the importance of transparency in the appeals process to make certain that veterans, survivors, caregivers, family members and others do not have to deal with unnecessary delays or struggle to understand the status of their appeal. You can watch Sen. Moran’s openi",
+    "snippet": "Senate Committee on Veterans' Affairs (.gov)",
+    "publisher_link": "https://www.veterans.senate.gov/2026/9/chairman-moran-leads-nomination-hearing-for-chair-of-the-board-of-veterans-appeals-judges-on-the-united-states-court-of-appeals-for-veterans-claims",
+    "page_published_at": "2026-09-24 04:00:00+00:00"
+   }
+  },
+  {
+   "id": "h08",
+   "set": "v3",
+   "iso2": "KW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "074e705ef9bfd128c36c8df2e7dc7c807ac063d6a196a13ea14778cd5caf2f6b",
+   "body_chars": 4745,
+   "item": {
+    "title": "Nazaha trains teachers to promote positive values - Kuwait Times",
+    "source": "Kuwait Times",
+    "text": "KUWAIT: The Kuwait Anti-Corruption Authority (Nazaha) organized training workshops Wednesday for teachers participating in the “My Bank” project for the 2026-2027 academic year, as part of a strategic partnership with the Ministry of Education and National Bank of Kuwait (NBK) to promote positive values among primary school students. In a statement to KUNA, Nazaha said the workshops, which began on Sept 8 and will continue until Oct 13, comprise 11 introductory sessions for teachers involved in implementing the project in public and private primary schools.\nThe workshops aim to familiarize teachers with the project, its objectives and implementation mechanisms, while equipping them to present its content to students in a simple and interactive manner. The initiative seeks to maximize the educational and awareness-raising benefits of the program. Nazaha said organizing the workshops reflects its commitment to strengthening partnerships with government institutions and the private sector to raise awareness and promote the values of integrity, transparency and responsibility among young people. It added that such efforts contribute to developing a culture of integrity and strengthening corruption-prevention awareness from the early stages of education.\nNazaha presents ‘Performance’ project\nMeanwhile, Nazaha presented Kuwait’s experience in transforming the Code of Conduct for Public Sector Employees from a guiding document into a measurable institutional practice through its “Pe",
+    "snippet": "Kuwait Times",
+    "publisher_link": "https://kuwaittimes.com/article/50326/kuwait/other-news/nazaha-trains-teachers-to-promote-positive-values/",
+    "page_published_at": "2026-09-23 22:27:00+00:00"
+   }
+  },
+  {
+   "id": "h09",
+   "set": "v3",
+   "iso2": "PT",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "efea72c89557c82a186544ed559368e5c048dd5e07d4a9e146a460f7e6d751c7",
+   "body_chars": 2005,
+   "item": {
+    "title": "Portugal says entry into grid operator REN won't affect China's State Grid - Yahoo Finance UK",
+    "source": "Yahoo Finance UK",
+    "text": "By Sergio Goncalves\nLISBON, Sept 23 (Reuters) - Portugal's government said its acquisition of a stake in power and gas grid operator REN would have no implications for the 25% stake held by China's State Grid, which it wants to remain a key shareholder.\nThe state agreed last month to buy 13.7% of REN, returning to the company 12 years after exiting during Portugal's bailout, a period that saw the Chinese state-owned utility acquire a 25% stake and become its largest shareholder.\nThe Portuguese government plans to increase its holding to as much as 20%.\nThe Finance Ministry said in a statement late on Tuesday that Lisbon had informed Beijing that the state's entry into REN's capital would not imply any change to State Grid's 25% stake.\n\"On the contrary, it is in the Portuguese government's interest for State Grid to remain a reference shareholder in REN,\" it said.\nThe ministry said growing geopolitical uncertainty and the increasing strategic importance of energy infrastructure justified its investment in REN, arguing that electricity and gas networks are critical to energy security, the energy transition, industrial development and attracting investment.\nIt said the move \"forms part of a global trend towards greater government involvement in strategic sectors\", noting that Portugal had been the only European Union member state without a state stake in its national electricity grid operator.\nThe ministry said most EU countries retain state ownership or significant state shareh",
+    "snippet": "Yahoo Finance UK",
+    "publisher_link": "https://uk.finance.yahoo.com/news/portugal-says-entry-grid-operator-065938905.html",
+    "page_published_at": "2026-09-23 06:59:00+00:00"
+   }
+  },
+  {
+   "id": "h10",
+   "set": "v3",
+   "iso2": "HK",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "dbd62b97f343e36e0610e523e51f6ccac58d50439221e09e6d2579e7b6bb7808",
+   "body_chars": 2212,
+   "item": {
+    "title": "Hong Kong Customs seizes suspected ketamine and suspected illicit cigarettes worth about $2.2 million (with photos) - Hong Kong Customs and Excise Department",
+    "source": "Hong Kong Customs and Excise Department",
+    "text": "Hong Kong Customs on September 22 detected a dangerous drug trafficking case and seized about 5.7 kilograms of suspected ketamine. Twenty-seven thousand six hundred suspected illicit cigarettes were also seized during a controlled delivery operation yesterday (September 23). The total estimated market value of the seizures was about $2.2 million. Three persons were arrested.\n Through risk assessment, Customs on September 22 inspected an express parcel, declared as ceramics, arriving in Hong Kong from Germany. Upon inspection, Customs officers found the batch of suspected ketamine in the parcel.\n Customs officers subsequently conducted a controlled delivery operation yesterday and arrested a 55-year-old local man in Sheung Shui suspected to be connected with the case. After a follow-up investigation, Customs officers intercepted two local women in Sheung Shui, aged 21 and 22, suspected to be connected with the case and found the batch of suspected illicit cigarettes from their private vehicle. They were subsequently arrested. \n The 55-year-old arrested man was charged with one count of trafficking in a dangerous drug. The 21-year-old arrested woman was charged with one count of trafficking in a dangerous drug and one count of dealing with goods to which the Dutiable Commodities Ordinance applies. The case will appear at the Fanling Magistrates' Courts tomorrow (September 25). The 22-year-old arrested woman has been released on bail pending further investigation.\n Under the Dan",
+    "snippet": "Hong Kong Customs and Excise Department",
+    "publisher_link": "https://www.customs.gov.hk/en/customs-announcement/press-release/index_id_5654.html",
+    "page_published_at": "2026-09-25 05:52:38+00:00"
+   }
+  },
+  {
+   "id": "h11",
+   "set": "v3",
+   "iso2": "HK",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "eea15f64d68d5cd5477404aabf2a4a0e1d99858d0d1baadf5e7c9a826bcf2ccb",
+   "body_chars": 2226,
+   "item": {
+    "title": "Chinese authorities reportedly in possession of F-35 components in Hong Kong - CNBC",
+    "source": "CNBC",
+    "text": "Chinese authorities are reportedly in possession of F-35 stealth fighter parts after components of the aircraft were \"inexplicably diverted to Hong Kong.\"\nShipping giant UPS was sending a cockpit canopy and weapons bay door to the U.S. from Australia in late May when it was diverted, Bloomberg reported on Thursday, citing sources.\nBoth parts were coated with a radar absorbing material that enhances their stealth capabilities, the sources said, and it was not clear why the shipment was diverted to Hong Kong.\nOn Tuesday, Australian Defense Minister Richard Marles told reporters Tuesday that Australia was aware of the shipment, and was working with the U.S. and Lockheed Martin to see how Canberra can assist in the investigation.\nMarles also said it was his understanding that no sensitive parts were in the missing shipment, according to CNN.\nLockheed Martin, UPS and the Pentagon didn't immediately respond to requests for comment from CNBC.\nThe F-35 is a fifth-generation stealth fighter made by Lockheed Martin, and Washington controls the sale of these aircraft only to its closest partners and allies.\nFor example, Turkey was excluded from the F-35 program in 2019 after the country purchased the Russian S-400 anti-aircraft system, which raised fears that the Russian system could be used as an intelligence collection platform to learn about the aircraft's capabilities.\nChina has targeted F-35-related U.S. military data in past espionage cases, according to U.S. prosecutors in 2024.\nA",
+    "snippet": "CNBC",
+    "publisher_link": "https://www.cnbc.com/2026/09/24/chinaf-f35-components-hong-kong.html",
+    "page_published_at": "2026-09-24 01:16:00+00:00"
+   }
+  },
+  {
+   "id": "h12",
+   "set": "v3",
+   "iso2": "HK",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "23532c255c8459e12a46fdbacf0509d376bcf95f367a33f2c247eb1bd1b384dc",
+   "body_chars": 3199,
+   "item": {
+    "title": "Where is Hong Kong journalist Minnie Chan, who disappeared three years ago in China? - RSF",
+    "source": "RSF",
+    "text": "Where is Hong Kong journalist Minnie Chan, who disappeared three years ago in China?\nThe annual Xiangshan Forum on defence and security will begin on 15 September in Beijing, which means it will soon be the third anniversary of Minnie Chan’s disappearance. The defence reporter was last seen covering the Forum in 2023. Reporters Without Borders (RSF) remains deeply concerned about her fate and whereabouts, especially as several RSF sources believe she is being detained by the Chinese authorities. There has been no clear indication of any charges against her.\nMinnie Chan, a senior reporter who covered defence issues for the Hong Kong daily South China Morning Post (SCMP), was last heard from in October 2023, while she was covering the Xiangshan Forum, a three-day security conference held in Beijing. Since then, there has been no news of her, and some of her friends have publicly expressed concerns that she may be detained. Chan’s latest story, which looked at China’s response to the war in Gaza, was published on the SCMP website on 1 November 2023.\nVarious RSF sources in China also believe Minnie Chan is being held by the Chinese regime under charges which they say have not been publicly disclosed but appear to be national-security-related, and that she is facing at least 10 years in prison. RSF could not verify this information or find clear evidence of her detention.\nRSF approached the SCMP for comment, requesting information about Chan’s current employment status, confirmati",
+    "snippet": "RSF",
+    "publisher_link": "https://rsf.org/en/where-hong-kong-journalist-minnie-chan-who-disappeared-three-years-ago-china",
+    "page_published_at": "2026-09-14 07:00:00+00:00"
+   }
+  },
+  {
+   "id": "h13",
+   "set": "v3",
+   "iso2": "HK",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "ad8b381762583b3983a28fa8bf4fd27db2f4e47ae48a483c5efd82f5ea8e86fd",
+   "body_chars": 4910,
+   "item": {
+    "title": "Tailored strategy needed to extend border crossing operations - chinadailyasia.com",
+    "source": "chinadailyasia.com",
+    "text": "Amid growing demand for cross-boundary consumption, logistics, and scientific research, experts recommend extending operating hours at key passenger and cargo land border crossings — particularly at the Shenzhen Bay, Futian, and Liantang ports.\nThey believe this move will help invigorate economic vitality, nurture the growth of innovative industries, and facilitate the movement of passengers and cargo through Hong Kong to global market.\nThe proposal, which represents the shared aspirations of those who live in both cities amid deepening integration, was included in Hong Kong’s first five-year plan, announced Sept 16, as a key step to strengthening collaboration within the Guangdong-Hong Kong-Macao Greater Bay Area.\nALSO READ: First cross-boundary eVTOL insurance launched to boost low-altitude economy\nAmong the seven Shenzhen-Hong Kong land border crossings, only Huanggang offers 24-hour passenger services, while Shenzhen Bay provides 24-hour freight services. The other crossings open at 6:30 am or 7 am and close between 10 pm and midnight.\nIn 2025, cross-boundary passenger traffic at Shenzhen-Hong Kong land checkpoints reached 264 million, a record high, and cross-boundary truck trips totaled 4.32 million.\nKenny Shui Chi-wai, vice-president of Our Hong Kong Foundation and executive director of its Public Policy Institute, highlighted the importance of the Futian, Shenzhen Bay, and Huanggang ports for their connections with core industries.\nTo facilitate the commuting of scien",
+    "snippet": "chinadailyasia.com",
+    "publisher_link": "https://www.chinadailyasia.com/article/640170",
+    "page_published_at": "2026-09-25 10:46:40+00:00"
+   }
+  },
+  {
+   "id": "h14",
+   "set": "v3",
+   "iso2": "US",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "d85691598d60e4adc3161aaa6f0dd7e5ae081a019aea9d1dc17d6c620a07bef0",
+   "body_chars": 3160,
+   "item": {
+    "title": "Iran president says US made Iranians 'victims of terrorism' in address to UN General Assembly - ABC7 New York",
+    "source": "ABC7 New York",
+    "text": "NEW YORK CITY (WABC) -- Iran's president said Wednesday that his people have been \"victims of terrorism\" by the United States, delivering a rare wartime speech at U.N. General Assembly a day after President Donald Trump said he could \"annihilate\" the Islamic republic.\nIn a defiant speech, President Masoud Pezeshkian held up large photos of the late Supreme Leader Ali Khamenei and the more than 150 school Iranian children killed on the first days of the war.\n\"We have only defended ourselves. We are not terrorists,\" Pezeshkian said at the General Assembly. \"Our innocent people have been the targets of cowardly attacks and aggressions imposed upon our country. And we defended ourselves with utmost strength. America and Israel attacked us.\"\nHe added of the United States: \"Yes they did hit us, but we did not bend the knee.\" Toward the end of his speech, Pezeshkian called out Trump by name.\n\"It must be understood by Mr. Trump and those who seek to bully us that we are ready for dialogue and diplomacy and negotiations without accepting the language of force,\" he said.\nHe also said one thing that was measurably false: \"We did not hit civilian populations.\" Mariners and migrant workers in the region have been among the civilians killed in Iran's attacks since the war began.\nMeanwhile thousands of demonstrators gathered outside with a message that Pezeshkian doesn't represent them and they want world leaders to step in to stop what they are calling a wave of executions happening in the",
+    "snippet": "ABC7 New York",
+    "publisher_link": "https://abc7ny.com/post/iran-president-set-speak-united-nations-netanyahu-visit-nears/19860483/",
+    "page_published_at": "2026-09-23 09:41:00+00:00"
+   }
+  },
+  {
+   "id": "h15",
+   "set": "v3",
+   "iso2": "KW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "5d2011f6652aaed62b7de5e984550f719679471932434b69464263f7aa1b5491",
+   "body_chars": 4031,
+   "item": {
+    "title": "Amnesty International warns Kuwait’s counter-terrorism crackdown amid Iran conflict endangers fundamental human rights - Jurist.org",
+    "source": "Jurist.org",
+    "text": "Amnesty International on Wednesday condemned Kuwait’s new counter-terrorism law that may have grave repercussions for the freedoms of assembly and expression. Enacted against the backdrop of US-Israel attacks, Decree No. 47 of 2026 on Combating Terrorism Crimes was issued on March 15, 2026.\nThe new law relies on a vaguely broad definition of terrorism, extends the scope of the death penalty for any offense categorized as a terrorist act, and establishes specialized courts for terrorism-related charges. Back in February, amid the unlawful US-Israel attacks against Iran, several allied groups in Kuwait were attacked in retaliatory actions by the Iranian authorities. About eight people from Kuwait were killed in these attacks.\nUnder Decree No. 47, a “terrorist act” is any act or threat that “causes damage to national resources, private or public property, public facilities, land, sea, or air transportation, or cybersecurity…aimed at spreading terror among people, endangering the safety and security of society, or compelling a public authority or a regional or international organization to perform or refrain from performing any act.”\nThe legislation grants discretion to authorities to arbitrarily arrest, prosecute, and sentence people, thereby curbing people’s fundamental rights protected under international human rights law. This low threshold for criminalization encompasses a wide range of actions that could be seen as dissent against government actions, including advocacy camp",
+    "snippet": "Jurist.org",
+    "publisher_link": "https://www.jurist.org/news/2026/08/amnesty-international-warns-kuwaits-counter-terrorism-crackdown-amid-iran-conflict-endangers-fundamental-human-rights/",
+    "page_published_at": "2026-08-28 19:51:05+00:00"
+   }
+  },
+  {
+   "id": "h16",
+   "set": "v3",
+   "iso2": "HK",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "1047196d49645a479e35e1ac4f4b44b4a64f3374ed9c63405515f46058039eef",
+   "body_chars": 5303,
+   "item": {
+    "title": "Has China received US F-35 parts by diverting an Australian shipment? - Al Jazeera",
+    "source": "Al Jazeera",
+    "text": "Has China received US F-35 parts by diverting an Australian shipment?\nAustralia and US investigate F-35 parts mistakenly sent to Hong Kong amid concerns over sensitive military technology.\nThe United States is investigating reports that parts of its advanced F-35 stealth fighter jet programme were diverted to Hong Kong while being shipped from Australia to the US.\nThe incident last week has prompted questions over whether China may have gained access to components of one of Washington’s most sophisticated weapons systems.\nRecommended Stories\nlist of 2 items- list 1 of 2US military says F-35B jet fighter crashes in California, pilot safe\n- list 2 of 2Trump administration approves sale of F-35 jets to Saudi Arabia\nThere has been no suggestion so far from US or Australian authorities that Beijing deliberately diverted the shipment or accessed the technology.\nOn Tuesday, Australia’s Defence Minister Richard Marles said the components involved were not “sensitive”. China’s Foreign Ministry says it was not aware of the incident.\nSo, what happened and how serious was this incident?\nWhat do we know?\nOn Saturday, US media outlet Politico reported that a consignment of F-35 components, including a cockpit canopy designed with radar-deflecting technology and a weapons-bay door, was unexpectedly rerouted to Hong Kong after leaving Australia.\nThe Pentagon’s F-35 Joint Programme Office said it was aware of “a shipment issue” involving components from the fighter jet and was working with US",
+    "snippet": "Al Jazeera",
+    "publisher_link": "https://www.aljazeera.com/news/2026/9/24/has-china-received-us-f-35-parts-by-diverting-an-australian-shipment",
+    "page_published_at": "2026-09-24 13:36:22+00:00"
+   }
+  },
+  {
+   "id": "h17",
+   "set": "v3",
+   "iso2": "TW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "1d87927b8e52862ffdad24275a824360bfdca56fc8a3cc8f4c2954db46a24bf8",
+   "body_chars": 1181,
+   "item": {
+    "title": "Xi presses Trump to take the next step on Taiwan: oppose independence - South China Morning Post",
+    "source": "South China Morning Post",
+    "text": "Advertisement\nXi presses Trump to take the next step on Taiwan: oppose independence\nThe change would mean a shift in Washington’s long-standing position and affect American arms sales to the island, according to analysts.\n3-MIN READ3-MIN\n20\n Listen\nAmber Wangin Beijing\nChinese President Xi Jinping pressed his US counterpart Donald Trump to explicitly oppose Taiwan independence – a call that would require a shift in Washington’s long-standing position and further restraint on American arms sales to the island, according to analysts.\nDuring the meeting between the two leaders on Thursday, Xi said he hoped the US side would “adhere to the correct position of opposing ‘Taiwan independence’”, according to a statement from the foreign ministry in Beijing.\nThe wording marked another push by Beijing for Washington to adopt an explicit and tougher political position against Taiwan independence, going beyond its traditional formulation of “not supporting” independence – a notable distinction given the high stakes in cross-strait relations.\nThe White House did not immediately release details of its own account of the exchange.\nSelect Voice\nSelect Speed\n1x\nAI-generated voice",
+    "snippet": "South China Morning Post",
+    "publisher_link": "https://www.scmp.com/news/china/military/article/3368829/xi-presses-trump-take-next-step-taiwan-oppose-independence",
+    "page_published_at": "2026-09-25 12:00:06+00:00"
+   },
+   "note": "load_set's latest-version rule gives the body stored 2026-09-27; this is the version Eli labelled, stored 2026-09-25 (its content_sha256 is the key's). The first 1500 characters differ between the two."
+  },
+  {
+   "id": "h18",
+   "set": "v3",
+   "iso2": "TW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "ce6d331ce09cbc8267b82831a29430e0b12cdd76bd056f6999973841b2ec0aca",
+   "body_chars": 4893,
+   "item": {
+    "title": "Cabinet approves NT$3.6 billion for school security - Taipei Times",
+    "source": "Taipei Times",
+    "text": "The Executive Yuan yesterday approved a three-year, NT$3.6 billion (US$113.28 million) plan to increase the number of safety personnel at junior-high schools to 2,000 from 620.\nLocal governments would provide annual subsidies of NT$120 million to 966 eligible schools from Thursday next week to July 31, 2029, K-12 Education Administration Director-General Peng Fu-yuan (彭富源) told a post-Cabinet meeting news conference in Taipei.\nPremier Cho Jung-tai (卓榮泰) authorized the plan to help teachers handle safety-related tasks, emotional outbursts and behavioral issues, including the use of narcotics, he said.\nPhoto: CNA\nUnder the plan, one campus security person would be assigned to schools with six classes or less, two to schools with seven to 36 classes and three for schools with 37 classes or more, Peng said.\nA dedicated force of personnel would be valuable in dealing with campus safety issues, student-on-student or student-teacher altercations, and post-incident liaisons with parents, allowing educators to focus on teaching, he said.\nLocal governments would be in charge of selecting and managing the personnel, with the Ministry of Education covering 86 percent to 90 percent of the costs, according to need, he said.\nThe ministry would also subsidize training costs, such as specialized courses on emergency response, drug abuse prevention, anti-bullying policy and laws governing schools, Peng said.\nTaiwan holds training courses for campus safety officers each year and more than 7,000",
+    "snippet": "Taipei Times",
+    "publisher_link": "https://www.taipeitimes.com/News/taiwan/archives/2026/09/25/2003864868",
+    "page_published_at": "2026-09-24 16:00:00+00:00"
+   }
+  },
+  {
+   "id": "h19",
+   "set": "v3",
+   "iso2": "KW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "3c3ed4420d650d384dc9e498d7fdb783c59eee89ec739d68c11894bb17383a58",
+   "body_chars": 5400,
+   "item": {
+    "title": "Kuwait stresses Palestinian child protection, education at UN meetings - Kuwait Times",
+    "source": "Kuwait Times",
+    "text": "NEW YORK: Foreign Minister Sheikh Jarrah Jaber Al-Ahmad Al-Sabah participated Wednesday in a high-level event on protecting Palestinian children in the West Bank and Gaza Strip, as Kuwait reiterated its support for education, international cooperation and sustainable development during a series of meetings on the sidelines of the 81st session of the United Nations General Assembly. The event, titled “A Call to Action for Palestinian Children in the West Bank and Gaza Strip,” was jointly organized by Jordan, Belgium and the European Union at the UN headquarters in New York.\nIt addressed the humanitarian situation facing Palestinian children and ways to strengthen their protection and meet their basic needs, including access to essential care and services. At another high-level event, Sheikh Jarrah affirmed Kuwait’s belief that education is a fundamental pillar of sustainable development, human capital investment and building societies capable of meeting future challenges. He made the remarks in a speech at the “Unlocking Potential: A New Era for Education Financing” event, organized by Italy and Nigeria in cooperation with the Global Partnership for Education.\nSheikh Jarrah highlighted Kuwait’s efforts to develop its education system, improve the quality of education, leverage digital transformation and modern technologies, and equip young people with skills needed to meet future labor-market demands. He reaffirmed Kuwait’s commitment to supporting efforts to expand access to e",
+    "snippet": "Kuwait Times",
+    "publisher_link": "https://kuwaittimes.com/article/50401/kuwait/other-news/kuwait-stresses-palestinian-child-protection-education-at-un-meetings/",
+    "page_published_at": "2026-09-24 22:20:00+00:00"
+   }
+  },
+  {
+   "id": "h20",
+   "set": "v3",
+   "iso2": "TW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "2f88aeab0dee43eaabbb32490709da617742970434a3e4b289fbd18fdc2c9afe",
+   "body_chars": 8774,
+   "item": {
+    "title": "Experts: Affordable Munitions Could Help USAF in Taiwan Conflict, but More Is Needed - Air & Space Forces Magazine",
+    "source": "Air & Space Forces Magazine",
+    "text": "A new think tank report calls for a buildup of U.S. drones and munitions needed for a potential fight against the Chinese military over Taiwan, though other experts argue the report is missing some nuance in the munitions equation.\nThe Center for a New American Security’s report, “Drones, Missiles, and the U.S. Munitions Shortage: The Role of Affordable Mass in a Taiwan Conflict,” released Sept. 18, makes the case for increased long-range weapons to strike Chinese military targets to thwart a takeover of Taiwan.\nThe report, authored by Philip Sheers and Stacie Pettyjohn, notes a gap between the number of targets the U.S. would need to strike and its diminishing stockpiles, given the ongoing use of such weapons in the conflict with Iran.\n“In a U.S.-China conflict over Taiwan that is likely to become protracted, the inventory depth and disruption that lower-cost systems can provide will be invaluable to reversing U.S. disadvantages and stopping China from achieving its operational objectives,” Sheers and Pettyjohn write.\nTo close the gap, the report recommends both stockpiling high-end missiles and massing cheap drones and munitions to overwhelm a Chinese attack. Other recommendations include:\n- Multiyear funding and contracts so manufacturers can expand weapons production capacity and the Pentagon can rebuild long-range missile stores\n- Funding for cheap, long-range anti-ship and land-attack weapons to quickly fill inventory gaps.\n- Standardized shared components across airfra",
+    "snippet": "Air & Space Forces Magazine",
+    "publisher_link": "https://www.airandspaceforces.com/affordable-munitions-mixed-attack-usaf-taiwan-experts/",
+    "page_published_at": "2026-09-22 19:29:22+00:00"
+   }
+  },
+  {
+   "id": "h21",
+   "set": "v3",
+   "iso2": "US",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "14538056c7c9f8f9d1698ca17fad45eb9b961a1889b4d9ef68c2f5c129f1741e",
+   "body_chars": 3337,
+   "item": {
+    "title": "Office of Public Affairs | Four Aliens Charged With Election Fraud - Department of Justice (.gov)",
+    "source": "Department of Justice (.gov)",
+    "text": "Related Content\nPress Release\nFour aliens, including 2 illegal aliens, have been charged with election-related crimes, announced United States Attorney David Metcalf.\n“Our sovereignty as a nation belongs to the American people and no one else,” U.S. Attorney Metcalf said. “Anyone, including illegal aliens, who votes illegally in our elections will be prosecuted for corrupting our democracy.”\n“Voting by noncitizens is illegal and has real consequences for the American public,” said HSI Philadelphia Special Agent in Charge Nathan Abel. “Every unlawful ballot can undermine confidence in the election process and diminish the voices of American citizens. HSI Philadelphia remains committed to working with our law enforcement partners to investigate election-related fraud and help protect the integrity of U.S. elections.”\nCliff Sanon, 39, an illegal alien from Haiti who has been residing in Philadelphia, Pennsylvania, was charged by criminal complaint with one count of submitting a fraudulent voter registration application. According to the complaint, Sanon allegedly submitted a voter registration application in February 2026 in Philadelphia County prior to the May 2026 primary election, despite being a citizen of Haiti and not an American citizen. The complaint further alleges that this was among eight fraudulent voter registration applications submitted by Sanon, who also voted in the November 2022 election. If convicted, the defendant faces a maximum of five years of imprisonment",
+    "snippet": "Department of Justice (.gov)",
+    "publisher_link": "https://www.justice.gov/opa/pr/four-aliens-charged-election-fraud",
+    "page_published_at": "2026-09-24 20:13:28+00:00"
+   }
+  },
+  {
+   "id": "h22",
+   "set": "v3",
+   "iso2": "PT",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "b220c9674cd302ff72d728d65db22e870f5b05a534d2397cb1809b187eafefcb",
+   "body_chars": 3688,
+   "item": {
+    "title": "Klopp denied on Germany debut as Portugal win in Nations League - KMVU FOX 26 Medford",
+    "source": "KMVU FOX 26 Medford",
+    "text": "Jurgen Klopp was denied a winning start to his reign as Germany coach when Cody Gakpo scored a late equaliser to earn the Netherlands a 1-1 draw in their UEFA Nations League clash on Thursday, while reigning champions Portugal saw off Wales.\nErling Haaland picked up where he left off for Norway at the World Cup with two more goals for his country in a thrilling 3-2 victory over Scandinavian rivals Denmark.\nFormer Liverpool and Borussia Dortmund boss Klopp has vowed to reinvigorate Germany after replacing Julian Nagelsmann following the country's third successive early World Cup exit.\nKlopp returned to the dugout in Amsterdam for the first time since leaving Liverpool in 2024, facing a Netherlands side led by ex-Barcelona and Spain star Xavi Hernandez, who succeeded Ronald Koeman as coach.\nGermany's night got off to a rocky start when they lost Jamal Musiala to injury in the warm-up. Kai Havertz also limped off but Klopp seemed on course for his first win at international level thanks to Felix Nmecha's goal on 32 minutes.\nNetherlands players remonstrated furiously with the referee and their opponents as play continued with Dutch forward Brian Brobbey down injured, before Nmecha fired home a loose ball from close range.\nHowever, Gakpo thumped in a terrific volley in added time from a cross by debutant Ruben van Bommel -- son of former Dutch midfielder and new Belgium coach Mark van Bommel -- to thwart Klopp and Germany.\n\"There's a long list of things that went well. We got off t",
+    "snippet": "KMVU FOX 26 Medford",
+    "publisher_link": "https://www.fox26medford.com/news/politics/klopp-denied-on-germany-debut-as-portugal-win-in-nations-league/article_092b0c16-7808-54d3-b116-83dd5f5ff82d.html",
+    "page_published_at": "2026-09-24 22:28:18+00:00"
+   }
+  },
+  {
+   "id": "h23",
+   "set": "v3",
+   "iso2": "KW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "94f851210b66a50a55ca2cb40400cef20c742114e312a7af8ffdb051412ad2a7",
+   "body_chars": 2810,
+   "item": {
+    "title": "Europe’s economy resilient amid energy shock - Kuwait Times",
+    "source": "Kuwait Times",
+    "text": "LONDON: Europe’s economy is showing unexpected signs of health even as conflicts in the Middle East and Ukraine drive up energy costs for firms and households, key business surveys showed on Wednesday. Business activity across the euro zone accelerated in September at its fastest rate in over three years, S&P Global said,with solid growth registered across both the manufacturing and service sectors.\nThe S&P Global Flash Euro Zone Composite PMI Output Index — where readings above 50.0 signal an expansion in activity — jumped to 53.1 in September from August’s 52.0, defying expectations in a Reuters poll for a dip to 51.7. The highest forecast in the poll was for 52.6.\n“All in all, today’s PMI readings are almost too good to be true,” said Carsten Brzeski at ING. “A euro zone economy that remains completely unharmed by an energy price shock and supply chain disruptions is a welcome surprise. Let’s hope it doesn’t turn out to be a mirage.” S&P said the latest rise in output was broad based across geographies covered by its data.\nBusiness activity in Germany, Europe’s largest economy, expanded solidly in September despite firms facing increased inflationary pressures while in France it grew at its fastest pace in just over two years, driven by a rebound in services demand. But in Britain, outside the European Union, growth cooled this month as inflation pressure built, its PMI showed, an awkward backdrop for finance minister John Healey ahead of his first budget next month.\nOvera",
+    "snippet": "Kuwait Times",
+    "publisher_link": "https://kuwaittimes.com/article/50309/business/europes-economy-resilient-amid-energy-shock/",
+    "page_published_at": "2026-09-23 20:12:00+00:00"
+   }
+  },
+  {
+   "id": "h24",
+   "set": "v3",
+   "iso2": "PT",
+   "eli_label": "irrelevant",
+   "truth": "irrelevant",
+   "content_sha256": "8a0fe0bdb497f01d4d6b5051e790f0e5b8b9933282506ba874045528ada0636c",
+   "body_chars": 3665,
+   "item": {
+    "title": "Spain and Brazil take FISU World University beach handball titles in Portugal - IHF",
+    "source": "IHF",
+    "text": "Spain and Brazil take FISU World University beach handball titles in Portugal\n23 Sep. 2026\nHonours were split between two of the world heavyweights in beach handball at the 2026 FISU World University Championship Beach Sports championships which concluded in Figueira da Foz, Portugal on Tuesday (22 September).\nBrazil’s women and Spain’s men took the global titles, defeating Spain’s women and Brazil’s men in the finals, respectively.\nThe men’s and women’s beach handball competitions took place on Buarcos Beach across five matchdays from 17 to 22 September and featured men’s and women’s teams from Brazil, Spain, Poland and Portugal, with the men’s competition also featuring Türkiye.\nIn the men’s competition featuring five teams, an initial three-day preliminary group stage was held, with the teams then going through to the semi-finals, 3-5 placement rounds and medal matches. The women’s competition saw each of the four teams play each other twice in the first stage before semi-finals and medal matches.\nOn their way to gold, 2024 title-holders Brazil won all six of their women’s preliminary group games - defeating Spain (2-1, 2-0), Poland (2-0) and Portugal (2-0, 2-1). Hosts Portugal were seen off in the semi-final (2-0), before Spain put up quite a battle in the gold medal match, eventually losing 8:4 in the shoot-out after winning the first set comfortably (27:18).\nThe home nation, featuring a number of players and coach who won stage 1 of the 2026 IHF Beach Handball Global To",
+    "snippet": "IHF",
+    "publisher_link": "https://www.ihf.info/media-center/news/spain-and-brazil-take-fisu-world-university-beach-handball-titles-portugal",
+    "page_published_at": "2026-09-23 21:13:27+00:00"
+   }
+  },
+  {
+   "id": "h25",
+   "set": "v3",
+   "iso2": "HK",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "fc0ead794cb6a38565281aa08208fad683af3f7827a7c517c81d94e47f5130e1",
+   "body_chars": 8822,
+   "item": {
+    "title": "Hong Kong remains among the world's most transparent real estate markets, ranking 14th globally - JLL",
+    "source": "JLL",
+    "text": "Hong Kong remains among the world's most transparent real estate markets, ranking 14th globally\nAuthors\nYvonne Liu\nKey Takeaways\n- Hong Kong maintains its global standing: Hong Kong ranks 14th globally with a composite score of 1.97, remaining firmly in the \"Transparent\" tier.\n- Transparency Supports Investment Growth: Highly transparent markets recorded the strongest growth in investment volumes over the past two years, attracting USD 1.4 trillion of real estate capital, supported by scale, technology adoption and increasing allocations to growth sectors.\n- Alternative sectors, debt markets, digitisation and energy are driving transparency gains: Progress is being fuelled by greater transparency across alternative sectors, credit markets and energy performance tracking, with digitisation contributing to progress as over 90% of occupiers and investors now use AI tools.\nThe Announcement\nHong Kong, 23 September 2026 – JLL (NYSE: JLL) has released the 14th edition of its Global Real Estate Transparency Index (GRETI), which shows that two-thirds of global markets improved their transparency levels over the past two years. While established markets continue to attract the majority of global capital, countries across Asia Pacific (APAC) and the Middle East and North Africa (MENA) have emerged as key drivers of transparency gains, supported by rapid digitisation and proactive government reforms.\nHong Kong maintained its 14th-place global ranking, with a composite score of 1.97, unch",
+    "snippet": "JLL",
+    "publisher_link": "https://www.jll.com/en-hk/newsroom/hk-remains-among-the-world-s-most-transparent-real-estate-markets",
+    "page_published_at": "2026-09-23 06:32:00+00:00"
+   }
+  },
+  {
+   "id": "h26",
+   "set": "v3",
+   "iso2": "PT",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "701f71a234a4134e4b2d32926936c4e75d00db3dc1e0c5eff02238db047619eb",
+   "body_chars": 2839,
+   "item": {
+    "title": "PS insistence leads government to concede that some of Portugal’s crude oil reserves are in France… - Portugal Resident",
+    "source": "Portugal Resident",
+    "text": "Following rather incongruous messaging from the government concerning fuel consumption (citizens have been advised to ‘drive more slowly’, only take essential journeys) Energy minister Maria da Graça Carvalho has been forced to admit that Portugal has sent part of its strategic fuel reserves to France.\nHer comments follow the challenge by PS Socialist leader José Luís Carneiro earlier this week. They came at the end of yesterday’s Council of Ministers. Maria da Graça Carvalho said that the closure of the Matosinhos refinery in 2021 had reduced storage capacity for crude oil and fuels.\nThus, Portugal had been “forced to send part of its reserves to France”, she said, adding that this amounted to less than a 10th of the total, and is a practice “widely used in Europe”.\nKeen nonetheless to make a political point over this ‘widely-used practice’, Ms Carvalho accused José Luís Carneiro of acting irresponsibly. This because, coming up to speed with the situation, Carneiro suggested that Portugal is “purchasing a type of crude oil which cannot be used as an immediate fuel” as it “requires a type of refining” that the country does not possess.\nMs Carvalho countered that “the closure of the Matosinhos refinery in 2021, during the PS government, reduced Portugal’s crude oil and fuel storage capacity by around a third” , and thus led to this pretty pass…\n“That is why Portugal was forced to send part of its reserves to France,” she said, revealing that the country has 132,000 tonnes of c",
+    "snippet": "Portugal Resident",
+    "publisher_link": "https://www.portugalresident.com/ps-insistence-leads-government-to-concede-that-some-of-portugals-crude-oil-reserves-are-in-france/",
+    "page_published_at": "2026-09-25 11:05:50+00:00"
+   }
+  },
+  {
+   "id": "h27",
+   "set": "v3",
+   "iso2": "PT",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "468dffa16eae871dc7af93f2299e1a232dc8373325858dc5cb3bccdf28bb1404",
+   "body_chars": 193,
+   "item": {
+    "title": "EU lets nine countries delay EES border checks even further - The Times",
+    "source": "The Times",
+    "text": "EU lets nine countries delay EES border checks even further The troubled scheme’s ‘safety valve’ has expired but France, Greece and other nations refused to comply Previous Article Next Article",
+    "snippet": "The Times",
+    "publisher_link": "https://www.thetimes.com/world/europe/article/ees-eu-border-queues-bkxvcnwks",
+    "page_published_at": "2026-09-12 07:00:00+00:00"
+   }
+  },
+  {
+   "id": "h28",
+   "set": "v3",
+   "iso2": "TW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "d195e4b6ba01ffc06363ef1b6cef1a5f7987ec5b6d1a76ccae3da29fa63f2792",
+   "body_chars": 1013,
+   "item": {
+    "title": "Taiwan Inflation Rate at 4-Month Low - TradingView",
+    "source": "TradingView",
+    "text": "Taiwan Inflation Rate at 4-Month Low\nTaiwan’s annual inflation rate slowed to 2.04% in August 2026 from 2.54% in the previous month.\nWhile this was the lowest reading since April, it still marked the fourth consecutive month of inflation above the central bank’s 2% target, keeping investors on edge and reinforcing expectations of a rate hike ahead of the Central Bank of the Republic of China’s policy decision next week.\nFood prices eased sharply to 0.79% from 2.49% in July, marking the lowest increase since deflation in March.\nInflation also moderated for housing (2.31% vs 2.32%), health (0.61% vs 0.76%), and miscellaneous goods and services (2.73% vs 3.27%), while education and entertainment remained stable at 3.22%.\nIn contrast, prices accelerated for transportation and communication (2.77% vs 2.72%) and clothing and footwear (2.09% vs 1.66%).\nOn a seasonally adjusted monthly basis, consumer prices rose 0.13%, easing from a revised 0.19% in July and hitting their lowest level since November 2025.",
+    "snippet": "TradingView",
+    "publisher_link": "https://www.tradingview.com/news/te_news:581973:0-taiwan-inflation-rate-at-4-month-low/",
+    "page_published_at": "2026-09-08 07:00:00+00:00"
+   }
+  },
+  {
+   "id": "h29",
+   "set": "v3",
+   "iso2": "KW",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "d61ea6d2832dd66fbff5c7d12d3b699c7dcb3aff89c1b869464f4c08750ba0a8",
+   "body_chars": 754,
+   "item": {
+    "title": "Bahrain-Kuwait Anti-Corruption - News of Bahrain",
+    "source": "News of Bahrain",
+    "text": "Bahrain-Kuwait Anti-Corruption\nTDT | Manama\nEmail: mail@newsofbahrain.com\nInterior Deputy Minister Lt. General Adel bin Khalifa Al Fadhel met Kuwait’s Nazaha President Dr. Rana Abdullah Al Fares on the sidelines of the sixth Conference of States Parties to the Arab Convention against Corruption. The two sides discussed strengthening direct cooperation between the anti-corruption authorities in Bahrain and Kuwait.\nThe meeting covered cooperation in corruption prevention, the exchange of expertise and best practices, institutional integrity, transparency and public awareness. They also discussed implementing relevant agreements and conference recommendations, as well as continuing coordination on technical issues of mutual interest.\nRelated Posts",
+    "snippet": "News of Bahrain",
+    "publisher_link": "https://www.newsofbahrain.com/bahrain/141812.html",
+    "page_published_at": "2026-09-25 09:00:43+00:00"
+   }
+  },
+  {
+   "id": "h30",
+   "set": "v3",
+   "iso2": "US",
+   "eli_label": "relevant",
+   "truth": "relevant",
+   "content_sha256": "4ffaf1409ba5b9234c50d0e3469499f1599db012baf93e6555b8abeef13a2966",
+   "body_chars": 7274,
+   "item": {
+    "title": "Global trade is changing how the Canadian economy works - Bank of Canada",
+    "source": "Bank of Canada",
+    "text": "Global trade is changing how the Canadian economy works\nTariffs and other trade barriers are changing where goods are produced\nGlobal trade is changing how the Canadian economy works\nNever miss an article from Bank of Canada when you sign up for email alerts.\nSeptember 24, 2026\nInternational trade benefits the Canadian economy, but changes to our trade relationships are now forcing businesses to adjust to a new reality.\nInternational trade is central to Canada’s economy. Trade has made Canada a more prosperous place to live by allowing Canadian companies to:\n- Export their products all over the world. Because Canada has a relatively small population, exporting to other countries gives Canadian companies access to more customers, and the added demand for their products creates jobs in Canada.\n- Import goods and services made elsewhere. This gives businesses and consumers access to a wider range of products.\nTrading goods with other countries:\n- helps keep prices lower by letting countries specialize in what they can produce more efficiently\n- gives Canadians access to products we don’t produce here, such as coffee beans or bananas\n- creates competition, which encourages Canadian companies to keep prices low\nCanada built its international trading relationships over many decades, during a long period when countries reduced barriers and expanded trade. This supported our economic growth. But now, international trade is changing. New tariffs and other barriers are changing how goo",
+    "snippet": "Bank of Canada",
+    "publisher_link": "https://www.bankofcanada.ca/2026/09/global-trade-is-changing-how-the-canadian-economy-works/",
+    "page_published_at": "2026-09-24 00:00:00+00:00"
+   }
+  }
+ ]
+}

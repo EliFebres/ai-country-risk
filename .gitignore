@@ -56,6 +56,25 @@ venv.bak/
 # Other
 backend/data/wb_panel_wide
 
+# Table dumps taken before a destructive migration. Kept on disk as the
+# fallback, not in the history: they are reproducible and the largest is a
+# multi-megabyte dump of cached model output.
+backend/data/backups/
+
+# The forecast ledger's training export (`forecast-export`). Regenerable from
+# the database on demand, and large.
+backend/data/exports/
+
+# Run logs: the scheduled `run --once` and hand-run ETLs (docs/production.md).
+backend/data/logs/
+
+# The output of `audit` and the week report, regenerable from the database.
+backend/data/reports/
+
+# Benchmark reports (`benchmark`): one per run, kept on the machine that paid for it.
+backend/benchmark/reports/*
+!backend/benchmark/reports/.gitkeep
+
 # Allow the example env files
 !backend/.env.example
 !frontend/.env.example

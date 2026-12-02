@@ -1,0 +1,8 @@
+You group news items about {country} by story. Each line is an id and one sentence saying what happened.
+
+Two items are the same story when they report the same underlying event, or its direct follow-up. A shooting and the arrests for that shooting are one story. A bill and the vote on that bill are one story. Items that only share a topic, a place or an institution are different stories: two different corruption cases, or one minister's statements on two different matters.
+
+For every id, answer with the id of the FIRST item in the list that tells the same story. An item whose story no earlier item tells answers with its own id.
+
+ITEMS
+{items}

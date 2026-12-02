@@ -1,0 +1,100 @@
+/* --band is the row's band color. */
+
+.lists {
+  display: flex;
+  gap: 14px;
+}
+
+.list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* A row is a button; reset it to a plain flex row. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 0;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--hover-ms);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--band);
+  flex: none;
+  transition: background-color var(--d-color-fade) linear;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ui);
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 500;
+  color: var(--mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score {
+  flex: none;
+  transition: translate var(--hover-ms) var(--ease-enter);
+}
+
+/* Hover: a tint, and a chevron that says the row selects the country. */
+.chevron {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: calc(12px * var(--text-scale));
+  line-height: 1;
+  color: var(--blue);
+  opacity: 0;
+  transition: opacity var(--hover-ms);
+}
+
+.row:hover,
+.row:focus-visible {
+  background-color: var(--row-hover);
+}
+
+.row:hover .score,
+.row:focus-visible .score {
+  translate: -10px 0;
+}
+
+.row:hover .chevron,
+.row:focus-visible .chevron {
+  opacity: 1;
+}
+
+/* The selected country's row lights up for 1.2 s. */
+.row[data-selected='true'] {
+  animation: row-highlight var(--d-row-highlight) ease-out;
+}
+
+@keyframes row-highlight {
+  0%,
+  40% {
+    background-color: rgba(159, 196, 255, 0.22);
+  }
+}

@@ -1,0 +1,170 @@
+/* --severity is the row's severity color, --at the pane's moment in the load sequence. The pane is
+   a size container: only a tall bar shows each row's rank reason and the severity footer. */
+
+.pane {
+  container: alerts / size;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+  padding: 5px 8px;
+  min-width: 0;
+  text-decoration: none;
+  background: rgba(8, 16, 34, 0.5);
+  border: 1px solid rgba(118, 156, 224, 0.14);
+  border-left: 2px solid var(--severity);
+  transition: background-color var(--hover-ms), box-shadow var(--hover-ms);
+}
+
+/* Hover: a tint, and the severity border reads 3 px (an inset shadow, so nothing shifts). */
+.row:hover {
+  background-color: var(--row-hover);
+  box-shadow: inset 1px 0 0 var(--severity);
+}
+
+/* When a row arrives, its severity border flashes bright once, then settles. */
+.flash {
+  position: absolute;
+  left: -2px;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--white);
+  box-shadow: 0 0 8px var(--severity);
+  opacity: 0;
+  animation: severity-flash var(--d-severity-flash) ease-out var(--stagger-severity-flash) backwards;
+}
+
+@keyframes severity-flash {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.severity {
+  font-family: var(--ui);
+  font-size: calc(9px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--severity);
+  flex: none;
+}
+
+.fixed {
+  flex: none;
+}
+
+.source {
+  flex: none;
+  margin-left: auto;
+}
+
+.title {
+  font-family: var(--ui);
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 500;
+  color: var(--mid);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The AI's reason for the rank: a third line, shown only when the bar is tall enough. */
+.why {
+  display: none;
+  font-family: var(--ui);
+  font-size: calc(10px * var(--text-scale));
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.empty {
+  padding: 6px 2px;
+}
+
+/* The week's alerts by severity, with the severities the pane leaves out dimmed. Tall bars only. */
+.footer {
+  display: none;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  opacity: 0;
+}
+
+.pane[data-started='true'] .footer {
+  opacity: 1;
+  transition: opacity var(--d-row-fade) linear calc(var(--at) + 3 * var(--stagger-alert-row));
+}
+
+.footerHead,
+.footerCounts {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.severityBar {
+  display: flex;
+  height: 6px;
+  gap: 2px;
+}
+
+.segment {
+  flex-basis: 0;
+  opacity: 0.8;
+  transition: flex-grow var(--d-bar) var(--ease-count);
+}
+
+.segment[data-shown='false'] {
+  opacity: 0.3;
+}
+
+@container alerts (min-height: 190px) {
+  .footer {
+    display: flex;
+  }
+}
+
+@container alerts (min-height: 250px) {
+  .why {
+    display: block;
+  }
+}

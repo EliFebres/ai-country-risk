@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The dev badge would sit over the bottom bar.
+  devIndicators: false,
 };
 
 export default nextConfig;
