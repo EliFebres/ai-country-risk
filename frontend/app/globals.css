@@ -94,6 +94,8 @@ body {
   background: var(--bg);
   color: var(--mid);
   font-family: var(--ui);
+  /* Never fake a bold or italic the loaded fonts lack (the mono face has one weight): faked bold smears. */
+  font-synthesis: none;
   overflow: hidden;
 }
 

@@ -65,7 +65,7 @@ python frontend/scripts/export_registry.py
 | `bottom.events` | `economic_calendar_event`, `importance` h or m, from now to 7 days ahead, by `event_time`, at most 200 | `country` = `country_name`; `importance` h/m/l → high/medium/low | empty list |
 
 The calendar is always the current one, whichever week is picked: the database keeps no history of
-it. It is read on every request; everything else refreshes every hour.
+it. It is read on every request; everything else refreshes every three hours.
 
 The World markets column is not data: each exchange's regular hours are constants in
 `lib/worldmap/exchanges.ts`, and open or closed is computed from the visitor's clock (no holidays,

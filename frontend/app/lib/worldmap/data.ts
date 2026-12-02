@@ -6,8 +6,8 @@ import { readAlerts, readCalendar, readRoster, readWeeks, readWeekScores, readWo
 import { GAUGE_CODES, shapeWorld, weekWindow, type WorldRows } from './shape';
 import type { WorldSnapshot } from './types';
 
-/** Seconds the weekly rows stay cached: they refresh hourly. */
-export const WEEKLY_REVALIDATE = 3600;
+/** Seconds the weekly rows stay cached: three hours (the data itself changes once a week). */
+export const WEEKLY_REVALIDATE = 3 * 3600;
 /** Calendar events the bottom bar lists at most: a safety cap above a full week of them. */
 const CALENDAR_LIMIT = 200;
 /** The form of a week in a URL. */

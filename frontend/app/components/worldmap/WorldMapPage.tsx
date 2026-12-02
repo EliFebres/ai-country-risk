@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { MotionConfig } from 'motion/react';
 import { D, timelineVars } from '@/app/lib/worldmap/animation';
@@ -8,6 +8,7 @@ import type { WorldSnapshot } from '@/app/lib/worldmap/types';
 import { Atmosphere, Background } from './Background';
 import { BottomBar } from './bottom/BottomBar';
 import { Header } from './header/Header';
+import { takeHandedCountry } from './header/NavTabs';
 import { WeekPicker } from './header/WeekPicker';
 import { CountryPanel } from './left/CountryPanel';
 import { LoadProvider } from './LoadContext';
@@ -120,6 +121,11 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
 
   /** The country the visitor picked; null means the snapshot's own selected country. */
   const [picked, setPicked] = useState<string | null>(null);
+  // Arriving from Country Detail by its tab keeps that page's country; a first load or a reload starts from the default.
+  useLayoutEffect(() => {
+    const handed = takeHandedCountry();
+    if (handed !== null) setPicked(handed);
+  }, []);
   const deselect = useCallback(() => setPicked(null), []);
   // A picked country the shown week did not rate falls back to the week's own selection.
   const selected = picked !== null && snapshot.details[picked] ? picked : snapshot.selected;

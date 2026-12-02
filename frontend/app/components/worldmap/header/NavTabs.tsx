@@ -14,6 +14,29 @@ type NavTabsProps = {
   onStepCountry?: (direction: -1 | 1) => void;
 };
 
+/** Where the country is kept for the moment between leaving Country Detail and the World Map opening. */
+const HANDOFF_KEY = 'handoff-country';
+
+/** The country Country Detail handed over, read once: a reload of the World Map finds nothing. */
+export function takeHandedCountry(): string | null {
+  try {
+    const iso2 = window.sessionStorage.getItem(HANDOFF_KEY);
+    window.sessionStorage.removeItem(HANDOFF_KEY);
+    return iso2;
+  } catch {
+    return null;
+  }
+}
+
+/** Leave `iso2` for the World Map to pick up when it opens. */
+function handCountry(iso2: string): void {
+  try {
+    window.sessionStorage.setItem(HANDOFF_KEY, iso2);
+  } catch {
+    // Storage is blocked: the map opens on its default country.
+  }
+}
+
 /** An arrow beside the tabs that steps to the previous or next country. */
 function StepButton({ direction, onStep }: { direction: -1 | 1; onStep?: (direction: -1 | 1) => void }) {
   const label = direction === -1 ? 'Previous country' : 'Next country';
@@ -63,7 +86,13 @@ export function NavTabs({ active, detailIso2, onStepCountry }: NavTabsProps) {
             {tab.label}
           </div>
         ) : (
-          <Link key={tab.id} className={styles.tab} href={tab.href}>
+          <Link
+            key={tab.id}
+            className={styles.tab}
+            href={tab.href}
+            // From Country Detail the map opens on the same country.
+            onClick={tab.id === 'map' && detailIso2 !== null ? () => handCountry(detailIso2) : undefined}
+          >
             {tab.label}
             <div className={styles.hoverBar} />
           </Link>

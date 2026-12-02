@@ -47,37 +47,38 @@
   flex: none;
 }
 
+/* The repository link reads as one more status item: the same text size, no box. */
 .github {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--control-border);
-  background: var(--control-bg);
   white-space: nowrap;
   text-decoration: none;
   font-family: var(--ui);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: calc(10px * var(--text-scale));
+  font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--bright);
-  transition: border-color var(--hover-ms), background-color var(--hover-ms);
+  color: var(--mid);
+  transition: color var(--hover-ms);
 }
 
 .github:hover {
-  border-color: var(--control-border-hover);
-  background: var(--control-bg-hover);
-}
-
-.github:active {
-  scale: 0.98;
+  color: var(--bright);
 }
 
 .githubMark {
   display: block;
   flex: none;
+  width: 12px;
+  height: 12px;
+  opacity: 0.75;
+  transition: opacity var(--hover-ms);
+}
+
+.github:hover .githubMark {
+  opacity: 1;
 }
 
 /* The bottom rule spans the whole stage (half its width either side of the centered header)
