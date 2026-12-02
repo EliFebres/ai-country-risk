@@ -1,15 +1,13 @@
 // Pure functions turning database rows into the World Map's contract types (see DATA.md).
 
-import type { AlertRow, CalendarRow, QuoteRow, RosterRow, WeekScoreRow, WorldDetailRow } from '../db';
+import type { AlertRow, CalendarRow, RosterRow, WeekScoreRow, WorldDetailRow } from '../db';
 import registryJson from '../indicators.json';
-import marketsJson from '../markets.json';
 import { LIVE_CHANNELS } from './channels';
 import { formatAge, formatIndicatorValue, formatPeriod, formatUpdated, summaryParagraph } from './format';
 import { bandOf, CATEGORIES, stateOf } from './tokens';
 import type {
   Alert,
   AlertSeverity,
-  AssetClass,
   CalendarEvent,
   Category,
   CategoryTrend,
@@ -17,7 +15,6 @@ import type {
   CountrySummary,
   Gauge,
   Importance,
-  MarketPrice,
   NewsItem,
   RankedCountry,
   RiskBand,
@@ -189,34 +186,6 @@ function shapeEvent(row: CalendarRow): CalendarEvent {
   return { event_time: row.event_time, country: row.country_name ?? row.country_code, event: row.event, importance };
 }
 
-const ASSET_CLASSES: AssetClass[] = ['stocks', 'bonds', 'crypto', 'commodities'];
-
-/** One asset of the backend's price list (markets.json). */
-type MarketAsset = { symbol: string; label: string; asset_class: string; is_yield: boolean; sort_order: number };
-
-/** The markets table: every listed asset with its latest quote (nulls without one); throws on an unknown asset class. */
-export function shapeMarkets(quotes: QuoteRow[], assets: MarketAsset[] = marketsJson): MarketPrice[] {
-  const bySymbol = new Map(quotes.map((quote) => [quote.symbol, quote]));
-  return [...assets]
-    .sort((a, b) => a.sort_order - b.sort_order)
-    .map((asset) => {
-      const assetClass = ASSET_CLASSES.find((c) => c === asset.asset_class);
-      if (assetClass === undefined) throw new Error(`market ${asset.symbol}: unknown asset class ${asset.asset_class}`);
-      const quote = bySymbol.get(asset.symbol);
-      return {
-        symbol: asset.symbol,
-        label: asset.label,
-        asset_class: assetClass,
-        is_yield: asset.is_yield,
-        px: quote?.px ?? null,
-        chg: quote?.chg ?? null,
-        q: quote?.q ?? null,
-        ytd: quote?.ytd ?? null,
-        sort_order: asset.sort_order,
-      };
-    });
-}
-
 /** The four gauges of one country; throws on an indicator risk score outside 0 to 100. */
 function shapeGauges(row: WorldDetailRow): Gauge[] {
   return GAUGE_CODES.map((code) => {
@@ -263,7 +232,7 @@ export type WorldRows = {
 };
 
 /** One week of the World Map page; `now` is the moment ages are measured from. */
-export function shapeWorld(rows: WorldRows, markets: MarketPrice[], now: Date): WorldSnapshot {
+export function shapeWorld(rows: WorldRows, now: Date): WorldSnapshot {
   const { runDate } = rows;
   const names = new Map(rows.roster.map((c) => [c.iso2, c.name]));
   const weeks = byWeek(rows.scores);
@@ -344,7 +313,6 @@ export function shapeWorld(rows: WorldRows, markets: MarketPrice[], now: Date): 
       live_news: { live: true, channels: LIVE_CHANNELS },
       alerts: [...rows.alerts].sort((a, b) => a.rank - b.rank).map((row) => shapeAlert(row, now)),
       events: rows.events.map(shapeEvent),
-      markets,
     },
   };
 }

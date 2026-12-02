@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
+import { exchangeStatuses } from '@/app/lib/worldmap/exchanges';
 import type { BottomBarData } from '@/app/lib/worldmap/types';
 import { Block } from '../ui/Block';
 import { Code } from '../ui/Code';
@@ -9,10 +10,9 @@ import { GlassPanel } from '../ui/GlassPanel';
 import { Label } from '../ui/Label';
 import { AiAlerts } from './AiAlerts';
 import { LiveNews, LiveBadge } from './LiveNews';
-import { Markets, marketsUp } from './Markets';
 import { UpcomingEvents } from './UpcomingEvents';
-import { usePrices } from './usePrices';
 import { useFittingColumns, type FlexColumn } from './useFittingColumns';
+import { WorldMarkets } from './WorldMarkets';
 import styles from './BottomBar.module.css';
 
 /** When each column enters: 80 ms apart, left to right, after the bar starts rising. */
@@ -47,14 +47,14 @@ function Column({ title, meta, className, at, children }: ColumnProps) {
 const COLUMNS: FlexColumn[] = [
   { key: 'alerts', grow: 3, minWidth: 220 },
   { key: 'events', grow: 2, minWidth: 220, dropAtWindowWidth: 1344, stackable: true },
-  { key: 'markets', grow: 3, minWidth: 325, dropAtWindowWidth: 1790 },
+  { key: 'markets', grow: 2, minWidth: 230, dropAtWindowWidth: 1790 },
 ];
 
-/** The bottom bar: live news, AI alerts, upcoming events and markets, the only part that grows on taller screens.
+/** The bottom bar: live news, AI alerts, upcoming events and world markets, the only part that grows on taller screens.
  *  When narrow, the video shrinks first, then tables leave from the right. */
 export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date | null }) {
-  const markets = usePrices(data.markets);
-  const { up, total } = marketsUp(markets);
+  const statuses = useMemo(() => (clock ? exchangeStatuses(clock) : null), [clock]);
+  const open = statuses ? `${statuses.filter((status) => status.open).length}/${statuses.length} open` : '';
   const measureRef = useRef<HTMLDivElement>(null);
   const fit = useFittingColumns(measureRef, COLUMNS);
   const show = (key: string) => COLUMNS.findIndex((column) => column.key === key) < fit.count;
@@ -97,8 +97,8 @@ export function BottomBar({ data, clock }: { data: BottomBarData; clock: Date | 
         </Column>
       )}
       {show('markets') && (
-        <Column title="Markets" meta={`${up}/${total} up`} className={styles.markets} at={columnAt(3)}>
-          <Markets markets={markets} at={columnAt(3)} />
+        <Column title="World markets" meta={open} className={styles.markets} at={columnAt(3)}>
+          <WorldMarkets statuses={statuses} at={columnAt(3)} />
         </Column>
       )}
     </GlassPanel>

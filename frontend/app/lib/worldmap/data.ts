@@ -2,16 +2,14 @@
 
 import 'server-only';
 import { unstable_cache } from 'next/cache';
-import { readAlerts, readCalendar, readQuotes, readRoster, readWeeks, readWeekScores, readWorldDetails } from '../db';
-import { GAUGE_CODES, shapeMarkets, shapeWorld, weekWindow, type WorldRows } from './shape';
-import type { MarketPrice, WorldSnapshot } from './types';
+import { readAlerts, readCalendar, readRoster, readWeeks, readWeekScores, readWorldDetails } from '../db';
+import { GAUGE_CODES, shapeWorld, weekWindow, type WorldRows } from './shape';
+import type { WorldSnapshot } from './types';
 
 /** Seconds the weekly rows stay cached: they refresh hourly. */
 export const WEEKLY_REVALIDATE = 3600;
-/** Quotes refresh every minute. */
-const QUOTES_REVALIDATE = 60;
-/** Calendar events the bottom bar lists at most. */
-const CALENDAR_LIMIT = 20;
+/** Calendar events the bottom bar lists at most: a safety cap above a full week of them. */
+const CALENDAR_LIMIT = 200;
 /** The form of a week in a URL. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,21 +22,16 @@ export const getRoster = unstable_cache(readRoster, ['db:roster'], { revalidate:
 /** Every country's scores in the given weeks (cached per week list). */
 export const getWeekScores = unstable_cache(readWeekScores, ['db:week-scores'], { revalidate: WEEKLY_REVALIDATE });
 
-const getQuotes = unstable_cache(readQuotes, ['db:quotes'], { revalidate: QUOTES_REVALIDATE });
-
-const getCalendar = unstable_cache(() => readCalendar(CALENDAR_LIMIT), ['db:calendar'], { revalidate: WEEKLY_REVALIDATE });
-
 const getWorldRows = unstable_cache(
-  async (runDate: string): Promise<WorldRows> => {
+  async (runDate: string): Promise<Omit<WorldRows, 'events'>> => {
     const [weeks, roster] = await Promise.all([getWeeks(), getRoster()]);
     const { last16 } = weekWindow(weeks, runDate);
-    const [scores, details, alerts, events] = await Promise.all([
+    const [scores, details, alerts] = await Promise.all([
       getWeekScores(last16),
       readWorldDetails(runDate, GAUGE_CODES),
       readAlerts(runDate),
-      getCalendar(),
     ]);
-    return { weeks, runDate, roster, scores, details, alerts, events };
+    return { weeks, runDate, roster, scores, details, alerts };
   },
   ['db:world-rows'],
   { revalidate: WEEKLY_REVALIDATE },
@@ -50,16 +43,11 @@ export function resolveWeek(weeks: string[], week?: string | null): string | nul
   return weeks[weeks.length - 1] ?? null;
 }
 
-/** The markets table with the latest quotes (refreshed every minute). */
-export async function getMarketPrices(): Promise<MarketPrice[]> {
-  return shapeMarkets(await getQuotes());
-}
-
 /** The World Map snapshot of `week`, or of the latest week when `week` is unknown; null when no week is stored. */
 export async function getWorldSnapshot(week?: string): Promise<WorldSnapshot | null> {
   const runDate = resolveWeek(await getWeeks(), week);
   if (runDate === null) return null;
-  // Prices are fetched beside the hourly rows, not inside them, so they keep their one-minute refresh.
-  const [rows, markets] = await Promise.all([getWorldRows(runDate), getMarketPrices()]);
-  return shapeWorld(rows, markets, new Date());
+  // The calendar is read uncached: it starts at "now", so a cached copy would be a list of past events.
+  const [rows, events] = await Promise.all([getWorldRows(runDate), readCalendar(CALENDAR_LIMIT)]);
+  return shapeWorld({ ...rows, events }, new Date());
 }

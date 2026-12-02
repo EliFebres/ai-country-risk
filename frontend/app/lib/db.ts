@@ -102,9 +102,6 @@ export type CalendarRow = {
   importance: string | null;
 };
 
-/** The latest `market_price` quote of one symbol. */
-export type QuoteRow = { symbol: string; px: number | null; chg: number | null; q: number | null; ytd: number | null };
-
 /** The world mean score (0..100) of one week. */
 export type WorldMeanRow = { run_date: string; mean: number };
 
@@ -236,14 +233,6 @@ export function readCalendar(limit: number): Promise<CalendarRow[]> {
       WHERE importance IN ('h', 'm') AND event_time >= now() AND event_time < now() + interval '7 days'
       ORDER BY event_time LIMIT $1`,
     [limit],
-  );
-}
-
-/** The latest quote of every symbol that has one. */
-export function readQuotes(): Promise<QuoteRow[]> {
-  return query<QuoteRow>(
-    `SELECT DISTINCT ON (symbol) symbol, px, chg, q, ytd
-       FROM market_price WHERE role = 'quote' ORDER BY symbol, ts DESC`,
   );
 }
 

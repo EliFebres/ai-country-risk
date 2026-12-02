@@ -116,30 +116,6 @@ export type CalendarEvent = {
   importance: Importance;
 };
 
-/** One asset row of the markets table (stocks, bonds, crypto, commodities). */
-export type MarketPrice = {
-  /** Stable id, for example `SP500`. */
-  symbol: string;
-  /** Display name, for example `S&P 500` or `US 10Y`. */
-  label: string;
-  asset_class: AssetClass;
-  /** Bonds: the price is a yield in percent and the changes are point differences. */
-  is_yield: boolean;
-  /** Last price (or yield); null when the feed has none. */
-  px: number | null;
-  /** Change over one day, in percent (points for yields). */
-  chg: number | null;
-  /** Change since the quarter started. */
-  q: number | null;
-  /** Change since the year started. */
-  ytd: number | null;
-  /** Position within the table. */
-  sort_order: number;
-};
-
-/** The markets table's asset classes. */
-export type AssetClass = 'stocks' | 'bonds' | 'crypto' | 'commodities';
-
 /** One live news channel for the stream player. */
 export type LiveChannel = {
   key: string;
@@ -149,12 +125,11 @@ export type LiveChannel = {
   id: string;
 };
 
-/** The four columns of the bottom bar. */
+/** The bottom bar's columns that come from data; the world markets column is computed from the clock. */
 export type BottomBarData = {
   live_news: { live: boolean; channels: LiveChannel[] };
   alerts: Alert[];
   events: CalendarEvent[];
-  markets: MarketPrice[];
 };
 
 /** One week of the World Map page: everything the page shows, nothing it computes itself. */

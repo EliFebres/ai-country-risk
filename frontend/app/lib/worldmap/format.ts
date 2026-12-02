@@ -53,25 +53,6 @@ export function formatRelativeDay(date: Date, now: Date): { name: string; date: 
   return { name, date: formatWeekShort(localDayKey(date)) };
 }
 
-/** Locale for prices, fixed so thousands separators do not change with the visitor's settings. */
-const PRICE_LOCALE = 'en-US';
-
-/** A market price: a yield as `4.12%`, 1,000 and up with separators and one decimal, from 1 with two decimals, below with four. */
-export function formatPrice(px: number | null, isYield: boolean): string {
-  if (px === null) return MISSING;
-  if (isYield) return `${px.toFixed(2)}%`;
-  if (px >= 1000) return px.toLocaleString(PRICE_LOCALE, { maximumFractionDigits: 1 });
-  if (px >= 1) return px.toFixed(2);
-  return px.toFixed(4);
-}
-
-/** A market change: `+0.42%` for prices, `+0.04` (points) for bond yields. */
-export function formatPriceChange(change: number | null, isYield: boolean): string {
-  if (change === null) return MISSING;
-  const signed = `${change >= 0 ? '+' : ''}${change.toFixed(2)}`;
-  return isYield ? signed : `${signed}%`;
-}
-
 /** Split an ISO date (`2026-10-19`) into numbers without going through a time zone. */
 function parts(iso: string): { year: number; month: number; day: number } {
   const [year, month, day] = iso.split('-').map(Number);

@@ -1,4 +1,4 @@
-"""Write the backend's indicator registry and market asset list as JSON for the frontend.
+"""Write the backend's indicator registry as JSON for the frontend.
 
 Run from the repo root: python frontend/scripts/export_registry.py
 """
@@ -10,7 +10,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from backend.data_fetching.market_config import PRICE_ASSETS  # noqa: E402
 from backend.util.indicators import INDICATOR_REGISTRY  # noqa: E402
 
 LIB = ROOT / "frontend" / "app" / "lib"
@@ -42,20 +41,6 @@ def indicators() -> dict[str, dict[str, object]]:
     }
 
 
-def markets() -> list[dict[str, object]]:
-    """Return the assets the price loop tracks, in display order."""
-    return [
-        {
-            "symbol": asset["symbol"],
-            "label": asset["label"],
-            "asset_class": asset["asset_class"],
-            "is_yield": asset["is_yield"],
-            "sort_order": order,
-        }
-        for order, asset in enumerate(PRICE_ASSETS)
-    ]
-
-
 def write(name: str, data: object) -> None:
     """Write one JSON file into the frontend's lib folder."""
     (LIB / name).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
@@ -63,4 +48,3 @@ def write(name: str, data: object) -> None:
 
 if __name__ == "__main__":
     write("indicators.json", {"sources": SOURCE_CODES, "indicators": indicators()})
-    write("markets.json", markets())

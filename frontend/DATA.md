@@ -21,8 +21,8 @@ not hold is `null` in the contract and a dash (`–`) on the page.
 | Age | `2d ago`, `5h ago` from a timestamp to now. `null` when the timestamp is. |
 | Edge | Shown as a category. It has weight 0 in `score_12m`, so it is never part of anything labelled the risk score. |
 
-Regenerate `app/lib/indicators.json` and `app/lib/markets.json` (the backend's indicator registry
-and price asset list, which are Python) from the repo root:
+Regenerate `app/lib/indicators.json` (the backend's indicator registry, which is Python) from the
+repo root:
 
 ```
 python frontend/scripts/export_registry.py
@@ -62,11 +62,14 @@ python frontend/scripts/export_registry.py
 | `world.highest`, `world.lowest` | `countries` | the 7 highest and 7 lowest by rank | shorter lists |
 | `bottom.live_news` | constant `LIVE_CHANNELS` in `lib/worldmap/channels.ts` | `live: true` | never |
 | `bottom.alerts` | `news_alert` where `run_date` = the week, by `rank` | `iso2` = `country_iso2`; `age` from `published_at`; others as stored | empty list; `age`, `source`, `importance`, `rationale` `null` |
-| `bottom.events` | `economic_calendar_event`, `importance` h or m, from now to 7 days ahead, by `event_time`, at most 20 | `country` = `country_name`; `importance` h/m/l → high/medium/low | empty list |
-| `bottom.markets` | `markets.json` for the rows; the latest `market_price` row with `role = 'quote'` per symbol for the numbers | as stored | `px`, `chg`, `q`, `ytd` `null` when the symbol has no quote row |
+| `bottom.events` | `economic_calendar_event`, `importance` h or m, from now to 7 days ahead, by `event_time`, at most 200 | `country` = `country_name`; `importance` h/m/l → high/medium/low | empty list |
 
-The calendar and the markets are always the current ones, whichever week is picked: the database
-keeps no history of either. Market numbers refresh every 60 seconds; everything else every hour.
+The calendar is always the current one, whichever week is picked: the database keeps no history of
+it. It is read on every request; everything else refreshes every hour.
+
+The World markets column is not data: each exchange's regular hours are constants in
+`lib/worldmap/exchanges.ts`, and open or closed is computed from the visitor's clock (no holidays,
+no lunch breaks).
 
 ## Country Detail: `CountrySnapshot`
 
@@ -123,4 +126,3 @@ has no snapshot, and the page says `NOT RATED`.
 | `BriefSection.meta` | written from the values named above; it is a display field with no column of its own |
 | a current-state text in `country_outlook` | there is none; `bullet_summary` is the current state |
 | World mean, rank, bands, changes | computed from `risk_snapshot` |
-| Quotes for symbols the price feed does not serve | the row is shown with dashes |

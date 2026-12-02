@@ -45,7 +45,7 @@ function buildLines(events: CalendarEvent[], now: Date): Line[] {
     }
     if (!past && !nowPlaced) placeNow();
     const next = !past && !lines.some((line) => line.kind === 'event' && line.next);
-    lines.push({ kind: 'event', key: `${event.event_time}-${event.event}`, event, when, past, next });
+    lines.push({ kind: 'event', key: `${event.event_time}-${event.country}-${event.event}`, event, when, past, next });
   }
   if (!nowPlaced) placeNow();
   return lines;

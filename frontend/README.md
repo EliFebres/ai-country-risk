@@ -5,7 +5,7 @@ only: below 1200 px wide the pages show a notice instead.
 
 - **World Map** (`/`): a risk marker per country, the selected country's score, indicators,
   summary and top articles, the world's mean, distribution and category trends, and a bottom bar
-  with live news, AI alerts, the economic calendar and market prices.
+  with live news, AI alerts, the economic calendar and which stock exchanges are open.
 - **Country Detail** (`/country/TR`): the score's history chart, the model's brief and watch
   list, the articles behind each category, the data inputs and the score's composition.
 
