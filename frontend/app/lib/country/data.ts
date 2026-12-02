@@ -16,7 +16,7 @@ import {
 import { getRoster, getWeeks, getWeekScores, resolveWeek, WEEKLY_REVALIDATE } from '../worldmap/data';
 import { REGISTRY } from '../worldmap/shape';
 import { shapeCountry, type CountryRows } from './shape';
-import type { CountrySnapshot } from './types';
+import type { CountryNeighbours, CountrySnapshot } from './types';
 
 /** The form of a country code. */
 const ISO2 = /^[A-Z]{2}$/;
@@ -58,4 +58,25 @@ export async function getCountrySnapshot(iso2: string, week?: string): Promise<C
   if (runDate === null || !roster.some((c) => c.iso2 === code)) return null;
   const rows = await getCountryRows(code, runDate);
   return rows === null ? null : shapeCountry(rows);
+}
+
+/**
+ * The rated countries before and after `iso2` by name in `week` (or the latest week), wrapping at the ends.
+ * Null when there is no other rated country to step to.
+ */
+export async function getCountryNeighbours(iso2: string, week?: string): Promise<CountryNeighbours | null> {
+  const code = iso2.toUpperCase();
+  const [weeks, roster] = await Promise.all([getWeeks(), getRoster()]);
+  const runDate = resolveWeek(weeks, week);
+  if (runDate === null) return null;
+  const rated = new Set((await getWeekScores([runDate])).map((row) => row.iso2));
+  const order = roster
+    .filter((country) => rated.has(country.iso2))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((country) => country.iso2);
+  if (!order.some((other) => other !== code)) return null;
+  const index = order.indexOf(code);
+  // A country that is not rated has no place in the order: its arrows lead to the two ends.
+  if (index === -1) return { prev: order[order.length - 1], next: order[0] };
+  return { prev: order[(index - 1 + order.length) % order.length], next: order[(index + 1) % order.length] };
 }

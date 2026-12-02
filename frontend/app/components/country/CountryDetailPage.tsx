@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useRouter } from 'next/navigation';
 import { MotionConfig } from 'motion/react';
 import { D } from '@/app/lib/worldmap/animation';
 import type { Category, WorldSnapshot } from '@/app/lib/worldmap/types';
 import { CT, countryTimelineVars } from '@/app/lib/country/animation';
 import { textScales } from '@/app/lib/country/scale';
-import type { CountrySnapshot } from '@/app/lib/country/types';
+import type { CountryNeighbours, CountrySnapshot } from '@/app/lib/country/types';
 import { Atmosphere, Background } from '../worldmap/Background';
 import { Header } from '../worldmap/header/Header';
 import { WeekPicker } from '../worldmap/header/WeekPicker';
@@ -40,6 +41,8 @@ type CountryDetailPageProps = {
   weeks: string[];
   /** Title, coverage, model and repository link for the header of a country that is not rated. */
   info: WorldSnapshot['header'];
+  /** The countries the header's arrows lead to; null when there is no other rated country. */
+  neighbours: CountryNeighbours | null;
 };
 
 /** The page's URL for a week: no `?week=` for the latest. */
@@ -133,12 +136,23 @@ function useTextScales(): RefObject<HTMLDivElement | null> {
  * The Country Detail page: the shared header and a 12-column grid of five cells (brief, chart, feed, Risk Pulse, key inputs).
  * Holds the week state and runs the load sequence.
  */
-export function CountryDetailPage({ iso2, initial, weeks, info }: CountryDetailPageProps) {
+export function CountryDetailPage({ iso2, initial, weeks, info, neighbours }: CountryDetailPageProps) {
   const { load } = useLoadSequence(true, CT.done);
   useStageScale();
   const gridRef = useTextScales();
   const fullscreenChanges = useFullscreenChanges();
   const { pickedWeek, snapshot, changes, changeWeek } = useWeek(iso2, initial, weeks[weeks.length - 1], load.reduced);
+
+  /** The header's arrows: the neighbouring country's page, in the week this one shows. */
+  const router = useRouter();
+  const stepCountry = useMemo(
+    () =>
+      neighbours
+        ? (direction: -1 | 1) =>
+            router.push(`/country/${direction === -1 ? neighbours.prev : neighbours.next}${window.location.search}`)
+        : undefined,
+    [neighbours, router],
+  );
 
   /** ISO date of the week hovered on the chart; the feed lights the articles of that week. */
   const [hoverWeek, setHoverWeek] = useState<string | null>(null);
@@ -179,6 +193,7 @@ export function CountryDetailPage({ iso2, initial, weeks, info }: CountryDetailP
                 info={snapshot?.header ?? info}
                 active="detail"
                 detailIso2={iso2}
+                onStepCountry={stepCountry}
                 country={snapshot?.header.country}
                 at={CT.header}
                 weekPicker={

@@ -20,6 +20,8 @@ type HeaderProps = {
   active: PageTab;
   /** ISO2 the Country Detail tab links to; null when no country is rated. */
   detailIso2: string | null;
+  /** Shows the previous (-1) or next (1) country, from the arrows beside the tabs. */
+  onStepCountry?: (direction: -1 | 1) => void;
   /** The country shown, for the chip after the title (the Country Detail page passes one). */
   country?: { iso2: string; name: string };
   /** When the header enters, in ms from the start of the load sequence. Defaults to the World Map's. */
@@ -38,8 +40,8 @@ const item = {
   shown: { opacity: 1, y: 0, transition: { duration: sec(D.header), ease: EASE.enter } },
 };
 
-/** The header both pages share: title, country chip and week picker left, page tabs middle, controls and status right. */
-export function Header({ info, active, detailIso2, country, at = T.header, weekPicker, sweepKey, mapOnly }: HeaderProps) {
+/** The header both pages share: title, country chip, week picker and icon buttons left, page tabs middle, status right. */
+export function Header({ info, active, detailIso2, onStepCountry, country, at = T.header, weekPicker, sweepKey, mapOnly }: HeaderProps) {
   const { started } = useLoad();
   return (
     <motion.header
@@ -76,19 +78,19 @@ export function Header({ info, active, detailIso2, country, at = T.header, weekP
           </motion.div>
         )}
         {weekPicker && <motion.div variants={item}>{weekPicker}</motion.div>}
+        <motion.div variants={item}>
+          <div className={styles.iconButtons}>
+            {mapOnly && <MapOnlyButton active={mapOnly.active} onToggle={mapOnly.onToggle} />}
+            <FullscreenButton />
+          </div>
+        </motion.div>
       </div>
 
       <motion.div variants={item}>
-        <NavTabs active={active} detailIso2={detailIso2} />
+        <NavTabs active={active} detailIso2={detailIso2} onStepCountry={onStepCountry} />
       </motion.div>
 
       <div className={styles.right}>
-        <motion.div variants={item}>
-          <div className={styles.iconButtons}>
-            <FullscreenButton />
-            {mapOnly && <MapOnlyButton active={mapOnly.active} onToggle={mapOnly.onToggle} />}
-          </div>
-        </motion.div>
         <StatusGroup coverage={info.coverage} model={info.model} itemVariants={item} at={at} />
         <motion.a
           className={styles.github}

@@ -1,5 +1,5 @@
 import { CountryDetailPage } from '@/app/components/country/CountryDetailPage';
-import { getCountrySnapshot } from '@/app/lib/country/data';
+import { getCountryNeighbours, getCountrySnapshot } from '@/app/lib/country/data';
 import { getWorldSnapshot } from '@/app/lib/worldmap/data';
 import { REPO_URL, TITLE } from '@/app/lib/worldmap/shape';
 
@@ -19,13 +19,14 @@ export default async function CountryDetailRoute({ params, searchParams }: Route
   const iso2 = (await params).iso2.toUpperCase();
   const requested = (await searchParams).week;
   const week = typeof requested === 'string' ? requested : undefined;
-  const [snapshot, latest] = await Promise.all([
+  const [snapshot, neighbours, latest] = await Promise.all([
     getCountrySnapshot(iso2, week),
+    getCountryNeighbours(iso2, week),
     // The picker lists the country's weeks up to the latest, whichever week the URL opens on.
     week ? getCountrySnapshot(iso2) : null,
   ]);
   const weeks = (latest ?? snapshot)?.weeks ?? [];
   const info = snapshot ? snapshot.header : ((await getWorldSnapshot())?.header ?? EMPTY_HEADER);
   // The page holds the week it shows in state, so another country or week starts it afresh.
-  return <CountryDetailPage key={`${iso2}:${snapshot?.run_date ?? 'none'}`} iso2={iso2} initial={snapshot} weeks={weeks} info={info} />;
+  return <CountryDetailPage key={`${iso2}:${snapshot?.run_date ?? 'none'}`} iso2={iso2} initial={snapshot} weeks={weeks} info={info} neighbours={neighbours} />;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { MotionConfig } from 'motion/react';
 import { D, timelineVars } from '@/app/lib/worldmap/animation';
@@ -125,6 +125,19 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
   const selected = picked !== null && snapshot.details[picked] ? picked : snapshot.selected;
   const detail = selected === null ? null : (snapshot.details[selected] ?? null);
 
+  /** The header's arrows: the country before or after the selected one, by name, wrapping at the ends. */
+  const stepCountry = useMemo(() => {
+    const order = Object.keys(snapshot.countries).sort((a, b) =>
+      snapshot.countries[a].name.localeCompare(snapshot.countries[b].name),
+    );
+    if (order.length < 2) return undefined;
+    return (direction: -1 | 1) => {
+      const index = selected === null ? -1 : order.indexOf(selected);
+      const start = index === -1 && direction === -1 ? 0 : index;
+      setPicked(order[(start + direction + order.length) % order.length]);
+    };
+  }, [snapshot.countries, selected]);
+
   return (
     <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
       <LoadProvider value={load}>
@@ -152,6 +165,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                   info={snapshot.header}
                   active="map"
                   detailIso2={selected}
+                  onStepCountry={stepCountry}
                   weekPicker={<WeekPicker weeks={snapshot.weeks} weekIndex={pickedWeek} onChange={changeWeek} />}
                   sweepKey={changes ? String(changes) : undefined}
                   mapOnly={{ active: mapOnly, onToggle: toggleMapOnly }}

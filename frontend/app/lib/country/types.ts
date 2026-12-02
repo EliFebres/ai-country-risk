@@ -70,6 +70,9 @@ export type Composition = {
 };
 
 /** One week of the Country Detail page for one country: everything the page shows, nothing it computes itself. */
+/** The countries the header's arrows lead to from one country: ISO2 codes. */
+export type CountryNeighbours = { prev: string; next: string };
+
 export type CountrySnapshot = {
   /** ISO date of the week shown (the last entry of `weeks`). */
   run_date: string;

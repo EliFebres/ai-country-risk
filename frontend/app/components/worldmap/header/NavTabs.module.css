@@ -1,3 +1,39 @@
+/* The tabs with a country arrow on each side. */
+.group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* A bare chevron: no box, dim until hovered. */
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+.step svg {
+  display: block;
+}
+
+.step:hover {
+  color: var(--bright);
+}
+
+.step:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .nav {
   display: flex;
   align-items: center;

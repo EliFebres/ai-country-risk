@@ -30,6 +30,15 @@
   transition: filter 200ms, translate 200ms var(--ease-enter);
 }
 
+/* A faint dark veil over the picture, deepening at the bottom where the source name crosses it. */
+.thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 8, 16, 0.18) 0%, rgba(5, 8, 16, 0.18) 45%, rgba(5, 8, 16, 0.88) 92%);
+}
+
 .image {
   display: block;
   width: 100%;
@@ -52,7 +61,7 @@
   color: var(--dim);
 }
 
-/* Bottom: source, title (three lines at most), age. */
+/* Bottom: source, title (four lines at most), age. */
 .text {
   position: absolute;
   left: 0;
@@ -74,6 +83,7 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--blue);
+  text-shadow: 0 1px 3px rgba(5, 8, 16, 0.9);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -86,7 +96,7 @@
   line-height: 1.25;
   color: var(--bright);
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
   transition: color 200ms;
