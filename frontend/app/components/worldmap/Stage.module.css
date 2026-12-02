@@ -1,5 +1,6 @@
 /* The stage covers the viewport: its size is the viewport in design px, drawn at the UI scale --s.
-   A bigger screen gives the stage more design px (more room for the map), not bigger ones. */
+   On the World Map the stage is the same height in design px on every screen; a wider screen gives it
+   more design px across (more room for the map). */
 .stage {
   position: absolute;
   left: 0;
