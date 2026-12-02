@@ -14,7 +14,7 @@ type AiSummaryProps = {
   week: string;
 };
 
-/** The selected country's AI summary in a three-line box; longer text gets a "Read more" that opens a modal. */
+/** The selected country's AI summary in a three-line box; longer text gets a "Read more" under it that opens a modal. */
 export function AiSummary({ text, country, week }: AiSummaryProps) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [cut, setCut] = useState(false);

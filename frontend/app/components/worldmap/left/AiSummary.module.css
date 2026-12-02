@@ -1,8 +1,11 @@
-/* Always exactly three lines tall, so a long or short summary never moves the panels below it. */
+/* Always exactly three lines tall plus the "Read more" row (kept even when there is no button),
+   so a long or short summary never moves the panels below it. */
 
 .box {
   --line: calc(12px * var(--text-scale) * 1.45);
+  --more: calc(12px * var(--text-scale));
   position: relative;
+  padding-bottom: calc(4px + var(--more));
 }
 
 .summary {
@@ -20,15 +23,16 @@
   overflow: hidden;
 }
 
-/* "Read more" over the end of the third line, on a fade (to the panel's color) that hides the cut words. */
+/* "Read more" on its own row under the text, at the right. */
 .more {
   position: absolute;
   right: 0;
   bottom: 0;
-  height: var(--line);
-  padding: 0 2px 0 36px;
+  height: var(--more);
+  padding: 0 2px;
   border: 0;
-  background: linear-gradient(90deg, rgba(9, 17, 37, 0), rgba(9, 17, 37, 0.96) 32px);
+  background: none;
+  line-height: var(--more);
   font-family: var(--ui);
   font-size: calc(9px * var(--text-scale));
   font-weight: 700;
