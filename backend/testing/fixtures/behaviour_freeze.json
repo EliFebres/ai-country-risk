@@ -8786,6 +8786,9 @@
    ]
   ],
   "registry.blocked_domains": [
+   "christianpost.com",
+   "legal500.com",
+   "scmp.com",
    "telecompaper.com",
    "whalesbook.com"
   ],
