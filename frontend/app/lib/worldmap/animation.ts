@@ -1,10 +1,10 @@
 // The World Map's timeline: every load delay, duration, stagger and easing is a named constant here, in milliseconds.
 
 /**
- * The pace of both pages: every load and update timing is multiplied by it (1.2 is 20 % slower than the base values).
+ * The pace of both pages: every load and update timing is multiplied by it (1.26 is 26 % slower than the base values).
  * Hover feedback, idle loop periods and the reduced-motion fade are not affected.
  */
-const TEMPO = 1.2;
+const TEMPO = 1.26;
 
 /** The same timings, multiplied by `TEMPO` and rounded to whole milliseconds. */
 export function paced<K extends string>(times: Record<K, number>): Record<K, number> {

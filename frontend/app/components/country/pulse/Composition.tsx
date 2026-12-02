@@ -20,6 +20,9 @@ type CompositionProps = {
   pulseMarker: { category: Category; count: number } | null;
 };
 
+/** The column dividers, left to right: after the name, the bar, the data and news values, and the level. */
+const DIVIDERS = ['afterName', 'afterBar', 'afterParts', 'afterLevel'] as const;
+
 /**
  * The score composition under the sphere: for each category the data half, the news delta and
  * the final level, then the evidence count and the data vintages.
@@ -37,16 +40,23 @@ export function Composition({ categories, pulse, at, pulseMarker }: CompositionP
         </div>
       </Enter>
 
-      {categories.map((category, index) => (
-        <CompositionRow
-          key={category}
-          category={category}
-          composition={pulse.composition[category]}
-          index={index}
-          at={at + index * CS.compositionRow}
-          pulse={pulseMarker?.category === category ? pulseMarker.count : 0}
-        />
-      ))}
+      <div className={styles.rows}>
+        {DIVIDERS.map((divider) => (
+          <div key={divider} className={`${styles.dividerAt} ${styles[divider]}`}>
+            <Enter className={styles.divider} kind="growY" at={at} duration={footerAt - at + CD.hairline} />
+          </div>
+        ))}
+        {categories.map((category, index) => (
+          <CompositionRow
+            key={category}
+            category={category}
+            composition={pulse.composition[category]}
+            index={index}
+            at={at + index * CS.compositionRow}
+            pulse={pulseMarker?.category === category ? pulseMarker.count : 0}
+          />
+        ))}
+      </div>
 
       <div className={styles.footer}>
         <Enter className={styles.footerRule} kind="growX" at={footerAt} duration={CD.hairline} />
