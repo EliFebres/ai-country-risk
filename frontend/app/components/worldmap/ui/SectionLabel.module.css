@@ -3,7 +3,7 @@
 .section {
   position: relative;
   /* Extra room above every section, on top of the panel's 10 px gap between blocks. */
-  margin-top: 11px;
+  margin-top: 7px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -24,6 +24,11 @@
 .meta {
   position: relative;
   opacity: 0;
+}
+
+/* The title is drawn 10% larger than the sidebar's other text. */
+.text {
+  --text-scale: calc(var(--sidebar-text-scale) * 1.1);
 }
 
 .meta {

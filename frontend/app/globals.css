@@ -6,7 +6,7 @@
   --s: 1;
   /* Multiplies every shared text size; the sidebars and bottom bar set it from their own scale below. */
   --text-scale: 1;
-  --sidebar-text-scale: 1.05;
+  --sidebar-text-scale: 1.12;
   --bottom-bar-text-scale: 1.05;
   /* Width of the stage in design pixels: the viewport width at the UI scale. */
   --stage-width: calc(100vw / var(--s));
