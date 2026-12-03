@@ -20,10 +20,74 @@
   transform-origin: 0 50%;
 }
 
+.titleRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* The title's letter-spacing already leaves a little room after its last letter. */
+  gap: 2px;
+  min-width: 0;
+}
+
 .text,
-.meta {
+.meta,
+.info {
   position: relative;
   opacity: 0;
+}
+
+/* The info button: the info icon straight after the title, muted until hovered. */
+.info {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color var(--hover-ms), filter var(--hover-ms), opacity var(--d-section-wipe) linear var(--at);
+}
+
+.info:hover,
+.info:focus-visible {
+  color: var(--bright);
+}
+
+.info:hover svg,
+.info:focus-visible svg {
+  filter: drop-shadow(0 0 4px rgba(159, 196, 255, 0.6));
+}
+
+/* The tooltip over the info button: what clicking it shows. */
+.tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  z-index: 5;
+  padding: 4px 7px;
+  font-family: var(--mono);
+  font-size: calc(9px * var(--text-scale));
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--bright);
+  background: rgba(8, 16, 34, 0.95);
+  border: 1px solid rgba(159, 196, 255, 0.6);
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  pointer-events: none;
+  transition: opacity var(--hover-ms), transform var(--hover-ms);
+}
+
+.info:hover .tip,
+.info:focus-visible .tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
 
 /* The title is drawn 10% larger than the sidebar's other text. */
@@ -38,6 +102,10 @@
 .section[data-started='true']::before {
   transform: scaleX(1);
   transition: transform var(--d-section-wipe) var(--ease-enter) var(--at);
+}
+
+.section[data-started='true'] .info {
+  opacity: 1;
 }
 
 .section[data-started='true'] .text,
