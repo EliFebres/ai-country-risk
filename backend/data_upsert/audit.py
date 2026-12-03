@@ -450,7 +450,12 @@ def check_rebuild(cur: PgCursor, run_date: dt.date | None = None) -> dict[str, A
     from backend.llm import scorer, reconstruct
     run_date = run_date or _q(cur, "SELECT max(run_date) FROM risk_snapshot")[0][0]
     out: dict[str, Any] = {"run_date": run_date.isoformat(), "countries": {}}
-    for (iso2,) in _q(cur, "SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s ORDER BY 1", (run_date,)):
+    countries = [iso2 for (iso2,) in _q(cur, "SELECT country_iso2 FROM risk_snapshot WHERE run_date = %s ORDER "
+                                         "BY 1", (run_date,))]
+    # The rebuilds read through their own connections and take minutes for a full week; left open, this
+    # cursor's transaction idles past Neon's five-minute idle-in-transaction limit and the server closes it.
+    cur.connection.rollback()
+    for iso2 in countries:
         snap = store.read_snapshot(iso2, run_date)
         stored_input = reconstruct.rebuild_payload(iso2, run_date, snapshot=snap)
         # A second rebuild from the parts alone, with the stored input set aside:
@@ -741,8 +746,9 @@ def _run(label: str, only: list[str] | None) -> dict[str, Any]:
                 try:
                     out["checks"][name] = fn(cur)
                 except Exception as exc:
-                    conn.rollback()
                     out["checks"][name] = {"error": f"{exc.__class__.__name__}: {str(exc)[:300]}"}
+                # One read-only transaction per check, so no check inherits an earlier one's idle time.
+                conn.rollback()
                 print(f"[audit] {name}: done")
     finally:
         conn.rollback()

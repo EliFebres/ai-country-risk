@@ -37,6 +37,7 @@ The ends of every scale were set by hand, not fitted, so both ends are floors co
 
 - **A spillover article whose own country the model takes as "the country".** The masked digest prompt now says to open `what_happened` with the relation when an article is mainly about another country, and Kuwait's spillovers do (Iran as "a regional rival", Japan as "a major power"). But a masked digest of Canada's budget, admitted to the US payload under the spillover test, still opens "The country's government unveiled a budget" in 5 of 5 runs, with the US as "a major trading partner", and the scorer can cite it for US fiscal questions. Naming the country twice in the instruction fixes it (3 of 3) but makes US domestic articles open "In the country, …" and raises first-draft gazetteer hits from 10 to 16 on seven test articles; adding "an article about the country itself opens with what happened" turned a US Supreme Court article into "a major trading partner's supreme court". *Closes when:* a wording passes all three on the same articles (spillovers open with their relation, own articles do not, first-draft hits no higher), or the gate marks a spillover's own country for the digest in code.
 - **Russia's O2 = 2** reads a stage-managed election as "serious irregularities alleged", below what the data says. A candidate for a wording pass.
+- **One partisan or trade source read as a high level.** In week one (2026-11-30), Germany's I1 = 3 rests on a single Morning Star opinion piece about the harassment of its sister paper Junge Welt (and I3 = 2 on the same article), and F1 = 2 on a RailFreight.com report of a cut of about €65 million to rail freight subsidies in the 2027 budget; together they put Germany 9 points above its data-only score (20 against 11). Switzerland sits 10 above (13 against 3) on four level-2 answers over a data half near zero, which is how the blend is meant to work. A candidate for the same wording pass.
 - **The model still answers 0 with no evidence** on some questions instead of null. The validator nulls them and Rule A gives them the data level, so it is harmless unless a measurement shows it moving a score.
 
 ## 10. The story-check share hangs on Taiwan
@@ -51,12 +52,6 @@ The story check on `gpt-6-luna` merged 3 of 98 pairs wrongly (3.1%, under the 10
 The calendar upsert deletes rows a day after they pass, so a release can be confirmed only by the run within that day; every other calendar watch item expires as "calendar row pruned before confirmation", and a backfill confirms nothing.
 
 *Closes when:* past rows are kept with their actual figure, a schema change.
-
-## 13. The noise floor is not measured on production
-
-The forecast ledger's noise floor is the median spread of `score_12m` across repeated scoring of unchanged payloads, read from stored repeat rows. Production started without any, so it grades on the 1-point minimum and the outlook is told the floor is not yet measured. The earlier measurements (0.5 points on `gpt-4o`, 0 on `gpt-6-luna`, from six frozen payloads) were small enough that almost any change counts as a direction.
-
-*Closes when:* the floor is measured on live weeks (two same-day merges per country) and stored as repeat rows.
 
 ## 14. Outlook votes and fine-tuning wait for graded weeks
 
@@ -78,3 +73,9 @@ None of these changes a score; each is small enough to fix in passing.
 - **The legal badge can switch itself off.** `llm/legal.py` returns no rules if `legal_restrictions.yaml` (or PyYAML) fails to load, logging only a warning, so the RESTRICTED badge silently disappears for every country. A test checks that the file loads with entries.
 - **History words in stored and printed strings.** The noise floor's `floor_reason` stores "(step 7a)", and the forecast report's cross-scorer heading says "the step 6 re-score". Changing either moves a frozen value or a stored string, so it is a deliberate re-record.
 - **A key the economics block never writes.** `panels.series_rows` reads `ind.get("ledger")`, but the economics block's indicator entries carry no `ledger` key, so every row falls back to the registry's ledger. The result is right; the first branch is dead.
+
+## 18. The audit's stale-series check is mostly noise
+
+`audit`'s `indicators` check called 47 scored series stale in week one, and almost none are. It judges each (country, code) on `max(as_of)` against the cadence of `max(freq)`: since inflation stores the World Bank's annual rows beside the IMF's monthly ones, an annual row is held to the 31-day monthly cadence (Qatar's 2025 value, 151 days old). And the cadence ignores publication lag, so a World Bank series published 18 months after its year always fails a 365-day cadence: education spending (`SE.XPD.TOTL.GD.ZS`) for 41 countries and interest payments (`GC.XPN.INTP.RV.ZS`) for AU, CN, IN and PE. The one real case is Egypt's education spending, last published for 2008. No score is affected: the resolver applies `max_age_years`, and the check only reports.
+
+*Closes when:* the check groups by frequency and compares age with cadence plus the source's publication lag (`vintage.LAG_DAYS`), so a week with nothing late reports nothing.

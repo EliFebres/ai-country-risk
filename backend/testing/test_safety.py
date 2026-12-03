@@ -5,6 +5,7 @@ Each from the side it protects: provenance, schema drift, production by accident
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 from collections.abc import Callable
 from pathlib import Path
@@ -681,6 +682,66 @@ def test_the_audit_the_backup_and_the_week_report_read_through_read_only_connect
     monkeypatch.setattr(week_report, "country", lambda *a: None)
     week_report.week(RUN, None)
     assert seen == [True, True, True]
+
+
+def test_the_audit_rebuild_check_ends_its_transaction_before_the_slow_rebuilds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A full week's rebuilds outlast Neon's five-minute idle-in-transaction limit, which closed the audit's connection."""
+    from backend.data_upsert import audit
+    from backend.llm import reconstruct
+
+    events = []
+
+    class Conn:
+        def rollback(self) -> None:
+            events.append("rollback")
+
+    class Cur:
+        connection = Conn()
+
+        def execute(self, sql: str, params: Any = None) -> None:
+            events.append("query")
+            self.rows = [(RUN,)] if "max(run_date)" in sql else [("PT",), ("US",)]
+
+        def fetchall(self) -> list[tuple[Any, ...]]:
+            return self.rows
+
+    monkeypatch.setattr(audit.store, "read_snapshot", lambda iso2, d: {"scorer_input_sha256": "s"})
+    monkeypatch.setattr(reconstruct, "rebuild_payload",
+                        lambda iso2, d, snapshot: events.append(f"rebuild {iso2}") or {"ok": True, "sent_sha256": "s"})
+    out = audit.check_rebuild(Cur())
+    assert events.index("rollback") < events.index("rebuild PT")
+    assert "query" not in events[events.index("rollback"):]
+    assert out["all_match"] is True
+
+
+def test_the_audit_ends_each_checks_transaction_failed_or_not(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Every check starts on a fresh read-only transaction; a failure is recorded, and the run goes on."""
+    from backend.data_upsert import audit
+
+    events = []
+
+    class Conn:
+        def cursor(self) -> Any:
+            return contextlib.nullcontext("cur")
+
+        def rollback(self) -> None:
+            events.append("rollback")
+
+        def close(self) -> None:
+            events.append("close")
+
+    def boom(cur: Any) -> dict[str, Any]:
+        events.append("b")
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(audit, "CHECKS", {"a": lambda cur: events.append("a") or {}, "b": boom,
+                                          "c": lambda cur: events.append("c") or {}})
+    monkeypatch.setattr(audit.db, "where", lambda: ("h", "neondb"))
+    monkeypatch.setattr(audit.db, "connect", lambda: Conn())
+    monkeypatch.setattr(audit, "OUT_DIR", tmp_path)
+    out = audit._run("t", None)
+    assert events == ["a", "rollback", "b", "rollback", "c", "rollback", "rollback", "close"]
+    assert out["checks"]["b"] == {"error": "RuntimeError: x"}
 
 
 class _Missing:
