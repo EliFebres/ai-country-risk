@@ -10,6 +10,7 @@ import { CountryChip } from './CountryChip';
 import { FullscreenButton } from './FullscreenButton';
 import { MapOnlyButton } from './MapOnlyButton';
 import { NavTabs, type PageTab } from './NavTabs';
+import { SlideshowButton } from './SlideshowButton';
 import { StatusGroup } from './StatusGroup';
 import styles from './Header.module.css';
 
@@ -32,6 +33,8 @@ type HeaderProps = {
   sweepKey?: string;
   /** The map-only toggle (the World Map page passes one; Country Detail has no map to show alone). */
   mapOnly?: { active: boolean; onToggle: () => void };
+  /** The slideshow toggle (the World Map page passes one; Country Detail has no map to tour). */
+  slideshow?: { active: boolean; onToggle: () => void };
 };
 
 /** One header child, entering in its turn (40 ms apart, left to right). */
@@ -41,7 +44,7 @@ const item = {
 };
 
 /** The header both pages share: title, country chip, week picker and icon buttons left, page tabs middle, status right. */
-export function Header({ info, active, detailIso2, onStepCountry, country, at = T.header, weekPicker, sweepKey, mapOnly }: HeaderProps) {
+export function Header({ info, active, detailIso2, onStepCountry, country, at = T.header, weekPicker, sweepKey, mapOnly, slideshow }: HeaderProps) {
   const { started } = useLoad();
   return (
     <motion.header
@@ -82,6 +85,7 @@ export function Header({ info, active, detailIso2, onStepCountry, country, at = 
           <div className={styles.iconButtons}>
             {mapOnly && <MapOnlyButton active={mapOnly.active} onToggle={mapOnly.onToggle} />}
             <FullscreenButton />
+            {slideshow && <SlideshowButton active={slideshow.active} onToggle={slideshow.onToggle} />}
           </div>
         </motion.div>
       </div>

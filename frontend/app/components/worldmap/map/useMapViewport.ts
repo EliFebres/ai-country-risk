@@ -24,7 +24,8 @@ type MapViewport = {
   /** The first frame with tiles has painted, so the map can be revealed. */
   ready: boolean;
   /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels. */
-  panTo: (lngLat: [number, number]) => void;
+  /** Moves the camera to a point; `duration` (ms) defaults to the usual pan. */
+  panTo: (lngLat: [number, number], duration?: number) => void;
   /** Return to the default view (the whole world). */
   reset: () => void;
 };
@@ -101,7 +102,7 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     };
   }, [containerRef]);
 
-  const panTo = useCallback((lngLat: [number, number]) => {
+  const panTo = useCallback((lngLat: [number, number], duration: number = D.pan) => {
     const current = mapRef.current;
     if (!current) return;
     const scale = stageScale();
@@ -109,7 +110,7 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
       center: lngLat,
       zoom: Math.max(current.getZoom(), current.getMinZoom() + FOCUS_ZOOM_IN),
       offset: [FOCUS_OFFSET[0] * scale, FOCUS_OFFSET[1] * scale],
-      duration: D.pan,
+      duration,
       essential: true,
     });
   }, []);
