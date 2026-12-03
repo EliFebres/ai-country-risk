@@ -14,21 +14,60 @@ type AiSummaryProps = {
   week: string;
 };
 
-/** The selected country's AI summary in a three-line box; longer text gets a "Read more" that opens a modal. */
+/** Punctuation and spaces dropped from the end of a cut summary, so the ellipsis follows a word. */
+const TRAILING = /[\s.,;:!?\-–—]+$/;
+
+/**
+ * Fits `text` into `paragraph`. If all of it fits, `more` (the ellipsis and "Read more") is hidden; otherwise
+ * `more` is shown and the text is cut to the most whole words that leave it room.
+ * It writes straight into `words` (the paragraph's text node) and `more`'s display, which React never touches.
+ */
+function fitText(paragraph: HTMLElement, words: Text, more: HTMLElement, text: string): void {
+  const fits = () => paragraph.scrollHeight <= paragraph.clientHeight + 1;
+  more.style.display = 'none';
+  words.data = text;
+  if (fits()) return;
+  more.style.display = '';
+
+  const parts = text.split(/\s+/);
+  const cutAt = (count: number) => parts.slice(0, count).join(' ').replace(TRAILING, '');
+  // Binary search for the most words that still fit.
+  let low = 0;
+  let high = parts.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    words.data = cutAt(middle);
+    if (fits()) low = middle;
+    else high = middle - 1;
+  }
+  words.data = cutAt(low);
+}
+
+/**
+ * The selected country's AI summary in a four-line box. Longer text is cut after the last word that leaves room,
+ * on the fourth line, for an ellipsis and a "Read more" that opens the full summary in a modal.
+ */
 export function AiSummary({ text, country, week }: AiSummaryProps) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const [cut, setCut] = useState(false);
+  const wordsRef = useRef<HTMLSpanElement>(null);
+  const moreRef = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
 
-  // Re-checked after the fonts load and on resize, since both change where the text wraps.
+  // Re-fitted after the fonts load and on resize, since both change where the text wraps.
   useLayoutEffect(() => {
     const paragraph = ref.current;
-    if (!paragraph) return;
-    const check = () => setCut(paragraph.scrollHeight > paragraph.clientHeight + 1);
-    check();
-    document.fonts.ready.then(check);
-    const observer = new ResizeObserver(check);
+    const words = wordsRef.current?.firstChild;
+    const more = moreRef.current;
+    if (!paragraph || !(words instanceof Text) || !more) return;
+    if (text === null) {
+      more.style.display = 'none';
+      return;
+    }
+    const fit = () => fitText(paragraph, words, more, text);
+    fit();
+    document.fonts.ready.then(fit);
+    const observer = new ResizeObserver(fit);
     observer.observe(paragraph);
     return () => observer.disconnect();
   }, [text]);
@@ -36,13 +75,15 @@ export function AiSummary({ text, country, week }: AiSummaryProps) {
   return (
     <div className={styles.box}>
       <p ref={ref} className={styles.summary}>
-        {text ?? MISSING}
+        {/* The fit above rewrites this text node in place when the summary is cut. */}
+        <span ref={wordsRef}>{text ?? MISSING}</span>
+        <span ref={moreRef}>
+          <span aria-hidden="true">&hellip;</span>
+          <button type="button" className={styles.button} onClick={() => setOpen(true)}>
+            Read more <span className={styles.arrow}>&rarr;</span>
+          </button>
+        </span>
       </p>
-      {cut && text !== null && (
-        <button type="button" className={styles.more} onClick={() => setOpen(true)}>
-          Read more <span className={styles.arrow}>&rarr;</span>
-        </button>
-      )}
       <Modal open={open} onClose={close} title="AI summary" meta={`${country} // ${week}`}>
         <p className={styles.full}>{text}</p>
       </Modal>

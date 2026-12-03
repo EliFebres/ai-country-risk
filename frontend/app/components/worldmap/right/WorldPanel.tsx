@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback, useState } from 'react';
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
 import { formatWeekShort } from '@/app/lib/worldmap/format';
 import { stateOf } from '@/app/lib/worldmap/tokens';
@@ -9,6 +10,7 @@ import { Code } from '../ui/Code';
 import { GlassPanel } from '../ui/GlassPanel';
 import { SectionLabel } from '../ui/SectionLabel';
 import { StateLegend } from '../ui/StateLegend';
+import { CategoryGuide } from './CategoryGuide';
 import { CategoryTrends } from './CategoryTrends';
 import { CountryLists } from './CountryLists';
 import { Distribution } from './Distribution';
@@ -37,6 +39,10 @@ type WorldPanelProps = {
 export function WorldPanel({ world, countries, runDate, weeks, selected, selectedLevels, onSelect }: WorldPanelProps) {
   const worldState = world.mean === null ? null : stateOf(world.mean);
   const rated = Object.keys(countries).length;
+  /** The category explainer, opened from the info button beside "Global category trends". */
+  const [guideOpen, setGuideOpen] = useState(false);
+  const openGuide = useCallback(() => setGuideOpen(true), []);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
   return (
     <GlassPanel
       as="aside"
@@ -61,7 +67,14 @@ export function WorldPanel({ world, countries, runDate, weeks, selected, selecte
       <SectionLabel title="Distribution" meta="By risk band" at={blockAt(2)} />
       <Distribution countries={countries} mean={world.mean} bands={world.bands} selected={selected} at={blockAt(3)} />
 
-      <SectionLabel title="Global category trends" meta="Mean level // 4 wk" at={blockAt(4)} />
+      <SectionLabel
+        title="Global category trends"
+        meta="Mean level // 4 wk"
+        at={blockAt(4)}
+        onInfo={openGuide}
+        infoLabel="What the four categories mean"
+      />
+      <CategoryGuide open={guideOpen} onClose={closeGuide} />
       <CategoryTrends
         trends={world.category_trends}
         selected={selected !== null && selectedLevels !== null ? { iso2: selected, levels: selectedLevels } : null}

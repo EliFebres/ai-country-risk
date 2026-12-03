@@ -22,14 +22,13 @@
   position: relative;
 }
 
-/* Sidebars row sized to the taller sidebar; the bottom bar takes the rest (at least its minimum),
+/* The bottom bar is 30% of the viewport's height (30vh, in design px); the sidebars row takes the rest,
    so the two always meet. */
 .grid {
-  --bottom-bar-min: 100px;
   position: absolute;
   inset: 0;
   display: grid;
   grid-template-columns: 420px minmax(0, 1fr) 400px;
-  grid-template-rows: auto minmax(var(--bottom-bar-min), 1fr);
+  grid-template-rows: 1fr calc(30vh / var(--s));
   pointer-events: none;
 }

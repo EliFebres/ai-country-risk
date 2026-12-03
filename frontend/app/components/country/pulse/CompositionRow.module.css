@@ -5,7 +5,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--column-gap);
 }
 
 /* The hovered row rises over the rows after it, so its explainer covers them. */
@@ -122,22 +122,14 @@
   background: rgba(115, 144, 192, 0.35);
 }
 
-.parts {
+/* One of the four value columns (data, news, level, questions answered): all the same width, set in
+   Composition.module.css, with the value centered under its heading. */
+.value {
   flex: none;
-  width: calc(62px * var(--text-scale));
-  text-align: right;
-}
-
-.level {
-  flex: none;
-  width: calc(24px * var(--text-scale));
-  text-align: right;
-}
-
-.checklist {
-  flex: none;
-  width: calc(48px * var(--text-scale));
-  text-align: right;
+  width: var(--value-column);
+  text-align: center;
+  /* The columns are only just wider than their values; an unusually long one spills into the gaps instead of being cut. */
+  overflow: visible;
 }
 
 /* Hover: the row explained in words, under the bar. */

@@ -3,6 +3,9 @@
 .composition {
   /* A row is full at the artboard's width, so its text only grows as the page gets wider. */
   --text-scale: var(--country-text-tight);
+  /* The width of each of the four value columns (data, news, level, questions) and the gap between columns. */
+  --value-column: calc(30px * var(--text-scale));
+  --column-gap: 6px;
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
@@ -21,39 +24,6 @@
   padding: 8px 0;
 }
 
-/*
- * The column dividers run the height of the rows, each in the middle of the 8px gap between two columns.
- * The offsets add up the columns' widths in CompositionRow.module.css (name 96, values 62, level 24, checklist 48).
- */
-.dividerAt {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  width: 1px;
-}
-
-.divider {
-  width: 100%;
-  height: 100%;
-  background: rgba(118, 156, 224, 0.22);
-}
-
-.afterName {
-  left: calc(96px * var(--text-scale) + 4px);
-}
-
-.afterBar {
-  right: calc(134px * var(--text-scale) + 20px);
-}
-
-.afterParts {
-  right: calc(72px * var(--text-scale) + 12px);
-}
-
-.afterLevel {
-  right: calc(48px * var(--text-scale) + 4px);
-}
-
 /* Always one line: the label is short enough to leave the key and RULE A room in the narrowest cell. */
 .head {
   display: flex;
@@ -63,11 +33,18 @@
   white-space: nowrap;
 }
 
+/* The value columns' headings, each over its column of the rows. */
 .key {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--column-gap);
   margin-left: auto;
+}
+
+.keyCell {
+  flex: none;
+  width: var(--value-column);
+  text-align: center;
 }
 
 .rule {

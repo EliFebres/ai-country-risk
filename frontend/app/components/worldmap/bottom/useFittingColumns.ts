@@ -9,8 +9,8 @@ export type FlexColumn = {
   grow: number;
   /** The narrowest it can be without cutting its content, in design pixels; below this it is dropped. */
   minWidth: number;
-  /** Also dropped at or under this window width (CSS px), so tables leave rather than all shrinking with the UI scale. */
-  dropAtWindowWidth?: number;
+  /** Also dropped when the bar's content box is at or under this width (design px), so tables leave before the video is squeezed to its minimum. */
+  dropAtBarWidth?: number;
   /** May sit under the video instead: when the video leaves an empty gap, or when it no longer fits beside. */
   stackable?: boolean;
 };
@@ -21,8 +21,8 @@ const COLUMN_GAP = 16;
 const LIVE_MIN_WIDTH = 280;
 /** The live news box never takes more than this share of the bar's width. */
 const LIVE_MAX_SHARE = 0.5;
-/** The live column's head row plus the gap under it, in design px (9 px label at 1.05 text scale, 6 px gap). */
-const LIVE_HEAD = 23;
+/** The live column's head row plus the gap under it, in design px (9 px label at 1.05 text scale and the 1.2 head scale, 6 px gap). */
+const LIVE_HEAD = 26;
 /** A gap this tall (design px) under the video reads as empty, so a stackable table moves in to fill it. */
 const STACK_WHEN_GAP = 40;
 /** With a table under it, the video takes at most this share of the live column's height. */
@@ -50,7 +50,7 @@ function roomNeeded(columns: FlexColumn[]): number {
 
 /**
  * Fits the bottom bar's columns to the box `measure` covers, dropping from the right (the first always stays).
- * A column goes when the window is at or under its `dropAtWindowWidth`, or when even a LIVE_MIN_WIDTH video
+ * A column goes when the box is at or under its `dropAtBarWidth`, or when even a LIVE_MIN_WIDTH video
  * leaves it under its `minWidth`. If the 16:9 video would leave empty height, a `stackable` column moves under it.
  */
 export function useFittingColumns(measure: RefObject<HTMLElement | null>, columns: FlexColumn[]): ColumnFit {
@@ -63,8 +63,7 @@ export function useFittingColumns(measure: RefObject<HTMLElement | null>, column
       // offsetWidth/Height are in layout (design) pixels, unaffected by the stage's scale transform.
       const width = room.offsetWidth;
       const videoRoom = room.offsetHeight - LIVE_HEAD;
-      const tooNarrow = (column: FlexColumn) =>
-        column.dropAtWindowWidth !== undefined && window.innerWidth <= column.dropAtWindowWidth;
+      const tooNarrow = (column: FlexColumn) => column.dropAtBarWidth !== undefined && width <= column.dropAtBarWidth;
       const fits = (shown: FlexColumn[]) => !shown.some(tooNarrow) && width - roomNeeded(shown) >= LIVE_MIN_WIDTH;
       const liveMaxFor = (shown: FlexColumn[]) =>
         Math.min(Math.max(LIVE_MIN_WIDTH, Math.floor(width - roomNeeded(shown))), Math.floor(width * LIVE_MAX_SHARE));

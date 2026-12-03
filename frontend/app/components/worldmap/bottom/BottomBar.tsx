@@ -43,11 +43,13 @@ function Column({ title, meta, className, at, children }: ColumnProps) {
 /**
  * The tables beside the live news box, dropped from the right when the bar is too narrow.
  * Minimum widths are the measured content plus a few px; Upcoming events may move under the video on a tall bar.
+ * The bar's content box is the stage less 64 px, so Upcoming events goes once the stage is at its 1200 px minimum
+ * and World markets at a stage of about 1490 px.
  */
 const COLUMNS: FlexColumn[] = [
   { key: 'alerts', grow: 3, minWidth: 220 },
-  { key: 'events', grow: 2, minWidth: 220, dropAtWindowWidth: 1344, stackable: true },
-  { key: 'markets', grow: 2, minWidth: 230, dropAtWindowWidth: 1790 },
+  { key: 'events', grow: 2, minWidth: 220, dropAtBarWidth: 1136, stackable: true },
+  { key: 'markets', grow: 2, minWidth: 230, dropAtBarWidth: 1428 },
 ];
 
 /** The bottom bar: live news, AI alerts, upcoming events and world markets, the only part that grows on taller screens.
