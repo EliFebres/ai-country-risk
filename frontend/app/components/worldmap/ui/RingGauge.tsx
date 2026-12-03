@@ -11,9 +11,9 @@ import { Label } from './Label';
 import styles from './RingGauge.module.css';
 
 /** Gauge geometry in design pixels. */
-const SIZE = 48;
+const SIZE = 56;
 const CENTER = SIZE / 2;
-const RADIUS = 19;
+const RADIUS = 23;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /** Split a display value like `+1.9%` into sign, number and suffix, so the number can count. */
@@ -42,24 +42,26 @@ export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) 
   const parsed = value === null ? null : parseValue(value);
   return (
     <div className={styles.gauge}>
-      <svg className={styles.ring} aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
-        <circle className={styles.track} cx={CENTER} cy={CENTER} r={RADIUS} />
-        <motion.circle
-          className={styles.arc}
-          cx={CENTER}
-          cy={CENTER}
-          r={RADIUS}
-          stroke={progress === null ? undefined : colorForRisk(progress)}
-          strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-          transform={`rotate(-90 ${CENTER} ${CENTER})`}
-          initial={{ strokeDashoffset: CIRCUMFERENCE }}
-          animate={{ strokeDashoffset: started && progress !== null ? CIRCUMFERENCE * (1 - progress) : CIRCUMFERENCE }}
-          transition={{ duration: sec(sweepMs), delay: sec(delay), ease: EASE.count }}
-        />
-        <text className={styles.value} x={CENTER} y="27.5">
+      <div className={styles.dial} style={{ width: SIZE, height: SIZE }}>
+        <svg className={styles.ring} aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
+          <circle className={styles.track} cx={CENTER} cy={CENTER} r={RADIUS} />
+          <motion.circle
+            className={styles.arc}
+            cx={CENTER}
+            cy={CENTER}
+            r={RADIUS}
+            stroke={progress === null ? undefined : colorForRisk(progress)}
+            strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+            transform={`rotate(-90 ${CENTER} ${CENTER})`}
+            initial={{ strokeDashoffset: CIRCUMFERENCE }}
+            animate={{ strokeDashoffset: started && progress !== null ? CIRCUMFERENCE * (1 - progress) : CIRCUMFERENCE }}
+            transition={{ duration: sec(sweepMs), delay: sec(delay), ease: EASE.count }}
+          />
+        </svg>
+        {/* HTML text, not SVG text, so the number is drawn like the page's other monospaced text. */}
+        <div className={styles.value}>
           {parsed || value === null ? (
             <CountUp
-              svg
               value={parsed ? parsed.amount : null}
               format={(v) => (parsed ? `${parsed.prefix}${v.toFixed(parsed.digits)}${parsed.suffix}` : String(v))}
               delay={delay}
@@ -69,8 +71,8 @@ export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) 
           ) : (
             value
           )}
-        </text>
-      </svg>
+        </div>
+      </div>
       <Label tracking={6} tone="inherit" className={styles.title}>
         {title}
       </Label>
