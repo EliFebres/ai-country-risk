@@ -15,7 +15,7 @@
   --type: clamp(22px, min(var(--row), 7.3cqw), 30px);
 }
 
-/* Exchange, UTC session, Status: the head and every row share these columns. */
+/* Exchange, session in local time, Status: the head and every row share these columns. */
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(var(--type) * 3.82) calc(var(--type) * 2.28);

@@ -14,7 +14,7 @@ type WorldMarketsProps = {
   at: number;
 };
 
-/** The world markets table (Exchange, session in UTC, Open or Closed), scrolling under a fixed head. */
+/** The world markets table (Exchange, session in the visitor's local time, Open or Closed), scrolling under a fixed head. */
 export function WorldMarkets({ statuses, at }: WorldMarketsProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);
@@ -33,7 +33,7 @@ export function WorldMarkets({ statuses, at }: WorldMarketsProps) {
         <span role="columnheader" className={styles.exchangeHead}>
           Exchange
         </span>
-        <span role="columnheader">UTC</span>
+        <span role="columnheader">Local</span>
         <span role="columnheader">Status</span>
       </div>
       <div
@@ -59,7 +59,7 @@ export function WorldMarkets({ statuses, at }: WorldMarketsProps) {
                 <span className={styles.name}>{exchange.name}</span>
               </span>
               <span role="cell" className={styles.session}>
-                {status ? status.sessionUtc : MISSING}
+                {status ? status.session : MISSING}
               </span>
               <span role="cell" className={styles.status} data-open={status ? status.open : undefined}>
                 {status ? (status.open ? 'Open' : 'Closed') : MISSING}

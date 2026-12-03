@@ -39,7 +39,7 @@
   flex: 2 1 0;
 }
 
-/* Three narrow columns (Exchange, UTC, Status). */
+/* Three narrow columns (Exchange, Local, Status). */
 .markets {
   flex: 2 1 0;
 }
