@@ -14,7 +14,7 @@ import styles from './AiAlerts.module.css';
 /** Gap between alert rows, in design pixels. */
 const ROW_GAP = 4;
 /** While idle, the list advances by one row this often. */
-const CYCLE_MS = 6000;
+const CYCLE_MS = 9000;
 
 /** The severities the pane shows: only the most critical alerts (Watch-level items are left out). */
 const SHOWN_SEVERITIES: readonly AlertSeverity[] = ['Critical', 'Caution'];
@@ -38,7 +38,8 @@ type AiAlertsProps = {
   at: number;
 };
 
-/** The week's most critical alerts as whole rows, advancing one row every 6 s while idle if they overflow.
+/** The week's most critical alerts as whole rows, advancing one row every 9 s while idle if they overflow.
+ *  A row fades in as its text unveils left to right, then its border flashes; the row that leaves just fades.
  *  A tall bar also shows each rank's reason and a severity footer, so the extra height carries information. */
 export function AiAlerts({ alerts, at }: AiAlertsProps) {
   const { started, idle } = useLoad();
@@ -68,42 +69,47 @@ export function AiAlerts({ alerts, at }: AiAlertsProps) {
     <div className={styles.pane} data-started={started} style={{ '--at': `${delay}ms` } as CSSProperties}>
       <div ref={ref} className={styles.list}>
         <AnimatePresence initial mode="popLayout">
-          {visible.map((alert, index) => (
-            <motion.a
-              key={alert.url}
-              layout="position"
-              className={styles.row}
-              href={alert.url}
-              target="_blank"
-              rel="noopener"
-              aria-label={`Open alert: ${alert.title}`}
-              style={{ '--severity': SEVERITY_COLOR[alert.severity] } as CSSProperties}
-              initial={delay ? { opacity: 0, x: -12 } : { opacity: 0, y: 12 }}
-              animate={started ? { opacity: 1, x: 0, y: 0 } : undefined}
-              exit={{ opacity: 0, transition: { duration: sec(D.listSwap) } }}
-              transition={{
-                duration: sec(D.block),
-                delay: sec(delay ? delay + index * STAGGER.alertRow : 0),
-                ease: EASE.enter,
-                layout: { duration: sec(D.listLayout), ease: EASE.enter },
-              }}
-            >
-              <span className={styles.flash} />
-              <div className={styles.meta}>
-                <Code plain>{`#${alert.rank}`}</Code>
-                <div className={styles.severity}>{alert.severity}</div>
-                <Code tone="mid" className={styles.fixed}>
-                  {alert.topic}
-                </Code>
-                <Code tone="bright" plain>
-                  {alert.iso2}
-                </Code>
-                <Code className={styles.source}>{`${alert.source ?? MISSING} // ${alert.age ?? MISSING}`}</Code>
-              </div>
-              <div className={styles.title}>{alert.title}</div>
-              <div className={styles.why}>{alert.rationale ?? MISSING}</div>
-            </motion.a>
-          ))}
+          {visible.map((alert, index) => {
+            /** When the row arrives: its place in the load sequence, or at once for a row the cycle brings in. */
+            const rowAt = delay ? delay + index * STAGGER.alertRow : 0;
+            return (
+              <motion.a
+                key={alert.url}
+                layout="position"
+                className={styles.row}
+                href={alert.url}
+                target="_blank"
+                rel="noopener"
+                aria-label={`Open alert: ${alert.title}`}
+                style={{ '--severity': SEVERITY_COLOR[alert.severity], '--row-at': `${rowAt}ms` } as CSSProperties}
+                initial={{ opacity: 0 }}
+                animate={started ? { opacity: 1 } : undefined}
+                exit={{ opacity: 0, transition: { duration: sec(D.listSwap) } }}
+                transition={{
+                  duration: sec(D.fadeIn),
+                  delay: sec(rowAt),
+                  layout: { duration: sec(D.listLayout), ease: EASE.enter },
+                }}
+              >
+                <span className={styles.flash} />
+                <div className={styles.body}>
+                  <div className={styles.meta}>
+                    <Code plain>{`#${alert.rank}`}</Code>
+                    <div className={styles.severity}>{alert.severity}</div>
+                    <Code tone="mid" className={styles.fixed}>
+                      {alert.topic}
+                    </Code>
+                    <Code tone="bright" plain>
+                      {alert.iso2}
+                    </Code>
+                    <Code className={styles.source}>{`${alert.source ?? MISSING} // ${alert.age ?? MISSING}`}</Code>
+                  </div>
+                  <div className={styles.title}>{alert.title}</div>
+                  <div className={styles.why}>{alert.rationale ?? MISSING}</div>
+                </div>
+              </motion.a>
+            );
+          })}
         </AnimatePresence>
         {visible.length === 0 && <Code className={styles.empty}>No critical alerts this week</Code>}
       </div>

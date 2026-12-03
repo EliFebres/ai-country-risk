@@ -62,6 +62,8 @@ export const D = {
     categoryRow: 250,
     dotLight: 200,
     severityFlash: 700,
+    /** An arriving alert row's text unveiling left to right. */
+    alertReveal: 700,
     /** Updates when the week or country changes. */
     update: 600,
     flash: 1000,
