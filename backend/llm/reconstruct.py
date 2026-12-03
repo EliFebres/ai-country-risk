@@ -314,6 +314,19 @@ def _cached_texts(iso2: str, selected: Sequence[ManifestArticle], by_hash: dict[
     return digests, masked_digests, rewrites
 
 
+def _article_row(s: ManifestArticle, by_hash: dict[str, Any], by_url: dict[str, Any]) -> dict[str, Any]:
+    """The stored row the run read for one selected article: its own URL's row while that holds the same text.
+
+    One text can sit under several URLs (a page under two regional paths), each stored with its own date and
+    publisher, so a lookup by text alone can return another URL's row.
+    """
+    own = by_url.get(s.get("url")) or {}
+    text_hash = s.get("content_sha256") or ""
+    if own and (not text_hash or own.get("content_sha256") == text_hash):
+        return own
+    return by_hash.get(text_hash) or own
+
+
 def _payload_articles(iso2: str, selected: Sequence[ManifestArticle], labels: dict[str, Any],
                       by_hash: dict[str, Any], by_url: dict[str, Any], digests: dict[str, Any],
                       masked_digests: dict[str, Any], rewrites: dict[str, Any],
@@ -324,7 +337,7 @@ def _payload_articles(iso2: str, selected: Sequence[ManifestArticle], labels: di
     """
     articles, fallback_digests, fallback_texts, missing_digests = [], 0, 0, 0
     for s in selected:
-        row = by_hash.get(s.get("content_sha256") or "") or by_url.get(s.get("url")) or {}
+        row = _article_row(s, by_hash, by_url)
         body = (row.get("body") or "")[:digest.BODY_CAP_CHARS]
         g = labels.get(s.get("url")) or {}
         a: Article = {

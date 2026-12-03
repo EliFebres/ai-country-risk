@@ -18,7 +18,7 @@ There is one database, the production one: its own Neon project, `ai-country-ris
 
 A command stops at launch and names every required variable that is missing. `backend/.env.example` lists them all.
 
-**Production started clean on 2026-11-29**, with nothing copied from the old development database. In its first week carry-forward had nothing to carry and every quality-report comparison said "first run". The forecast ledger grades its first 4-week outlooks from 2026-12-27 and its first 12-week outlooks from 2027-02-21. Until repeat rows are stored, the forecast ledger's noise floor is its 1-point minimum.
+**Production started clean**, with nothing copied from the old development database; its first week is 2026-11-30. In that week carry-forward had nothing to carry and every quality-report comparison said "first run". The forecast ledger grades its first 4-week outlooks from 2026-12-28 and its first 12-week outlooks from 2027-02-22. The noise floor was measured on the first week's test set (a median spread of 0, so it stays at its 1-point minimum).
 
 ## Pointing the frontend at the database
 
@@ -102,7 +102,7 @@ The ETL prints the report at the end of every week; `report` prints it again for
 
     python -m backend.llm.forecast.noise repeat --date YYYY-MM-DD [--countries US,PT] [--cap 0.5]
 
-It makes one more production-mode merge on each country's stored scorer input (the exact bytes, never a rebuild), combines it with the week's own data half and history, and stores the pair as a `repeat` row; about $0.03 a country.
+It makes one more production-mode merge on each country's stored scorer input (the exact bytes, never a rebuild), combines it with the week's own data half and history, and stores the pair as a `repeat` row; about half a cent a country (the first week's five cost $0.025).
 
 `forecast-report` prints the forecast ledger (coverage, hit rates, Brier scores, calibration, the late and cross-instrument plumbing rows, the watch list's precision) and records itself in `run_ledger`, which is what the frontend's forecast report page serves. `forecast-export` writes the matured outlooks with their payloads and grades as JSONL under `backend/data/exports/`; it is empty until outlooks mature.
 
