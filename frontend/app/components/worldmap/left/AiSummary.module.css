@@ -1,38 +1,31 @@
-/* Always exactly three lines tall plus the "Read more" row (kept even when there is no button),
-   so a long or short summary never moves the panels below it. */
+/* Always exactly four lines tall, so a long or short summary never moves the panels below it. */
 
 .box {
   --line: calc(12px * var(--text-scale) * 1.45);
-  --more: calc(12px * var(--text-scale));
   position: relative;
-  padding-bottom: calc(4px + var(--more));
 }
 
 .summary {
   margin: 0;
   padding: 0 2px;
-  height: calc(3 * var(--line));
+  height: calc(4 * var(--line));
   font-family: var(--ui);
   font-size: calc(12px * var(--text-scale));
   font-weight: 500;
   line-height: 1.45;
   color: var(--mid);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* "Read more" on its own row under the text, at the right. */
-.more {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  height: var(--more);
-  padding: 0 2px;
+/* "Read more" at the right end of the fourth line; the ellipsis before it follows the last word.
+   AiSummary.tsx cuts the text so that both fit on that line. */
+.button {
+  float: right;
+  margin-left: 12px;
+  padding: 0;
   border: 0;
   background: none;
-  line-height: var(--more);
+  line-height: var(--line);
   font-family: var(--ui);
   font-size: calc(9px * var(--text-scale));
   font-weight: 700;
@@ -48,11 +41,11 @@
   transition: transform var(--hover-ms) var(--ease-enter);
 }
 
-.more:hover {
+.button:hover {
   color: var(--bright);
 }
 
-.more:hover .arrow {
+.button:hover .arrow {
   transform: translateX(3px);
 }
 
