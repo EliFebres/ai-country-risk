@@ -7,6 +7,12 @@
   min-width: 0;
 }
 
+/* The ring with the value centered over it. */
+.dial {
+  position: relative;
+  flex: none;
+}
+
 .ring {
   display: block;
 }
@@ -25,13 +31,23 @@
 }
 
 .value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   font-family: var(--mono);
   font-size: calc(10px * var(--text-scale));
-  fill: var(--bright);
-  text-anchor: middle;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--bright);
+  white-space: nowrap;
 }
 
+/* The title keeps the sidebar's earlier, smaller text size: four of them share the row, and the longest
+   ("Education spending") is already as wide as its quarter. */
 .title {
+  --text-scale: 1.05;
   color: var(--mid);
   transition: color var(--hover-ms);
 }

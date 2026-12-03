@@ -20,8 +20,8 @@ type CompositionProps = {
   pulseMarker: { category: Category; count: number } | null;
 };
 
-/** The column dividers, left to right: after the name, the bar, the data and news values, and the level. */
-const DIVIDERS = ['afterName', 'afterBar', 'afterParts', 'afterLevel'] as const;
+/** The headings of the four value columns, left to right. */
+const VALUE_COLUMNS = ['DATA', 'NEWS', 'LVL', 'Q'] as const;
 
 /**
  * The score composition under the sphere: for each category the data half, the news delta and
@@ -33,19 +33,18 @@ export function Composition({ categories, pulse, at, pulseMarker }: CompositionP
     <div className={styles.composition}>
       <Enter className={styles.head} at={at} duration={CD.fade}>
         <Label>Score composition</Label>
+        <div className={styles.rule}>RULE A</div>
+        {/* One heading over each value column, so the label needs no `// DATA + NEWS` tail and the head row fits on one line. */}
         <div className={styles.key}>
-          {/* The key names the four value columns, so the label needs no `// DATA + NEWS` tail and the head row fits on one line. */}
-          <Code>DATA NEWS LVL Q</Code>
-          <div className={styles.rule}>RULE A</div>
+          {VALUE_COLUMNS.map((heading) => (
+            <Code key={heading} className={styles.keyCell}>
+              {heading}
+            </Code>
+          ))}
         </div>
       </Enter>
 
       <div className={styles.rows}>
-        {DIVIDERS.map((divider) => (
-          <div key={divider} className={`${styles.dividerAt} ${styles[divider]}`}>
-            <Enter className={styles.divider} kind="growY" at={at} duration={footerAt - at + CD.hairline} />
-          </div>
-        ))}
         {categories.map((category, index) => (
           <CompositionRow
             key={category}

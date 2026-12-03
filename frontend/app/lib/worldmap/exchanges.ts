@@ -37,8 +37,8 @@ export const EXCHANGES: Exchange[] = [
   { code: 'SGX', name: 'Singapore Exchange', country: 'Singapore', iso2: 'SG', timeZone: 'Asia/Singapore', open: at(9), close: at(17), days: WEEKDAYS },
 ];
 
-/** An exchange at one moment: open or closed, and today's session in UTC (`14:30–21:00`). */
-export type ExchangeStatus = { exchange: Exchange; open: boolean; sessionUtc: string };
+/** An exchange at one moment: open or closed, and today's session in the viewer's time zone (`09:30–16:00`). */
+export type ExchangeStatus = { exchange: Exchange; open: boolean; session: string };
 
 const MINUTES_PER_DAY = 1440;
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -72,17 +72,24 @@ function hhmm(minutes: number): string {
   return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`;
 }
 
-/** Whether `exchange` is in its regular session at `now`, and that session in UTC. */
-export function exchangeStatus(exchange: Exchange, now: Date): ExchangeStatus {
+/** The viewer's offset from UTC at `now`, in minutes east (the browser's time zone). */
+const viewerOffsetAt = (now: Date): number => -now.getTimezoneOffset();
+
+/**
+ * Whether `exchange` is in its regular session at `now`, and that session in the viewer's time zone.
+ * `viewerOffset` is the viewer's offset from UTC in minutes east; it defaults to the browser's.
+ */
+export function exchangeStatus(exchange: Exchange, now: Date, viewerOffset = viewerOffsetAt(now)): ExchangeStatus {
   const { day, minutes, offset } = localClock(exchange.timeZone, now);
+  const shift = viewerOffset - offset;
   return {
     exchange,
     open: exchange.days.includes(day) && minutes >= exchange.open && minutes < exchange.close,
-    sessionUtc: `${hhmm(exchange.open - offset)}–${hhmm(exchange.close - offset)}`,
+    session: `${hhmm(exchange.open + shift)}–${hhmm(exchange.close + shift)}`,
   };
 }
 
-/** Every exchange's status at `now`, in table order. */
-export function exchangeStatuses(now: Date): ExchangeStatus[] {
-  return EXCHANGES.map((exchange) => exchangeStatus(exchange, now));
+/** Every exchange's status at `now`, in table order, with sessions in the viewer's time zone (see `exchangeStatus`). */
+export function exchangeStatuses(now: Date, viewerOffset = viewerOffsetAt(now)): ExchangeStatus[] {
+  return EXCHANGES.map((exchange) => exchangeStatus(exchange, now, viewerOffset));
 }

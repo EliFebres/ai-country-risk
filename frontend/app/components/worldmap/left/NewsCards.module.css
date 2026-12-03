@@ -6,7 +6,7 @@
 
 /* A card is the picture on top and the text under it. */
 .card {
-  --thumb-height: 85px;
+  --thumb-height: 80px;
   --text-height: 101px;
   position: relative;
   display: block;

@@ -6,6 +6,8 @@
   gap: 16px;
   padding: 10px 14px;
   --text-scale: var(--bottom-bar-text-scale);
+  /* Each column's head row (its title and the note beside it) is drawn this much larger than the bar's base text. */
+  --head-text: 1.2;
   /* The bar is a size container, so its columns can be sized from its height (cqh units). */
   container-type: size;
 }
@@ -27,7 +29,7 @@
 
 /* 16:9 and as tall as the bar allows (less the head row), capped at --live-max from useFittingColumns. */
 .live {
-  --live-head: calc(16px * var(--text-scale));
+  --live-head: calc(16px * var(--text-scale) * var(--head-text));
   flex: 0 0 min(calc((100cqh - var(--live-head)) * 16 / 9), var(--live-max, 50%));
 }
 
@@ -39,12 +41,13 @@
   flex: 2 1 0;
 }
 
-/* Three narrow columns (Exchange, UTC, Status). */
+/* Three narrow columns (Exchange, Local, Status). */
 .markets {
   flex: 2 1 0;
 }
 
 .head {
+  --text-scale: calc(var(--bottom-bar-text-scale) * var(--head-text));
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -1,9 +1,12 @@
 /* --at is the block's moment in the load sequence, --i the row, --level the bar's 0..1 fill. */
 
 .rows {
+  /* The block's text is drawn this much larger than the rest of the sidebar's; its fixed columns widen with it. */
+  --trends-text: 1.2;
+  --text-scale: calc(var(--sidebar-text-scale) * var(--trends-text));
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   padding: 0 2px;
 }
 
@@ -23,7 +26,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 92px;
+  width: calc(92px * var(--trends-text));
   flex: none;
 }
 
@@ -92,12 +95,12 @@
 
 .level {
   flex: none;
-  width: 22px;
+  width: calc(22px * var(--trends-text));
   text-align: right;
 }
 
 .move {
   flex: none;
-  width: 34px;
+  width: calc(34px * var(--trends-text));
   text-align: right;
 }

@@ -17,12 +17,14 @@ type ModalProps = {
   title: string;
   /** A note under the heading, for example "PORTUGAL // WK OF OCT 19". */
   meta?: string;
+  /** A wider panel, for content laid out in columns. */
+  wide?: boolean;
   children: ReactNode;
 };
 
 /** A glass modal over a dimmed page, drawn into the ModalRoot layer; closes on its button, an outside click or Escape.
  *  It swallows that Escape so the map does not also deselect its country. */
-export function Modal({ open, onClose, title, meta, children }: ModalProps) {
+export function Modal({ open, onClose, title, meta, wide = false, children }: ModalProps) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useEffect(() => setRoot(document.getElementById(MODAL_ROOT_ID)), []);
 
@@ -51,7 +53,7 @@ export function Modal({ open, onClose, title, meta, children }: ModalProps) {
           transition={{ duration: sec(D.modalFade) }}
         >
           <motion.div
-            className={styles.panel}
+            className={wide ? `${styles.panel} ${styles.wide}` : styles.panel}
             role="dialog"
             aria-modal="true"
             aria-label={title}

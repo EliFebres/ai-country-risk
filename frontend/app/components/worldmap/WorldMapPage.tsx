@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { MotionConfig } from 'motion/react';
 import { D, timelineVars } from '@/app/lib/worldmap/animation';
 import type { WorldSnapshot } from '@/app/lib/worldmap/types';
+import { useIdleTour } from '@/app/lib/worldmap/useIdleTour';
 import { Atmosphere, Background } from './Background';
 import { BottomBar } from './bottom/BottomBar';
 import { Header } from './header/Header';
@@ -27,6 +28,9 @@ const MapLayer = dynamic(() => import('./map/MapLayer'), { ssr: false });
 
 /** The load timeline as CSS custom properties, for the CSS-driven animations. */
 const TIMELINE_STYLE = timelineVars() as CSSProperties;
+
+/** The slideshow pans slower than a click does, for a calmer move from country to country. */
+const SLIDESHOW_PAN_MS = 3000;
 
 /** A parsed /api/world body is a snapshot only when it has a week and the week list. */
 function isSnapshot(body: unknown): body is WorldSnapshot {
@@ -126,6 +130,13 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
     const handed = takeHandedCountry();
     if (handed !== null) setPicked(handed);
   }, []);
+  /** How long the camera takes to reach the picked country; undefined is the usual pan. */
+  const [panMs, setPanMs] = useState<number | undefined>(undefined);
+  /** The visitor picks a country (the map, the lists, the header's arrows). */
+  const pickCountry = useCallback((iso2: string) => {
+    setPanMs(undefined);
+    setPicked(iso2);
+  }, []);
   const deselect = useCallback(() => setPicked(null), []);
   // A picked country the shown week did not rate falls back to the week's own selection.
   const selected = picked !== null && snapshot.details[picked] ? picked : snapshot.selected;
@@ -140,9 +151,19 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
     return (direction: -1 | 1) => {
       const index = selected === null ? -1 : order.indexOf(selected);
       const start = index === -1 && direction === -1 ? 0 : index;
-      setPicked(order[(start + direction + order.length) % order.length]);
+      pickCountry(order[(start + direction + order.length) % order.length]);
     };
-  }, [snapshot.countries, selected]);
+  }, [snapshot.countries, selected, pickCountry]);
+
+  /** The slideshow (the header's play button): while on and the page is left alone, the map tours the countries. */
+  const [slideshow, setSlideshow] = useState(false);
+  const toggleSlideshow = useCallback(() => setSlideshow((on) => !on), []);
+  const tourCountries = useMemo(() => Object.keys(snapshot.details), [snapshot.details]);
+  const tourPick = useCallback((iso2: string) => {
+    setPanMs(SLIDESHOW_PAN_MS);
+    setPicked(iso2);
+  }, []);
+  useIdleTour({ countries: tourCountries, current: selected, onPick: tourPick, enabled: slideshow });
 
   return (
     <MotionConfig reducedMotion={load.reduced ? 'always' : 'never'}>
@@ -158,7 +179,8 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               countries={snapshot.countries}
               selected={selected}
               focus={picked}
-              onSelect={setPicked}
+              focusPanMs={panMs}
+              onSelect={pickCountry}
               onDeselect={deselect}
               onReady={onMapReady}
             />
@@ -175,6 +197,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                   weekPicker={<WeekPicker weeks={snapshot.weeks} weekIndex={pickedWeek} onChange={changeWeek} />}
                   sweepKey={changes ? String(changes) : undefined}
                   mapOnly={{ active: mapOnly, onToggle: toggleMapOnly }}
+                  slideshow={{ active: slideshow, onToggle: toggleSlideshow }}
                 />
               }
             >
@@ -186,7 +209,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 weeks={snapshot.weeks}
                 selected={selected}
                 selectedLevels={detail?.categories ?? null}
-                onSelect={setPicked}
+                onSelect={pickCountry}
               />
               <BottomBar data={snapshot.bottom} clock={clock} />
             </UiLayer>

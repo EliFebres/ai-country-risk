@@ -4,6 +4,9 @@
 .timeline {
   /* Lines measure their offsetTop from here (opening the list on NOW). */
   position: relative;
+  /* The table's text is drawn this much larger than the rest of the bottom bar's; the time column widens with it. */
+  --events-text: 1.15;
+  --text-scale: calc(var(--bottom-bar-text-scale) * var(--events-text));
   --rail: 14px;
   --rail-line: rgba(118, 156, 224, 0.28);
   --fade-top: 0px;
@@ -37,7 +40,7 @@
 
 .line {
   display: grid;
-  grid-template-columns: 52px var(--rail) minmax(0, 1fr);
+  grid-template-columns: calc(52px * var(--events-text)) var(--rail) minmax(0, 1fr);
   column-gap: 8px;
   align-items: center;
   opacity: 0;
