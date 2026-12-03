@@ -11,6 +11,8 @@
   flex: 1;
   min-height: 0;
   container-type: size;
+  /* The table's text is drawn 25% larger than the rest of the bottom bar's; the columns below have the room for it. */
+  --text-scale: calc(var(--bottom-bar-text-scale) * 1.25);
   --row: clamp(22px, calc((100cqh - 22px) / var(--rows)), 36px);
   --type: clamp(22px, min(var(--row), 7.3cqw), 30px);
 }

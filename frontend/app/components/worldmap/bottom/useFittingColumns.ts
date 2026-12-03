@@ -21,8 +21,8 @@ const COLUMN_GAP = 16;
 const LIVE_MIN_WIDTH = 280;
 /** The live news box never takes more than this share of the bar's width. */
 const LIVE_MAX_SHARE = 0.5;
-/** The live column's head row plus the gap under it, in design px (9 px label at 1.05 text scale, 6 px gap). */
-const LIVE_HEAD = 23;
+/** The live column's head row plus the gap under it, in design px (9 px label at 1.05 text scale and the 1.2 head scale, 6 px gap). */
+const LIVE_HEAD = 26;
 /** A gap this tall (design px) under the video reads as empty, so a stackable table moves in to fill it. */
 const STACK_WHEN_GAP = 40;
 /** With a table under it, the video takes at most this share of the live column's height. */
