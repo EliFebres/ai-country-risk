@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { AlertRow, RosterRow, WeekScoreRow, WorldDetailRow } from '../db';
-import { formatAge, MISSING, formatDelta, formatScore, formatConflict } from './format';
+import { formatAge, MISSING, formatDelta, formatScore, formatConflict, summaryParagraph } from './format';
 import { shapeConflict, shapeWorld, type WorldRows } from './shape';
 
 const NOW = new Date('2026-12-02T12:00:00Z');
@@ -215,5 +215,12 @@ describe('format', () => {
     expect(formatScore(null)).toBe(MISSING);
     expect(formatDelta(null)).toBe(MISSING);
     expect(formatAge('2026-11-30T12:00:00Z', NOW)).toBe('2d ago');
+  });
+
+  it('joins a summary into one paragraph without bullet markers', () => {
+    expect(summaryParagraph('• Stress is in confidence. • A tax proposal is unapproved.')).toBe('Stress is in confidence. A tax proposal is unapproved.');
+    expect(summaryParagraph('- First point.\n* Second point.')).toBe('First point. Second point.');
+    expect(summaryParagraph('A sentence - with a dash.')).toBe('A sentence - with a dash.');
+    expect(summaryParagraph('• ')).toBeNull();
   });
 });
