@@ -6,9 +6,14 @@ a model or a database, so the weekly run and the measurement harness share one p
     news_ledger   = mean(item over every question in the ledger)
     ledger_score  = w_data × data + w_news × news      (one half alone if the
                                                         other is missing)
-    score_12m     = round(Σ composite_weights × ledger_score)
+    composite     = round(Σ composite_weights × ledger_score)
+    score_12m     = clamp(composite + conflict_points[theatre][scale], 0, 100)
     score_3m      = score_12m + clamp(Σ ±event_step, ±event_cap)
     article_weight = Σ levels of the questions that cite the article
+
+Conflict is read beside the questions, as a size and a theatre, and adds its points after
+the composite; investability is read the same way and moves nothing. Both are voted
+and carried forward like a level.
 
 The constants are `instrument.SCORING`, which is inside `PROMPT_VERSION`.
 """
@@ -16,12 +21,14 @@ The constants are `instrument.SCORING`, which is inside `PROMPT_VERSION`.
 from __future__ import annotations
 
 import datetime as dt
+import json
 import math
 from collections import Counter
 from collections.abc import Callable, Sequence
 from typing import Any
 
 from backend.llm import instrument
+from backend.llm.validate import empty_addon
 from backend.util.shapes import (
     ArticleWeight, CarryLogEntry, CarryRecord, ModelAnswer, QuestionAnswer, ScheduledEvent,
     ScorerCall, ScoringResult,
@@ -30,7 +37,7 @@ from backend.util.shapes import (
 __all__ = [
     "combine", "news_scores", "ledger_scores", "composite_12m",
     "event_adjustment", "article_weights", "carry_forward", "merge_answers",
-    "round_half_up", "run_scoring",
+    "round_half_up", "run_scoring", "carry_forward_addons", "conflict_adjustment", "investability_badge",
 ]
 
 S = instrument.SCORING
@@ -355,6 +362,194 @@ def carry_forward(
     return out, log
 
 
+def addon_value(name: str, reading: dict[str, Any] | None) -> Any:
+    """Return a reading's value (conflict's scale, investability's status), or None when it says nothing.
+
+    Args:
+        name: `conflict` or `investability`.
+        reading: The reading, or None.
+
+    Returns:
+        The value under `instrument.ADDON_VALUE_FIELD[name]`.
+    """
+    return (reading or {}).get(instrument.ADDON_VALUE_FIELD[name])
+
+
+def carry_forward_addons(
+    addons: dict[str, dict[str, Any]],
+    history: Sequence[dict[str, Any]],
+    *,
+    run_date: dt.date,
+    addon_version: str = instrument.ADDON_VERSION,
+) -> tuple[dict[str, dict[str, Any]], list[CarryLogEntry]]:
+    """Fill a null conflict or investability reading from the newest one observed in a usable recent run.
+
+    The same window as the questions, and the same rule: only a reading observed that
+    week is taken, never one itself carried. A conflict or a ban does not end because one
+    week's articles were about something else.
+
+    Args:
+        addons: `{"conflict": reading, "investability": reading}` for this week.
+        history: `store.read_recent_snapshots(...)` rows, newest first.
+        run_date: This run's date.
+        addon_version: The wording and fields the rows must have been read under.
+
+    Returns:
+        ``(addons, log)``. A carried reading has ``carried: True``, ``carried_from``,
+        ``carried_model`` and its evidence prefixed with the source date.
+    """
+    out = {name: dict(addons.get(name) or empty_addon(name)) for name in instrument.ADDONS}
+    log: list[CarryLogEntry] = []
+    max_age = dt.timedelta(days=S["carry_forward_max_days"])
+    usable = []
+    for row in list(history)[: S["carry_forward_runs"]]:
+        when = row.get("run_date")
+        if isinstance(when, str):
+            when = dt.date.fromisoformat(when)
+        if when is None or when >= run_date or run_date - when > max_age:
+            continue
+        scoring = ((row.get("manifest") or {}).get("scoring")) or {}
+        if scoring.get("addon_version") != addon_version:
+            continue
+        usable.append((when, scoring, scorer_tag(row)))
+
+    for name in instrument.ADDONS:
+        reading = out[name]
+        reading.setdefault("carried", False)
+        reading.setdefault("carried_from", None)
+        if addon_value(name, reading) is not None:
+            continue
+        for when, scoring, scorer in usable:  # newest first
+            prev = scoring.get(name) or {}
+            if addon_value(name, prev) is None or prev.get("carried"):
+                continue
+            for field in empty_addon(name):
+                reading[field] = prev.get(field)
+            reading["evidence"] = [f"{when.isoformat()}:{aid}" for aid in prev.get("evidence") or []]
+            reading["quote"] = prev.get("quote") or ""
+            reading["note"] = prev.get("note") or ""
+            reading["carried"] = True
+            reading["carried_from"] = when.isoformat()
+            reading["carried_model"] = scorer
+            log.append({"question": name, "level": addon_value(name, prev), "from": when.isoformat(),
+                        "model": scorer})
+            break
+    return out, log
+
+
+def conflict_adjustment(conflict: dict[str, Any] | None) -> int:
+    """Return the points this week's conflict reading adds to `score_12m`.
+
+    Args:
+        conflict: The conflict reading after carry-forward, or None.
+
+    Returns:
+        `instrument.conflict_points` of its scale and theatre; 0 without a conflict.
+    """
+    return instrument.conflict_points((conflict or {}).get("scale"), (conflict or {}).get("theatre"))
+
+
+def investability_badge(reading: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Return the badge stored beside the score when the news says foreign investors are barred.
+
+    Observation only: the badge is a statement about access, not about risk, and alters no score.
+
+    Args:
+        reading: The investability reading after carry-forward, or None.
+
+    Returns:
+        ``{"label", "status", "source", "note", "quote", "evidence", "carried_from"}``,
+        or None for any status but `instrument.INVESTABILITY_BADGE_STATUS`.
+    """
+    reading = reading or {}
+    if reading.get("status") != instrument.INVESTABILITY_BADGE_STATUS:
+        return None
+    return {
+        "label": instrument.INVESTABILITY_BADGE_LABEL,
+        "status": reading["status"],
+        "source": "news",
+        "note": reading.get("note") or "",
+        "quote": reading.get("quote") or "",
+        "evidence": list(reading.get("evidence") or []),
+        "carried_from": reading.get("carried_from"),
+    }
+
+
+# --- The vote on the two readings ----------------------------------------------
+
+def _addon_rank(name: str, reading: dict[str, Any] | None) -> int | None:
+    """Return a reading's value as an ordered number, so it can be voted like a level."""
+    value = addon_value(name, reading)
+    if value is None:
+        return None
+    return int(value) if name == "conflict" else instrument.INVESTABILITY_STATUSES.index(value)
+
+
+def _addon_vote(answer: ModelAnswer | dict[str, Any], name: str) -> list[Any] | str | None:
+    """Return what one call said, as the merge record keeps it: `[scale, theatre]` or the status."""
+    reading = answer.get(name) or {}
+    if name == "conflict":
+        return None if reading.get("scale") is None else [reading["scale"], reading.get("theatre")]
+    return reading.get("status")
+
+
+def _merge_addons(answers: Sequence[ModelAnswer], *, need: int, final: bool,
+                  ) -> tuple[dict[str, dict[str, Any]], dict[str, list[Any]], list[str]]:
+    """Merge the conflict and investability readings of several calls by plurality.
+
+    A reading is non-null once `need` calls gave it a value, at the most common one. A
+    tie for most common is settled as the median (upper middle on an even count) when
+    `final`, and otherwise listed as tied and left null. Conflict's theatre is the most
+    common among the calls that read a conflict of any size, then among those at the winning
+    size, and `abroad` if both tie.
+
+    Returns:
+        ``(readings, votes, tied)``.
+    """
+    readings: dict[str, dict[str, Any]] = {}
+    votes: dict[str, list[Any]] = {}
+    tied: list[str] = []
+    for name in instrument.ADDONS:
+        rows = [a.get(name) or {} for a in answers]
+        ranks = [_addon_rank(name, r) for r in rows]
+        votes[name] = [_addon_vote(a, name) for a in answers]
+        answered = sorted(v for v in ranks if v is not None)
+        rank: int | None = None
+        if len(answered) >= need:
+            tally = Counter(answered).most_common()
+            top = tally[0][1]
+            leaders = sorted(v for v, n in tally if n == top)
+            if len(leaders) == 1:
+                rank = leaders[0]
+            elif final:
+                rank = answered[len(answered) // 2]
+            else:
+                tied.append(name)
+        reading = empty_addon(name)
+        if rank is not None:
+            winners = [r for r, v in zip(rows, ranks) if v == rank]
+            reading["evidence"] = sorted({aid for r in winners for aid in r.get("evidence") or []})
+            reading["quote"] = winners[0].get("quote") or ""
+            reading["note"] = winners[0].get("note") or ""
+            if name == "conflict":
+                reading["scale"] = rank
+                if rank:
+                    # Every call that read a conflict votes on where it is, whatever size it gave it.
+                    theatres = Counter(r.get("theatre") for r, v in zip(rows, ranks)
+                                       if v and r.get("theatre") in instrument.CONFLICT_THEATRES).most_common()
+                    best = [t for t, n in theatres if n == theatres[0][1]] if theatres else []
+                    if len(best) != 1:
+                        # A tie among all of them goes to the calls that gave the winning size.
+                        theatres = Counter(r.get("theatre") for r in winners
+                                           if r.get("theatre") in instrument.CONFLICT_THEATRES).most_common()
+                        best = [t for t, n in theatres if n == theatres[0][1]] if theatres else []
+                    reading["theatre"] = best[0] if len(best) == 1 else instrument.CONFLICT_THEATRES[0]
+            else:
+                reading["status"] = instrument.INVESTABILITY_STATUSES[rank]
+        readings[name] = reading
+    return readings, votes, tied
+
+
 # --- Median of three ---------------------------------------------------------
 
 def merge_answers(answers: Sequence[ModelAnswer]) -> ModelAnswer:
@@ -390,12 +585,14 @@ def merge_answers(answers: Sequence[ModelAnswer]) -> ModelAnswer:
             level, evidence, quote, note = None, [], "", ""
         questions[qid] = {"level": level, "evidence": evidence, "quote": quote, "note": note}
 
+    addons, addon_votes, _ = _merge_addons(answers, need=2, final=True)
     return {
         "questions": questions,
+        **addons,
         "scheduled_events": _majority_events(answers),
         "condition_flags": _majority_flags(answers),
         "bullet_summary": answers[0].get("bullet_summary") or "",
-        "merge": {"k": k, "votes": votes, "extended": False, "tied": []},
+        "merge": {"k": k, "votes": votes, "addon_votes": addon_votes, "extended": False, "tied": []},
     }
 
 
@@ -444,12 +641,15 @@ def is_unanimous(answers: Sequence[ModelAnswer]) -> bool:
         answers: The validated answers; empty ones are ignored.
 
     Returns:
-        True when no question's levels differ.
+        True when no question's levels differ and the conflict and investability readings agree.
     """
     answers = [a for a in answers if a]
     for qid in instrument.QUESTION_IDS:
         levels = {((a.get("questions") or {}).get(qid) or {}).get("level") for a in answers}
         if len(levels) > 1:
+            return False
+    for name in instrument.ADDONS:
+        if len({json.dumps(_addon_vote(a, name)) for a in answers}) > 1:
             return False
     return True
 
@@ -502,12 +702,15 @@ def vote_merge(answers: Sequence[ModelAnswer], *, final: bool = False) -> ModelA
             evidence, quote, note = [], "", ""
         questions[qid] = {"level": level, "evidence": evidence, "quote": quote, "note": note}
 
+    addons, addon_votes, addon_tied = _merge_addons(answers, need=need, final=final)
     return {
         "questions": questions,
+        **addons,
         "scheduled_events": _majority_events(answers),
         "condition_flags": _majority_flags(answers),
         "bullet_summary": answers[0].get("bullet_summary") or "",
-        "merge": {"k": k, "votes": votes, "extended": True, "tied": tied},
+        "merge": {"k": k, "votes": votes, "addon_votes": addon_votes, "extended": True,
+                  "tied": tied + addon_tied},
     }
 
 
@@ -616,18 +819,33 @@ def combine(
         questions[qid].setdefault("carried_from", None)
 
     questions, carry, carry_log = _carry(questions, history, run_date)
+    addons = {name: dict(answer.get(name) or empty_addon(name)) for name in instrument.ADDONS}
+    if history is not None:
+        addons, addon_log = carry_forward_addons(addons, history, run_date=run_date)
+        carry_log = carry_log + addon_log
+        carry["carried"] = len(carry_log)
+    else:
+        for reading in addons.values():
+            reading.setdefault("carried", False)
+            reading.setdefault("carried_from", None)
 
     news = news_scores(questions, data.get("data_scores") or {})
     ledgers = ledger_scores(data.get("data_scores") or {}, news)
     composite = composite_12m(ledgers)
+    # Conflict is added after the composite, so the ledgers still say what the questions and the data said.
+    points = conflict_adjustment(addons["conflict"])
+    score_12m = int(_clamp(composite["score_12m"] + points, 0, 100))
+    conflict = {**addons["conflict"], "points": points, "score_before": composite["score_12m"],
+           "name": instrument.CONFLICT_SCALE_NAMES[addons["conflict"]["scale"]] if addons["conflict"]["scale"] is not None else None}
     events = event_adjustment(answer.get("scheduled_events") or [])
-    score_3m = int(_clamp(composite["score_12m"] + events["delta"], 0, 100))
+    score_3m = int(_clamp(score_12m + events["delta"], 0, 100))
     weights = article_weights(questions, article_ids)
 
     return {
         "prompt_version": instrument.PROMPT_VERSION,
         "data_version": instrument.DATA_VERSION,
         "questions_version": instrument.QUESTIONS_VERSION,
+        "addon_version": instrument.ADDON_VERSION,
         "constants": S,
         "indicators": data.get("indicators") or {},
         "unscored_indicators": data.get("unscored") or [],
@@ -644,7 +862,9 @@ def combine(
             "per_event": events["per_event"],
             "score_3m": score_3m,
         },
-        "score_12m": composite["score_12m"],
+        "conflict": conflict,
+        "investability": addons["investability"],
+        "score_12m": score_12m,
         "score_3m": score_3m,
         "ledger_ints": {
             k: (round_half_up(v["score"]) if v["score"] is not None else None)

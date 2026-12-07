@@ -79,10 +79,16 @@ def _block_reading(snapshot: dict[str, Any], scoring: ScoringResult,
             "note": q.get("note") or "",
             "carried_from_earlier_week": bool(q.get("carried")),
         }
+    conflict = scoring.get("conflict") or {}
     return {
         "run_date": _iso(snapshot["run_date"]),
         "score_12m": snapshot["score_12m"],
         "score_3m": snapshot["score_3m"],
+        # score_12m already includes these points; a conflict that ends or grows moves it by the difference.
+        "conflict": {"size": conflict.get("name"), "theatre": conflict.get("theatre"),
+                "points_in_score_12m": conflict.get("points", 0),
+                "carried_from_earlier_week": bool(conflict.get("carried"))},
+        "investability": (scoring.get("investability") or {}).get("status"),
         "ledgers": {
             "friction": snapshot.get("friction_score"),
             "order": snapshot.get("order_score"),

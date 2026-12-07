@@ -16,6 +16,7 @@ function score(iso2: string, run_date: string, score_12m: number, ledgers: Parti
     iso2, run_date, score_12m,
     friction_score: 50, order_score: 50, information_score: 50, edge_score: 50,
     scoring_model: 'model-a',
+    uninvestable: false,
     ...ledgers,
   };
 }
@@ -28,6 +29,8 @@ function countryRow(extra: Partial<CountryRow> = {}): CountryRow {
     ledgers: { friction: { data: 63 }, order: { data: 59.7 }, information: { data: null }, edge: { data: 65.2 } },
     news_scores: { friction: { n_answered: 1, n_questions: 6 }, order: { n_answered: 3, n_questions: 6 }, information: { n_answered: 3, n_questions: 3 } },
     indicators: {},
+    conflict: null,
+    uninvestable: false,
     manifest_indicators: [],
     ...extra,
   };
@@ -71,6 +74,8 @@ describe('shapeCountry', () => {
     expect(snap?.readout.vs_world).toBeCloseTo(0.2);
     expect(snap?.readout.rank).toBe(2);
     expect(snap?.readout.rated).toBe(3);
+    expect(snap?.readout.uninvestable).toBe(false);
+    expect(snap?.readout.conflict).toBeNull();
     expect(snap?.pulse.state).toBe('medium');
   });
 

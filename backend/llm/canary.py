@@ -43,10 +43,11 @@ REFERENCES: dict[str, dict[str, Any]] = {
         "reference": _MEASUREMENTS / "gpt6luna" / "none" / "reference_KW.json",
         "tolerance": 1,
     },
-    # Production: frozen under the current prompt (f51cb7e7) from five merges.
+    # Production: frozen under the current prompt (the conflict and investability readings,
+    # 2026-12-07) from the benchmark's five merges.
     "gpt-6-luna@low": {
         "payload": _MEASUREMENTS / "step5e" / "payload_KW.json",
-        "reference": _MEASUREMENTS / "step6" / "scorer_low" / "reference_KW.json",
+        "reference": _MEASUREMENTS / "conflict" / "scorer_low" / "reference_KW.json",
         "tolerance": 1,
     },
 }

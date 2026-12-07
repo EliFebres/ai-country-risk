@@ -9,6 +9,15 @@ export type RiskState = 'calm' | 'active' | 'chaotic';
 /** The four risk categories, in display order. */
 export type Category = 'FRICTION' | 'ORDER' | 'INFORMATION' | 'EDGE';
 
+/** A conflict read from the week's news. A week whose news read no conflict has none. */
+export type Conflict = {
+  size: 'minor' | 'medium' | 'major';
+  /** `home` when it is fought inside the country's borders, `abroad` when its forces fight elsewhere. */
+  theatre: 'abroad' | 'home';
+  /** What the conflict added to the risk score, on the score's 0 to 1 scale. */
+  points: number;
+};
+
 /** One rated country as the map and the lists need it. */
 export type CountrySummary = {
   name: string;
@@ -21,6 +30,8 @@ export type CountrySummary = {
   /** 1 is the highest risk. */
   rank: number;
   band: RiskBand;
+  /** The week's news says foreign investors are barred. A badge: it does not change the score. */
+  uninvestable: boolean;
 };
 
 /** One ring gauge in the economic indicators row. */
@@ -53,6 +64,9 @@ export type CountryDetail = {
   updated: string;
   score: number;
   delta: number | null;
+  uninvestable: boolean;
+  /** The conflict inside `score`, or null. */
+  conflict: Conflict | null;
   world_mean: number;
   /** Weekly scores of the last 16 weeks that have a row, oldest first. */
   history_16w: number[];
@@ -64,7 +78,7 @@ export type CountryDetail = {
 };
 
 /** A row of the highest / lowest lists. */
-export type RankedCountry = { iso2: string; name: string; score: number };
+export type RankedCountry = { iso2: string; name: string; score: number; uninvestable: boolean };
 
 /** Mean level (0..4) of one category across the world and its 4-week move. */
 export type CategoryTrend = { mean_level: number | null; move_4w: number | null };

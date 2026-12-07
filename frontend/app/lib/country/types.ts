@@ -1,6 +1,6 @@
 // The data contract of the Country Detail page; `null` is a value the database does not hold (shown as a dash).
 
-import type { Category } from '../worldmap/types';
+import type { Category, Conflict } from '../worldmap/types';
 
 /** A range button of the chart; each stands for a number of weeks. */
 export type RangeKey = '3M' | '6M' | '1Y' | 'ALL';
@@ -104,6 +104,10 @@ export type CountrySnapshot = {
     rank: number;
     rated: number;
     vs_world: number;
+    /** The week's news says foreign investors are barred. A badge: it does not change the score. */
+    uninvestable: boolean;
+    /** The conflict inside `score`, or null. */
+    conflict: Conflict | null;
     repeat_spread: number | null;
     category_delta_wk: Record<Category, number | null>;
     category_level: Record<Category, number | null>;
@@ -123,6 +127,8 @@ export type CountrySnapshot = {
     state: PulseState;
     state_bands: Record<PulseState, string>;
     composition: Record<Category, Composition>;
+    /** The conflict added on top of the categories, or null when the week's news read none. */
+    conflict: Conflict | null;
     evidence: { passed: number; total: number };
     vintages: string | null;
   };

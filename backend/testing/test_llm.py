@@ -790,6 +790,8 @@ def _answer(**over: Any) -> dict[str, Any]:
         **{qid: {"evidence": [], "quote": "", "note": "", "level": None} for qid in instrument.QUESTION_IDS},
         "F6": {"evidence": ["a1"], "quote": "the agency cut the sovereign rating", "note": "downgrade", "level": 2},
         "O3": {"evidence": ["a1"], "quote": "the court's ruling was contested by ministers", "note": "courts contested", "level": 1},
+        "conflict": {"evidence": [], "quote": "", "note": "", "scale": None, "theatre": None},
+        "investability": {"evidence": [], "quote": "", "note": "", "status": None},
         "scheduled_events": [{
             "article_id": "a1", "date": (dt.date(2026, 9, 27) + dt.timedelta(days=30)).isoformat(),
             "event": "budget vote", "question": "F1", "direction": "up",
@@ -952,27 +954,33 @@ class TestScoringContract:
             "\n".join([instrument.CHECKLIST_PROMPT, instrument.SCHEMA_VERSION,
                        json.dumps(instrument.SCORING, sort_keys=True)]))
 
-    def test_the_legal_gate_is_a_badge_and_not_an_override(self) -> None:
+    def test_the_investability_badge_is_a_badge_and_not_an_override(self) -> None:
         """An override makes a rating a constant, the same whether the week held
-        a mobilisation or nothing at all."""
-        from backend.llm import legal, scorer
+        a mobilisation or nothing at all: a barred country keeps the score its
+        questions, its data and its conflict earned."""
+        from backend.llm import combine, scorer
 
-        assert not hasattr(legal, "_legal_gate_decision")
         assert not hasattr(scorer, "_legal_gate_decision")
-        badge = legal.legal_badge("RU")
-        assert badge and badge["rule"]
-        for module in (legal, scorer):
-            src = (__import__("pathlib").Path(module.__file__)).read_text(encoding="utf-8")
-            assert "1.0 if gate else" not in src
+        data = {"data_scores": {"friction": 40.0, "order": 40.0, "information": 40.0, "edge": 40.0}}
+        scores = {}
+        for status in (None, "open", "restricted", "barred"):
+            answer = {"questions": {}, "scheduled_events": [], "condition_flags": {}, "bullet_summary": "",
+                      "investability": {"status": status, "evidence": ["a1"], "quote": "q", "note": "n"}}
+            scoring = combine.combine(answer=answer, data=data, article_ids=["a1"], run_date=_RUN, history=None)
+            scores[status] = (scoring["score_12m"], scoring["score_3m"], scoring["ledger_ints"])
+            badge = combine.investability_badge(scoring["investability"])
+            assert (badge is not None) == (status == "barred")
+        assert len(set(map(str, scores.values()))) == 1
+        assert combine.investability_badge(scoring["investability"])["label"] == "UNINVESTABLE"
 
-    def test_the_legal_rules_file_loads_and_is_not_empty(self) -> None:
-        """The loader swallows every error and returns {}, which silently turns
-        the badge off: a moved or empty YAML must fail here instead."""
-        from backend.llm import legal
+    def test_no_hand_maintained_sanctions_file_is_read(self) -> None:
+        """Investability is read from the week's news; a rules file beside the code
+        would be a second source nobody updates."""
+        import pathlib
+        from backend.llm import scorer
 
-        assert legal.LEGAL_RULES_PATH.is_file()
-        legal._load_legal_rules_index.cache_clear()
-        assert legal._load_legal_rules_index(), "legal_restrictions.yaml loaded no entries"
+        folder = pathlib.Path(scorer.__file__).parent
+        assert not (folder / "legal.py").exists() and not (folder / "legal_restrictions.yaml").exists()
 
 
 # --- Prompt files -----------------------------------------------------------------

@@ -39,6 +39,17 @@ export type WeekScoreRow = {
   information_score: number | null;
   edge_score: number | null;
   scoring_model: string | null;
+  /** Whether the row carries the investability badge (`restricted_badge`). */
+  uninvestable: boolean;
+};
+
+/** `manifest.scoring.conflict` of one snapshot: the conflict read from the week's news and the points it added. */
+export type ConflictRow = {
+  /** 0 none, 1 minor, 2 medium, 3 major; null when the news said nothing. */
+  scale?: number | null;
+  theatre?: string | null;
+  /** Points added to `score_12m`, 0..100. */
+  points?: number | null;
 };
 
 /** One entry of `risk_snapshot.top_articles`, reduced to what the news cards show. */
@@ -77,6 +88,7 @@ export type WorldDetailRow = {
   top_articles: TopArticleRow[] | null;
   /** The gauge indicators, by code. */
   gauges: Record<string, ScoredIndicatorRow> | null;
+  conflict: ConflictRow | null;
 };
 
 /** One `news_alert` row. */
@@ -120,6 +132,8 @@ export type CountryRow = {
   news_scores: NewsScoresRow | null;
   indicators: Record<string, ScoredIndicatorRow> | null;
   manifest_indicators: ManifestIndicatorRow[] | null;
+  conflict: ConflictRow | null;
+  uninvestable: boolean;
 };
 
 /** One selected article of a snapshot, joined to `article` and to its weight in `article_scores`. */
@@ -172,7 +186,8 @@ export async function readWeeks(): Promise<string[]> {
 }
 
 const SCORE_COLUMNS = `country_iso2::text AS iso2, run_date::text AS run_date, score_12m,
-  friction_score, order_score, information_score, edge_score, scoring_model`;
+  friction_score, order_score, information_score, edge_score, scoring_model,
+  (restricted_badge IS NOT NULL AND jsonb_typeof(restricted_badge) = 'object') AS uninvestable`;
 
 /** Every country's scores in the given weeks. */
 export function readWeekScores(weeks: string[]): Promise<WeekScoreRow[]> {
@@ -209,7 +224,8 @@ export function readWorldDetails(week: string, gaugeCodes: string[]): Promise<Wo
                FROM jsonb_each(CASE WHEN jsonb_typeof(manifest->'scoring'->'indicators') = 'object'
                                     THEN manifest->'scoring'->'indicators' ELSE '{}'::jsonb END) e
               WHERE e.key = ANY($2::text[])
-            ) AS gauges
+            ) AS gauges,
+            manifest->'scoring'->'conflict' AS conflict
        FROM risk_snapshot WHERE run_date = $1::date`,
     [week, gaugeCodes],
   );
@@ -241,7 +257,9 @@ export async function readCountryRow(iso2: string, week: string): Promise<Countr
   const rows = await query<CountryRow>(
     `SELECT country_iso2::text AS iso2, run_date::text AS run_date, bullet_summary,
             manifest->'scoring'->'ledgers' AS ledgers, manifest->'scoring'->'news_scores' AS news_scores,
-            manifest->'scoring'->'indicators' AS indicators, manifest->'indicators' AS manifest_indicators
+            manifest->'scoring'->'indicators' AS indicators, manifest->'indicators' AS manifest_indicators,
+            manifest->'scoring'->'conflict' AS conflict,
+            (restricted_badge IS NOT NULL AND jsonb_typeof(restricted_badge) = 'object') AS uninvestable
        FROM risk_snapshot WHERE country_iso2 = $1 AND run_date = $2::date`,
     [iso2, week],
   );
