@@ -48,7 +48,8 @@ The folders under `fixtures/` keep the layout of the measurement folders the fil
 | `step5e/payload_{US,PT,KW,HK,TW,RU}.json` | the six frozen masked payloads (2026-11-08) | benchmark, canary (KW), noise-floor loader, freeze test |
 | `step5e/reference_KW.json` | the gpt-4o reference | canary |
 | `step5e/merges/new_masked_*.jsonl` | the gpt-4o merges | noise-floor loader (`forecast.noise.MERGES_DIR`) |
-| `step6/scorer_low/reference_*.json` | the gpt-6-luna@low references (2026-11-28) | benchmark, canary (KW), freeze test |
+| `conflict/scorer_low/reference_*.json` | the gpt-6-luna@low references under the instrument with the conflict and investability readings (2026-12-07, from a benchmark report) | benchmark, canary (KW), freeze test |
+| `step6/scorer_low/reference_*.json` | the gpt-6-luna@low references before those readings (2026-11-28) | noise-floor test |
 | `step6/scorer_low/merges/new_masked_*.jsonl` | the gpt-6-luna@low merges | noise-floor loader (`forecast.noise.LUNA_MERGES_DIR`) |
 | `gpt6luna/none/reference_KW.json` | the gpt-6-luna@none reference | canary |
 | `labels/blind-labels*.csv`, `labels/blind-labels*-key.json` | the hand-labelled sheets and their keys | benchmark (the truth and the content hashes) |

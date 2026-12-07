@@ -17,7 +17,7 @@ This page follows one country through a run, in order. Every model call uses `gp
 
 ## 1. Retrieval
 
-Retrieval asks Google News six questions per country, each quoting the country's name with a set of risk words: `friction` (tax, inflation, currency, corruption…), `order` (government, elections, courts, protests…), `security` (conflict, military, sanctions…), `information` (press freedom, censorship, audit…), `edge` (investment, startups, education…) and `broad` (economy, politics). A query for the name alone returns mostly sport, travel and culture. `security` has no ledger; conflict reaches the score through `order`.
+Retrieval asks Google News eight questions per country, each quoting the country's name with a set of risk words: `friction` (tax, inflation, currency, corruption…), `order` (government, elections, courts, protests…), `security` (conflict, military, sanctions…), `conflict` (war, invasion, airstrike, ceasefire, cyberattack, sabotage…), `investability` (sanctions, investment ban, foreign investors, capital controls…), `information` (press freedom, censorship, audit…), `edge` (investment, startups, education…) and `broad` (economy, politics). A query for the name alone returns mostly sport, travel and culture. `security` has no ledger; conflict reaches the score through `order`. `conflict` and `investability` have none either: they bring in the articles the two readings beside the questions are made from (section 12).
 
 Each query keeps ten results from the last 30 days, so a country starts with up to 60 **candidates**, deduplicated on the publisher's own link. Hong Kong, the UAE and Czechia are searched under the names the press uses, which retrieve far more.
 
@@ -121,6 +121,17 @@ The World Bank values come from a per-country panel on disk, rebuilt when it is 
 **The blend.** A ledger score is half data, half news, or the one half that exists.
 
 **The composite.** `score_12m` = 0.4 × friction + 0.4 × order + 0.2 × information, rounded half up. `edge` is computed and stored but weighs zero. If a ledger has no score at all, the remaining weights are rescaled to sum to one.
+
+**Conflict.** Beside the sixteen questions the scorer reads, from the same articles and under the same evidence rules, how large a conflict the country is in (none, minor, medium or major) and where. A conflict is an armed one, against a state or organised armed groups, or a hostile campaign by other means: cyberattacks on infrastructure, banks, government or companies, sabotage, a blockade. Sanctions, tariffs and ordinary crime are not; the questions score those. The theatre is `home` when any of the conflict's damage lands inside its borders, including strikes, sabotage and a conflict with armed groups there; `abroad` only when all of it is elsewhere). The composite is the weighted sum above; `score_12m` is the composite plus the conflict's points, kept within 0–100:
+
+| | minor | medium | major |
+|---|---|---|---|
+| abroad | +5 | +10 | +15 |
+| home | +10 | +20 | +30 |
+
+The ledgers are not changed by it, so they still say what the questions and the data said. The reading is voted across the calls and carried forward through a quiet week like a level: a conflict does not end because one week's articles were about something else.
+
+**Investability.** The scorer also reads whether foreign investors can buy, hold and sell the country's securities and take the money out: `open`, `restricted` or `barred`. `barred` puts an UNINVESTABLE badge beside the score (`risk_snapshot.restricted_badge`). It is a statement about access, not about risk, and it moves no score: a rating pinned at the maximum would be a constant carrying no information. There is no hand-maintained sanctions file; the reading comes from the week's news alone.
 
 **`score_3m` and events.** Each valid scheduled event moves `score_12m` by +3 (up) or −3 (down); `unclear` counts 0. The total is capped at ±9, and the result stays within 0–100. With no events, `score_3m` equals `score_12m`.
 

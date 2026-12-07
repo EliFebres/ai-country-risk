@@ -21,7 +21,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 #: The six frozen masked payloads.
 PAYLOADS = FIXTURES / "step5e"
 #: The production scorer's references, one merge per country with every merge's score_12m.
-REFERENCES = FIXTURES / "step6" / "scorer_low"
+REFERENCES = FIXTURES / "conflict" / "scorer_low"
 
 COUNTRIES = ("US", "PT", "KW", "HK", "TW", "RU")
 MERGES = 5

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatDelta, formatScore, MISSING } from '@/app/lib/worldmap/format';
+import { formatDelta, formatScore, formatConflict, MISSING, UNINVESTABLE_NOTE } from '@/app/lib/worldmap/format';
 import { CATEGORIES } from '@/app/lib/worldmap/tokens';
 import { CD, CS, CT } from '@/app/lib/country/animation';
 import type { CountrySnapshot } from '@/app/lib/country/types';
@@ -71,6 +71,17 @@ export function Readout({ readout }: { readout: CountrySnapshot['readout'] }) {
           />
         </Code>
       </div>
+
+      {(readout.uninvestable || readout.conflict !== null) && (
+        <Enter className={styles.flags} at={rowAt} duration={CD.fade}>
+          {readout.uninvestable && (
+            <span className={styles.badge} title={UNINVESTABLE_NOTE}>
+              Uninvestable
+            </span>
+          )}
+          {readout.conflict !== null && <Code tone="accent">{formatConflict(readout.conflict)}</Code>}
+        </Enter>
+      )}
 
       <div className={styles.categoryRow}>
         {CATEGORIES.map((category, order) => {

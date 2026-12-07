@@ -36,6 +36,14 @@
   {
    "date": "2026-11-30",
    "reason": "the curated file holds PISA 2025 (published 2026-09-08) in place of 2022, so the edition warning is gone and edge's PISA values move"
+  },
+  {
+   "date": "2026-12-07",
+   "reason": "Conflict and investability readings: the scorer schema and prompt carry them, conflict points are in score_12m, the badge comes from the news, eight theme queries."
+  },
+  {
+   "date": "2026-12-07",
+   "reason": "Conflict and investability readings beside the questions: conflict points added to score_12m, the badge read from the news (hand file removed), two more theme queries; final wording and re-frozen references."
   }
  ],
  "scenarios": [
@@ -719,12 +727,12 @@
      "args": [
       [
        [
-        "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+        "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
         {
          "git_sha": "wiring-sha",
          "prompt": {
-          "sha256": "eeea327f4fc70e1be05ef63a5220156248ef424a1073403db9665cc1b1c89622",
-          "chars": 6213
+          "sha256": "a364993724b96a18cb378144fb71c08a2e9a590cef67c020b020a233877cb61f",
+          "chars": 9198
          },
          "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
          "schema_template": {
@@ -732,8 +740,8 @@
           "schema": {
            "additionalProperties": false,
            "properties": {
-            "sha256": "b119a75269fe0d950abe712f319f00300d9bbfa1e42cfabbb2af037abf92853e",
-            "chars": 5503,
+            "sha256": "ae54005965349776ca6178e4979bdc71dabc8ccda7362d263445617a5a183745",
+            "chars": 6175,
             "keys": [
              "E1",
              "F1",
@@ -753,6 +761,8 @@
              "O6",
              "bullet_summary",
              "condition_flags",
+             "conflict",
+             "investability",
              "scheduled_events"
             ]
            },
@@ -773,6 +783,8 @@
             "I2",
             "I3",
             "E1",
+            "conflict",
+            "investability",
             "scheduled_events",
             "bullet_summary",
             "condition_flags"
@@ -781,7 +793,7 @@
           },
           "strict": true
          },
-         "schema_version": "cdb3c6f96ee5dd6eba0a4ceb2f702b93d8ac953ba26149f20d9dfcf60c90fdd8",
+         "schema_version": "a32513600d95e356c049ab74cc186c524667b76a9ae7d054939aecd6d406e2e3",
          "scoring": {
           "carry_forward_max_days": 70,
           "carry_forward_runs": 8,
@@ -790,6 +802,18 @@
            "friction": 0.4,
            "information": 0.2,
            "order": 0.4
+          },
+          "conflict_points": {
+           "abroad": {
+            "1": 5,
+            "2": 10,
+            "3": 15
+           },
+           "home": {
+            "1": 10,
+            "2": 20,
+            "3": 30
+           }
           },
           "event_cap": 9,
           "event_horizon_days": 90,
@@ -809,7 +833,7 @@
      "kwargs": {
       "kind": "prompt",
       "model": "code",
-      "version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a"
+      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
      }
     },
     {
@@ -1234,6 +1258,24 @@
     {
      "kind": "gnews",
      "query": "\"Portugal\" (conflict OR military OR sanctions OR terrorism OR insurgency OR border OR unrest)",
+     "max_results": 10,
+     "skip": 0,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
+     "query": "\"Portugal\" (war OR invasion OR airstrike OR offensive OR ceasefire OR casualties OR \"armed conflict\" OR insurgency OR cyberattack OR sabotage)",
+     "max_results": 10,
+     "skip": 0,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
+     "query": "\"Portugal\" (sanctions OR \"investment ban\" OR \"foreign investors\" OR \"capital controls\" OR \"asset freeze\" OR delisting OR divestment OR \"index removal\")",
      "max_results": 10,
      "skip": 0,
      "expand": true,
@@ -4054,17 +4096,17 @@
      "args": [
       [
        [
-        "842dffa41696965d6cd590df529818264ef530fe0e80058240cb317a719e2176",
+        "1eeac85b98f5a09edfe8abadbac5fada986212e55f7604c19c6c1d056ac69280",
         {
          "country_label": "the country",
          "mode": "masked",
          "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
          "run_date": "2026-11-30",
          "sent": {
-          "sha256": "842dffa41696965d6cd590df529818264ef530fe0e80058240cb317a719e2176",
-          "chars": 15554
+          "sha256": "1eeac85b98f5a09edfe8abadbac5fada986212e55f7604c19c6c1d056ac69280",
+          "chars": 15589
          },
-         "tokens": 3888
+         "tokens": 3897
         }
        ]
       ]
@@ -4074,7 +4116,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a"
+      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
      }
     },
     {
@@ -4088,8 +4130,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "97db03251f657c3f37567acb4b1484b833246d09018307ccb508e1e3b369011a",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0996289dcb1e15f519e6eae3f3f2383915ed1b220fa7a112e8c9d1a8b31a0912",
      "nth": 1
     },
     {
@@ -4097,8 +4139,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "97db03251f657c3f37567acb4b1484b833246d09018307ccb508e1e3b369011a",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0996289dcb1e15f519e6eae3f3f2383915ed1b220fa7a112e8c9d1a8b31a0912",
      "nth": 2
     },
     {
@@ -4106,8 +4148,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "97db03251f657c3f37567acb4b1484b833246d09018307ccb508e1e3b369011a",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0996289dcb1e15f519e6eae3f3f2383915ed1b220fa7a112e8c9d1a8b31a0912",
      "nth": 3
     },
     {
@@ -4309,8 +4351,8 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "cbca12f78be3b6cc372b3304a85d204351efa8be17517e2ff6e7c0101168b68d",
-         "chars": 2912,
+         "sha256": "fdcbbaa2ca36c78585c87427b968dabc3cd917f35dd059ea8cc865999dac86fc",
+         "chars": 2976,
          "keys": [
           "articles",
           "as_of",
@@ -4383,20 +4425,23 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "1c319095bb6f9d04af011822fcd6639eaedb4a20c3e7821259f63128ab428c30",
-         "chars": 7121,
+         "sha256": "77e29442410fb51c654d78a1ec3539302a9f161dbecfe97de5e9ddc24f0bec08",
+         "chars": 7962,
          "keys": [
+          "addon_version",
           "article_weights",
           "bullet_summary",
           "carry",
           "carry_log",
           "composite",
           "condition_flags",
+          "conflict",
           "constants",
           "data_scores",
           "data_version",
           "events",
           "indicators",
+          "investability",
           "ledger_ints",
           "ledgers",
           "merge",
@@ -4420,13 +4465,13 @@
        },
        "order_score": 38,
        "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
-       "payload_tokens": 3888,
-       "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "payload_tokens": 3897,
+       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "restricted_badge": null,
        "run_date": "2026-11-30",
        "score_12m": 23,
        "score_3m": 26,
-       "scorer_input_sha256": "842dffa41696965d6cd590df529818264ef530fe0e80058240cb317a719e2176",
+       "scorer_input_sha256": "1eeac85b98f5a09edfe8abadbac5fada986212e55f7604c19c6c1d056ac69280",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
@@ -4504,8 +4549,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "72d1ba40d64e06344894dae23558c658a693e04209ba969afffb05af1095dfa5",
-         "chars": 4340,
+         "sha256": "4ad3c8a44169dcac2d333a82528314bf546fc94c44448ce45c7412bf88103f02",
+         "chars": 4609,
          "keys": [
           "answer",
           "counts",
@@ -4517,8 +4562,8 @@
          ]
         },
         {
-         "sha256": "7b84cec95c28ff09385149b3131bf8782776cfba12c866b6e50ee8a1d4efa17d",
-         "chars": 4340,
+         "sha256": "191663b8f90d12e8b8e66799f49f84950037cdc558018df6837fbd64e08fdfd7",
+         "chars": 4609,
          "keys": [
           "answer",
           "counts",
@@ -4530,8 +4575,8 @@
          ]
         },
         {
-         "sha256": "e030448a1d24eebdf93359578b96250056b534bef6184722627e5f54451b2e1b",
-         "chars": 4340,
+         "sha256": "8fbdec5ef94177a34441a1836e71d8f81b1a9cd6000ad297f4e6179b3027200b",
+         "chars": 4609,
          "keys": [
           "answer",
           "counts",
@@ -4544,6 +4589,18 @@
         }
        ],
        "merge": {
+        "addon_votes": {
+         "conflict": [
+          null,
+          null,
+          null
+         ],
+         "investability": [
+          null,
+          null,
+          null
+         ]
+        },
         "extended": false,
         "k": 3,
         "tied": [],
@@ -4631,7 +4688,7 @@
          ]
         }
        },
-       "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "request": {
         "dropped": [
          "temperature"
@@ -4647,7 +4704,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "842dffa41696965d6cd590df529818264ef530fe0e80058240cb317a719e2176"
+       "scorer_input_sha256": "1eeac85b98f5a09edfe8abadbac5fada986212e55f7604c19c6c1d056ac69280"
       },
       "run_date": "2026-11-30",
       "variant": "gpt-6-luna@low"
@@ -4665,7 +4722,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0117035c5c9eda86",
-     "messages": "b9f58f2a2916bb669f54c5513cc64f6cca593cecf4fd5282531f1dab4b988d59",
+     "messages": "ea2d83bef3f25c61d92614e85a2a42670be5950122246050a2ca11254f78d9bc",
      "nth": 1
     },
     {
@@ -4723,7 +4780,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "669e5f10018244ea74e8ed9b0985ac3ecf1fd8b8b8078f463eafd3d523542fbe",
+        "sha256": "45651eb1cf9ef7ad63dca1ffe6868a9f5bfa40586d7f51f586e569b2166e900c",
         "chars": 3655,
         "keys": [
          "as_of",
@@ -4750,8 +4807,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
-       "payload_fingerprint": "c34a373d43df0f43d9bd25f8ebab779d28d449a55f73cbe9808660097e551250",
-       "payload_tokens": 2998,
+       "payload_fingerprint": "4b81bffec81f12e86f1bf7249e66ad1c7edb6aa37dadfa2afe144fbc539a4740",
+       "payload_tokens": 3030,
        "run_date": "2026-11-30",
        "upside_risk": "A deal."
       }
@@ -4915,7 +4972,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "b018641687e0eb76",
-     "messages": "c7f76c271434ff1a10251c3888a762918d1146d8b117de2d4f86975cf321480a",
+     "messages": "02a7d136f65fb6fbfee830776d70b7dde49ce9bf7542610ed9ffa3a87128a0a0",
      "nth": 1
     },
     {
@@ -4977,7 +5034,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "d776bf3fe1399444cc536af44d40fb93253ba57db647422d640c8f560901b025",
+        "sha256": "f7a842353d50d07a5e4f18e3447e34a63d4caf4e2b2582e8e85bc0aceb20ec58",
         "chars": 4339,
         "keys": [
          "as_of",
@@ -5004,8 +5061,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
-       "payload_fingerprint": "d26be342b36069c9558d1ecec046bf86986031d99858c5830210cf2c5b64d057",
-       "payload_tokens": 3162,
+       "payload_fingerprint": "91b85947b2a6cc5a6905f2d330e225d78193324dfe3d78ca189beba682153c42",
+       "payload_tokens": 3194,
        "run_date": "2026-11-30",
        "upside_risk": "A deal."
       },
@@ -5029,7 +5086,7 @@
        "arms": [
         "memo+anchors"
        ],
-       "payload_tokens": 2998,
+       "payload_tokens": 3030,
        "skipped": false,
        "violations": 0
       },
@@ -5122,6 +5179,24 @@
     {
      "kind": "gnews",
      "query": "\"Kuwait\" (conflict OR military OR sanctions OR terrorism OR insurgency OR border OR unrest)",
+     "max_results": 10,
+     "skip": 0,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
+     "query": "\"Kuwait\" (war OR invasion OR airstrike OR offensive OR ceasefire OR casualties OR \"armed conflict\" OR insurgency OR cyberattack OR sabotage)",
+     "max_results": 10,
+     "skip": 0,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
+     "query": "\"Kuwait\" (sanctions OR \"investment ban\" OR \"foreign investors\" OR \"capital controls\" OR \"asset freeze\" OR delisting OR divestment OR \"index removal\")",
      "max_results": 10,
      "skip": 0,
      "expand": true,
@@ -6246,6 +6321,24 @@
     },
     {
      "kind": "gnews",
+     "query": "\"Kuwait\" (war OR invasion OR airstrike OR offensive OR ceasefire OR casualties OR \"armed conflict\" OR insurgency OR cyberattack OR sabotage)",
+     "max_results": 10,
+     "skip": 10,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
+     "query": "\"Kuwait\" (sanctions OR \"investment ban\" OR \"foreign investors\" OR \"capital controls\" OR \"asset freeze\" OR delisting OR divestment OR \"index removal\")",
+     "max_results": 10,
+     "skip": 10,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
      "query": "\"Kuwait\" (\"press freedom\" OR journalist OR censorship OR transparency OR \"statistics office\" OR audit OR \"digital government\")",
      "max_results": 10,
      "skip": 10,
@@ -7119,17 +7212,17 @@
      "args": [
       [
        [
-        "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5",
+        "5db08a7b58fec01f6026535d8b999863730df042c0584c4b1f453d2bd6807bc5",
         {
          "country_label": "the country",
          "mode": "masked",
          "payload_fingerprint": "b5a69696f1e0bd28a3d7514995dc942f1782460dbacf3fc7a4fd7bd5eca0d49b",
          "run_date": "2026-11-30",
          "sent": {
-          "sha256": "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5",
-          "chars": 13266
+          "sha256": "5db08a7b58fec01f6026535d8b999863730df042c0584c4b1f453d2bd6807bc5",
+          "chars": 13301
          },
-         "tokens": 3316
+         "tokens": 3325
         }
        ]
       ]
@@ -7139,7 +7232,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a"
+      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
      }
     },
     {
@@ -7153,8 +7246,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
      "nth": 1
     },
     {
@@ -7162,8 +7255,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
      "nth": 2
     },
     {
@@ -7171,8 +7264,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
      "nth": 3
     },
     {
@@ -7180,8 +7273,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
      "nth": 4
     },
     {
@@ -7189,8 +7282,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "98e049f9467ca4f7e29dff44623183f217663c7b2b4d584a1d9ec7419b893d8e",
+     "schema": "1dc195c7183ec21d",
+     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
      "nth": 5
     },
     {
@@ -7325,8 +7418,8 @@
        "information_score": 37,
        "manifest": {
         "census": {
-         "sha256": "5709c5715237675252afe6def446d3ec47deab9088ff27bd5b781a582085662f",
-         "chars": 2843,
+         "sha256": "d93834a1ca14289d1600342a90a93cc298ed2651749c4f7f078b7676b96091fe",
+         "chars": 2938,
          "keys": [
           "articles",
           "as_of",
@@ -7393,20 +7486,23 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "3942ed915d7009dd5f55688deb80001b07bd4671dfbe1a81612815658f489828",
-         "chars": 6646,
+         "sha256": "3e6152479fdaa80719676b4fb70684f59a885558712d477ecb69861c5236dfc9",
+         "chars": 7725,
          "keys": [
+          "addon_version",
           "article_weights",
           "bullet_summary",
           "carry",
           "carry_log",
           "composite",
           "condition_flags",
+          "conflict",
           "constants",
           "data_scores",
           "data_version",
           "events",
           "indicators",
+          "investability",
           "ledger_ints",
           "ledgers",
           "merge",
@@ -7430,13 +7526,13 @@
        },
        "order_score": 38,
        "payload_fingerprint": "b5a69696f1e0bd28a3d7514995dc942f1782460dbacf3fc7a4fd7bd5eca0d49b",
-       "payload_tokens": 3316,
-       "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "payload_tokens": 3325,
+       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "restricted_badge": null,
        "run_date": "2026-11-30",
        "score_12m": 37,
        "score_3m": 40,
-       "scorer_input_sha256": "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5",
+       "scorer_input_sha256": "5db08a7b58fec01f6026535d8b999863730df042c0584c4b1f453d2bd6807bc5",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
@@ -7514,8 +7610,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "367221b41962fd01fd8089f791f07ed6f498ac6f0a8fbec08f66fa3fcce90a65",
-         "chars": 4336,
+         "sha256": "23972f81a5bc02ae1a737983e2847e0805d2cbe35fae711ca5d7e49065dac4b4",
+         "chars": 4605,
          "keys": [
           "answer",
           "counts",
@@ -7527,8 +7623,8 @@
          ]
         },
         {
-         "sha256": "42e9f6d340f9b0fdc2892c2c5d7a105ca2519f89661e6aaa39c6d8504f4ac4bc",
-         "chars": 4336,
+         "sha256": "1e6c7b94b7d82be6acef78b980e315587f09a32dad9ebdcb37a7fe678758a933",
+         "chars": 4605,
          "keys": [
           "answer",
           "counts",
@@ -7540,8 +7636,8 @@
          ]
         },
         {
-         "sha256": "da3bfc70f99c0b3985d851137a3b2f010f32a8157d7790bd8cdb8e77462b4930",
-         "chars": 4336,
+         "sha256": "4d3f1c88ecbeca4856dba048af683a4c47a6e43095242001ecc5c659544e67ff",
+         "chars": 4605,
          "keys": [
           "answer",
           "counts",
@@ -7553,8 +7649,8 @@
          ]
         },
         {
-         "sha256": "eb5de15239b7e65564abe02b5c93fbcc7af84f58436e79a523eb4c507a14ff41",
-         "chars": 4336,
+         "sha256": "10303086b05eeef5bd1d83f199a062e0f5961ce55e5ace25240664f1f2b51a92",
+         "chars": 4605,
          "keys": [
           "answer",
           "counts",
@@ -7566,8 +7662,8 @@
          ]
         },
         {
-         "sha256": "551a82e1af1430625ac7b09e43504ade98914cd2676dd5e7ddcd0f35efa7970d",
-         "chars": 4336,
+         "sha256": "1c1edff861a982421c1dbc662767ae387c6f7a60643ed0b7f4abab4a4bb27274",
+         "chars": 4605,
          "keys": [
           "answer",
           "counts",
@@ -7580,6 +7676,22 @@
         }
        ],
        "merge": {
+        "addon_votes": {
+         "conflict": [
+          null,
+          null,
+          null,
+          null,
+          null
+         ],
+         "investability": [
+          null,
+          null,
+          null,
+          null,
+          null
+         ]
+        },
         "extended": true,
         "k": 5,
         "tied": [],
@@ -7699,7 +7811,7 @@
          ]
         }
        },
-       "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "request": {
         "dropped": [
          "temperature"
@@ -7715,7 +7827,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "f334b0a68c00d9eff837560bff86f3f21492a92f52c62fb8bdf3fd47b647c8d5"
+       "scorer_input_sha256": "5db08a7b58fec01f6026535d8b999863730df042c0584c4b1f453d2bd6807bc5"
       },
       "run_date": "2026-11-30",
       "variant": "gpt-6-luna@low"
@@ -7780,8 +7892,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "12fa047ba63fc4c9a07d38288eb56350c1ab1334844de8920638b408e3498bd2",
+     "schema": "1dc195c7183ec21d",
+     "messages": "7819276148a66c10e611146c5f2a87e3594779b1a0d6c0d1275511d11879264a",
      "nth": 1
     },
     {
@@ -7789,8 +7901,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "12fa047ba63fc4c9a07d38288eb56350c1ab1334844de8920638b408e3498bd2",
+     "schema": "1dc195c7183ec21d",
+     "messages": "7819276148a66c10e611146c5f2a87e3594779b1a0d6c0d1275511d11879264a",
      "nth": 2
     },
     {
@@ -7798,8 +7910,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "12fa047ba63fc4c9a07d38288eb56350c1ab1334844de8920638b408e3498bd2",
+     "schema": "1dc195c7183ec21d",
+     "messages": "7819276148a66c10e611146c5f2a87e3594779b1a0d6c0d1275511d11879264a",
      "nth": 3
     },
     {
@@ -7813,8 +7925,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "699549ab0a963381d1b79475ea3e539c5a71f04c963ec08f00e5fc946bc6cb63",
-         "chars": 2566,
+         "sha256": "48a9dcc07b31ce4deb2e04afc610ec9314827676829cdcf393b7aecf0ec3d58c",
+         "chars": 2836,
          "keys": [
           "answer",
           "counts",
@@ -7825,8 +7937,8 @@
          ]
         },
         {
-         "sha256": "c7c437dfdbd2f5eaaefa2173161240d293088a2abc0d4d1f33054433478ec44e",
-         "chars": 2566,
+         "sha256": "6875cfcd5b64c4b3a5cba2fa18c2354554e167e605b9da7488a1f2992d4f50c8",
+         "chars": 2836,
          "keys": [
           "answer",
           "counts",
@@ -7837,8 +7949,8 @@
          ]
         },
         {
-         "sha256": "2c32503537c91354809fb716f9462cc2d22e56c6f35dc940d184d2c5ada7ba80",
-         "chars": 2566,
+         "sha256": "7c963d43cba3df4085681f3c9f3b8de6a0f2a702ac9981f6804d7b65c86a2716",
+         "chars": 2836,
          "keys": [
           "answer",
           "counts",
@@ -7882,7 +7994,7 @@
         "O6": null
        },
        "payload_sha256": "1321a8513eae17c8fd308bbbe440adf7aa79ce9f3d972120258614f7360ba56d",
-       "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "questions_differing": [
         "F1",
         "F2",
@@ -7894,7 +8006,7 @@
         "I1",
         "I2"
        ],
-       "reference_file": "backend/benchmark/fixtures/step6/scorer_low/reference_KW.json",
+       "reference_file": "backend/benchmark/fixtures/conflict/scorer_low/reference_KW.json",
        "reference_levels": {
         "E1": 1,
         "F1": null,
@@ -7914,7 +8026,7 @@
         "O6": null
        },
        "reference_median": 40,
-       "reference_prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "reference_prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "reference_score_12m": [
         40,
         40,
@@ -8200,7 +8312,10 @@
      "kwargs": {
       "detail": {
        "countries_scored": 2,
-       "flags": []
+       "flags": [
+        "PT: 6 schema violation(s) in the scorer's answer",
+        "KW: 10 schema violation(s) in the scorer's answer"
+       ]
       },
       "git_sha": "wiring-sha",
       "job_type": "report",
@@ -8281,7 +8396,7 @@
     "[imf-refresh] refreshed 1/3 countries",
     "[econ] PT: resolved {'friction': 1, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 2, 'source-published': 2}",
     "[econ] PT: LEDGER WITH NO INDICATORS: order — dropped: ['SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
-    "[pool] PT: friction=5 order=7 security=5 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
+    "[pool] PT: friction=5 order=7 security=5 conflict=0 investability=0 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
     "[gate] PT: 30 relevant in 29 stories, 1 set aside as the same story",
     "[gate] PT: 31 candidates -> 30 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 1}",
     "Loaded 6 blocked news source(s).",
@@ -8300,22 +8415,23 @@
     "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",
+    "[score] PT: 6 validation note(s): ['conflict:missing', 'investability:missing', 'conflict:missing', 'investability:missing', 'conflict:missing', 'investability:missing']",
     "[score] PT: carry-forward saw 0 snapshot(s), 0 usable, carried 0",
     "[PT] score_12m=23 score_3m=26 ledgers friction=13 order=38 information=13 edge=35 coverage=63",
-    "[outlook] PT 2026-11-30 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 0 | 2998 tok, $0.0003",
+    "[outlook] PT 2026-11-30 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 0 | 3030 tok, $0.0003",
     "[watch] PT 2026-11-30: ingested 2 (new 2, re-seen 0), happened 0, did not 0, expired 0, superseded 0, open 2",
-    "[outlook] PT 2026-11-30 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3162 tok, $0.0003",
+    "[outlook] PT 2026-11-30 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3194 tok, $0.0003",
     "[time] PT: <n>s, $0.0227",
     "[US] ERROR: the connection to the database was reset",
     "[time] US: <n>s, $0.0000",
     "[econ] KW: resolved {'friction': 0, 'order': 0, 'information': 2, 'edge': 0} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 1, 'source-published': 1}",
     "[econ] KW: LEDGER WITH NO INDICATORS: friction, order, edge — dropped: ['FP.CPI.TOTL.ZG (unmapped)', 'SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)', 'OECD.PISA.MEAN (no row)']",
-    "[pool] KW: friction=3 order=0 security=0 information=0 edge=0 broad=10 | fetched=13 stale=0 deduped=13 | top: Outlet 1(3), Outlet 0(2), Outlet 2(2), Outlet 3(2), Outlet 6(2)",
+    "[pool] KW: friction=3 order=0 security=0 conflict=0 investability=0 information=0 edge=0 broad=10 | fetched=13 stale=0 deduped=13 | top: Outlet 1(3), Outlet 0(2), Outlet 2(2), Outlet 3(2), Outlet 6(2)",
     "[gate] KW: 11 relevant in 11 stories, 0 set aside as the same story",
     "[gate] KW: 13 candidates -> 11 relevant -> 11 selected (budget 20, 0 spillover); rejected {'irrelevant': 2}",
     "[mask] KW: 11 masked digests generated, 0 cached, 3+0 full texts rewritten; 0 gazetteer hits, 0 regenerated, 0 replaced by code",
     "[gate] KW: thin pool (11 < 15), fetching results 11-20 per theme",
-    "[pool] KW: friction=0 order=0 security=0 information=0 edge=0 broad=4 | fetched=4 stale=0 deduped=4 | top: Outlet 0(1), Outlet 4(1), Outlet 5(1), Outlet 6(1)",
+    "[pool] KW: friction=0 order=0 security=0 conflict=0 investability=0 information=0 edge=0 broad=4 | fetched=4 stale=0 deduped=4 | top: Outlet 0(1), Outlet 4(1), Outlet 5(1), Outlet 6(1)",
     "[mask] KW: 3 masked digests generated, 11 cached, 0+3 full texts rewritten; 0 gazetteer hits, 0 regenerated, 0 replaced by code",
     "[gate] KW: thin pool: 4 new candidates, 3 relevant, 11 -> 14 selected",
     "[gate] KW: per-ledger {'friction': 6, 'order': 4, 'information': 4, 'edge': 0} | per-theme {'friction': 3, 'broad': 11} | final 14 after 1 pass(es)",
@@ -8330,6 +8446,7 @@
     "[census]   dropped: FP.CPI.TOTL.ZG (unmapped), SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped), OECD.PISA.MEAN (no row)",
     "[census]   LEDGER WITH NO INDICATORS: friction, order, edge",
     "[score] KW: 5 call(s), split vote, extended",
+    "[score] KW: 10 validation note(s): ['conflict:missing', 'investability:missing', 'conflict:missing', 'investability:missing', 'conflict:missing', 'investability:missing']",
     "[score] KW: carry-forward saw 0 snapshot(s), 0 usable, carried 0",
     "[KW] score_12m=37 score_3m=40 ledgers friction=38 order=38 information=37 edge=25 coverage=54",
     "[outlook] KW ERROR: the outlook's series read timed out",
@@ -8404,12 +8521,15 @@
     "",
     "[report] 2/48 countries scored",
     "[report] coverage: min 54, median 58.5, max 63",
-    "[report] schema violations 0 | digest failures 0 | truncated retries 0",
+    "[report] schema violations 16 | digest failures 0 | truncated retries 0",
     "[report] walls caught by the digest: 1 — {'PT': {'partial': 1}}",
     "",
-    "========================================================================",
-    "== NO FLAGS — first run for every country, so state only, nothing to compare against",
-    "========================================================================",
+    "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+    "!! 2 FLAG(S) — a defect in an answer, or a change against a country's own history",
+    "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+    "!! PT: 6 schema violation(s) in the scorer's answer",
+    "!! KW: 10 schema violation(s) in the scorer's answer",
+    "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
     "=== Run finished at <clock> UTC ==="
    ],
    "stderr": []
@@ -9106,12 +9226,12 @@
      "args": [
       [
        [
-        "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+        "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
         {
          "git_sha": "wiring-sha",
          "prompt": {
-          "sha256": "eeea327f4fc70e1be05ef63a5220156248ef424a1073403db9665cc1b1c89622",
-          "chars": 6213
+          "sha256": "a364993724b96a18cb378144fb71c08a2e9a590cef67c020b020a233877cb61f",
+          "chars": 9198
          },
          "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
          "schema_template": {
@@ -9119,8 +9239,8 @@
           "schema": {
            "additionalProperties": false,
            "properties": {
-            "sha256": "b119a75269fe0d950abe712f319f00300d9bbfa1e42cfabbb2af037abf92853e",
-            "chars": 5503,
+            "sha256": "ae54005965349776ca6178e4979bdc71dabc8ccda7362d263445617a5a183745",
+            "chars": 6175,
             "keys": [
              "E1",
              "F1",
@@ -9140,6 +9260,8 @@
              "O6",
              "bullet_summary",
              "condition_flags",
+             "conflict",
+             "investability",
              "scheduled_events"
             ]
            },
@@ -9160,6 +9282,8 @@
             "I2",
             "I3",
             "E1",
+            "conflict",
+            "investability",
             "scheduled_events",
             "bullet_summary",
             "condition_flags"
@@ -9168,7 +9292,7 @@
           },
           "strict": true
          },
-         "schema_version": "cdb3c6f96ee5dd6eba0a4ceb2f702b93d8ac953ba26149f20d9dfcf60c90fdd8",
+         "schema_version": "a32513600d95e356c049ab74cc186c524667b76a9ae7d054939aecd6d406e2e3",
          "scoring": {
           "carry_forward_max_days": 70,
           "carry_forward_runs": 8,
@@ -9177,6 +9301,18 @@
            "friction": 0.4,
            "information": 0.2,
            "order": 0.4
+          },
+          "conflict_points": {
+           "abroad": {
+            "1": 5,
+            "2": 10,
+            "3": 15
+           },
+           "home": {
+            "1": 10,
+            "2": 20,
+            "3": 30
+           }
           },
           "event_cap": 9,
           "event_horizon_days": 90,
@@ -9196,7 +9332,7 @@
      "kwargs": {
       "kind": "prompt",
       "model": "code",
-      "version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a"
+      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
      }
     },
     {
@@ -9357,6 +9493,24 @@
     {
      "kind": "gnews",
      "query": "\"Portugal\" (conflict OR military OR sanctions OR terrorism OR insurgency OR border OR unrest)",
+     "max_results": 10,
+     "skip": 0,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
+     "query": "\"Portugal\" (war OR invasion OR airstrike OR offensive OR ceasefire OR casualties OR \"armed conflict\" OR insurgency OR cyberattack OR sabotage)",
+     "max_results": 10,
+     "skip": 0,
+     "expand": true,
+     "extract_chars": 24000,
+     "max_age_days": 30
+    },
+    {
+     "kind": "gnews",
+     "query": "\"Portugal\" (sanctions OR \"investment ban\" OR \"foreign investors\" OR \"capital controls\" OR \"asset freeze\" OR delisting OR divestment OR \"index removal\")",
      "max_results": 10,
      "skip": 0,
      "expand": true,
@@ -10238,17 +10392,17 @@
      "args": [
       [
        [
-        "62965ae979ffc26b30e0ce8616c9444e4a4fff53135f60d6f7e89fc626d7b63a",
+        "5d4447998b5dd20d3f7cbed38bf167547ea6b0f0ca9be7678446c0a4c460903a",
         {
          "country_label": "the country",
          "mode": "masked",
          "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
          "run_date": "2026-12-01",
          "sent": {
-          "sha256": "62965ae979ffc26b30e0ce8616c9444e4a4fff53135f60d6f7e89fc626d7b63a",
-          "chars": 15554
+          "sha256": "5d4447998b5dd20d3f7cbed38bf167547ea6b0f0ca9be7678446c0a4c460903a",
+          "chars": 15589
          },
-         "tokens": 3888
+         "tokens": 3897
         }
        ]
       ]
@@ -10258,7 +10412,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a"
+      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
      }
     },
     {
@@ -10272,8 +10426,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "3ee426ec96b7ad3302b04458505cebe6b1887ef099c2f87d4350b9ba74d0b424",
+     "schema": "1dc195c7183ec21d",
+     "messages": "699fa8904d361e27368474e148d07ed7e4388fba9a173bd53cc39b4e98ffc6c2",
      "nth": 1
     },
     {
@@ -10281,8 +10435,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "3ee426ec96b7ad3302b04458505cebe6b1887ef099c2f87d4350b9ba74d0b424",
+     "schema": "1dc195c7183ec21d",
+     "messages": "699fa8904d361e27368474e148d07ed7e4388fba9a173bd53cc39b4e98ffc6c2",
      "nth": 2
     },
     {
@@ -10290,8 +10444,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "ca2f757d5e6b3afa",
-     "messages": "3ee426ec96b7ad3302b04458505cebe6b1887ef099c2f87d4350b9ba74d0b424",
+     "schema": "1dc195c7183ec21d",
+     "messages": "699fa8904d361e27368474e148d07ed7e4388fba9a173bd53cc39b4e98ffc6c2",
      "nth": 3
     },
     {
@@ -10475,8 +10629,8 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "4c0e58ab9916cd49fdcc493d8ed9e40d6f976ec78f3d0af2f9932edf916bb4fc",
-         "chars": 2912,
+         "sha256": "76a16e1095d1805ec94807328ba1ca1a9ac16a7afd7e384485d29f4b13cdbd75",
+         "chars": 2976,
          "keys": [
           "articles",
           "as_of",
@@ -10549,20 +10703,23 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "78ca681fc50bd25c4a64eef565504876a97dffcec8e9f9e2157f14dab394805a",
-         "chars": 7121,
+         "sha256": "b2b68040bbf19eae7f12fcf4a239bbc2dbf0848b57aa98a2d189004b8180f5ff",
+         "chars": 7962,
          "keys": [
+          "addon_version",
           "article_weights",
           "bullet_summary",
           "carry",
           "carry_log",
           "composite",
           "condition_flags",
+          "conflict",
           "constants",
           "data_scores",
           "data_version",
           "events",
           "indicators",
+          "investability",
           "ledger_ints",
           "ledgers",
           "merge",
@@ -10586,13 +10743,13 @@
        },
        "order_score": 38,
        "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
-       "payload_tokens": 3888,
-       "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "payload_tokens": 3897,
+       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "restricted_badge": null,
        "run_date": "2026-12-01",
        "score_12m": 23,
        "score_3m": 26,
-       "scorer_input_sha256": "62965ae979ffc26b30e0ce8616c9444e4a4fff53135f60d6f7e89fc626d7b63a",
+       "scorer_input_sha256": "5d4447998b5dd20d3f7cbed38bf167547ea6b0f0ca9be7678446c0a4c460903a",
        "scoring_model": "gpt-6-luna",
        "scoring_params": "gpt-6-luna@low;temperature=None;seed=42;budget=4000;endpoint=chat",
        "seed": 42,
@@ -10670,8 +10827,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "27a2d5bde89850182e88ef3623f3281828c29900fc934afa5932f67541e5bf2c",
-         "chars": 4346,
+         "sha256": "a5ddc436173ebf0bbb771f28d20fa991925e02958783492e02840dba5d6f29f2",
+         "chars": 4615,
          "keys": [
           "answer",
           "counts",
@@ -10683,8 +10840,8 @@
          ]
         },
         {
-         "sha256": "e3513f30fc706bc966aeb4e01634d7bfec90b16bf2ff593201a3291599f76271",
-         "chars": 4346,
+         "sha256": "50e9ce47c0f202f4c9b8fdf9fd57768bc053faae7240c74d5361d5be13253728",
+         "chars": 4615,
          "keys": [
           "answer",
           "counts",
@@ -10696,8 +10853,8 @@
          ]
         },
         {
-         "sha256": "2c107ca32effb9930b1314715b24cffbe2f2cbf483c4c880332b80b6106e92a3",
-         "chars": 4346,
+         "sha256": "aa7ad0d39559872ce2bddd7cee444eb53d45e0a5aabb8c0f795aa16b81246a7d",
+         "chars": 4615,
          "keys": [
           "answer",
           "counts",
@@ -10710,6 +10867,18 @@
         }
        ],
        "merge": {
+        "addon_votes": {
+         "conflict": [
+          null,
+          null,
+          null
+         ],
+         "investability": [
+          null,
+          null,
+          null
+         ]
+        },
         "extended": false,
         "k": 3,
         "tied": [],
@@ -10797,7 +10966,7 @@
          ]
         }
        },
-       "prompt_version": "f51cb7e7fde6b82899926a667c8740c02ae49bdccedb665ee6ded9e82486fe1a",
+       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
        "request": {
         "dropped": [
          "temperature"
@@ -10813,7 +10982,7 @@
         "seed": 42,
         "temperature": null
        },
-       "scorer_input_sha256": "62965ae979ffc26b30e0ce8616c9444e4a4fff53135f60d6f7e89fc626d7b63a"
+       "scorer_input_sha256": "5d4447998b5dd20d3f7cbed38bf167547ea6b0f0ca9be7678446c0a4c460903a"
       },
       "run_date": "2026-12-01",
       "variant": "gpt-6-luna@low"
@@ -10831,7 +11000,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "b018641687e0eb76",
-     "messages": "cb1085df29891ed3233c61834c2455de540104b9a1c4c81129b7b136c80ab6c0",
+     "messages": "db3fb90e6972237c564aff1a354ebb857933180e0a989ace1a623fb46d9c6ec7",
      "nth": 1
     },
     {
@@ -10889,7 +11058,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "8cd4a468f318c00a7e10f627932c4d46f5bb1e58acc62c20262a770494d585bb",
+        "sha256": "efe07c6f979a84462eb3cef7d7db0b33ffb7eb7e03166b6eabd58cc63e9d5055",
         "chars": 4276,
         "keys": [
          "as_of",
@@ -10916,8 +11085,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
-       "payload_fingerprint": "6a29b4a7849b19ff5f22bd9c0588f4acf8224642b0f99c4a615889e724d237c9",
-       "payload_tokens": 3670,
+       "payload_fingerprint": "598d43c640f39b6b7b280ba0f8a337335511c4faf3f36f4a0aac142f3e743156",
+       "payload_tokens": 3702,
        "run_date": "2026-12-01",
        "upside_risk": "A deal."
       }
@@ -11081,7 +11250,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "b018641687e0eb76",
-     "messages": "7a803ca055d8036f89797e76ec5b58b5f91512e6d3625a5644a9971393b238a1",
+     "messages": "eba61b7d3bc0dcf913dcf067404924c18ff22bedbee09f5b9a2f6494e45c849f",
      "nth": 1
     },
     {
@@ -11143,7 +11312,7 @@
        },
        "lessons_version": null,
        "manifest": {
-        "sha256": "fe0e0fd1eabf1df4555a20d3db7eed26560366cd804493dd0a84db05b2a4db92",
+        "sha256": "700031d45f3a6ce75da66947dc4c9a8114dacd18707e65008e4b973afd6cfe1d",
         "chars": 4346,
         "keys": [
          "as_of",
@@ -11170,8 +11339,8 @@
        },
        "outlook_model": "gpt-6-luna",
        "outlook_prompt_version": "167671eaf3e4b669eca38d97e78df7deeb7b6576b2053d09663c32a767ae5946",
-       "payload_fingerprint": "11391533672aa80de728d20aa575113ae53fbf7662439c99f405258aec26af53",
-       "payload_tokens": 3670,
+       "payload_fingerprint": "0688f17453281f3a7c5f908fa3e2ae5dbc7701d8df75dfe7154bc080cafbc9af",
+       "payload_tokens": 3702,
        "run_date": "2026-12-01",
        "upside_risk": "A deal."
       },
@@ -11195,7 +11364,7 @@
        "arms": [
         "memo+anchors"
        ],
-       "payload_tokens": 3670,
+       "payload_tokens": 3702,
        "skipped": false,
        "violations": 2
       },
@@ -11318,7 +11487,9 @@
      "kwargs": {
       "detail": {
        "countries_scored": 1,
-       "flags": []
+       "flags": [
+        "PT: 6 schema violation(s) in the scorer's answer"
+       ]
       },
       "git_sha": "wiring-sha",
       "job_type": "report",
@@ -11347,7 +11518,7 @@
     "[imf-refresh] refreshed 1/2 countries",
     "[econ] PT: resolved {'friction': 1, 'order': 0, 'information': 2, 'edge': 1} of {'friction': 6, 'order': 5, 'information': 3, 'edge': 3} | dates {'publication-lag-estimate': 2, 'source-published': 2}",
     "[econ] PT: LEDGER WITH NO INDICATORS: order — dropped: ['SI.POV.GINI (unmapped)', 'GC.XPN.INTP.RV.ZS (unmapped)', 'OWID.VDEM.CORRUPTION (unmapped)', 'GOV_WGI_RQ.EST (unmapped)', 'GOV_WGI_CC.EST (unmapped)', 'GOV_WGI_PV.EST (unmapped)', 'GOV_WGI_RL.EST (unmapped)', 'SL.UEM.TOTL.ZS (unmapped)', 'NY.GDP.PCAP.KD.ZG (unmapped)', 'GOV_WGI_GE.EST (unmapped)', 'GOV_WGI_VA.EST (unmapped)', 'BX.KLT.DINV.WD.GD.ZS (unmapped)', 'SE.XPD.TOTL.GD.ZS (unmapped)']",
-    "[pool] PT: friction=5 order=7 security=5 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
+    "[pool] PT: friction=5 order=7 security=5 conflict=0 investability=0 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
     "[gate] PT: 30 relevant in 29 stories, 1 set aside as the same story",
     "[gate] PT: 31 candidates -> 30 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 1}",
     "[select] PT: pass 1 dropped 1 (1 headline-only, 0 blocked), 20 selected after refill",
@@ -11365,11 +11536,12 @@
     "[census]   dropped: SI.POV.GINI (unmapped), GC.XPN.INTP.RV.ZS (unmapped), OWID.VDEM.CORRUPTION (unmapped), GOV_WGI_RQ.EST (unmapped), GOV_WGI_CC.EST (unmapped), GOV_WGI_PV.EST (unmapped), GOV_WGI_RL.EST (unmapped), SL.UEM.TOTL.ZS (unmapped), NY.GDP.PCAP.KD.ZG (unmapped), GOV_WGI_GE.EST (unmapped), GOV_WGI_VA.EST (unmapped), BX.KLT.DINV.WD.GD.ZS (unmapped), SE.XPD.TOTL.GD.ZS (unmapped)",
     "[census]   LEDGER WITH NO INDICATORS: order",
     "[score] PT: 3 call(s), unanimous at 3",
+    "[score] PT: 6 validation note(s): ['conflict:missing', 'investability:missing', 'conflict:missing', 'investability:missing', 'conflict:missing', 'investability:missing']",
     "[score] PT: carry-forward saw 1 snapshot(s), 1 usable, carried 0",
     "[PT] score_12m=23 score_3m=26 ledgers friction=13 order=38 information=13 edge=35 coverage=63",
-    "[outlook] PT 2026-12-01 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3670 tok, $0.0003",
+    "[outlook] PT 2026-12-01 memo: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3702 tok, $0.0003",
     "[watch] PT 2026-12-01: ingested 2 (new 2, re-seen 0), happened 0, did not 0, expired 0, superseded 0, open 2",
-    "[outlook] PT 2026-12-01 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3670 tok, $0.0003",
+    "[outlook] PT 2026-12-01 memo+anchors: 4w up 30-40 | 12w flat 28-44 | conf 0.5 | violations 2 | 3702 tok, $0.0003",
     "[time] PT: <n>s, $600.0018",
     "[run] STOPPED at the weekly cap: spent $600.00, over the $10.00 cap; not scored: ['KW']",
     "",
@@ -11438,12 +11610,14 @@
     "",
     "[report] 1/48 countries scored",
     "[report] coverage: min 63, median 63, max 63",
-    "[report] schema violations 0 | digest failures 0 | truncated retries 0",
+    "[report] schema violations 6 | digest failures 0 | truncated retries 0",
     "[report] walls caught by the digest: 1 — {'PT': {'partial': 1}}",
     "",
-    "========================================================================",
-    "== NO FLAGS",
-    "========================================================================",
+    "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+    "!! 1 FLAG(S) — a defect in an answer, or a change against a country's own history",
+    "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
+    "!! PT: 6 schema violation(s) in the scorer's answer",
+    "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
     "=== Run finished at <clock> UTC ==="
    ],
    "stderr": []

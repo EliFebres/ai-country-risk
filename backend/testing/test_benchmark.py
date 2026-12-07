@@ -236,7 +236,10 @@ def test_the_noise_floor_loader_reads_the_stored_merges(monkeypatch: pytest.Monk
                for r in rows)
     assert {str(r["run_date"])[:10] for r in rows} == {"2026-11-08", "2026-11-09"}
     luna = {r["country_iso2"]: r["payload"]["score_12m"] for r in rows if r["model"] == forecast_noise.LUNA_REPEAT_MODEL}
-    assert luna == {c: scorer_bench.load_reference(c)["all_merges_score_12m"] for c in scorer_bench.COUNTRIES}
+    # The stored merges are step 6's, from before the conflict reading; the benchmark's references moved on.
+    step6 = forecast_noise.LUNA_MERGES_DIR.parent
+    assert luna == {c: support.load_json(step6 / f"reference_{c}.json")["all_merges_score_12m"]
+                    for c in scorer_bench.COUNTRIES}
 
 
 def test_the_exported_articles_are_the_ones_eli_labelled() -> None:

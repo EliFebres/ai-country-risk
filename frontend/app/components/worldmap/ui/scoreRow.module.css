@@ -38,3 +38,29 @@
   min-width: 0;
   height: 50px;
 }
+
+/* Under the captions: the investability badge and the conflict inside the score. */
+.flags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* A badge, not a score: outlined in the high-risk color. */
+.badge {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--risk-high);
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: calc(9px * var(--text-scale));
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--risk-high);
+}
+
+.conflict {
+  overflow: visible;
+}

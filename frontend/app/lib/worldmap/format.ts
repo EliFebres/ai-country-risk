@@ -124,3 +124,11 @@ export function summaryParagraph(summary: string | null): string | null {
   const lines = summary.split('\n').map((line) => line.replace(/^\s*-\s+/, '').trim());
   return lines.filter(Boolean).join(' ') || null;
 }
+
+/** A conflict in a few words and what it added to the score: `MAJOR CONFLICT ABROAD // +0.15`. */
+export function formatConflict(conflict: { size: string; theatre: 'abroad' | 'home'; points: number }): string {
+  return `${conflict.size} conflict ${conflict.theatre === 'home' ? 'at home' : 'abroad'} // +${conflict.points.toFixed(2)}`;
+}
+
+/** What the investability badge says, for a tooltip or a screen reader. */
+export const UNINVESTABLE_NOTE = 'The week\'s news says foreign investors are barred. The risk score is not changed by this.';

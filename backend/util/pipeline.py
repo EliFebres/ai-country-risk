@@ -365,13 +365,17 @@ def _score_country(country_name: str, iso2: str, run_as_of: date, run_git_sha: s
         iso2, scoring_payload, article_ids, input_sha, census, run_as_of, run_meter)
     scoring = _combine_week(iso2, econ, answer, article_ids, run_as_of, violations, counts)
 
-    if scored["badge"]:
-        # Observation only: the rating stays the model's own and the legal fact sits beside it.
-        logger.info(f"[score] {iso2}: RESTRICTED — {scored['badge']['rule'][:90]}")
+    conflict, badge = scoring["conflict"], combine.investability_badge(scoring["investability"])
+    if conflict["points"]:
+        logger.info(f"[score] {iso2}: CONFLICT {conflict['name']} ({conflict['theatre']}) adds {conflict['points']} to "
+                    f"{conflict['score_before']}" + (f", carried from {conflict['carried_from']}" if conflict["carried"] else ""))
+    if badge:
+        # Observation only: the rating stays the model's own and what the news says about access sits beside it.
+        logger.info(f"[score] {iso2}: {badge['label']} — {badge['note'][:90]}")
 
     top_articles = _top_articles(items, scoring, iso2, country_name, global_alert_pool)
     _write_snapshot(iso2, run_as_of, scoring=scoring, census=census, payload_tokens=payload_tokens,
-                    input_sha=input_sha, scored=scored, top_articles=top_articles, items=items, gate=gate,
+                    input_sha=input_sha, badge=badge, top_articles=top_articles, items=items, gate=gate,
                     stories=stories, econ=econ, built=built)
     _record_scorer_calls(iso2, run_as_of, input_sha, merge, calls)
 
@@ -533,7 +537,8 @@ def _top_articles(items: list[Article], scoring: ScoringResult, iso2: str, count
 
 
 def _write_snapshot(iso2: str, run_as_of: date, *, scoring: ScoringResult, census: Census, payload_tokens: int,
-                    input_sha: str, scored: ScorerCall, top_articles: list[TopArticle], items: list[Article],
+                    input_sha: str, badge: dict[str, Any] | None, top_articles: list[TopArticle],
+                    items: list[Article],
                     gate: GateResult, stories: StoryCheck, econ: Economics, built: AssembledCountry) -> None:
     """Write the country's week; `store.upsert_snapshot` refuses a row without its manifest."""
     versions = census["versions"]
@@ -565,7 +570,7 @@ def _write_snapshot(iso2: str, run_as_of: date, *, scoring: ScoringResult, censu
         "payload_tokens": payload_tokens,
         "scorer_input_sha256": input_sha,
         "scoring_params": assemble.SCORING_SPEC.stamp(),
-        "restricted_badge": scored["badge"],
+        "restricted_badge": badge,
         # What makes the week comparable with the next and re-derivable.
         "manifest": {
             "census": census,
