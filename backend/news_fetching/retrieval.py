@@ -1,5 +1,5 @@
-"""Retrieval: six theme queries per country (the four ledgers, security, a catch-all),
-ten deep, deduplicated on the resolved publisher link. The queries are the instrument:
+"""Retrieval: eight theme queries per country (the four ledgers, security, conflict,
+investability, a catch-all), ten deep, deduplicated on the resolved publisher link. The queries are the instrument:
 everything downstream (`gather`, the gate, selection) can only rank what they bring back.
 """
 
@@ -26,14 +26,17 @@ __all__ = [
 ]
 
 
-# --- The six questions ------------------------------------------------------
+# --- The eight questions ----------------------------------------------------
 #
 # A query for the country's name alone returns mostly sport, travel and culture.
 # Four themes match ledgers, so no ledger goes unasked; `broad` catches what they
 # miss. `security` has no ledger (conflict scores through `order`) but needs its
 # own query: security reporting does not share the other themes' vocabulary.
+# `conflict` and `investability` feed the two readings the scorer makes beside the
+# questions (`instrument.ADDONS`): a conflict's size (armed or by other means, cyberattacks included) and whether foreign investors are
+# barred are read from the news each week, so each needs articles that say so.
 
-THEMES = ("friction", "order", "security", "information", "edge", "broad")
+THEMES = ("friction", "order", "security", "conflict", "investability", "information", "edge", "broad")
 
 THEME_QUERIES: dict[str, str] = {
     "friction": '"{c}" (tax OR taxation OR fiscal OR inflation OR currency OR '
@@ -42,6 +45,10 @@ THEME_QUERIES: dict[str, str] = {
              'protest OR "rule of law" OR court OR judiciary OR "state of emergency")',
     "security": '"{c}" (conflict OR military OR sanctions OR terrorism OR '
                 'insurgency OR border OR unrest)',
+    "conflict": '"{c}" (war OR invasion OR airstrike OR offensive OR ceasefire OR casualties OR '
+                '"armed conflict" OR insurgency OR cyberattack OR sabotage)',
+    "investability": '"{c}" (sanctions OR "investment ban" OR "foreign investors" OR '
+                     '"capital controls" OR "asset freeze" OR delisting OR divestment OR "index removal")',
     "information": '"{c}" ("press freedom" OR journalist OR censorship OR '
                    'transparency OR "statistics office" OR audit OR "digital government")',
     "edge": '"{c}" ("business formation" OR investment OR startup OR education OR '
@@ -105,7 +112,7 @@ def query_name(iso2: str, roster_name: str) -> str:
 
 
 def build_queries(name: str) -> dict[str, str]:
-    """Return the six theme queries for one country name.
+    """Return the eight theme queries for one country name.
 
     Args:
         name: The name to quote in each query (from `query_name`).
@@ -196,7 +203,7 @@ def _fetch_themes(queries: dict[str, str], depth: int, window_days: int, extract
                 max_age_days=window_days,
                 skip=skip,
             )
-        except Exception as e:  # one theme failing must not cost the other five
+        except Exception as e:  # one theme failing must not cost the others
             per_theme[theme] = 0
             errors[theme] = str(e)
             continue
@@ -219,7 +226,7 @@ def fetch_candidates(
     """Fetch and deduplicate one country's candidate pool.
 
     No ranking and no relevance filter: that is the gate's job. A theme whose
-    fetch fails counts zero and its error is reported; the other five go on.
+    fetch fails counts zero and its error is reported; the others go on.
 
     Args:
         country_name: The roster display name.

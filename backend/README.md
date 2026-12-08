@@ -71,7 +71,7 @@ Read `docs/how-it-works.md` first. Then read these files in this order. Each one
 
 1. **`main.py`**: the command table. Every command is one line naming the function it calls, so this is the map of entry points.
 2. **`util/pipeline.py`**: start at `run_etl`. It is under 60 lines and reads as the run's table of contents: open the run, refresh the feeds, score each country, then the canary, alerts, forecast ledger and quality report. Follow `_score_country` for what happens to one country.
-3. **`news_fetching/retrieval.py`** and **`gather.py`**: how a country's pool of candidate articles is built. Look for the six theme queries and why the country's name alone is not enough.
+3. **`news_fetching/retrieval.py`** and **`gather.py`**: how a country's pool of candidate articles is built. Look for the eight theme queries and why the country's name alone is not enough.
 4. **`llm/gate.py`**: the question that decides whether an article counts as evidence. The prompt is `llm/prompts/gate.txt`; read it beside the code.
 5. **`llm/stories.py`**, **`selection.py`** and **`settle.py`**: one story takes one slot, the budget of 20 is filled across ledgers, and the set is settled once article bodies are read.
 6. **`llm/digest.py`** and **`masking.py`**: each article is summarised, then every name that would reveal the country is removed. `util/gazetteer.py` holds the names. Look for why the scorer must not know which country it is reading about.

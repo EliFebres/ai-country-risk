@@ -89,8 +89,18 @@ def collect(run_date: dt.date) -> list[dict[str, Any]]:
             "history": history,
             "instrument": _instrument(iso2, snapshot),
             "previous_instrument": _instrument(iso2, previous) if previous else None,
+            "readings": _readings(snapshot),
+            "previous_readings": _readings(previous) if previous else None,
         })
     return rows
+
+
+def _readings(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """A row's conflict points, its conflict in words, and whether it carries the investability badge."""
+    conflict = (((snapshot.get("manifest") or {}).get("scoring")) or {}).get("conflict") or {}
+    return {"conflict_points": conflict.get("points", 0) or 0,
+            "conflict": f"{conflict.get('name')} {conflict.get('theatre')}" if conflict.get("points") else "none",
+            "badge": bool(snapshot.get("restricted_badge"))}
 
 
 def _instrument(iso2: str, snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -143,6 +153,7 @@ def flags_for(row: dict[str, Any], consecutive_failures: int = 0) -> list[str]:
         out.append(f"{iso2}: {violations} schema violation(s) in the scorer's answer")
 
     out += _instrument_flags(iso2, row)
+    out += _reading_flags(iso2, row)
 
     history = row["history"]
     if not history:
@@ -170,6 +181,20 @@ def _instrument_flags(iso2: str, row: dict[str, Any]) -> list[str]:
                 and now_i["response_models"] != prev_i["response_models"]):
             out.append(f"{iso2}: the API answered as {now_i['response_models']}, last week "
                        f"{prev_i['response_models']}")
+    return out
+
+
+def _reading_flags(iso2: str, row: dict[str, Any]) -> list[str]:
+    """A change in the conflict points or the investability badge since last week: both come from the news alone."""
+    out: list[str] = []
+    now, prev = row.get("readings") or {}, row.get("previous_readings")
+    if not now or prev is None:
+        return out
+    if now["conflict_points"] != prev["conflict_points"]:
+        out.append(f"{iso2}: conflict points {prev['conflict_points']} -> {now['conflict_points']} "
+                   f"({prev['conflict']} -> {now['conflict']})")
+    if now["badge"] != prev["badge"]:
+        out.append(f"{iso2}: UNINVESTABLE badge {'appeared' if now['badge'] else 'disappeared'}")
     return out
 
 

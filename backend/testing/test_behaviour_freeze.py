@@ -93,7 +93,7 @@ def _bind() -> SimpleNamespace:
     from backend.data_upsert import schema, store
     from backend.llm import alerts_ranker, calendar_ranker, canary, combine, data_score, digest
     from backend.llm import instrument, models
-    from backend.llm import client, legal, masking, scorer
+    from backend.llm import client, masking, scorer
     from backend.llm import scorer_payload, census, reconstruct, validate, watch
     from backend.llm import gate, selection, stories
     from backend.llm import assemble, settle
@@ -168,7 +168,6 @@ def _bind() -> SimpleNamespace:
         spec_for=client.spec_for, max_tokens_for=client.max_tokens_for,
         ModelSpec=client.ModelSpec, sent_bytes=scorer.sent_bytes,
         sent_sha256=scorer.sent_sha256, score_country=scorer.score_country,
-        legal_badge=legal.legal_badge,
         prompt_for=instrument.prompt_for, outlook_prompt_for=outlook_instrument.outlook_prompt_for,
         build_checklist_schema=instrument.build_checklist_schema,
         build_outlook_schema=outlook_instrument.build_outlook_schema,
@@ -794,7 +793,8 @@ def _validated(scored: dict[str, Any]) -> dict[str, Any]:
     ans =scored["answer"]
     return {"answer": _canon_h(ans), "violations": _canon_h(scored["violations"]), "counts": scored["counts"],
             "levels": {q: v["level"] for q, v in ans["questions"].items()},
-            "events": len(ans.get("scheduled_events") or []), "badge": scored["badge"],
+            "events": len(ans.get("scheduled_events") or []),
+            "conflict": ans.get("conflict"), "investability": ans.get("investability"),
             "prompt_version": scored["prompt_version"], "instrument": scored["instrument"],
             "sent_sha256": scored["sent_sha256"], "failed": scored["failed"]}
 
@@ -1384,7 +1384,7 @@ def g_forecast(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
 
 
 def g_masking(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
-    """The gazetteer on fixed text, queries, legal badges, structural facts and small registries."""
+    """The gazetteer on fixed text, queries, structural facts and small registries."""
     texts = {
         "PT": "In Lisbon, Portuguese ministers met; €5 buys a coffee in Porto and EUR 3bn was set aside. "
               "Spain and Brazil watched. Prices in US dollars are exempt. The escudo is gone.",
@@ -1402,10 +1402,6 @@ def g_masking(P: SimpleNamespace, mp: pytest.MonkeyPatch) -> dict[str, Any]:
     out["registry.queries"] = _lit({c["iso2"]: _obj({"query_name": P.query_name(c["iso2"], c["name"]),
                                                      "queries": P.build_queries(P.query_name(c["iso2"], c["name"]))})
                                     for c in P.uc.COUNTRY_ROSTER})
-    out["registry.legal_badge"] = _lit({c["iso2"]: P.legal_badge(c["iso2"], as_of=RUN) for c in P.uc.COUNTRY_ROSTER
-                                        if P.legal_badge(c["iso2"], as_of=RUN)})
-    out["registry.legal_badge_before"] = _lit({c["iso2"]: P.legal_badge(c["iso2"], as_of=dt.date(2000, 1, 1))
-                                               for c in P.uc.COUNTRY_ROSTER if P.legal_badge(c["iso2"], as_of=dt.date(2000, 1, 1))})
     out["registry.structural_facts"] = _lit({c["iso2"]: _canon_h(P.structural_for_country(c["iso2"]))
                                              for c in P.uc.COUNTRY_ROSTER})
     out["registry.is_wall"] = _lit([P.is_wall(t) for t in (None, "", "x" * 499, "x" * 500, " " * 600)])

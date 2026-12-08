@@ -114,7 +114,7 @@ COUNTRY_ROSTER: list[dict[str, str | float]] = [
 
     # --- Outside both indices (1) ------------------------------------------
     # Unclassified by MSCI, kept for its weight in energy and commodity markets and its volume of
-    # risk news; `llm/legal_restrictions.yaml` gives it a RESTRICTED badge beside an untouched score.
+    # risk news; the news decides its conflict points and its UNINVESTABLE badge like any other country's.
     {"name": "Russia",                "iso2": "RU", "iso3": "RUS", "tier": "Special", "lat": 64.7, "lng": 97.7},
 ]
 

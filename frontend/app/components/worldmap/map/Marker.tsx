@@ -58,7 +58,7 @@ export function Marker({ iso2, country, selected, revealed, delay, index, onSele
     <a
       className={styles.marker}
       href={`/country/${iso2}`}
-      aria-label={`${country.name}, risk ${formatScore(country.score)}`}
+      aria-label={`${country.name}, risk ${formatScore(country.score)}${country.uninvestable ? ', uninvestable' : ''}`}
       data-band={country.band}
       data-selected={selected}
       data-revealed={revealed}
@@ -120,6 +120,11 @@ export function Marker({ iso2, country, selected, revealed, delay, index, onSele
           <Code size={10} tone={deltaTone(country.delta)} plain>
             {formatDelta(country.delta)}
           </Code>
+          {country.uninvestable && (
+            <Code size={9} tone="high">
+              Uninvestable
+            </Code>
+          )}
         </span>
       </span>
     </a>

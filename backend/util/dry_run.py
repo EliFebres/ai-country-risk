@@ -127,6 +127,9 @@ def _report(con: Any, iso2: str, run_date: dt.date, before: dict[str, Any],
     out.update({
         "scored": True,
         "score_12m": s["score_12m"], "score_3m": s["score_3m"],
+        # What the conflict added, the composite before it, and the badge the news put beside the score.
+        "conflict": scoring.get("conflict"), "investability": scoring.get("investability"),
+        "restricted_badge": s.get("restricted_badge"),
         "data_only_12m": data_only.get("score_12m"),
         "ledgers": {k: {"score": v.get("score"), "data": v.get("data"), "news": v.get("news")}
                     for k, v in (scoring.get("ledgers") or {}).items()},

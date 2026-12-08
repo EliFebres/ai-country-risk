@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 import type { AlertRow, RosterRow, WeekScoreRow, WorldDetailRow } from '../db';
-import { formatAge, MISSING, formatDelta, formatScore } from './format';
-import { shapeWorld, type WorldRows } from './shape';
+import { formatAge, MISSING, formatDelta, formatScore, formatConflict, summaryParagraph } from './format';
+import { shapeConflict, shapeWorld, type WorldRows } from './shape';
 
 const NOW = new Date('2026-12-02T12:00:00Z');
 const LATEST = '2026-11-30';
@@ -28,12 +28,13 @@ function score(iso2: string, run_date: string, score_12m: number, ledgers: Parti
     information_score: 50,
     edge_score: 50,
     scoring_model: 'model-a',
+    uninvestable: false,
     ...ledgers,
   };
 }
 
 function detail(iso2: string, run_date: string, extra: Partial<WorldDetailRow> = {}): WorldDetailRow {
-  return { iso2, run_date, created_at: '2026-11-30T12:00:00Z', bullet_summary: `${iso2} summary`, top_articles: [], gauges: null, ...extra };
+  return { iso2, run_date, created_at: '2026-11-30T12:00:00Z', bullet_summary: `${iso2} summary`, top_articles: [], gauges: null, conflict: null, ...extra };
 }
 
 /** World rows for `weeks` weeks where each country's score is its base plus `step` per week. */
@@ -171,6 +172,33 @@ describe('shapeWorld', () => {
     expect(() => shapeWorld(world(1, { events: [{ ...event, importance: 'x' }] }), NOW)).toThrow(/unknown importance/);
   });
 
+  it('shows the investability badge and the conflict without changing the score', () => {
+    const rows = world(1);
+    const plain = shapeWorld(rows, NOW);
+    expect(plain.countries.TR.uninvestable).toBe(false);
+    expect(plain.details.TR.conflict).toBeNull();
+
+    rows.scores = rows.scores.map((row) => (row.iso2 === 'TR' ? { ...row, uninvestable: true } : row));
+    rows.details = rows.details.map((row) => (row.iso2 === 'TR' ? { ...row, conflict: { scale: 3, theatre: 'abroad', points: 15 } } : row));
+    const snap = shapeWorld(rows, NOW);
+    expect(snap.countries.TR.uninvestable).toBe(true);
+    expect(snap.details.TR.uninvestable).toBe(true);
+    expect(snap.world.highest[0]).toMatchObject({ iso2: 'TR', uninvestable: true });
+    expect(snap.details.TR.conflict).toEqual({ size: 'major', theatre: 'abroad', points: 0.15 });
+    expect(formatConflict(snap.details.TR.conflict!)).toBe('major conflict abroad // +0.15');
+    expect(snap.countries.TR.score).toBe(plain.countries.TR.score);
+    expect(snap.countries.DK.uninvestable).toBe(false);
+  });
+
+  it('reads a conflict that added nothing as no conflict, and rejects one it cannot name', () => {
+    expect(shapeConflict(null, 'x')).toBeNull();
+    expect(shapeConflict({ scale: 0, theatre: null, points: 0 }, 'x')).toBeNull();
+    expect(shapeConflict({ scale: null, theatre: null }, 'x')).toBeNull();
+    expect(shapeConflict({ scale: 1, theatre: 'home', points: 10 }, 'x')).toEqual({ size: 'minor', theatre: 'home', points: 0.1 });
+    expect(() => shapeConflict({ scale: 5, theatre: 'home', points: 10 }, 'x')).toThrow(/conflict scale/);
+    expect(() => shapeConflict({ scale: 2, theatre: 'sea', points: 10 }, 'x')).toThrow(/conflict theatre/);
+  });
+
   it('keeps the three first news cards by rank', () => {
     const article = (rank: number) => ({ rank, source: 'S', title: `T${rank}`, url: `https://e.org/${rank}`, image: null, published_at: null });
     const rows = world(1);
@@ -187,5 +215,12 @@ describe('format', () => {
     expect(formatScore(null)).toBe(MISSING);
     expect(formatDelta(null)).toBe(MISSING);
     expect(formatAge('2026-11-30T12:00:00Z', NOW)).toBe('2d ago');
+  });
+
+  it('joins a summary into one paragraph without bullet markers', () => {
+    expect(summaryParagraph('• Stress is in confidence. • A tax proposal is unapproved.')).toBe('Stress is in confidence. A tax proposal is unapproved.');
+    expect(summaryParagraph('- First point.\n* Second point.')).toBe('First point. Second point.');
+    expect(summaryParagraph('A sentence - with a dash.')).toBe('A sentence - with a dash.');
+    expect(summaryParagraph('• ')).toBeNull();
   });
 });

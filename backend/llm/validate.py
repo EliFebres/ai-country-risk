@@ -8,6 +8,8 @@ counted, so a level nulled here can be told from one the model left null. The ru
   one cited article that was not a headline alone; otherwise it becomes null.
 - A scheduled event needs a strict ISO date inside the horizon and written in its
   article, a sent article, a known question and direction, and not a routine deadline.
+- The conflict and investability readings are held to the same evidence rules as a level,
+  and a conflict with a size but no theatre is read as fought abroad, the smaller addition.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from backend.util.shapes import ScorerPayload
 
 __all__ = ["validate", "ValidationResult", "COUNT_KEYS", "ROUTINE_DEADLINE_PATTERNS",
            "article_texts", "title_only_ids", "date_in_text", "is_routine_deadline",
-           "normalise_quote_text", "quote_found", "QUOTE_MATCH", "QUOTE_MIN_WORDS"]
+           "normalise_quote_text", "quote_found", "QUOTE_MATCH", "QUOTE_MIN_WORDS", "empty_addon"]
 
 COUNT_KEYS = (
     "levels_nulled_no_evidence",
@@ -36,6 +38,7 @@ COUNT_KEYS = (
     "events_dropped",
     "events_dropped_date_not_in_article",
     "events_dropped_routine_deadline",
+    "addons_nulled",
 )
 
 #: How a quote is matched against the cited articles' text.
@@ -296,6 +299,7 @@ def validate(
     run_date: dt.date | None = None,
     texts: dict[str, str] | None = None,
     title_only: Sequence[str] = (),
+    addons: bool = True,
 ) -> ValidationResult:
     """Validate a decoded checklist answer against the full contract.
 
@@ -312,6 +316,8 @@ def validate(
         title_only: The ids the model saw as a headline alone. A level whose
             only evidence is such articles is nulled and counted (a tripwire:
             selection sends none, so it should always be 0).
+        addons: Whether the instrument asked for the conflict and investability readings;
+            False leaves both null without a violation.
 
     Returns:
         A :class:`ValidationResult` carrying the cleaned answer under
@@ -335,6 +341,7 @@ def validate(
     cleaned: dict[str, Any] = {"questions": {}}
 
     _check_questions(answer, cleaned, violations, counts, known, headline_only, texts)
+    _check_addons(answer, cleaned, violations, counts, known, headline_only, texts, addons)
     _check_events(answer, cleaned, violations, counts, known, texts, run_date)
     _check_flags(answer, cleaned, violations)
 
@@ -367,6 +374,31 @@ def _parse_level(qid: str, level: Any, violations: list[dict[str, Any]], counts:
     return level
 
 
+def _clean_evidence(qid: str, raw_evidence: Any, violations: list[dict[str, Any]], counts: dict[str, int],
+                    known: set[str]) -> list[str]:
+    """Return the cited ids that were sent, in order and once each, recording every one dropped."""
+    if not isinstance(raw_evidence, list):
+        violations.append({"field": f"{qid}.evidence", "problem": "not a list",
+                           "raw": raw_evidence})
+        raw_evidence = []
+    evidence: list[str] = []
+    for item in raw_evidence:
+        text = item.strip() if isinstance(item, str) else item
+        if text in known and text not in evidence:
+            evidence.append(text)
+        elif text in evidence:
+            continue
+        elif isinstance(text, str) and _looks_like_indicator(text):
+            counts["evidence_dropped_non_article"] += 1
+            violations.append({"field": f"{qid}.evidence", "problem": "indicator cited",
+                               "raw": item})
+        else:
+            counts["evidence_dropped"] += 1
+            violations.append({"field": f"{qid}.evidence", "problem": "unknown article",
+                               "raw": item})
+    return evidence
+
+
 def _check_questions(answer: dict[str, Any], cleaned: dict[str, Any], violations: list[dict[str, Any]],
                      counts: dict[str, int], known: set[str], headline_only: set[str],
                      texts: dict[str, str] | None) -> None:
@@ -380,26 +412,7 @@ def _check_questions(answer: dict[str, Any], cleaned: dict[str, Any], violations
 
         level = _parse_level(qid, row.get("level"), violations, counts)
 
-        raw_evidence = row.get("evidence")
-        if not isinstance(raw_evidence, list):
-            violations.append({"field": f"{qid}.evidence", "problem": "not a list",
-                               "raw": raw_evidence})
-            raw_evidence = []
-        evidence: list[str] = []
-        for item in raw_evidence:
-            text = item.strip() if isinstance(item, str) else item
-            if text in known and text not in evidence:
-                evidence.append(text)
-            elif text in evidence:
-                continue
-            elif isinstance(text, str) and _looks_like_indicator(text):
-                counts["evidence_dropped_non_article"] += 1
-                violations.append({"field": f"{qid}.evidence", "problem": "indicator cited",
-                                   "raw": item})
-            else:
-                counts["evidence_dropped"] += 1
-                violations.append({"field": f"{qid}.evidence", "problem": "unknown article",
-                                   "raw": item})
+        evidence = _clean_evidence(qid, row.get("evidence"), violations, counts, known)
 
         if level is not None and not evidence:
             # A level with nothing behind it is the model's reputation of the country.
@@ -433,6 +446,112 @@ def _check_questions(answer: dict[str, Any], cleaned: dict[str, Any], violations
             "quote": quote,
             "note": (row.get("note") or "").strip() if isinstance(row.get("note"), str) else "",
         }
+
+
+def empty_addon(name: str) -> dict[str, Any]:
+    """Return a reading that says nothing: every value field null, no evidence.
+
+    Args:
+        name: `conflict` or `investability`.
+
+    Returns:
+        The null reading, in the shape `_check_addons` writes.
+    """
+    values = {"scale": None, "theatre": None, "facts": None} if name == "conflict" else {"status": None}
+    return {**values, "evidence": [], "quote": "", "note": ""}
+
+
+def _check_addons(answer: dict[str, Any], cleaned: dict[str, Any], violations: list[dict[str, Any]],
+                  counts: dict[str, int], known: set[str], headline_only: set[str],
+                  texts: dict[str, str] | None, asked: bool) -> None:
+    """Set `cleaned["conflict"]` and `cleaned["investability"]`, each kept only with sent evidence and a found quote."""
+    for name in instrument.ADDONS:
+        row = answer.get(name)
+        if not isinstance(row, dict):
+            if asked:
+                violations.append({"field": name, "problem": "missing", "raw": row})
+            cleaned[name] = empty_addon(name)
+            continue
+
+        field = f"{name}.{instrument.ADDON_VALUE_FIELD[name]}"
+        facts = _parse_conflict_facts(row, violations) if name == "conflict" else None
+        value = instrument.conflict_scale(facts) if facts is not None else _parse_addon_value(name, row, field, violations)
+        # A country said to be a party must show where the articles say so, even when nothing reaches a cutoff.
+        claimed = value is not None or bool(facts and facts["party"])
+        evidence = _clean_evidence(name, row.get("evidence"), violations, counts, known)
+        quote = row.get("quote")
+        quote = quote.strip() if isinstance(quote, str) else ""
+
+        problem = None
+        if claimed:
+            if not evidence:
+                problem = "no evidence"
+            elif texts is not None and not quote_found(quote, [texts.get(aid, "") for aid in evidence]):
+                problem = "quote not found"
+            elif all(aid in headline_only for aid in evidence):
+                problem = "title-only evidence"
+        if problem:
+            violations.append({"field": field, "problem": problem,
+                               "raw": quote if problem == "quote not found" else value})
+            counts["addons_nulled"] += 1
+            value = None
+            facts = None if facts is None else {**facts, "party": None}
+
+        reading = empty_addon(name)
+        reading.update({"evidence": evidence, "quote": quote,
+                        "note": (row.get("note") or "").strip() if isinstance(row.get("note"), str) else ""})
+        if name == "conflict":
+            reading["scale"] = value
+            reading["facts"] = facts
+            reading["theatre"] = _parse_theatre(value, row.get("theatre"), violations)
+        else:
+            reading["status"] = value
+        cleaned[name] = reading
+
+
+def _parse_conflict_facts(row: dict[str, Any], violations: list[dict[str, Any]]) -> dict[str, Any]:
+    """Return the conflict facts the scorer reported, each read as nothing when it is malformed (recording why)."""
+    party = row.get("party")
+    if party is not None and not isinstance(party, bool):
+        violations.append({"field": "conflict.party", "problem": "not true, false or null", "raw": party})
+        party = None
+    facts: dict[str, Any] = {"party": party}
+    for key in ("deaths", "attacks", "outage_days"):
+        raw = row.get(key)
+        if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+            violations.append({"field": f"conflict.{key}", "problem": "not a count", "raw": raw})
+            raw = 0
+        facts[key] = raw if party else 0
+    reach = row.get("outage_reach")
+    if reach is not None and reach not in instrument.CONFLICT_OUTAGE_REACHES:
+        violations.append({"field": "conflict.outage_reach", "problem": "unknown reach", "raw": reach})
+        reach = None
+    facts["outage_reach"] = reach if party and facts["outage_days"] else None
+    facts["war"] = bool(party) and row.get("war") is True
+    return facts
+
+
+def _parse_addon_value(name: str, row: dict[str, Any], field: str,
+                       violations: list[dict[str, Any]]) -> Any:
+    """Return the investability status if it is one the instrument defines, else None (recording why)."""
+    raw = row.get(instrument.ADDON_VALUE_FIELD[name])
+    if raw is None:
+        return None
+    if raw not in instrument.INVESTABILITY_STATUSES:
+        violations.append({"field": field, "problem": "unknown status", "raw": raw})
+        return None
+    return raw
+
+
+def _parse_theatre(scale: int | None, raw: Any, violations: list[dict[str, Any]]) -> str | None:
+    """Return the conflict's theatre: None without a conflict, and `abroad` when a conflict names none."""
+    if not scale:
+        return None
+    if raw in instrument.CONFLICT_THEATRES:
+        return raw
+    # A conflict with a size is counted; read as abroad it adds the smaller number.
+    violations.append({"field": "conflict.theatre", "problem": "missing, read as abroad", "raw": raw})
+    return instrument.CONFLICT_THEATRES[0]
 
 
 def _check_events(answer: dict[str, Any], cleaned: dict[str, Any], violations: list[dict[str, Any]],

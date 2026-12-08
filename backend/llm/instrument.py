@@ -58,6 +58,39 @@ EVENT_DIRECTIONS: tuple[str, ...] = ("up", "down", "unclear")
 #: at call time (not `.format`, so braces elsewhere are safe).
 CHECKLIST_PROMPT = prompt_files.load("scorer_checklist")
 
+# --- The two readings beside the questions: conflict and investability ---
+# Neither is a question, so `QUESTIONS_VERSION` and the carry-forward of the sixteen
+# levels are untouched by them. Conflict adds points to `score_12m` by its size and by
+# where it is fought (`SCORING["conflict_points"]`); investability is a badge beside the
+# score and never moves it. Both are read from the week's articles like a level,
+# with evidence and a copied quote.
+ADDONS: tuple[str, ...] = ("conflict", "investability")
+
+#: Conflict's size, 0 (none) to `CONFLICT_SCALE_MAX` (major), and where it is fought.
+CONFLICT_SCALE_MAX = 3
+CONFLICT_SCALE_NAMES: tuple[str, ...] = ("none", "minor", "medium", "major")
+CONFLICT_THEATRES: tuple[str, ...] = ("abroad", "home")
+#: What the scorer reports about a conflict; `conflict_scale` turns these into its size.
+CONFLICT_FACTS: tuple[str, ...] = ("party", "deaths", "attacks", "outage_days", "outage_reach", "war")
+#: How much an outage covered, narrowest first.
+CONFLICT_OUTAGE_REACHES: tuple[str, ...] = ("site", "region", "nation")
+
+#: Investability, least to most closed. Only `INVESTABILITY_BADGE_STATUS` shows the badge.
+INVESTABILITY_STATUSES: tuple[str, ...] = ("open", "restricted", "barred")
+INVESTABILITY_BADGE_STATUS = "barred"
+INVESTABILITY_BADGE_LABEL = "UNINVESTABLE"
+
+#: The field of each reading that holds its value; null there means "the articles say nothing".
+ADDON_VALUE_FIELD: dict[str, str] = {"conflict": "scale", "investability": "status"}
+
+_ADDON_START = "CONFLICT AND INVESTABILITY"
+_ADDON_END = "\n\nSCHEDULED EVENTS"
+if _ADDON_START not in CHECKLIST_PROMPT or _ADDON_END not in CHECKLIST_PROMPT:
+    raise RuntimeError("the conflict and investability section is not in the scorer_checklist prompt "
+                       f"(it starts {_ADDON_START!r} and ends before {_ADDON_END.strip()!r})")
+#: The section's own text, for `ADDON_VERSION` and for the instrument that predates it.
+ADDON_PROMPT_BLOCK = CHECKLIST_PROMPT[CHECKLIST_PROMPT.index(_ADDON_START):CHECKLIST_PROMPT.index(_ADDON_END)]
+
 
 #: What the scorer is told the country is when its input is masked. The questions
 #: never name the country, so the label is the only place the name would appear.
@@ -118,6 +151,22 @@ SCORING: dict = {
     # than carry_forward_max_days.
     "carry_forward_runs": 8,
     "carry_forward_max_days": 70,
+    # score_12m = clamp(composite + conflict_points[theatre][scale], 0, 100). A conflict
+    # abroad costs less than one at home, and nothing is added at scale 0 or null.
+    # The keys are strings because the constants are stored as JSON.
+    "conflict_points": {
+        "abroad": {"1": 5, "2": 10, "3": 15},
+        "home": {"1": 10, "2": 20, "3": 30},
+    },
+    # A conflict's size is not the scorer's judgement: the scorer reports facts for the
+    # last 30 days and `conflict_scale` applies these cutoffs. A size is reached when any
+    # one of its tests is met. Deaths follow the convention of conflict datasets: 25 a
+    # year makes a conflict and 1,000 a year a war, which is 83 in 30 days.
+    "conflict_cutoffs": {
+        "minor": {"deaths": 1, "outage_days": 3},
+        "medium": {"deaths": 25, "attacks": 3, "wide_outage_days": 7},
+        "major": {"deaths": 83, "national_outage_days": 14},
+    },
 }
 
 #: How many scorer calls production makes per country before looking at the
@@ -193,8 +242,96 @@ SCHEDULED_EVENT_SCHEMA: dict = {
 }
 
 
+#: The conflict reading. Evidence, quote and note come first for the same reason as in a
+#: question: the model writes what it read before it commits to a size.
+CONFLICT_ANSWER_SCHEMA: dict = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "quote": {"type": "string"},
+        "note": {"type": "string"},
+        "party": {"type": ["boolean", "null"]},
+        "deaths": {"type": "integer", "minimum": 0},
+        "attacks": {"type": "integer", "minimum": 0},
+        "outage_days": {"type": "integer", "minimum": 0},
+        "outage_reach": {"type": ["string", "null"], "enum": [*CONFLICT_OUTAGE_REACHES, None]},
+        "war": {"type": "boolean"},
+        "theatre": {"type": ["string", "null"], "enum": [*CONFLICT_THEATRES, None]},
+    },
+    "required": ["evidence", "quote", "note", *CONFLICT_FACTS, "theatre"],
+}
+
+INVESTABILITY_ANSWER_SCHEMA: dict = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "evidence": {"type": "array", "items": {"type": "string"}},
+        "quote": {"type": "string"},
+        "note": {"type": "string"},
+        "status": {"type": ["string", "null"], "enum": [*INVESTABILITY_STATUSES, None]},
+    },
+    "required": ["evidence", "quote", "note", "status"],
+}
+
+ADDON_SCHEMAS: dict[str, dict] = {"conflict": CONFLICT_ANSWER_SCHEMA, "investability": INVESTABILITY_ANSWER_SCHEMA}
+
+#: The two readings alone, for their carry-forward: a reading carried from a previous
+#: week must have been made under the same wording and the same fields.
+ADDON_VERSION = content_hash(ADDON_PROMPT_BLOCK + "\n" + json.dumps(ADDON_SCHEMAS, sort_keys=True))
+
+
+def conflict_scale(facts: dict[str, Any]) -> int | None:
+    """Return a conflict's size from the facts the scorer reported, by `SCORING["conflict_cutoffs"]`.
+
+    Args:
+        facts: `party` (True, False or None), `deaths`, `attacks`, `outage_days`,
+            `outage_reach` and `war`, as validated.
+
+    Returns:
+        None when the articles say nothing of a conflict, or the country is a party to one
+        but nothing reported reaches the minor cutoff (so a reading from an earlier week
+        may be carried); 0 when the country is not a party; otherwise 1 minor, 2 medium or
+        3 major, the largest size with a test that is met.
+    """
+    party = facts.get("party")
+    if party is None:
+        return None
+    if party is False:
+        return 0
+    cut = SCORING["conflict_cutoffs"]
+    deaths, attacks, days = facts.get("deaths") or 0, facts.get("attacks") or 0, facts.get("outage_days") or 0
+    reach = facts.get("outage_reach")
+    wide = days if reach in ("region", "nation") else 0
+    national = days if reach == "nation" else 0
+    if facts.get("war") or deaths >= cut["major"]["deaths"] or national >= cut["major"]["national_outage_days"]:
+        return 3
+    if (deaths >= cut["medium"]["deaths"] or attacks >= cut["medium"]["attacks"]
+            or wide >= cut["medium"]["wide_outage_days"]):
+        return 2
+    if deaths >= cut["minor"]["deaths"] or days >= cut["minor"]["outage_days"]:
+        return 1
+    return None
+
+
+def conflict_points(scale: Any, theatre: Any) -> int:
+    """Return the points a conflict of this size and theatre adds to `score_12m`.
+
+    Args:
+        scale: The conflict's size, 0 to `CONFLICT_SCALE_MAX`, or None.
+        theatre: One of `CONFLICT_THEATRES`, or None.
+
+    Returns:
+        The points; 0 when there is no conflict, no reading, or no entry in `SCORING["conflict_points"]`.
+    """
+    if not scale or theatre not in CONFLICT_THEATRES:
+        return 0
+    return int(SCORING["conflict_points"][theatre].get(str(int(scale)), 0))
+
+
 def build_checklist_schema(article_ids: Sequence[str] = (), *,
-                           event_schema: dict = SCHEDULED_EVENT_SCHEMA) -> dict:
+                           event_schema: dict = SCHEDULED_EVENT_SCHEMA,
+                           addons: bool = True) -> dict:
     """Return the scorer's structured-output schema for one call.
 
     Every question is a required key. Article ids are not in the grammar, so the
@@ -203,10 +340,12 @@ def build_checklist_schema(article_ids: Sequence[str] = (), *,
     Args:
         article_ids: The ids sent; unused, since evidence is free text the validator checks.
         event_schema: The scheduled-event schema; production's unless an instrument supplies its own.
+        addons: Include the conflict and investability readings; False for an instrument that predates them.
 
     Returns:
         The `{"name", "schema", "strict"}` dict the client sends as the response format.
     """
+    addon_keys = list(ADDONS) if addons else []
     return {
         "name": "country_risk_checklist_v1",
         "schema": {
@@ -214,6 +353,7 @@ def build_checklist_schema(article_ids: Sequence[str] = (), *,
             "additionalProperties": False,
             "properties": {
                 **{qid: QUESTION_ANSWER_SCHEMA for qid in QUESTION_IDS},
+                **{name: ADDON_SCHEMAS[name] for name in addon_keys},
                 "scheduled_events": {"type": "array", "items": event_schema},
                 "bullet_summary": {"type": "string", "maxLength": 900},
                 "condition_flags": {
@@ -225,6 +365,7 @@ def build_checklist_schema(article_ids: Sequence[str] = (), *,
             },
             "required": [
                 *QUESTION_IDS,
+                *addon_keys,
                 "scheduled_events",
                 "bullet_summary",
                 "condition_flags",
@@ -293,6 +434,7 @@ class Instrument:
         name: The instrument's name, as the measurement harness selects it.
         prompt: The checklist prompt text, with `{country}` and `{as_of}` placeholders.
         event_schema: The JSON schema of one scheduled event.
+        addons: Whether the instrument asks for the conflict and investability readings.
 
     Raises:
         TypeError: If `name` or `prompt` is not a string or `event_schema` not a dict.
@@ -301,6 +443,7 @@ class Instrument:
     name: str
     prompt: str
     event_schema: dict
+    addons: bool = True
 
     def __post_init__(self) -> None:
         """Check the field types."""
@@ -319,7 +462,7 @@ class Instrument:
         Returns:
             The structured-output schema dict.
         """
-        return build_checklist_schema(article_ids, event_schema=self.event_schema)
+        return build_checklist_schema(article_ids, event_schema=self.event_schema, addons=self.addons)
 
     def prompt_for(self, country_name: str, as_of: Any = None) -> str:
         """Return this instrument's prompt with the country and the run date filled in.
@@ -349,16 +492,27 @@ assert PRODUCTION.prompt_version == PROMPT_VERSION
 
 #: Production from 2026-11-06 to 2026-11-27 (prompt_version 77c78687…): the event
 #: date had no format and the schema took any string. Kept so the weeks stored
-#: under it can be re-measured on the prompt they ran under.
-CHECKLIST_PROMPT_PREVIOUS = CHECKLIST_PROMPT.replace(EVENT_DATE_SENTENCE + " ", "", 1)
-if CHECKLIST_PROMPT_PREVIOUS == CHECKLIST_PROMPT:
+#: under it can be re-measured on the prompt they ran under, which had no conflict and
+#: investability section either.
+#: The summary's instruction came with the conflict cutoffs (2026-12-07); the earlier prompts ended before it.
+_SUMMARY_START = "\n\nSUMMARY\n"
+if _SUMMARY_START not in CHECKLIST_PROMPT:
+    raise RuntimeError("the SUMMARY section is not in the scorer_checklist prompt, so the previous instrument cannot be built")
+_PROMPT_BEFORE_SUMMARY = CHECKLIST_PROMPT[:CHECKLIST_PROMPT.index(_SUMMARY_START)]
+_PROMPT_WITHOUT_ADDONS = _PROMPT_BEFORE_SUMMARY.replace(ADDON_PROMPT_BLOCK + "\n\n", "", 1)
+if _PROMPT_WITHOUT_ADDONS == _PROMPT_BEFORE_SUMMARY:
+    raise RuntimeError("the conflict and investability section could not be removed from the "
+                       "scorer_checklist prompt, so the previous instrument cannot be built")
+CHECKLIST_PROMPT_PREVIOUS = _PROMPT_WITHOUT_ADDONS.replace(EVENT_DATE_SENTENCE + " ", "", 1)
+if CHECKLIST_PROMPT_PREVIOUS == _PROMPT_WITHOUT_ADDONS:
     raise RuntimeError(f"the anchor sentence moved: {EVENT_DATE_SENTENCE!r} followed by a space "
                        "is not in the scorer_checklist prompt, so the previous instrument cannot be built")
 SCHEDULED_EVENT_SCHEMA_PREVIOUS: dict = {
     **SCHEDULED_EVENT_SCHEMA,
     "properties": {**SCHEDULED_EVENT_SCHEMA["properties"], "date": {"type": "string"}},
 }
-PREVIOUS = Instrument("production-2026-11-06", CHECKLIST_PROMPT_PREVIOUS, SCHEDULED_EVENT_SCHEMA_PREVIOUS)
+PREVIOUS = Instrument("production-2026-11-06", CHECKLIST_PROMPT_PREVIOUS, SCHEDULED_EVENT_SCHEMA_PREVIOUS,
+                      addons=False)
 #: `candidate` names production too, so measurements that selected it still resolve.
 INSTRUMENTS: dict[str, Instrument] = {"production": PRODUCTION, "candidate": PRODUCTION,
                                       "previous": PREVIOUS}

@@ -14,7 +14,7 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from backend.llm import client, legal, validate
+from backend.llm import client, validate
 from backend.llm.instrument import MASKED_COUNTRY_LABEL, PRODUCTION, Instrument
 from backend.util import usage
 from backend.util.shapes import ScorerCall, ScorerPayload
@@ -72,7 +72,8 @@ def score_country(
     """Ask the checklist about one country from its assembled payload, and validate the answer.
 
     The prompt goes in the system role and the payload in the user turn; the model
-    answers sixteen levels with evidence and is never asked for a score.
+    answers sixteen levels and the conflict and investability readings, each with evidence,
+    and is never asked for a score.
 
     Args:
         iso2: The country's ISO2 code.
@@ -94,7 +95,7 @@ def score_country(
         max_tokens: The visible-output ceiling; defaults to the scorer role's.
 
     Returns:
-        ``{"answer", "violations", "counts", "badge", "raw", "failed", "meta",
+        ``{"answer", "violations", "counts", "raw", "failed", "meta",
         "sent_sha256", "prompt_version", "instrument"}``. On a failed call `answer`
         is None and `failed` carries the reason: a country with no score is better
         than one with a fabricated score.
@@ -115,7 +116,7 @@ def score_country(
         from backend.util import gazetteer
         gazetteer.assert_clean(iso2, payload)
     sent = sent_bytes(payload)
-    empty = {"answer": None, "violations": [], "counts": {}, "badge": None, "raw": None,
+    empty = {"answer": None, "violations": [], "counts": {}, "raw": None,
              "meta": {"request": spec.params()}, "sent_sha256": sent_sha256(sent),
              "prompt_version": instrument.prompt_version, "instrument": instrument.name}
     if structured is None:
@@ -143,15 +144,14 @@ def score_country(
     parsed = response.get("parsed") if isinstance(response, dict) else response
     checked = validate.validate(parsed, article_ids=article_ids, run_date=run_date,
                                 texts=validate.article_texts(payload),
-                                title_only=validate.title_only_ids(payload))
+                                title_only=validate.title_only_ids(payload),
+                                addons=instrument.addons)
 
     return {
         **empty,
         "answer": checked["answer"],
         "violations": checked["violations"],
         "counts": checked["counts"],
-        # The badge is read as of the week scored, not the day the code runs.
-        "badge": legal.legal_badge(iso2, as_of=run_date or date.fromisoformat(str(as_of)[:10])),
         "raw": parsed,
         "failed": None,
         "meta": {**client.response_record(response), "request": spec.params()},

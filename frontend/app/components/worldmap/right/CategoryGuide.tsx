@@ -58,7 +58,7 @@ const LEVELS = [
 ] as const;
 
 /** The explainer behind the Global category trends info button: the four categories, how they combine into the
- *  risk score, and what the levels mean. */
+ *  risk score, what a conflict adds and what the investability badge says, and what the levels mean. */
 export function CategoryGuide({ open, onClose }: { open: boolean; onClose: () => void }) {
   const weighed = CATEGORIES.filter((category) => NOTES[category].weight > 0);
   return (
@@ -121,6 +121,26 @@ export function CategoryGuide({ open, onClose }: { open: boolean; onClose: () =>
         </div>
 
         <div className={styles.strip} style={{ '--i': 5 } as CSSProperties}>
+          <div className={styles.stripHead}>
+            <Label tone="mid">Conflict and investability</Label>
+            <Code>Read from the week&apos;s news</Code>
+          </div>
+          <p className={styles.legend}>
+            A conflict adds to the risk score after the categories are combined, by its size and by where its damage lands. Armed conflict counts, and so does a hostile campaign by other means, such as cyberattacks or sabotage.
+            Abroad: minor +0.05, medium +0.10, major +0.15. On home soil: minor +0.10, medium +0.20, major +0.30.
+          </p>
+          <p className={styles.legend}>
+            The size is set by fixed cutoffs on what the news reported for the last 30 days. Minor: a death on the country&apos;s side, or something of its own out of action for 3 days.
+            Medium: 25 deaths, 3 damaging attacks, or a regional service out for 7 days. Major: armies fighting each other, 83 deaths, or a national service out for 14 days.
+            An incident that harmed nothing, or a conflict the country is only affected by, adds nothing.
+          </p>
+          <p className={styles.legend}>
+            Uninvestable is a badge, shown when the week&apos;s news says foreign investors are barred from buying or
+            selling the country&apos;s securities or from taking money out. It does not change the score.
+          </p>
+        </div>
+
+        <div className={styles.strip} style={{ '--i': 6 } as CSSProperties}>
           <div className={styles.stripHead}>
             <Label tone="mid">Reading a level</Label>
             <Code>The same scale on every category</Code>

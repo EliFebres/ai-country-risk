@@ -118,9 +118,22 @@ export function formatPeriod(period: number | string): string {
   return String(period);
 }
 
-/** A stored summary as one paragraph: its `- ` bullet lines are joined into sentences. */
+/** Bullet glyphs a summary may carry anywhere in its text. */
+const BULLET_GLYPHS = /[•·▪●◦‣⁃]/g;
+/** A list marker at the start of a line: a dash, an asterisk or a number. */
+const LINE_MARKER = /^\s*(?:[-*–—]|\d+[.)])\s+/;
+
+/** A stored summary as one paragraph: bullet markers of any kind are removed and the lines joined into sentences. */
 export function summaryParagraph(summary: string | null): string | null {
   if (summary === null) return null;
-  const lines = summary.split('\n').map((line) => line.replace(/^\s*-\s+/, '').trim());
+  const lines = summary.replace(BULLET_GLYPHS, '\n').split('\n').map((line) => line.replace(LINE_MARKER, '').trim());
   return lines.filter(Boolean).join(' ') || null;
 }
+
+/** A conflict in a few words and what it added to the score: `MAJOR CONFLICT ABROAD // +0.15`. */
+export function formatConflict(conflict: { size: string; theatre: 'abroad' | 'home'; points: number }): string {
+  return `${conflict.size} conflict ${conflict.theatre === 'home' ? 'at home' : 'abroad'} // +${conflict.points.toFixed(2)}`;
+}
+
+/** What the investability badge says, for a tooltip or a screen reader. */
+export const UNINVESTABLE_NOTE = 'The week\'s news says foreign investors are barred. The risk score is not changed by this.';

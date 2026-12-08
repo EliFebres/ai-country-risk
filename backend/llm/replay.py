@@ -102,7 +102,21 @@ def _diff(stored: ScoringResult, now: ScoringResult) -> dict[str, Any]:
         "null_where_stored_answered": sum(1 for x in questions if x["now"] is None and x["stored"] is not None),
         "answered_where_stored_null": sum(1 for x in questions if x["now"] is not None and x["stored"] is None),
         "flags_differing": sorted(k for k in set(sf) | set(nf) if sf.get(k) != nf.get(k)),
+        # A week stored before the two readings existed has neither: its side reads None.
+        "conflict": {"stored": _conflict_text(stored.get("conflict")), "now": _conflict_text(now.get("conflict")),
+                "points": (now.get("conflict") or {}).get("points", 0)},
+        "investability": {"stored": (stored.get("investability") or {}).get("status"),
+                          "now": (now.get("investability") or {}).get("status")},
     }
+
+
+def _conflict_text(conflict: dict[str, Any] | None) -> str | None:
+    """A conflict reading in a few words (`major home +30`), or None when there is no reading."""
+    if not conflict or conflict.get("scale") is None:
+        return None
+    if not conflict["scale"]:
+        return "none"
+    return f"{conflict.get('name')} {conflict.get('theatre')} +{conflict.get('points', 0)}"
 
 
 def _print_week(iso2: str, d: dt.date, diff: dict[str, Any], source: str, prompt_mismatch: bool) -> None:
@@ -113,7 +127,9 @@ def _print_week(iso2: str, d: dt.date, diff: dict[str, Any], source: str, prompt
     s12, s3 = diff["score_12m"], diff["score_3m"]
     print(f"[replay] {iso2} {d}: 12m {s12['stored']}->{s12['now']} ({s12['delta']:+d}) | 3m {s3['stored']}->{s3['now']} "
           f"({s3['delta']:+d}) | {led} | {diff['questions_differing']} q changed"
-          + (f": {qs}" if qs else "") + f" | input {source}"
+          + (f": {qs}" if qs else "")
+          + f" | conflict {diff['conflict']['now'] or 'no reading'} | investability {diff['investability']['now'] or 'no reading'}"
+          + f" | input {source}"
           + (" | PROMPT DIFFERS from the stored week's" if prompt_mismatch else ""))
 
 

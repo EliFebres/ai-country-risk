@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { D, EASE, STAGGER, sec } from '@/app/lib/worldmap/animation';
 import { colorForRisk } from '@/app/lib/worldmap/tokens';
-import { formatScore } from '@/app/lib/worldmap/format';
+import { formatScore, UNINVESTABLE_NOTE } from '@/app/lib/worldmap/format';
 import type { RankedCountry } from '@/app/lib/worldmap/types';
 import { useLoad, useLoadDelay } from '../LoadContext';
 import { Code } from '../ui/Code';
@@ -37,7 +37,7 @@ function List({ title, tone, rows, selected, onSelect, at }: ListProps) {
             className={styles.row}
             data-selected={row.iso2 === selected}
             style={{ '--band': colorForRisk(row.score) } as CSSProperties}
-            aria-label={`Select ${row.name}, risk ${formatScore(row.score)}`}
+            aria-label={`Select ${row.name}, risk ${formatScore(row.score)}${row.uninvestable ? ', uninvestable' : ''}`}
             onClick={() => onSelect(row.iso2)}
             initial={{ opacity: 0, x: delay ? 0 : 12 }}
             animate={started ? { opacity: 1, x: 0 } : undefined}
@@ -51,6 +51,11 @@ function List({ title, tone, rows, selected, onSelect, at }: ListProps) {
           >
             <span className={styles.dot} />
             <span className={styles.name}>{row.name}</span>
+            {row.uninvestable && (
+              <span className={styles.barred} title={UNINVESTABLE_NOTE}>
+                Uninv
+              </span>
+            )}
             <Code size={10} tone="bright" plain className={styles.score}>
               <CountUp value={row.score} format={formatScore} delay={at + index * STAGGER.row} />
             </Code>

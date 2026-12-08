@@ -250,18 +250,13 @@ def test_nothing_stamps_an_indicator_as_of_from_the_clock() -> None:
                 continue
             if any(clock in stripped for clock in ("now()", "today()", "utcnow(")):
                 offenders.append(f"{name} (line {i}): {stripped}")
-    # Three exceptions, each named rather than waved through. All three are the
+    # Two exceptions, each named rather than waved through. Both are the
     # date we SCORED on, which is legitimately the clock; the rule is about when
     # a published number became knowable, which never is.
     allowed = (
         # the snapshot's own date, and the alerts feed's
         "run_as_of = datetime.now",
         "as_of=datetime.now",
-        # The non-investability badge asks "was this rule in force on the day we
-        # scored", and defaults to today when no date is given. That is a
-        # question about our own run, not about when a published number became
-        # knowable, and the badge alters no score.
-        "(as_of or date.today()) < effective",
     )
     offenders = [o for o in offenders if not any(a in o for a in allowed)]
     assert not offenders, offenders
@@ -312,7 +307,7 @@ def test_the_scoring_model_is_named_once_and_dated() -> None:
                    "llm/outlook/backfill.py", "llm/outlook/validate.py",
                    "llm/forecast/grade.py", "llm/forecast/report.py", "llm/forecast/export.py",
                    "llm/alerts_ranker.py", "llm/calendar_ranker.py",
-                   "llm/client.py", "llm/scorer.py", "llm/legal.py", "llm/instrument.py",
+                   "llm/client.py", "llm/scorer.py", "llm/instrument.py",
                    "llm/outlook/instrument.py", "llm/combine.py", "llm/prompt_files.py"):
         text = (BACKEND / module).read_text(encoding="utf-8")
         for literal in ('"gpt-4o', '"gpt-6', '"gpt-4.1', '"gpt-5'):

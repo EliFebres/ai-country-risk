@@ -1,6 +1,6 @@
 // Pure functions turning database rows into the World Map's contract types (see DATA.md).
 
-import type { AlertRow, CalendarRow, RosterRow, WeekScoreRow, WorldDetailRow } from '../db';
+import type { AlertRow, CalendarRow, RosterRow, ConflictRow, WeekScoreRow, WorldDetailRow } from '../db';
 import registryJson from '../indicators.json';
 import { LIVE_CHANNELS } from './channels';
 import { formatAge, formatIndicatorValue, formatPeriod, formatUpdated, summaryParagraph } from './format';
@@ -18,6 +18,7 @@ import type {
   NewsItem,
   RankedCountry,
   RiskBand,
+  Conflict,
   WorldSnapshot,
 } from './types';
 
@@ -78,6 +79,18 @@ export function levelOf(raw: number | null | undefined, where: string): number |
   if (raw === null || raw === undefined) return null;
   if (!isNumber(raw) || raw < 0 || raw > 100) throw new Error(`${where}: ledger score ${String(raw)} is outside 0 to 100`);
   return raw / 25;
+}
+
+const CONFLICT_SIZES: Conflict['size'][] = ['minor', 'medium', 'major'];
+
+/** A stored conflict reading as the page shows it; null when it added nothing to the score. */
+export function shapeConflict(row: ConflictRow | null | undefined, where: string): Conflict | null {
+  if (row === null || row === undefined || !isNumber(row.points) || row.points <= 0) return null;
+  const size = isNumber(row.scale) ? CONFLICT_SIZES[row.scale - 1] : undefined;
+  if (size === undefined) throw new Error(`${where}: conflict scale ${String(row.scale)} adds points but is not 1 to 3`);
+  if (row.theatre !== 'abroad' && row.theatre !== 'home') throw new Error(`${where}: conflict theatre ${String(row.theatre)} is not abroad or home`);
+  if (row.points > 100) throw new Error(`${where}: conflict points ${row.points} are over 100`);
+  return { size, theatre: row.theatre, points: row.points / 100 };
 }
 
 /** A record with one value per category, built by `fn`. */
@@ -252,7 +265,8 @@ export function shapeWorld(rows: WorldRows, now: Date): WorldSnapshot {
     const prevScore = prevRow === undefined ? null : scoreOf(prevRow.score_12m, `${row.iso2} ${prevRow.run_date}`);
     const delta = prevRow === undefined ? null : (row.score_12m - prevRow.score_12m) / 100;
     const name = nameOf(names, row.iso2);
-    countries[row.iso2] = { name, score, prev_score: prevScore, delta, rank: index + 1, band: bandOf(score) };
+    const uninvestable = row.uninvestable === true;
+    countries[row.iso2] = { name, score, prev_score: prevScore, delta, rank: index + 1, band: bandOf(score), uninvestable };
 
     const detail = detailRows.get(row.iso2);
     if (detail === undefined) throw new Error(`${where}: scores but no sidebar row`);
@@ -264,6 +278,8 @@ export function shapeWorld(rows: WorldRows, now: Date): WorldSnapshot {
       updated: formatUpdated(detail.created_at, now),
       score,
       delta,
+      uninvestable,
+      conflict: shapeConflict(detail.conflict, where),
       // The mean is null only when no country is rated, which cannot happen inside this loop.
       world_mean: mean ?? score,
       history_16w: window.last16.flatMap((week) => {
@@ -285,7 +301,12 @@ export function shapeWorld(rows: WorldRows, now: Date): WorldSnapshot {
     const level = meanLevel(current, c);
     return { mean_level: level, move_4w: window.prev4 === null ? null : diff(level, meanLevel(prev4Rows, c)) };
   });
-  const ranked = (row: WeekScoreRow): RankedCountry => ({ iso2: row.iso2, name: countries[row.iso2].name, score: countries[row.iso2].score });
+  const ranked = (row: WeekScoreRow): RankedCountry => ({
+    iso2: row.iso2,
+    name: countries[row.iso2].name,
+    score: countries[row.iso2].score,
+    uninvestable: countries[row.iso2].uninvestable,
+  });
 
   return {
     run_date: runDate,

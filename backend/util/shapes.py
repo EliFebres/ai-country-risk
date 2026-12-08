@@ -476,6 +476,34 @@ class QuestionAnswer(TypedDict):
     note: str
 
 
+class ConflictReading(TypedDict):
+    """The conflict reading: its size, where it is fought, and the evidence. Built by
+    `validate.validate` and the merges; `combine.combine` adds the carry fields and the points."""
+    scale: int | None                   # 0 none .. 3 major, cut from `facts`; None when there is no reading
+    facts: NotRequired[dict[str, Any] | None]  # party, deaths, attacks, outage_days, outage_reach, war
+    theatre: str | None                 # "abroad" or "home"; None without a conflict
+    evidence: list[str]
+    quote: str
+    note: str
+    carried: NotRequired[bool]
+    carried_from: NotRequired[str | None]
+    carried_model: NotRequired[str | None]
+    points: NotRequired[int]            # what it added to score_12m
+    score_before: NotRequired[int]      # the composite, before the points
+    name: NotRequired[str | None]       # the scale in words
+
+
+class InvestabilityReading(TypedDict):
+    """The investability reading. Built like `ConflictReading`; it never moves a score."""
+    status: str | None                  # "open", "restricted" or "barred"; None when the articles say nothing
+    evidence: list[str]
+    quote: str
+    note: str
+    carried: NotRequired[bool]
+    carried_from: NotRequired[str | None]
+    carried_model: NotRequired[str | None]
+
+
 class ScheduledEvent(TypedDict):
     """A dated future event the scorer cited, with the question it bears on."""
     article_id: str
@@ -490,6 +518,7 @@ class MergeRecord(TypedDict):
     `vote_merge`; `run_scoring` adds `unanimous`."""
     k: int
     votes: dict[str, list[int | None]]
+    addon_votes: NotRequired[dict[str, list[Any]]]   # what each call said of conflict and investability
     extended: bool
     tied: list[str]
     unanimous: NotRequired[bool]
@@ -500,6 +529,8 @@ class ModelAnswer(TypedDict):
     or after the vote (`merge_answers`, `vote_merge`, which add `merge`). Read
     by `combine.combine`, the canary, replay and the benchmark."""
     questions: dict[str, QuestionAnswer]
+    conflict: NotRequired[ConflictReading]        # absent on an answer made before the readings existed
+    investability: NotRequired[InvestabilityReading]
     scheduled_events: list[ScheduledEvent]
     condition_flags: dict[str, bool]
     bullet_summary: str
@@ -519,7 +550,6 @@ class ScorerCall(TypedDict):
     answer: ModelAnswer | None          # None when the call failed
     violations: list[Violation]
     counts: dict[str, int]
-    badge: dict[str, Any] | None        # the sanctions badge from legal_restrictions.yaml
     raw: Any                            # the decoded model output, before validation
     meta: dict[str, Any]                # what the provider reported, plus the request parameters
     sent_sha256: str
@@ -583,6 +613,7 @@ class ScoringResult(TypedDict):
     prompt_version: str
     data_version: NotRequired[str]     # absent on older stored merges
     questions_version: str
+    addon_version: NotRequired[str]    # absent on merges stored before conflict and investability
     constants: dict[str, Any]           # instrument.SCORING, whole
     indicators: dict[str, Any]          # data_score's per-indicator record
     unscored_indicators: list[Any]
@@ -593,7 +624,9 @@ class ScoringResult(TypedDict):
     ledgers: dict[str, dict[str, Any]]
     composite: dict[str, Any]
     events: EventsBlock
-    score_12m: int
+    conflict: NotRequired[ConflictReading]
+    investability: NotRequired[InvestabilityReading]
+    score_12m: int                      # the composite plus the conflict points, clamped to 0..100
     score_3m: int
     ledger_ints: dict[str, int | None]
     article_weights: list[ArticleWeight]

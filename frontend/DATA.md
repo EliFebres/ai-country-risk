@@ -19,6 +19,8 @@ not hold is `null` in the contract and a dash (`–`) on the page.
 | Rank | Position by score that week, highest first; ties by country name. |
 | Change | This week minus the week before (`delta`), or minus four weeks before (`delta_4w`, `move_4w`). `null` when that earlier week has no row. |
 | Age | `2d ago`, `5h ago` from a timestamp to now. `null` when the timestamp is. |
+| Conflict | `manifest.scoring.conflict`: `scale` 1 to 3 is `minor`, `medium`, `major`; `theatre` is `abroad` or `home`; `points` (0–100) ÷ 100 is what the conflict added to `score_12m`. `null` when it added nothing. The points are already inside the score. `facts` holds what the size was cut from (`party`, `deaths`, `attacks`, `outage_days`, `outage_reach`, `war`); the page does not show it. |
+| Uninvestable | `risk_snapshot.restricted_badge` is an object: the week's news said foreign investors are barred. A badge only; it changes no score. |
 | Edge | Shown as a category. It has weight 0 in `score_12m`, so it is never part of anything labelled the risk score. |
 
 Regenerate `app/lib/indicators.json` (the backend's indicator registry, which is Python) from the
@@ -44,9 +46,12 @@ python frontend/scripts/export_registry.py
 | `countries[iso2].prev_score` | previous week's `score_12m` | ÷ 100 | `null` |
 | `countries[iso2].delta` | | `score − prev_score` | `null` |
 | `countries[iso2].rank`, `.band` | | rank, `bandOf` | never |
+| `countries[iso2].uninvestable` | `restricted_badge` | the Uninvestable rule | `false` |
 | `details[iso2].iso2`, `.name`, `.state` | `country`, `score_12m` | `stateOf` | never |
 | `details[iso2].updated` | `risk_snapshot.created_at` | `UPDATED 2D AGO` | never |
 | `details[iso2].score`, `.delta` | as `countries` | | `delta` `null` |
+| `details[iso2].uninvestable` | as `countries` | | `false` |
+| `details[iso2].conflict` | `manifest.scoring.conflict` | the Conflict rule | `null` |
 | `details[iso2].world_mean` | world mean of the week | | never |
 | `details[iso2].history_16w` | `score_12m` of the last 16 weeks up to this one | ÷ 100, oldest first, only weeks that have a row | one value in week 1 |
 | `details[iso2].categories` | the four ledger scores | ÷ 25 | `null` per category |
@@ -90,6 +95,9 @@ has no snapshot, and the page says `NOT RATED`.
 | `readout.delta_wk` | previous week | change | `null` |
 | `readout.rank`, `.rated` | all countries' scores that week | rank; row count | never |
 | `readout.vs_world` | | `score − world mean` | never |
+| `readout.uninvestable` | `restricted_badge` | the Uninvestable rule | `false` |
+| `readout.conflict` | `manifest.scoring.conflict` | the Conflict rule | `null` |
+| `pulse.conflict` | `manifest.scoring.conflict` | the Conflict rule; the row under the score composition | `null` (the row reads NONE) |
 | `readout.repeat_spread` | `snapshot_diagnostic`, `kind = 'repeat'`, this country and week: `payload.spread_12m` | ÷ 100 | `null` when the country was not repeated that week |
 | `readout.category_level[c]` | ledger score | ÷ 25 | `null` |
 | `readout.category_delta_wk[c]` | previous week | change | `null` |
