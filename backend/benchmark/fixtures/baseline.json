@@ -1,7 +1,7 @@
 {
  "about": "The production instrument's own numbers on the benchmark's inputs, which a candidate is read against. Copied from the step 6 measurement files named in each `source`; those files are at git tag v2-research-archive.",
  "scorer": {
-  "source": "the benchmark run of 2026-12-07 on the instrument with the conflict and investability readings (backend/benchmark/fixtures/conflict/scorer_low/); token means are still step 6's",
+  "source": "the benchmark run of 2026-12-07 on the instrument with the conflict cutoffs; it missed the SD line of 1.0 and was frozen on the owner's instruction (backend/benchmark/fixtures/conflict/scorer_low/); token means are still step 6's",
   "model": "gpt-6-luna",
   "params": {
    "model": "gpt-6-luna",
@@ -9,30 +9,30 @@
    "seed": 42,
    "reasoning_budget": 0
   },
-  "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
   "merges_per_country": 5,
-  "worst_sd": 0.894,
+  "worst_sd": 1.304,
   "per_country_sd": {
-   "US": 0.707,
+   "US": 0.548,
    "PT": 0.0,
    "KW": 0.0,
    "HK": 0.0,
-   "TW": 0.548,
-   "RU": 0.894
+   "TW": 1.095,
+   "RU": 1.304
   },
   "face_validity": {
    "order": [
     [
      "RU",
-     72
+     84
+    ],
+    [
+     "US",
+     40
     ],
     [
      "KW",
      40
-    ],
-    [
-     "US",
-     30
     ],
     [
      "HK",
@@ -40,7 +40,7 @@
     ],
     [
      "TW",
-     20
+     22
     ],
     [
      "PT",
@@ -50,23 +50,23 @@
    "pass": true
   },
   "quote_rule": {
-   "nonnull_raw_levels": 738,
-   "quote_nulled": 37,
-   "rate": 0.05,
+   "nonnull_raw_levels": 766,
+   "quote_nulled": 40,
+   "rate": 0.052,
    "pass": true
   },
   "failed_calls": 0,
-  "calls": 158,
+  "calls": 150,
   "median_12m": {
-   "US": 30,
+   "US": 40,
    "PT": 19,
    "KW": 40,
    "HK": 25,
-   "TW": 20,
-   "RU": 72
+   "TW": 22,
+   "RU": 84
   },
-  "cost_usd": 0.146,
-  "pass": true,
+  "cost_usd": 0.1295,
+  "pass": false,
   "tokens_per_call": {
    "source": "backend/measurements/step6/scorer_low/calls/new_masked_<iso2>.jsonl at git tag v2-research-archive",
    "mean_by_country": {

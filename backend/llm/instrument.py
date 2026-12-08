@@ -70,6 +70,10 @@ ADDONS: tuple[str, ...] = ("conflict", "investability")
 CONFLICT_SCALE_MAX = 3
 CONFLICT_SCALE_NAMES: tuple[str, ...] = ("none", "minor", "medium", "major")
 CONFLICT_THEATRES: tuple[str, ...] = ("abroad", "home")
+#: What the scorer reports about a conflict; `conflict_scale` turns these into its size.
+CONFLICT_FACTS: tuple[str, ...] = ("party", "deaths", "attacks", "outage_days", "outage_reach", "war")
+#: How much an outage covered, narrowest first.
+CONFLICT_OUTAGE_REACHES: tuple[str, ...] = ("site", "region", "nation")
 
 #: Investability, least to most closed. Only `INVESTABILITY_BADGE_STATUS` shows the badge.
 INVESTABILITY_STATUSES: tuple[str, ...] = ("open", "restricted", "barred")
@@ -153,6 +157,15 @@ SCORING: dict = {
     "conflict_points": {
         "abroad": {"1": 5, "2": 10, "3": 15},
         "home": {"1": 10, "2": 20, "3": 30},
+    },
+    # A conflict's size is not the scorer's judgement: the scorer reports facts for the
+    # last 30 days and `conflict_scale` applies these cutoffs. A size is reached when any
+    # one of its tests is met. Deaths follow the convention of conflict datasets: 25 a
+    # year makes a conflict and 1,000 a year a war, which is 83 in 30 days.
+    "conflict_cutoffs": {
+        "minor": {"deaths": 1, "outage_days": 3},
+        "medium": {"deaths": 25, "attacks": 3, "wide_outage_days": 7},
+        "major": {"deaths": 83, "national_outage_days": 14},
     },
 }
 
@@ -238,10 +251,15 @@ CONFLICT_ANSWER_SCHEMA: dict = {
         "evidence": {"type": "array", "items": {"type": "string"}},
         "quote": {"type": "string"},
         "note": {"type": "string"},
-        "scale": {"type": ["integer", "null"], "minimum": 0, "maximum": CONFLICT_SCALE_MAX},
+        "party": {"type": ["boolean", "null"]},
+        "deaths": {"type": "integer", "minimum": 0},
+        "attacks": {"type": "integer", "minimum": 0},
+        "outage_days": {"type": "integer", "minimum": 0},
+        "outage_reach": {"type": ["string", "null"], "enum": [*CONFLICT_OUTAGE_REACHES, None]},
+        "war": {"type": "boolean"},
         "theatre": {"type": ["string", "null"], "enum": [*CONFLICT_THEATRES, None]},
     },
-    "required": ["evidence", "quote", "note", "scale", "theatre"],
+    "required": ["evidence", "quote", "note", *CONFLICT_FACTS, "theatre"],
 }
 
 INVESTABILITY_ANSWER_SCHEMA: dict = {
@@ -261,6 +279,39 @@ ADDON_SCHEMAS: dict[str, dict] = {"conflict": CONFLICT_ANSWER_SCHEMA, "investabi
 #: The two readings alone, for their carry-forward: a reading carried from a previous
 #: week must have been made under the same wording and the same fields.
 ADDON_VERSION = content_hash(ADDON_PROMPT_BLOCK + "\n" + json.dumps(ADDON_SCHEMAS, sort_keys=True))
+
+
+def conflict_scale(facts: dict[str, Any]) -> int | None:
+    """Return a conflict's size from the facts the scorer reported, by `SCORING["conflict_cutoffs"]`.
+
+    Args:
+        facts: `party` (True, False or None), `deaths`, `attacks`, `outage_days`,
+            `outage_reach` and `war`, as validated.
+
+    Returns:
+        None when the articles say nothing of a conflict, or the country is a party to one
+        but nothing reported reaches the minor cutoff (so a reading from an earlier week
+        may be carried); 0 when the country is not a party; otherwise 1 minor, 2 medium or
+        3 major, the largest size with a test that is met.
+    """
+    party = facts.get("party")
+    if party is None:
+        return None
+    if party is False:
+        return 0
+    cut = SCORING["conflict_cutoffs"]
+    deaths, attacks, days = facts.get("deaths") or 0, facts.get("attacks") or 0, facts.get("outage_days") or 0
+    reach = facts.get("outage_reach")
+    wide = days if reach in ("region", "nation") else 0
+    national = days if reach == "nation" else 0
+    if facts.get("war") or deaths >= cut["major"]["deaths"] or national >= cut["major"]["national_outage_days"]:
+        return 3
+    if (deaths >= cut["medium"]["deaths"] or attacks >= cut["medium"]["attacks"]
+            or wide >= cut["medium"]["wide_outage_days"]):
+        return 2
+    if deaths >= cut["minor"]["deaths"] or days >= cut["minor"]["outage_days"]:
+        return 1
+    return None
 
 
 def conflict_points(scale: Any, theatre: Any) -> int:
@@ -443,8 +494,13 @@ assert PRODUCTION.prompt_version == PROMPT_VERSION
 #: date had no format and the schema took any string. Kept so the weeks stored
 #: under it can be re-measured on the prompt they ran under, which had no conflict and
 #: investability section either.
-_PROMPT_WITHOUT_ADDONS = CHECKLIST_PROMPT.replace(ADDON_PROMPT_BLOCK + "\n\n", "", 1)
-if _PROMPT_WITHOUT_ADDONS == CHECKLIST_PROMPT:
+#: The summary's instruction came with the conflict cutoffs (2026-12-07); the earlier prompts ended before it.
+_SUMMARY_START = "\n\nSUMMARY\n"
+if _SUMMARY_START not in CHECKLIST_PROMPT:
+    raise RuntimeError("the SUMMARY section is not in the scorer_checklist prompt, so the previous instrument cannot be built")
+_PROMPT_BEFORE_SUMMARY = CHECKLIST_PROMPT[:CHECKLIST_PROMPT.index(_SUMMARY_START)]
+_PROMPT_WITHOUT_ADDONS = _PROMPT_BEFORE_SUMMARY.replace(ADDON_PROMPT_BLOCK + "\n\n", "", 1)
+if _PROMPT_WITHOUT_ADDONS == _PROMPT_BEFORE_SUMMARY:
     raise RuntimeError("the conflict and investability section could not be removed from the "
                        "scorer_checklist prompt, so the previous instrument cannot be built")
 CHECKLIST_PROMPT_PREVIOUS = _PROMPT_WITHOUT_ADDONS.replace(EVENT_DATE_SENTENCE + " ", "", 1)

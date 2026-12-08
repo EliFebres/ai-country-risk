@@ -44,6 +44,10 @@
   {
    "date": "2026-12-07",
    "reason": "Conflict and investability readings beside the questions: conflict points added to score_12m, the badge read from the news (hand file removed), two more theme queries; final wording and re-frozen references."
+  },
+  {
+   "date": "2026-12-07",
+   "reason": "conflict size is cut from reported facts by fixed cutoffs; the summary is a plain paragraph"
   }
  ],
  "scenarios": [
@@ -727,12 +731,12 @@
      "args": [
       [
        [
-        "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+        "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
         {
          "git_sha": "wiring-sha",
          "prompt": {
-          "sha256": "a364993724b96a18cb378144fb71c08a2e9a590cef67c020b020a233877cb61f",
-          "chars": 9198
+          "sha256": "a9db7f5ca7614762ecc252201a2163757ea1148898dbb5a29750f226eca592aa",
+          "chars": 10984
          },
          "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
          "schema_template": {
@@ -740,8 +744,8 @@
           "schema": {
            "additionalProperties": false,
            "properties": {
-            "sha256": "ae54005965349776ca6178e4979bdc71dabc8ccda7362d263445617a5a183745",
-            "chars": 6175,
+            "sha256": "2b61b857c25aa310284a5a672c480053b650a1bec25ed3e5556a63bf84a8fc5a",
+            "chars": 6437,
             "keys": [
              "E1",
              "F1",
@@ -793,7 +797,7 @@
           },
           "strict": true
          },
-         "schema_version": "a32513600d95e356c049ab74cc186c524667b76a9ae7d054939aecd6d406e2e3",
+         "schema_version": "2b273dd2f5c04b3443182a7002a957f1b473a336623ed19b2138cbfa811039e6",
          "scoring": {
           "carry_forward_max_days": 70,
           "carry_forward_runs": 8,
@@ -802,6 +806,21 @@
            "friction": 0.4,
            "information": 0.2,
            "order": 0.4
+          },
+          "conflict_cutoffs": {
+           "major": {
+            "deaths": 83,
+            "national_outage_days": 14
+           },
+           "medium": {
+            "attacks": 3,
+            "deaths": 25,
+            "wide_outage_days": 7
+           },
+           "minor": {
+            "deaths": 1,
+            "outage_days": 3
+           }
           },
           "conflict_points": {
            "abroad": {
@@ -833,7 +852,7 @@
      "kwargs": {
       "kind": "prompt",
       "model": "code",
-      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
+      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
      }
     },
     {
@@ -4116,7 +4135,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
+      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
      }
     },
     {
@@ -4130,8 +4149,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0996289dcb1e15f519e6eae3f3f2383915ed1b220fa7a112e8c9d1a8b31a0912",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "bc2393b18e6ebc65e5ba3020a60aadb21d95527ad133e4219601dce39f7b9636",
      "nth": 1
     },
     {
@@ -4139,8 +4158,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0996289dcb1e15f519e6eae3f3f2383915ed1b220fa7a112e8c9d1a8b31a0912",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "bc2393b18e6ebc65e5ba3020a60aadb21d95527ad133e4219601dce39f7b9636",
      "nth": 2
     },
     {
@@ -4148,8 +4167,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0996289dcb1e15f519e6eae3f3f2383915ed1b220fa7a112e8c9d1a8b31a0912",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "bc2393b18e6ebc65e5ba3020a60aadb21d95527ad133e4219601dce39f7b9636",
      "nth": 3
     },
     {
@@ -4351,7 +4370,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "fdcbbaa2ca36c78585c87427b968dabc3cd917f35dd059ea8cc865999dac86fc",
+         "sha256": "258355ae7427b79413a8839ab6363afd0c70e566dc3b346bc93bc715bf1e0e23",
          "chars": 2976,
          "keys": [
           "articles",
@@ -4425,8 +4444,8 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "77e29442410fb51c654d78a1ec3539302a9f161dbecfe97de5e9ddc24f0bec08",
-         "chars": 7962,
+         "sha256": "4bc2edbeccf3f25ec4e444ad1c7ff10ec039a1792b0b6b1f4b8983a257c0d895",
+         "chars": 8137,
          "keys": [
           "addon_version",
           "article_weights",
@@ -4466,7 +4485,7 @@
        "order_score": 38,
        "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
        "payload_tokens": 3897,
-       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "restricted_badge": null,
        "run_date": "2026-11-30",
        "score_12m": 23,
@@ -4549,8 +4568,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "4ad3c8a44169dcac2d333a82528314bf546fc94c44448ce45c7412bf88103f02",
-         "chars": 4609,
+         "sha256": "de1c12f6b83a71141edb6a83df0f01c8aa649b0d641cd8219224019ae3075429",
+         "chars": 4622,
          "keys": [
           "answer",
           "counts",
@@ -4562,8 +4581,8 @@
          ]
         },
         {
-         "sha256": "191663b8f90d12e8b8e66799f49f84950037cdc558018df6837fbd64e08fdfd7",
-         "chars": 4609,
+         "sha256": "f2428a6ad6a8102b8036abb87b488fae738eb6f22c6b69bd033f9bca93ea08da",
+         "chars": 4622,
          "keys": [
           "answer",
           "counts",
@@ -4575,8 +4594,8 @@
          ]
         },
         {
-         "sha256": "8fbdec5ef94177a34441a1836e71d8f81b1a9cd6000ad297f4e6179b3027200b",
-         "chars": 4609,
+         "sha256": "7e43273c869d77ad8dad7ef9dd15137a32b68e04f076b3e81f57538bca21c7a5",
+         "chars": 4622,
          "keys": [
           "answer",
           "counts",
@@ -4688,7 +4707,7 @@
          ]
         }
        },
-       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "request": {
         "dropped": [
          "temperature"
@@ -7232,7 +7251,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
+      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
      }
     },
     {
@@ -7246,8 +7265,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
      "nth": 1
     },
     {
@@ -7255,8 +7274,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
      "nth": 2
     },
     {
@@ -7264,8 +7283,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
      "nth": 3
     },
     {
@@ -7273,8 +7292,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
      "nth": 4
     },
     {
@@ -7282,8 +7301,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "0287ced668b7c6cd666b22878db14fe16e60df1e73ada09d6cf50ff936482c63",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
      "nth": 5
     },
     {
@@ -7418,7 +7437,7 @@
        "information_score": 37,
        "manifest": {
         "census": {
-         "sha256": "d93834a1ca14289d1600342a90a93cc298ed2651749c4f7f078b7676b96091fe",
+         "sha256": "892b3b374556945288b31038875549aefc48fc115d01ec9f96f89ea3d9e9ea49",
          "chars": 2938,
          "keys": [
           "articles",
@@ -7486,8 +7505,8 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "3e6152479fdaa80719676b4fb70684f59a885558712d477ecb69861c5236dfc9",
-         "chars": 7725,
+         "sha256": "002548410946d6edcd20057c94014db13693e013206e80bda2c89187f8c89f10",
+         "chars": 7900,
          "keys": [
           "addon_version",
           "article_weights",
@@ -7527,7 +7546,7 @@
        "order_score": 38,
        "payload_fingerprint": "b5a69696f1e0bd28a3d7514995dc942f1782460dbacf3fc7a4fd7bd5eca0d49b",
        "payload_tokens": 3325,
-       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "restricted_badge": null,
        "run_date": "2026-11-30",
        "score_12m": 37,
@@ -7610,8 +7629,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "23972f81a5bc02ae1a737983e2847e0805d2cbe35fae711ca5d7e49065dac4b4",
-         "chars": 4605,
+         "sha256": "d94f02da25783ab7c160a20b7b6530391484fbda182f7ba9dacfb4274cc6fc84",
+         "chars": 4618,
          "keys": [
           "answer",
           "counts",
@@ -7623,8 +7642,8 @@
          ]
         },
         {
-         "sha256": "1e6c7b94b7d82be6acef78b980e315587f09a32dad9ebdcb37a7fe678758a933",
-         "chars": 4605,
+         "sha256": "3df0584acfb8b1ff9a6fda52b7d92d1a48d43d9c99dfad6b1f153911438c9e5a",
+         "chars": 4618,
          "keys": [
           "answer",
           "counts",
@@ -7636,8 +7655,8 @@
          ]
         },
         {
-         "sha256": "4d3f1c88ecbeca4856dba048af683a4c47a6e43095242001ecc5c659544e67ff",
-         "chars": 4605,
+         "sha256": "985e68c5a0bcc025f0f7a87b6654e11bf94be46fc6ef7aa24404f5f8b5db6896",
+         "chars": 4618,
          "keys": [
           "answer",
           "counts",
@@ -7649,8 +7668,8 @@
          ]
         },
         {
-         "sha256": "10303086b05eeef5bd1d83f199a062e0f5961ce55e5ace25240664f1f2b51a92",
-         "chars": 4605,
+         "sha256": "5136a62dce18d1bda0d363a13e33ba7ccc1d0c8ae0c00c952d0c32c1c12e1f0e",
+         "chars": 4618,
          "keys": [
           "answer",
           "counts",
@@ -7662,8 +7681,8 @@
          ]
         },
         {
-         "sha256": "1c1edff861a982421c1dbc662767ae387c6f7a60643ed0b7f4abab4a4bb27274",
-         "chars": 4605,
+         "sha256": "ecee0ceed2c0d1e623552252c18c852f36e244046807e8ab3ab16a061ead2933",
+         "chars": 4618,
          "keys": [
           "answer",
           "counts",
@@ -7811,7 +7830,7 @@
          ]
         }
        },
-       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "request": {
         "dropped": [
          "temperature"
@@ -7892,8 +7911,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "7819276148a66c10e611146c5f2a87e3594779b1a0d6c0d1275511d11879264a",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "b279537858d17e5ab16d2618603736cc98e0cb2fe35547bc32ba92e4ce62d852",
      "nth": 1
     },
     {
@@ -7901,8 +7920,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "7819276148a66c10e611146c5f2a87e3594779b1a0d6c0d1275511d11879264a",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "b279537858d17e5ab16d2618603736cc98e0cb2fe35547bc32ba92e4ce62d852",
      "nth": 2
     },
     {
@@ -7910,8 +7929,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "7819276148a66c10e611146c5f2a87e3594779b1a0d6c0d1275511d11879264a",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "b279537858d17e5ab16d2618603736cc98e0cb2fe35547bc32ba92e4ce62d852",
      "nth": 3
     },
     {
@@ -7925,8 +7944,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "48a9dcc07b31ce4deb2e04afc610ec9314827676829cdcf393b7aecf0ec3d58c",
-         "chars": 2836,
+         "sha256": "055a1d3b07a7abe609aae6f980643bfe0abf3bc4e27e183dc89122ba5a7c0a56",
+         "chars": 2849,
          "keys": [
           "answer",
           "counts",
@@ -7937,8 +7956,8 @@
          ]
         },
         {
-         "sha256": "6875cfcd5b64c4b3a5cba2fa18c2354554e167e605b9da7488a1f2992d4f50c8",
-         "chars": 2836,
+         "sha256": "13cc1a4f2565cccd066ac170a6305d2b411bf92c4a40c63037df2ae3241fbcf1",
+         "chars": 2849,
          "keys": [
           "answer",
           "counts",
@@ -7949,8 +7968,8 @@
          ]
         },
         {
-         "sha256": "7c963d43cba3df4085681f3c9f3b8de6a0f2a702ac9981f6804d7b65c86a2716",
-         "chars": 2836,
+         "sha256": "e80c2b8eacfd72165175826e07430f70d8399775e6aebf2bbdb48c49ebd36f69",
+         "chars": 2849,
          "keys": [
           "answer",
           "counts",
@@ -7994,7 +8013,7 @@
         "O6": null
        },
        "payload_sha256": "1321a8513eae17c8fd308bbbe440adf7aa79ce9f3d972120258614f7360ba56d",
-       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "questions_differing": [
         "F1",
         "F2",
@@ -8026,7 +8045,7 @@
         "O6": null
        },
        "reference_median": 40,
-       "reference_prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "reference_prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "reference_score_12m": [
         40,
         40,
@@ -9226,12 +9245,12 @@
      "args": [
       [
        [
-        "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+        "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
         {
          "git_sha": "wiring-sha",
          "prompt": {
-          "sha256": "a364993724b96a18cb378144fb71c08a2e9a590cef67c020b020a233877cb61f",
-          "chars": 9198
+          "sha256": "a9db7f5ca7614762ecc252201a2163757ea1148898dbb5a29750f226eca592aa",
+          "chars": 10984
          },
          "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
          "schema_template": {
@@ -9239,8 +9258,8 @@
           "schema": {
            "additionalProperties": false,
            "properties": {
-            "sha256": "ae54005965349776ca6178e4979bdc71dabc8ccda7362d263445617a5a183745",
-            "chars": 6175,
+            "sha256": "2b61b857c25aa310284a5a672c480053b650a1bec25ed3e5556a63bf84a8fc5a",
+            "chars": 6437,
             "keys": [
              "E1",
              "F1",
@@ -9292,7 +9311,7 @@
           },
           "strict": true
          },
-         "schema_version": "a32513600d95e356c049ab74cc186c524667b76a9ae7d054939aecd6d406e2e3",
+         "schema_version": "2b273dd2f5c04b3443182a7002a957f1b473a336623ed19b2138cbfa811039e6",
          "scoring": {
           "carry_forward_max_days": 70,
           "carry_forward_runs": 8,
@@ -9301,6 +9320,21 @@
            "friction": 0.4,
            "information": 0.2,
            "order": 0.4
+          },
+          "conflict_cutoffs": {
+           "major": {
+            "deaths": 83,
+            "national_outage_days": 14
+           },
+           "medium": {
+            "attacks": 3,
+            "deaths": 25,
+            "wide_outage_days": 7
+           },
+           "minor": {
+            "deaths": 1,
+            "outage_days": 3
+           }
           },
           "conflict_points": {
            "abroad": {
@@ -9332,7 +9366,7 @@
      "kwargs": {
       "kind": "prompt",
       "model": "code",
-      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
+      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
      }
     },
     {
@@ -10412,7 +10446,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406"
+      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
      }
     },
     {
@@ -10426,8 +10460,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "699fa8904d361e27368474e148d07ed7e4388fba9a173bd53cc39b4e98ffc6c2",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "a8296b7006ef3f5d01c5407a812f97e5a3e17eccbbdf22cd16ece357fc3be53a",
      "nth": 1
     },
     {
@@ -10435,8 +10469,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "699fa8904d361e27368474e148d07ed7e4388fba9a173bd53cc39b4e98ffc6c2",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "a8296b7006ef3f5d01c5407a812f97e5a3e17eccbbdf22cd16ece357fc3be53a",
      "nth": 2
     },
     {
@@ -10444,8 +10478,8 @@
      "role": "country_risk_checklist_v1",
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
-     "schema": "1dc195c7183ec21d",
-     "messages": "699fa8904d361e27368474e148d07ed7e4388fba9a173bd53cc39b4e98ffc6c2",
+     "schema": "0153a9d4a6ccc42c",
+     "messages": "a8296b7006ef3f5d01c5407a812f97e5a3e17eccbbdf22cd16ece357fc3be53a",
      "nth": 3
     },
     {
@@ -10629,7 +10663,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "76a16e1095d1805ec94807328ba1ca1a9ac16a7afd7e384485d29f4b13cdbd75",
+         "sha256": "c5e08974d6b5fa93c49ae4822e6b5227c8371d7c92ba81cb67c54ffb0fb1e02a",
          "chars": 2976,
          "keys": [
           "articles",
@@ -10703,8 +10737,8 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "b2b68040bbf19eae7f12fcf4a239bbc2dbf0848b57aa98a2d189004b8180f5ff",
-         "chars": 7962,
+         "sha256": "41df05cafd7f69df13695d01f0a2e772a0e6c8da229f3ea4f77a70cd56d3ab33",
+         "chars": 8137,
          "keys": [
           "addon_version",
           "article_weights",
@@ -10744,7 +10778,7 @@
        "order_score": 38,
        "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
        "payload_tokens": 3897,
-       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "restricted_badge": null,
        "run_date": "2026-12-01",
        "score_12m": 23,
@@ -10827,8 +10861,8 @@
       "payload": {
        "calls": [
         {
-         "sha256": "a5ddc436173ebf0bbb771f28d20fa991925e02958783492e02840dba5d6f29f2",
-         "chars": 4615,
+         "sha256": "8b358c4aa2b28d1668310596ddfe88777911ce1809450c459e5d347caf5e8d0f",
+         "chars": 4628,
          "keys": [
           "answer",
           "counts",
@@ -10840,8 +10874,8 @@
          ]
         },
         {
-         "sha256": "50e9ce47c0f202f4c9b8fdf9fd57768bc053faae7240c74d5361d5be13253728",
-         "chars": 4615,
+         "sha256": "ef00ddd5ccf90f0210d8d0cfc32c11e273a27ac8ea269529ff77ffcd5bda6af4",
+         "chars": 4628,
          "keys": [
           "answer",
           "counts",
@@ -10853,8 +10887,8 @@
          ]
         },
         {
-         "sha256": "aa7ad0d39559872ce2bddd7cee444eb53d45e0a5aabb8c0f795aa16b81246a7d",
-         "chars": 4615,
+         "sha256": "c001c38485164a5ff4260973a12df40f107b5c445665d58a69432b81a36085af",
+         "chars": 4628,
          "keys": [
           "answer",
           "counts",
@@ -10966,7 +11000,7 @@
          ]
         }
        },
-       "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
        "request": {
         "dropped": [
          "temperature"

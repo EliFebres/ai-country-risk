@@ -4,7 +4,7 @@
  "run_date": "2026-11-08",
  "payload_file": "backend/benchmark/fixtures/step5e/payload_RU.json",
  "payload_sha256": "eec7f2784f07b06851cbb97fbe2da4f464de00ac6dd7a681ed454c8b345f9d45",
- "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+ "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
  "instrument": "production",
  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
  "scoring_model": "gpt-6-luna",
@@ -30,9 +30,9 @@
  "extended": true,
  "votes": {
   "F1": [
-   null,
-   null,
-   null,
+   2,
+   2,
+   2,
    null,
    null
   ],
@@ -45,16 +45,16 @@
   ],
   "F3": [
    0,
+   0,
    null,
-   1,
-   null,
-   null
+   0,
+   0
   ],
   "F4": [
    1,
    1,
    1,
-   null,
+   1,
    1
   ],
   "F5": [
@@ -65,10 +65,10 @@
    null
   ],
   "F6": [
+   2,
    null,
    null,
-   null,
-   null,
+   2,
    null
   ],
   "O1": [
@@ -86,38 +86,38 @@
    null
   ],
   "O3": [
+   2,
    null,
+   3,
+   2,
+   2
+  ],
+  "O4": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "O5": [
+   3,
+   3,
+   3,
+   3,
+   3
+  ],
+  "O6": [
+   3,
    null,
    null,
    null,
    3
   ],
-  "O4": [
-   null,
-   null,
-   null,
-   1,
-   null
-  ],
-  "O5": [
-   null,
-   null,
-   null,
-   null,
-   2
-  ],
-  "O6": [
-   null,
-   null,
-   null,
-   null,
-   null
-  ],
   "I1": [
    3,
    3,
    3,
-   3,
+   2,
    3
   ],
   "I2": [
@@ -145,10 +145,12 @@
  "answer": {
   "questions": {
    "F1": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": ""
+    "level": 2,
+    "evidence": [
+     "a17"
+    ],
+    "quote": "budget deficit that is expected to be roughly twice as large as anticipated",
+    "note": "The reported deficit is substantially worse than forecast, indicating meaningful fiscal stress."
    },
    "F2": {
     "level": null,
@@ -157,18 +159,20 @@
     "note": ""
    },
    "F3": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": ""
+    "level": 0,
+    "evidence": [
+     "a17"
+    ],
+    "quote": "the national currency has been strengthening against the dollar and euro",
+    "note": "The article describes a strengthening currency rather than acute currency pressure."
    },
    "F4": {
     "level": 1,
     "evidence": [
      "a1"
     ],
-    "quote": "Under a new regulation, investors who aren’t classified as professional buyers can start buying Bitcoin",
-    "note": "A new rule sets retail crypto investment conditions, but the article does not report arbitrary or materially burdensome business regulation."
+    "quote": "the knowledge test, a potentially long licensing process, and restrictions on moving coins to private wallets",
+    "note": "The newly regulated retail crypto market includes licensing and wallet-use constraints, a limited regulatory friction signal."
    },
    "F5": {
     "level": null,
@@ -195,22 +199,30 @@
     "note": ""
    },
    "O3": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": ""
+    "level": 2,
+    "evidence": [
+     "a3"
+    ],
+    "quote": "half of its staff journalists are on the wanted list",
+    "note": "Authorities have taken legal action against journalists and an outlet critical of the government, indicating pressure on expression and checks."
    },
    "O4": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": ""
+    "level": 1,
+    "evidence": [
+     "a16"
+    ],
+    "quote": "Farmers are protesting against the transit of grain",
+    "note": "Farmers are engaged in a protest over grain transit, showing ordinary political friction."
    },
    "O5": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": ""
+    "level": 3,
+    "evidence": [
+     "a12",
+     "a2",
+     "a7"
+    ],
+    "quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7",
+    "note": "Missile and drone strikes hit the capital and other regions, while officials report preparations for further attacks."
    },
    "O6": {
     "level": null,
@@ -221,10 +233,11 @@
    "I1": {
     "level": 3,
     "evidence": [
+     "a18",
      "a3"
     ],
     "quote": "A few days later, the Nobel prize-winning independent newspaper was forced to close, citing intolerable pressure from authorities.",
-    "note": "The article describes an independent outlet forced to close and journalists facing criminal cases and wanted listings, indicating a systematic press crackdown."
+    "note": "An independent newspaper closed under pressure and journalists face detention or legal action, showing a serious press-freedom crackdown."
    },
    "I2": {
     "level": null,
@@ -238,7 +251,7 @@
      "a3"
     ],
     "quote": "making it a crime for people in the country to speak with its journalists",
-    "note": "The article reports legal restrictions on communicating with a designated outlet, but not a broad shutdown or information blackout."
+    "note": "Legal restrictions criminalize contact with the outlet, constraining access to information."
    },
    "E1": {
     "level": null,
@@ -249,53 +262,59 @@
   },
   "conflict": {
    "scale": 3,
-   "theatre": "abroad",
+   "theatre": "home",
+   "facts": {
+    "party": true,
+    "deaths": 2,
+    "attacks": 1,
+    "outage_days": 1,
+    "outage_reach": "region",
+    "war": true
+   },
    "evidence": [
     "a12",
-    "a17",
+    "a15",
     "a2",
-    "a3",
-    "a5",
     "a7"
    ],
    "quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7",
-   "note": "The articles report an ongoing armed campaign against a neighbouring country, including repeated strikes and damage there; all reported conflict damage is abroad."
+   "note": "The country was struck by missiles and drones, with reported deaths, infrastructure damage and outages."
   },
   "investability": {
    "status": "restricted",
    "evidence": [
-    "a1",
+    "a10",
     "a4",
     "a9"
    ],
-   "quote": "The EU has added over 800 companies and their executives to its sanctions list",
-   "note": "Sanctions apply to named companies and executives, restricting foreign investment in at least some entities rather than broadly barring all securities investment or repatriation."
+   "quote": "despite sanctions against the firm",
+   "note": "The articles describe sanctions affecting a firm and broad sanctions targeting companies, but do not establish a blanket bar on foreign securities investment or repatriation."
   },
   "scheduled_events": [
    {
     "article_id": "a18",
     "date": "2026-12-12",
-    "event": "Detention period for the Japanese journalist expires",
+    "event": "Detention period for the Japanese journalist is due to expire.",
     "question": "I1",
     "direction": "unclear"
    }
   ],
   "condition_flags": {
-   "sovereign_stress": false,
+   "sovereign_stress": true,
    "capital_controls": false,
-   "armed_conflict_on_territory": false,
+   "armed_conflict_on_territory": true,
    "election_or_transition_underway": false,
    "press_freedom_deteriorating": true,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "- Reported fiscal projections point to a substantially larger-than-expected budget deficit.\n- The articles describe serious restrictions and pressure on independent journalism.\n- An ongoing armed conflict is reported through attacks on a neighbouring country; the reported damage is abroad.\n- Sanctions restrict foreign investment in some named companies, but the articles do not establish a general securities or capital-transfer ban.",
+  "bullet_summary": "Missile and drone strikes hit the capital and other regions, killing at least two people and damaging energy infrastructure, with power, heat and water disrupted. The reporting also describes a worse-than-expected budget deficit and sustained pressure on independent journalists, including the closure of an independent newspaper. The national currency was reported to be strengthening against the dollar and euro.",
   "merge": {
    "k": 5,
    "votes": {
     "F1": [
-     null,
-     null,
-     null,
+     2,
+     2,
+     2,
      null,
      null
     ],
@@ -308,16 +327,16 @@
     ],
     "F3": [
      0,
+     0,
      null,
-     1,
-     null,
-     null
+     0,
+     0
     ],
     "F4": [
      1,
      1,
      1,
-     null,
+     1,
      1
     ],
     "F5": [
@@ -328,10 +347,10 @@
      null
     ],
     "F6": [
+     2,
      null,
      null,
-     null,
-     null,
+     2,
      null
     ],
     "O1": [
@@ -349,38 +368,38 @@
      null
     ],
     "O3": [
+     2,
      null,
+     3,
+     2,
+     2
+    ],
+    "O4": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "O5": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "O6": [
+     3,
      null,
      null,
      null,
      3
     ],
-    "O4": [
-     null,
-     null,
-     null,
-     1,
-     null
-    ],
-    "O5": [
-     null,
-     null,
-     null,
-     null,
-     2
-    ],
-    "O6": [
-     null,
-     null,
-     null,
-     null,
-     null
-    ],
     "I1": [
      3,
      3,
      3,
-     3,
+     2,
      3
     ],
     "I2": [
@@ -409,23 +428,23 @@
     "conflict": [
      [
       3,
-      "abroad"
-     ],
-     [
-      1,
-      "abroad"
-     ],
-     [
-      1,
-      "abroad"
+      "home"
      ],
      [
       3,
-      "abroad"
+      "home"
      ],
      [
       3,
-      "abroad"
+      "home"
+     ],
+     [
+      3,
+      "home"
+     ],
+     [
+      3,
+      "home"
      ]
     ],
     "investability": [
@@ -442,10 +461,10 @@
   }
  },
  "scoring": {
-  "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
   "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
-  "addon_version": "8eec554efa50b6d81907d4ba58b00fbcb1e0188ccad608abae80d741c205c40a",
+  "addon_version": "c1921b7948d95731099c9bf428d7b801110d666dc1d1fb13a1021127d7a5e702",
   "constants": {
    "level_max": 4,
    "news_scale": 25,
@@ -475,6 +494,21 @@
      "1": 10,
      "2": 20,
      "3": 30
+    }
+   },
+   "conflict_cutoffs": {
+    "minor": {
+     "deaths": 1,
+     "outage_days": 3
+    },
+    "medium": {
+     "deaths": 25,
+     "attacks": 3,
+     "wide_outage_days": 7
+    },
+    "major": {
+     "deaths": 83,
+     "national_outage_days": 14
     }
    }
   },
@@ -608,10 +642,12 @@
   },
   "questions": {
    "F1": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": "",
+    "level": 2,
+    "evidence": [
+     "a17"
+    ],
+    "quote": "budget deficit that is expected to be roughly twice as large as anticipated",
+    "note": "The reported deficit is substantially worse than forecast, indicating meaningful fiscal stress.",
     "carried": false,
     "carried_from": null
    },
@@ -624,10 +660,12 @@
     "carried_from": null
    },
    "F3": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": "",
+    "level": 0,
+    "evidence": [
+     "a17"
+    ],
+    "quote": "the national currency has been strengthening against the dollar and euro",
+    "note": "The article describes a strengthening currency rather than acute currency pressure.",
     "carried": false,
     "carried_from": null
    },
@@ -636,8 +674,8 @@
     "evidence": [
      "a1"
     ],
-    "quote": "Under a new regulation, investors who aren’t classified as professional buyers can start buying Bitcoin",
-    "note": "A new rule sets retail crypto investment conditions, but the article does not report arbitrary or materially burdensome business regulation.",
+    "quote": "the knowledge test, a potentially long licensing process, and restrictions on moving coins to private wallets",
+    "note": "The newly regulated retail crypto market includes licensing and wallet-use constraints, a limited regulatory friction signal.",
     "carried": false,
     "carried_from": null
    },
@@ -674,26 +712,34 @@
     "carried_from": null
    },
    "O3": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": "",
+    "level": 2,
+    "evidence": [
+     "a3"
+    ],
+    "quote": "half of its staff journalists are on the wanted list",
+    "note": "Authorities have taken legal action against journalists and an outlet critical of the government, indicating pressure on expression and checks.",
     "carried": false,
     "carried_from": null
    },
    "O4": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": "",
+    "level": 1,
+    "evidence": [
+     "a16"
+    ],
+    "quote": "Farmers are protesting against the transit of grain",
+    "note": "Farmers are engaged in a protest over grain transit, showing ordinary political friction.",
     "carried": false,
     "carried_from": null
    },
    "O5": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": "",
+    "level": 3,
+    "evidence": [
+     "a12",
+     "a2",
+     "a7"
+    ],
+    "quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7",
+    "note": "Missile and drone strikes hit the capital and other regions, while officials report preparations for further attacks.",
     "carried": false,
     "carried_from": null
    },
@@ -708,10 +754,11 @@
    "I1": {
     "level": 3,
     "evidence": [
+     "a18",
      "a3"
     ],
     "quote": "A few days later, the Nobel prize-winning independent newspaper was forced to close, citing intolerable pressure from authorities.",
-    "note": "The article describes an independent outlet forced to close and journalists facing criminal cases and wanted listings, indicating a systematic press crackdown.",
+    "note": "An independent newspaper closed under pressure and journalists face detention or legal action, showing a serious press-freedom crackdown.",
     "carried": false,
     "carried_from": null
    },
@@ -729,7 +776,7 @@
      "a3"
     ],
     "quote": "making it a crime for people in the country to speak with its journalists",
-    "note": "The article reports legal restrictions on communicating with a designated outlet, but not a broad shutdown or information blackout.",
+    "note": "Legal restrictions criminalize contact with the outlet, constraining access to information.",
     "carried": false,
     "carried_from": null
    },
@@ -744,47 +791,47 @@
   },
   "news_scores": {
    "friction": {
-    "score": 41.58,
+    "score": 34.95,
     "levels": {
-     "F1": null,
+     "F1": 2,
      "F2": null,
-     "F3": null,
+     "F3": 0,
      "F4": 1,
      "F5": null,
      "F6": null
     },
     "items": {
-     "F1": 44.9,
+     "F1": 50,
      "F2": 44.9,
-     "F3": 44.9,
+     "F3": 0,
      "F4": 25,
      "F5": 44.9,
      "F6": 44.9
     },
-    "n_answered": 1,
-    "n_from_data": 5,
+    "n_answered": 3,
+    "n_from_data": 3,
     "n_questions": 6
    },
    "order": {
-    "score": 67.17,
+    "score": 58.59,
     "levels": {
      "O1": null,
      "O2": null,
-     "O3": null,
-     "O4": null,
-     "O5": null,
+     "O3": 2,
+     "O4": 1,
+     "O5": 3,
      "O6": null
     },
     "items": {
      "O1": 67.17,
      "O2": 67.17,
-     "O3": 67.17,
-     "O4": 67.17,
-     "O5": 67.17,
+     "O3": 50,
+     "O4": 25,
+     "O5": 75,
      "O6": 67.17
     },
-    "n_answered": 0,
-    "n_from_data": 6,
+    "n_answered": 3,
+    "n_from_data": 3,
     "n_questions": 6
    },
    "information": {
@@ -818,15 +865,15 @@
   },
   "ledgers": {
    "friction": {
-    "score": 43.24,
+    "score": 39.92,
     "data": 44.9,
-    "news": 41.58,
+    "news": 34.95,
     "mode": "both"
    },
    "order": {
-    "score": 67.17,
+    "score": 62.88,
     "data": 67.17,
-    "news": 67.17,
+    "news": 58.59,
     "mode": "both"
    },
    "information": {
@@ -843,8 +890,8 @@
    }
   },
   "composite": {
-   "score_12m": 57,
-   "raw": 57.264,
+   "score_12m": 54,
+   "raw": 54.22,
    "weights_used": {
     "friction": 0.4,
     "order": 0.4,
@@ -858,7 +905,7 @@
     {
      "article_id": "a18",
      "date": "2026-12-12",
-     "event": "Detention period for the Japanese journalist expires",
+     "event": "Detention period for the Japanese journalist is due to expire.",
      "question": "I1",
      "direction": "unclear"
     }
@@ -869,50 +916,56 @@
     {
      "article_id": "a18",
      "date": "2026-12-12",
-     "event": "Detention period for the Japanese journalist expires",
+     "event": "Detention period for the Japanese journalist is due to expire.",
      "question": "I1",
      "direction": "unclear",
      "step": 0
     }
    ],
-   "score_3m": 72
+   "score_3m": 84
   },
   "conflict": {
    "scale": 3,
-   "theatre": "abroad",
+   "theatre": "home",
+   "facts": {
+    "party": true,
+    "deaths": 2,
+    "attacks": 1,
+    "outage_days": 1,
+    "outage_reach": "region",
+    "war": true
+   },
    "evidence": [
     "a12",
-    "a17",
+    "a15",
     "a2",
-    "a3",
-    "a5",
     "a7"
    ],
    "quote": "Forces launched a massive overnight assault on the capital and surrounding areas on November 7",
-   "note": "The articles report an ongoing armed campaign against a neighbouring country, including repeated strikes and damage there; all reported conflict damage is abroad.",
+   "note": "The country was struck by missiles and drones, with reported deaths, infrastructure damage and outages.",
    "carried": false,
    "carried_from": null,
-   "points": 15,
-   "score_before": 57,
+   "points": 30,
+   "score_before": 54,
    "name": "major"
   },
   "investability": {
    "status": "restricted",
    "evidence": [
-    "a1",
+    "a10",
     "a4",
     "a9"
    ],
-   "quote": "The EU has added over 800 companies and their executives to its sanctions list",
-   "note": "Sanctions apply to named companies and executives, restricting foreign investment in at least some entities rather than broadly barring all securities investment or repatriation.",
+   "quote": "despite sanctions against the firm",
+   "note": "The articles describe sanctions affecting a firm and broad sanctions targeting companies, but do not establish a blanket bar on foreign securities investment or repatriation.",
    "carried": false,
    "carried_from": null
   },
-  "score_12m": 72,
-  "score_3m": 72,
+  "score_12m": 84,
+  "score_3m": 84,
   "ledger_ints": {
-   "friction": 43,
-   "order": 67,
+   "friction": 40,
+   "order": 63,
    "information": 66,
    "edge": 64
   },
@@ -926,13 +979,16 @@
    },
    {
     "id": "a2",
-    "weight": 0,
-    "questions": []
+    "weight": 3,
+    "questions": [
+     "O5"
+    ]
    },
    {
     "id": "a3",
-    "weight": 5,
+    "weight": 7,
     "questions": [
+     "O3",
      "I1",
      "I3"
     ]
@@ -954,8 +1010,10 @@
    },
    {
     "id": "a7",
-    "weight": 0,
-    "questions": []
+    "weight": 3,
+    "questions": [
+     "O5"
+    ]
    },
    {
     "id": "a8",
@@ -979,8 +1037,10 @@
    },
    {
     "id": "a12",
-    "weight": 0,
-    "questions": []
+    "weight": 3,
+    "questions": [
+     "O5"
+    ]
    },
    {
     "id": "a13",
@@ -999,18 +1059,25 @@
    },
    {
     "id": "a16",
-    "weight": 0,
-    "questions": []
+    "weight": 1,
+    "questions": [
+     "O4"
+    ]
    },
    {
     "id": "a17",
-    "weight": 0,
-    "questions": []
+    "weight": 2,
+    "questions": [
+     "F1",
+     "F3"
+    ]
    },
    {
     "id": "a18",
-    "weight": 0,
-    "questions": []
+    "weight": 3,
+    "questions": [
+     "I1"
+    ]
    },
    {
     "id": "a19",
@@ -1024,20 +1091,20 @@
    }
   ],
   "subscore_text": {
-   "friction": "friction 43 (both); data 45 from 4 indicator(s): FP.CPI.TOTL.ZG 8.7199 -> 24, GC.XPN.INTP.RV.ZS 2.3613 -> 1, GOV_WGI_RQ.EST -1.1954 -> 80, GOV_WGI_CC.EST -0.983 -> 75; news 42 from 1 answered of 6 (5 at the data level): F4=1.",
-   "order": "order 67 (both); data 67 from 3 indicator(s): GOV_WGI_PV.EST -0.9033 -> 60, GOV_WGI_RL.EST -1.1565 -> 79, GOV_WGI_GE.EST -0.5007 -> 63; news 67 from 0 answered of 6 (6 at the data level): .",
+   "friction": "friction 40 (both); data 45 from 4 indicator(s): FP.CPI.TOTL.ZG 8.7199 -> 24, GC.XPN.INTP.RV.ZS 2.3613 -> 1, GOV_WGI_RQ.EST -1.1954 -> 80, GOV_WGI_CC.EST -0.983 -> 75; news 35 from 3 answered of 6 (3 at the data level): F1=2, F3=0, F4=1.",
+   "order": "order 63 (both); data 67 from 3 indicator(s): GOV_WGI_PV.EST -0.9033 -> 60, GOV_WGI_RL.EST -1.1565 -> 79, GOV_WGI_GE.EST -0.5007 -> 63; news 59 from 3 answered of 6 (3 at the data level): O3=2, O4=1, O5=3.",
    "information": "information 66 (both); data 67 from 3 indicator(s): IQ.SPI.OVRL 81.5008 -> 17, RSF.PRESS.SCORE 23.15 -> 100, GOV_WGI_VA.EST -1.4402 -> 84; news 64 from 2 answered of 3 (1 at the data level): I1=3, I3=2.",
    "edge": "edge 64 (both); data 64 from 2 indicator(s): BX.KLT.DINV.WD.GD.ZS 0.8953 -> 82, SE.XPD.TOTL.GD.ZS 4.1645 -> 46; news 64 from 0 answered of 1 (1 at the data level): ."
   },
   "condition_flags": {
-   "sovereign_stress": false,
+   "sovereign_stress": true,
    "capital_controls": false,
-   "armed_conflict_on_territory": false,
+   "armed_conflict_on_territory": true,
    "election_or_transition_underway": false,
    "press_freedom_deteriorating": true,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "- Reported fiscal projections point to a substantially larger-than-expected budget deficit.\n- The articles describe serious restrictions and pressure on independent journalism.\n- An ongoing armed conflict is reported through attacks on a neighbouring country; the reported damage is abroad.\n- Sanctions restrict foreign investment in some named companies, but the articles do not establish a general securities or capital-transfer ban.",
+  "bullet_summary": "Missile and drone strikes hit the capital and other regions, killing at least two people and damaging energy infrastructure, with power, heat and water disrupted. The reporting also describes a worse-than-expected budget deficit and sustained pressure on independent journalists, including the closure of an independent newspaper. The national currency was reported to be strengthening against the dollar and euro.",
   "validation": {},
   "carry": {
    "ran": false,
@@ -1050,9 +1117,9 @@
    "k": 5,
    "votes": {
     "F1": [
-     null,
-     null,
-     null,
+     2,
+     2,
+     2,
      null,
      null
     ],
@@ -1065,16 +1132,16 @@
     ],
     "F3": [
      0,
+     0,
      null,
-     1,
-     null,
-     null
+     0,
+     0
     ],
     "F4": [
      1,
      1,
      1,
-     null,
+     1,
      1
     ],
     "F5": [
@@ -1085,10 +1152,10 @@
      null
     ],
     "F6": [
+     2,
      null,
      null,
-     null,
-     null,
+     2,
      null
     ],
     "O1": [
@@ -1106,38 +1173,38 @@
      null
     ],
     "O3": [
+     2,
      null,
+     3,
+     2,
+     2
+    ],
+    "O4": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "O5": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "O6": [
+     3,
      null,
      null,
      null,
      3
     ],
-    "O4": [
-     null,
-     null,
-     null,
-     1,
-     null
-    ],
-    "O5": [
-     null,
-     null,
-     null,
-     null,
-     2
-    ],
-    "O6": [
-     null,
-     null,
-     null,
-     null,
-     null
-    ],
     "I1": [
      3,
      3,
      3,
-     3,
+     2,
      3
     ],
     "I2": [
@@ -1166,23 +1233,23 @@
     "conflict": [
      [
       3,
-      "abroad"
-     ],
-     [
-      1,
-      "abroad"
-     ],
-     [
-      1,
-      "abroad"
+      "home"
      ],
      [
       3,
-      "abroad"
+      "home"
      ],
      [
       3,
-      "abroad"
+      "home"
+     ],
+     [
+      3,
+      "home"
+     ],
+     [
+      3,
+      "home"
      ]
     ],
     "investability": [
@@ -1199,10 +1266,10 @@
   }
  },
  "all_merges_score_12m": [
-  72,
-  72,
-  72,
-  72,
-  70
+  84,
+  84,
+  84,
+  85,
+  87
  ]
 }

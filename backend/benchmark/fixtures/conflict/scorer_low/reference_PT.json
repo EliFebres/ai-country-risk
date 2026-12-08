@@ -4,7 +4,7 @@
  "run_date": "2026-11-08",
  "payload_file": "backend/benchmark/fixtures/step5e/payload_PT.json",
  "payload_sha256": "b04a3ac5966f53edad386c1089551ef87e4b113d90ecfc0f82dfdfeb99a54233",
- "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+ "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
  "instrument": "production",
  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
  "scoring_model": "gpt-6-luna",
@@ -32,7 +32,7 @@
   "F1": [
    1,
    1,
-   1,
+   null,
    1,
    1
   ],
@@ -101,7 +101,7 @@
   ],
   "O5": [
    null,
-   1,
+   null,
    null,
    null,
    null
@@ -135,10 +135,10 @@
    null
   ],
   "E1": [
+   1,
    null,
    0,
-   1,
-   0,
+   null,
    null
   ]
  },
@@ -147,11 +147,10 @@
    "F1": {
     "level": 1,
     "evidence": [
-     "a1",
      "a5"
     ],
-    "quote": "The country ranks 33rd overall in the 2026 International Tax Index, with a score of 59.6, unchanged from 2025.",
-    "note": "The tax ranking is unchanged, while the article reports tax-rate changes rather than a fiscal crisis or abrupt new measures."
+    "quote": "Improvements have been made to personal and corporate tax regimes, including a reduction in the corporate tax rate",
+    "note": "The tax index reports tax-regime changes, including corporate tax reductions, as routine policy changes."
    },
    "F2": {
     "level": null,
@@ -171,7 +170,7 @@
      "a2"
     ],
     "quote": "uncertainty surrounding residency and nationality rules could discourage investors.",
-    "note": "Fund managers describe uncertainty in residency and nationality rules as a concern for investor confidence."
+    "note": "Fund managers warn that uncertainty in residency and nationality rules could weigh on investor confidence."
    },
    "F5": {
     "level": null,
@@ -210,8 +209,8 @@
      "a10",
      "a6"
     ],
-    "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis after police cleared tent camps and arrested 55 people.",
-    "note": "Housing protests have continued for weeks, with arrests and tent camps, and a student march of several thousand is planned."
+    "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
+    "note": "The articles describe sustained housing protests, arrests, tent camps and a further student march planned for November 18."
    },
    "O5": {
     "level": null,
@@ -244,17 +243,16 @@
     "note": ""
    },
    "E1": {
-    "level": 0,
-    "evidence": [
-     "a2"
-    ],
-    "quote": "helping channel international capital into companies, healthcare, energy and industry",
-    "note": "The article describes substantial international investment flowing into businesses and expanding fund activity."
+    "level": null,
+    "evidence": [],
+    "quote": "",
+    "note": ""
    }
   },
   "conflict": {
    "scale": null,
    "theatre": null,
+   "facts": null,
    "evidence": [],
    "quote": "",
    "note": ""
@@ -269,15 +267,8 @@
    {
     "article_id": "a1",
     "date": "2026-11-18",
-    "event": "Student march expected to draw several thousand participants in protest over housing costs and education funding.",
+    "event": "A student march to protest housing costs and education funding cuts is planned.",
     "question": "O4",
-    "direction": "up"
-   },
-   {
-    "article_id": "a1",
-    "date": "2026-11-18",
-    "event": "Lawmakers are scheduled to vote on the 2027 budget during the protest.",
-    "question": "F1",
     "direction": "unclear"
    }
   ],
@@ -289,14 +280,14 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "- Sustained housing-related protests, arrests and planned demonstrations indicate meaningful civil-unrest stress.\n- Tax information points to routine changes, and investor-focused reporting identifies some regulatory uncertainty.\n- No evidence in these articles establishes currency, sovereign-debt, conflict, press-freedom or official-data stress.",
+  "bullet_summary": "The articles describe sustained protests over housing, including arrests and tent camps, and a student march planned for November 18. Fund managers report international capital flowing into businesses, while warning that uncertainty around residency and nationality rules could weaken investor confidence.",
   "merge": {
    "k": 5,
    "votes": {
     "F1": [
      1,
      1,
-     1,
+     null,
      1,
      1
     ],
@@ -365,7 +356,7 @@
     ],
     "O5": [
      null,
-     1,
+     null,
      null,
      null,
      null
@@ -399,10 +390,10 @@
      null
     ],
     "E1": [
+     1,
      null,
      0,
-     1,
-     0,
+     null,
      null
     ]
    },
@@ -428,10 +419,10 @@
   }
  },
  "scoring": {
-  "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
   "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
-  "addon_version": "8eec554efa50b6d81907d4ba58b00fbcb1e0188ccad608abae80d741c205c40a",
+  "addon_version": "c1921b7948d95731099c9bf428d7b801110d666dc1d1fb13a1021127d7a5e702",
   "constants": {
    "level_max": 4,
    "news_scale": 25,
@@ -461,6 +452,21 @@
      "1": 10,
      "2": 20,
      "3": 30
+    }
+   },
+   "conflict_cutoffs": {
+    "minor": {
+     "deaths": 1,
+     "outage_days": 3
+    },
+    "medium": {
+     "deaths": 25,
+     "attacks": 3,
+     "wide_outage_days": 7
+    },
+    "major": {
+     "deaths": 83,
+     "national_outage_days": 14
     }
    }
   },
@@ -605,11 +611,10 @@
    "F1": {
     "level": 1,
     "evidence": [
-     "a1",
      "a5"
     ],
-    "quote": "The country ranks 33rd overall in the 2026 International Tax Index, with a score of 59.6, unchanged from 2025.",
-    "note": "The tax ranking is unchanged, while the article reports tax-rate changes rather than a fiscal crisis or abrupt new measures.",
+    "quote": "Improvements have been made to personal and corporate tax regimes, including a reduction in the corporate tax rate",
+    "note": "The tax index reports tax-regime changes, including corporate tax reductions, as routine policy changes.",
     "carried": false,
     "carried_from": null
    },
@@ -635,7 +640,7 @@
      "a2"
     ],
     "quote": "uncertainty surrounding residency and nationality rules could discourage investors.",
-    "note": "Fund managers describe uncertainty in residency and nationality rules as a concern for investor confidence.",
+    "note": "Fund managers warn that uncertainty in residency and nationality rules could weigh on investor confidence.",
     "carried": false,
     "carried_from": null
    },
@@ -686,8 +691,8 @@
      "a10",
      "a6"
     ],
-    "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis after police cleared tent camps and arrested 55 people.",
-    "note": "Housing protests have continued for weeks, with arrests and tent camps, and a student march of several thousand is planned.",
+    "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
+    "note": "The articles describe sustained housing protests, arrests, tent camps and a further student march planned for November 18.",
     "carried": false,
     "carried_from": null
    },
@@ -732,12 +737,10 @@
     "carried_from": null
    },
    "E1": {
-    "level": 0,
-    "evidence": [
-     "a2"
-    ],
-    "quote": "helping channel international capital into companies, healthcare, energy and industry",
-    "note": "The article describes substantial international investment flowing into businesses and expanding fund activity.",
+    "level": null,
+    "evidence": [],
+    "quote": "",
+    "note": "",
     "carried": false,
     "carried_from": null
    }
@@ -804,15 +807,15 @@
     "n_questions": 3
    },
    "edge": {
-    "score": 0.0,
+    "score": 29.37,
     "levels": {
-     "E1": 0
+     "E1": null
     },
     "items": {
-     "E1": 0
+     "E1": 29.37
     },
-    "n_answered": 1,
-    "n_from_data": 0,
+    "n_answered": 0,
+    "n_from_data": 1,
     "n_questions": 1
    }
   },
@@ -836,9 +839,9 @@
     "mode": "both"
    },
    "edge": {
-    "score": 14.69,
+    "score": 29.37,
     "data": 29.37,
-    "news": 0.0,
+    "news": 29.37,
     "mode": "both"
    }
   },
@@ -858,43 +861,29 @@
     {
      "article_id": "a1",
      "date": "2026-11-18",
-     "event": "Student march expected to draw several thousand participants in protest over housing costs and education funding.",
+     "event": "A student march to protest housing costs and education funding cuts is planned.",
      "question": "O4",
-     "direction": "up"
-    },
-    {
-     "article_id": "a1",
-     "date": "2026-11-18",
-     "event": "Lawmakers are scheduled to vote on the 2027 budget during the protest.",
-     "question": "F1",
      "direction": "unclear"
     }
    ],
-   "delta": 3,
-   "sum": 3,
+   "delta": 0,
+   "sum": 0,
    "per_event": [
     {
      "article_id": "a1",
      "date": "2026-11-18",
-     "event": "Student march expected to draw several thousand participants in protest over housing costs and education funding.",
+     "event": "A student march to protest housing costs and education funding cuts is planned.",
      "question": "O4",
-     "direction": "up",
-     "step": 3
-    },
-    {
-     "article_id": "a1",
-     "date": "2026-11-18",
-     "event": "Lawmakers are scheduled to vote on the 2027 budget during the protest.",
-     "question": "F1",
      "direction": "unclear",
      "step": 0
     }
    ],
-   "score_3m": 22
+   "score_3m": 19
   },
   "conflict": {
    "scale": null,
    "theatre": null,
+   "facts": null,
    "evidence": [],
    "quote": "",
    "note": "",
@@ -913,19 +902,18 @@
    "carried_from": null
   },
   "score_12m": 19,
-  "score_3m": 22,
+  "score_3m": 19,
   "ledger_ints": {
    "friction": 21,
    "order": 26,
    "information": 3,
-   "edge": 15
+   "edge": 29
   },
   "article_weights": [
    {
     "id": "a1",
-    "weight": 3,
+    "weight": 2,
     "questions": [
-     "F1",
      "O4"
     ]
    },
@@ -933,8 +921,7 @@
     "id": "a2",
     "weight": 1,
     "questions": [
-     "F4",
-     "E1"
+     "F4"
     ]
    },
    {
@@ -998,7 +985,7 @@
    "friction": "friction 21 (both); data 20 from 4 indicator(s): FP.CPI.TOTL.ZG 2.336 -> 0, GC.XPN.INTP.RV.ZS 5.4069 -> 12, GOV_WGI_RQ.EST 0.5608 -> 36, GOV_WGI_CC.EST 0.7725 -> 31; news 21 from 2 answered of 6 (4 at the data level): F1=1, F4=1.",
    "order": "order 26 (both); data 24 from 3 indicator(s): GOV_WGI_PV.EST 0.5369 -> 24, GOV_WGI_RL.EST 1.0722 -> 23, GOV_WGI_GE.EST 1.0219 -> 24; news 28 from 1 answered of 6 (5 at the data level): O4=2.",
    "information": "information 3 (both); data 3 from 3 indicator(s): IQ.SPI.OVRL 90.7079 -> 0, RSF.PRESS.SCORE 83.71 -> 2, GOV_WGI_VA.EST 1.2716 -> 7; news 3 from 0 answered of 3 (3 at the data level): .",
-   "edge": "edge 15 (both); data 29 from 3 indicator(s): BX.KLT.DINV.WD.GD.ZS 4.2997 -> 14, SE.XPD.TOTL.GD.ZS 4.5516 -> 36, OECD.PISA.MEAN 477.62 -> 38; news 0 from 1 answered of 1 (0 at the data level): E1=0."
+   "edge": "edge 29 (both); data 29 from 3 indicator(s): BX.KLT.DINV.WD.GD.ZS 4.2997 -> 14, SE.XPD.TOTL.GD.ZS 4.5516 -> 36, OECD.PISA.MEAN 477.62 -> 38; news 29 from 0 answered of 1 (1 at the data level): ."
   },
   "condition_flags": {
    "sovereign_stress": false,
@@ -1008,7 +995,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "- Sustained housing-related protests, arrests and planned demonstrations indicate meaningful civil-unrest stress.\n- Tax information points to routine changes, and investor-focused reporting identifies some regulatory uncertainty.\n- No evidence in these articles establishes currency, sovereign-debt, conflict, press-freedom or official-data stress.",
+  "bullet_summary": "The articles describe sustained protests over housing, including arrests and tent camps, and a student march planned for November 18. Fund managers report international capital flowing into businesses, while warning that uncertainty around residency and nationality rules could weaken investor confidence.",
   "validation": {},
   "carry": {
    "ran": false,
@@ -1023,7 +1010,7 @@
     "F1": [
      1,
      1,
-     1,
+     null,
      1,
      1
     ],
@@ -1092,7 +1079,7 @@
     ],
     "O5": [
      null,
-     1,
+     null,
      null,
      null,
      null
@@ -1126,10 +1113,10 @@
      null
     ],
     "E1": [
+     1,
      null,
      0,
-     1,
-     0,
+     null,
      null
     ]
    },

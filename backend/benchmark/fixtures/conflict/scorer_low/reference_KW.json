@@ -4,7 +4,7 @@
  "run_date": "2026-11-08",
  "payload_file": "backend/benchmark/fixtures/step5e/payload_KW.json",
  "payload_sha256": "1321a8513eae17c8fd308bbbe440adf7aa79ce9f3d972120258614f7360ba56d",
- "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+ "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
  "instrument": "production",
  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
  "scoring_model": "gpt-6-luna",
@@ -33,14 +33,14 @@
    null,
    null,
    null,
-   null,
+   1,
    null
   ],
   "F2": [
+   null,
+   null,
+   null,
    1,
-   null,
-   null,
-   null,
    null
   ],
   "F3": [
@@ -101,7 +101,7 @@
   ],
   "O5": [
    2,
-   2,
+   1,
    2,
    null,
    2
@@ -137,8 +137,8 @@
   "E1": [
    1,
    1,
-   null,
    1,
+   0,
    1
   ]
  },
@@ -207,10 +207,11 @@
    "O5": {
     "level": 2,
     "evidence": [
-     "a10"
+     "a10",
+     "a13"
     ],
     "quote": "The Travel Advisory for the country was updated to reflect the threat of increased Iranian-supported Houthi regional aggression.",
-    "note": "The advisory identifies a regional security threat but reports no attack or military incident on the country's territory."
+    "note": "The advisory cites a threat of increased regional aggression, but describes no attack on the country."
    },
    "O6": {
     "level": null,
@@ -239,15 +240,18 @@
    "E1": {
     "level": 1,
     "evidence": [
+     "a2",
+     "a3",
      "a6"
     ],
     "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
-    "note": "Reported direct investment inflows rose, indicating ordinary investment activity rather than weakening or exits."
+    "note": "Reported investment inflows and approved investment initiatives indicate ongoing investment activity, without evidence of a broad decline."
    }
   },
   "conflict": {
    "scale": null,
    "theatre": null,
+   "facts": null,
    "evidence": [],
    "quote": "",
    "note": ""
@@ -267,7 +271,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "The articles provide little evidence about current fiscal, institutional, information, or investment-market risks. Regional inflation is reported as slightly higher, and a travel advisory refers to increased regional aggression; no attack on the country's territory is reported. Direct investment inflows are reported to have risen.",
+  "bullet_summary": "Investment inflows were reported for fiscal year 2025/2026, alongside government plans to develop economic zones and heritage properties for investment. A travel advisory cited a threat of increased regional aggression, while officials reviewed emergency preparedness and supplies.",
   "merge": {
    "k": 5,
    "votes": {
@@ -275,14 +279,14 @@
      null,
      null,
      null,
-     null,
+     1,
      null
     ],
     "F2": [
+     null,
+     null,
+     null,
      1,
-     null,
-     null,
-     null,
      null
     ],
     "F3": [
@@ -343,7 +347,7 @@
     ],
     "O5": [
      2,
-     2,
+     1,
      2,
      null,
      2
@@ -379,8 +383,8 @@
     "E1": [
      1,
      1,
-     null,
      1,
+     0,
      1
     ]
    },
@@ -406,10 +410,10 @@
   }
  },
  "scoring": {
-  "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
   "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
-  "addon_version": "8eec554efa50b6d81907d4ba58b00fbcb1e0188ccad608abae80d741c205c40a",
+  "addon_version": "c1921b7948d95731099c9bf428d7b801110d666dc1d1fb13a1021127d7a5e702",
   "constants": {
    "level_max": 4,
    "news_scale": 25,
@@ -439,6 +443,21 @@
      "1": 10,
      "2": 20,
      "3": 30
+    }
+   },
+   "conflict_cutoffs": {
+    "minor": {
+     "deaths": 1,
+     "outage_days": 3
+    },
+    "medium": {
+     "deaths": 25,
+     "attacks": 3,
+     "wide_outage_days": 7
+    },
+    "major": {
+     "deaths": 83,
+     "national_outage_days": 14
     }
    }
   },
@@ -644,10 +663,11 @@
    "O5": {
     "level": 2,
     "evidence": [
-     "a10"
+     "a10",
+     "a13"
     ],
     "quote": "The Travel Advisory for the country was updated to reflect the threat of increased Iranian-supported Houthi regional aggression.",
-    "note": "The advisory identifies a regional security threat but reports no attack or military incident on the country's territory.",
+    "note": "The advisory cites a threat of increased regional aggression, but describes no attack on the country.",
     "carried": false,
     "carried_from": null
    },
@@ -686,10 +706,12 @@
    "E1": {
     "level": 1,
     "evidence": [
+     "a2",
+     "a3",
      "a6"
     ],
     "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
-    "note": "Reported direct investment inflows rose, indicating ordinary investment activity rather than weakening or exits.",
+    "note": "Reported investment inflows and approved investment initiatives indicate ongoing investment activity, without evidence of a broad decline.",
     "carried": false,
     "carried_from": null
    }
@@ -815,6 +837,7 @@
   "conflict": {
    "scale": null,
    "theatre": null,
+   "facts": null,
    "evidence": [],
    "quote": "",
    "note": "",
@@ -848,13 +871,17 @@
    },
    {
     "id": "a2",
-    "weight": 0,
-    "questions": []
+    "weight": 1,
+    "questions": [
+     "E1"
+    ]
    },
    {
     "id": "a3",
-    "weight": 0,
-    "questions": []
+    "weight": 1,
+    "questions": [
+     "E1"
+    ]
    },
    {
     "id": "a4",
@@ -907,8 +934,10 @@
    },
    {
     "id": "a13",
-    "weight": 0,
-    "questions": []
+    "weight": 2,
+    "questions": [
+     "O5"
+    ]
    },
    {
     "id": "a14",
@@ -940,7 +969,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "The articles provide little evidence about current fiscal, institutional, information, or investment-market risks. Regional inflation is reported as slightly higher, and a travel advisory refers to increased regional aggression; no attack on the country's territory is reported. Direct investment inflows are reported to have risen.",
+  "bullet_summary": "Investment inflows were reported for fiscal year 2025/2026, alongside government plans to develop economic zones and heritage properties for investment. A travel advisory cited a threat of increased regional aggression, while officials reviewed emergency preparedness and supplies.",
   "validation": {},
   "carry": {
    "ran": false,
@@ -956,14 +985,14 @@
      null,
      null,
      null,
-     null,
+     1,
      null
     ],
     "F2": [
+     null,
+     null,
+     null,
      1,
-     null,
-     null,
-     null,
      null
     ],
     "F3": [
@@ -1024,7 +1053,7 @@
     ],
     "O5": [
      2,
-     2,
+     1,
      2,
      null,
      2
@@ -1060,8 +1089,8 @@
     "E1": [
      1,
      1,
-     null,
      1,
+     0,
      1
     ]
    },

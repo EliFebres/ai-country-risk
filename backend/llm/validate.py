@@ -457,7 +457,7 @@ def empty_addon(name: str) -> dict[str, Any]:
     Returns:
         The null reading, in the shape `_check_addons` writes.
     """
-    values = {"scale": None, "theatre": None} if name == "conflict" else {"status": None}
+    values = {"scale": None, "theatre": None, "facts": None} if name == "conflict" else {"status": None}
     return {**values, "evidence": [], "quote": "", "note": ""}
 
 
@@ -474,13 +474,16 @@ def _check_addons(answer: dict[str, Any], cleaned: dict[str, Any], violations: l
             continue
 
         field = f"{name}.{instrument.ADDON_VALUE_FIELD[name]}"
-        value = _parse_addon_value(name, row, field, violations)
+        facts = _parse_conflict_facts(row, violations) if name == "conflict" else None
+        value = instrument.conflict_scale(facts) if facts is not None else _parse_addon_value(name, row, field, violations)
+        # A country said to be a party must show where the articles say so, even when nothing reaches a cutoff.
+        claimed = value is not None or bool(facts and facts["party"])
         evidence = _clean_evidence(name, row.get("evidence"), violations, counts, known)
         quote = row.get("quote")
         quote = quote.strip() if isinstance(quote, str) else ""
 
         problem = None
-        if value is not None:
+        if claimed:
             if not evidence:
                 problem = "no evidence"
             elif texts is not None and not quote_found(quote, [texts.get(aid, "") for aid in evidence]):
@@ -492,29 +495,48 @@ def _check_addons(answer: dict[str, Any], cleaned: dict[str, Any], violations: l
                                "raw": quote if problem == "quote not found" else value})
             counts["addons_nulled"] += 1
             value = None
+            facts = None if facts is None else {**facts, "party": None}
 
         reading = empty_addon(name)
         reading.update({"evidence": evidence, "quote": quote,
                         "note": (row.get("note") or "").strip() if isinstance(row.get("note"), str) else ""})
         if name == "conflict":
             reading["scale"] = value
+            reading["facts"] = facts
             reading["theatre"] = _parse_theatre(value, row.get("theatre"), violations)
         else:
             reading["status"] = value
         cleaned[name] = reading
 
 
+def _parse_conflict_facts(row: dict[str, Any], violations: list[dict[str, Any]]) -> dict[str, Any]:
+    """Return the conflict facts the scorer reported, each read as nothing when it is malformed (recording why)."""
+    party = row.get("party")
+    if party is not None and not isinstance(party, bool):
+        violations.append({"field": "conflict.party", "problem": "not true, false or null", "raw": party})
+        party = None
+    facts: dict[str, Any] = {"party": party}
+    for key in ("deaths", "attacks", "outage_days"):
+        raw = row.get(key)
+        if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+            violations.append({"field": f"conflict.{key}", "problem": "not a count", "raw": raw})
+            raw = 0
+        facts[key] = raw if party else 0
+    reach = row.get("outage_reach")
+    if reach is not None and reach not in instrument.CONFLICT_OUTAGE_REACHES:
+        violations.append({"field": "conflict.outage_reach", "problem": "unknown reach", "raw": reach})
+        reach = None
+    facts["outage_reach"] = reach if party and facts["outage_days"] else None
+    facts["war"] = bool(party) and row.get("war") is True
+    return facts
+
+
 def _parse_addon_value(name: str, row: dict[str, Any], field: str,
                        violations: list[dict[str, Any]]) -> Any:
-    """Return the reading's value if it is one the instrument defines, else None (recording why)."""
+    """Return the investability status if it is one the instrument defines, else None (recording why)."""
     raw = row.get(instrument.ADDON_VALUE_FIELD[name])
     if raw is None:
         return None
-    if name == "conflict":
-        if isinstance(raw, bool) or not isinstance(raw, int) or not 0 <= raw <= instrument.CONFLICT_SCALE_MAX:
-            violations.append({"field": field, "problem": "out of range", "raw": raw})
-            return None
-        return raw
     if raw not in instrument.INVESTABILITY_STATUSES:
         violations.append({"field": field, "problem": "unknown status", "raw": raw})
         return None

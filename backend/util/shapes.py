@@ -479,7 +479,8 @@ class QuestionAnswer(TypedDict):
 class ConflictReading(TypedDict):
     """The conflict reading: its size, where it is fought, and the evidence. Built by
     `validate.validate` and the merges; `combine.combine` adds the carry fields and the points."""
-    scale: int | None                   # 0 none .. 3 major; None when the articles say nothing
+    scale: int | None                   # 0 none .. 3 major, cut from `facts`; None when there is no reading
+    facts: NotRequired[dict[str, Any] | None]  # party, deaths, attacks, outage_days, outage_reach, war
     theatre: str | None                 # "abroad" or "home"; None without a conflict
     evidence: list[str]
     quote: str

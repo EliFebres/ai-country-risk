@@ -533,6 +533,7 @@ def _merge_addons(answers: Sequence[ModelAnswer], *, need: int, final: bool,
             reading["note"] = winners[0].get("note") or ""
             if name == "conflict":
                 reading["scale"] = rank
+                reading["facts"] = winners[0].get("facts")
                 if rank:
                     # Every call that read a conflict votes on where it is, whatever size it gave it.
                     theatres = Counter(r.get("theatre") for r, v in zip(rows, ranks)

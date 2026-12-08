@@ -21,10 +21,21 @@ TEXTS = {"a1": "Heavy fighting continued across the eastern front as both armies
 DATA = {"data_scores": {"friction": 40.0, "order": 40.0, "information": 40.0, "edge": 40.0}}
 
 
+#: The facts that put a conflict at each size, as the model would report them.
+FACTS_FOR_SCALE: dict[Any, dict[str, Any]] = {
+    None: {"party": None, "deaths": 0, "attacks": 0, "outage_days": 0, "outage_reach": None, "war": False},
+    0: {"party": False, "deaths": 0, "attacks": 0, "outage_days": 0, "outage_reach": None, "war": False},
+    1: {"party": True, "deaths": 1, "attacks": 1, "outage_days": 0, "outage_reach": None, "war": False},
+    2: {"party": True, "deaths": 25, "attacks": 1, "outage_days": 0, "outage_reach": None, "war": False},
+    3: {"party": True, "deaths": 25, "attacks": 1, "outage_days": 0, "outage_reach": None, "war": True},
+}
+
+
 def _conflict(scale: Any = None, theatre: Any = None, *, evidence: Any = ("a1",),
-         quote: str = "Heavy fighting continued across the eastern front") -> dict[str, Any]:
-    """A raw conflict reading as the model writes it."""
-    return {"evidence": list(evidence), "quote": quote, "note": "fighting", "scale": scale, "theatre": theatre}
+         quote: str = "Heavy fighting continued across the eastern front", **facts: Any) -> dict[str, Any]:
+    """A raw conflict reading as the model writes it: the facts that give `scale`, with any of them overridden."""
+    return {"evidence": list(evidence), "quote": quote, "note": "fighting", **FACTS_FOR_SCALE[scale], **facts,
+            "theatre": theatre}
 
 
 def _investability(status: Any = None, *, evidence: Any = ("a1",),
@@ -157,9 +168,9 @@ def test_no_conflict_has_no_theatre() -> None:
 
 
 def test_an_unknown_value_is_nulled() -> None:
-    got = _checked(_conflict(7, "home"), _investability("closed"))
+    got = _checked(_conflict(3, "home", party="yes"), _investability("closed"))
     assert got["answer"]["conflict"]["scale"] is None and got["answer"]["investability"]["status"] is None
-    assert {v["problem"] for v in got.violations} == {"out of range", "unknown status"}
+    assert {v["problem"] for v in got.violations} == {"not true, false or null", "unknown status"}
 
 
 def test_an_answer_without_the_readings_is_a_violation_only_when_they_were_asked() -> None:
@@ -276,3 +287,50 @@ def test_conflict_and_investability_each_have_a_search() -> None:
     assert set(queries) == set(retrieval.THEMES) and len(retrieval.THEMES) == 8
     assert "conflict" in queries["conflict"] and "invasion" in queries["conflict"] and '"Atlantis"' in queries["conflict"]
     assert "sanctions" in queries["investability"] and '"foreign investors"' in queries["investability"]
+
+
+# --- The cutoffs -----------------------------------------------------------------
+
+
+def _facts(**given: Any) -> dict[str, Any]:
+    return {"party": True, "deaths": 0, "attacks": 0, "outage_days": 0, "outage_reach": None, "war": False, **given}
+
+
+@pytest.mark.parametrize("facts, scale", [
+    (_facts(party=None, deaths=500, war=True), None),      # the articles say nothing: no size whatever else is written
+    (_facts(party=False, deaths=500), 0),                  # not a party: none
+    (_facts(), None),                                      # a party, nothing reaches a cutoff: no reading, so one may be carried
+    (_facts(attacks=2), None),                             # two damaging attacks with no deaths are below medium and are not minor
+    (_facts(outage_days=2, outage_reach="nation"), None),
+    (_facts(deaths=1), 1), (_facts(deaths=24), 1),
+    (_facts(outage_days=3, outage_reach="site"), 1),
+    (_facts(outage_days=90, outage_reach="site"), 1),      # one plant out for months is still one plant
+    (_facts(outage_days=6, outage_reach="region"), 1),
+    (_facts(deaths=25), 2), (_facts(deaths=82), 2),
+    (_facts(attacks=3), 2),
+    (_facts(outage_days=7, outage_reach="region"), 2),
+    (_facts(outage_days=13, outage_reach="nation"), 2),
+    (_facts(deaths=83), 3),
+    (_facts(war=True), 3),
+    (_facts(outage_days=14, outage_reach="nation"), 3),
+])
+def test_the_size_comes_from_the_reported_facts_by_fixed_cutoffs(facts: dict[str, Any], scale: Any) -> None:
+    assert instrument.conflict_scale(facts) == scale
+
+
+def test_the_validated_reading_keeps_the_facts_beside_the_size() -> None:
+    reading = _checked(_conflict(1, "home", outage_days=4, outage_reach="site"))["answer"]["conflict"]
+    assert reading["scale"] == 1 and reading["theatre"] == "home"
+    assert reading["facts"] == {"party": True, "deaths": 1, "attacks": 1, "outage_days": 4, "outage_reach": "site", "war": False}
+
+
+def test_a_malformed_count_is_read_as_zero_and_recorded() -> None:
+    result = _checked(_conflict(2, "home", deaths="many", attacks=-1))
+    assert result["answer"]["conflict"]["scale"] is None
+    assert {v["field"] for v in result["violations"]} >= {"conflict.deaths", "conflict.attacks"}
+
+
+def test_a_party_claim_without_a_found_quote_is_dropped_even_below_the_cutoffs() -> None:
+    result = _checked(_conflict(1, "home", deaths=0, quote="words that are in no article at all"))
+    assert result["answer"]["conflict"]["facts"]["party"] is None
+    assert any(v["field"] == "conflict.scale" and v["problem"] == "quote not found" for v in result["violations"])

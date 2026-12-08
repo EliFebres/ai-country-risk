@@ -790,7 +790,8 @@ def _answer(**over: Any) -> dict[str, Any]:
         **{qid: {"evidence": [], "quote": "", "note": "", "level": None} for qid in instrument.QUESTION_IDS},
         "F6": {"evidence": ["a1"], "quote": "the agency cut the sovereign rating", "note": "downgrade", "level": 2},
         "O3": {"evidence": ["a1"], "quote": "the court's ruling was contested by ministers", "note": "courts contested", "level": 1},
-        "conflict": {"evidence": [], "quote": "", "note": "", "scale": None, "theatre": None},
+        "conflict": {"evidence": [], "quote": "", "note": "", "party": None, "deaths": 0, "attacks": 0,
+                     "outage_days": 0, "outage_reach": None, "war": False, "theatre": None},
         "investability": {"evidence": [], "quote": "", "note": "", "status": None},
         "scheduled_events": [{
             "article_id": "a1", "date": (dt.date(2026, 9, 27) + dt.timedelta(days=30)).isoformat(),

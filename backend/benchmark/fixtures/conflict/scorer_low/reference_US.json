@@ -4,7 +4,7 @@
  "run_date": "2026-11-08",
  "payload_file": "backend/benchmark/fixtures/step5e/payload_US.json",
  "payload_sha256": "42cc89f1adefd1a3bd804b20b22248fdd134c700e40229e7fd5d8a0e1f41b2ca",
- "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+ "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
  "instrument": "production",
  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
  "scoring_model": "gpt-6-luna",
@@ -26,93 +26,73 @@
  "seed": 42,
  "mode": "masked",
  "merge_rule": "3 unanimous, else plurality over 5, ties to 7 (combine.run_scoring)",
- "k": 7,
+ "k": 5,
  "extended": true,
  "votes": {
   "F1": [
    1,
-   2,
-   null,
+   1,
    1,
    2,
-   2,
-   null
+   1
   ],
   "F2": [
    1,
    1,
    1,
    1,
-   1,
-   null,
-   null
+   1
   ],
   "F3": [
-   null,
-   null,
    0,
    0,
-   null,
    0,
-   null
+   1,
+   0
   ],
   "F4": [
    1,
    1,
-   null,
    1,
-   0,
-   0,
-   null
+   1,
+   1
   ],
   "F5": [
-   null,
-   2,
-   null,
-   null,
-   2,
-   null,
-   null
-  ],
-  "F6": [
-   null,
-   null,
+   1,
    null,
    1,
    null,
+   1
+  ],
+  "F6": [
+   1,
+   null,
+   1,
    null,
    null
   ],
   "O1": [
    1,
-   0,
    1,
-   null,
-   null,
-   null,
+   1,
+   0,
    1
   ],
   "O2": [
-   1,
    0,
    0,
    0,
-   1,
    0,
    0
   ],
   "O3": [
-   null,
    0,
    0,
    0,
    0,
-   0,
-   0
+   1
   ],
   "O4": [
-   null,
-   null,
    null,
    null,
    null,
@@ -120,26 +100,20 @@
    null
   ],
   "O5": [
-   null,
-   null,
-   null,
    2,
    null,
+   2,
    2,
    null
   ],
   "O6": [
    null,
    null,
+   0,
    null,
-   null,
-   null,
-   null,
-   null
+   0
   ],
   "I1": [
-   null,
-   null,
    null,
    null,
    null,
@@ -151,8 +125,6 @@
    null,
    null,
    null,
-   null,
-   null,
    null
   ],
   "I3": [
@@ -160,13 +132,9 @@
    null,
    null,
    null,
-   null,
-   null,
    null
   ],
   "E1": [
-   1,
-   1,
    0,
    0,
    0,
@@ -177,13 +145,12 @@
  "answer": {
   "questions": {
    "F1": {
-    "level": 2,
+    "level": 1,
     "evidence": [
-     "a3",
      "a6"
     ],
-    "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed to the 44% increase",
-    "note": "A major defense-budget increase faces opposition control of both chambers, while the government has also unveiled a budget with significant spending and tax incentives."
+    "quote": "budget includes significant spending and tax incentives to boost investment and economic growth",
+    "note": "The government unveiled a major budget package with spending and tax incentives."
    },
    "F2": {
     "level": 1,
@@ -193,15 +160,15 @@
      "a20"
     ],
     "quote": "3.6% increase in PCE-deflator from a year earlier",
-    "note": "The reported inflation figure and concern about inflationary pressures indicate some price stress, but do not show double-digit or very high inflation."
+    "note": "Reported consumer inflation and expectations indicate price pressure, but the articles do not establish persistently high or double-digit inflation."
    },
    "F3": {
     "level": 0,
     "evidence": [
      "a20"
     ],
-    "quote": "The strength of the local currency may be influenced by rising oil prices and economic stability",
-    "note": "The article describes currency strength, not depreciation or restrictions on conversion or capital movement."
+    "quote": "The strength of the local currency may be influenced by rising oil prices",
+    "note": "The article describes currency strength rather than acute currency stress."
    },
    "F4": {
     "level": 1,
@@ -209,13 +176,15 @@
      "a2"
     ],
     "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
-    "note": "The case describes an unusual government action against a researcher, followed by a court ruling against it and dismissal of the charges."
+    "note": "A judge found improper enforcement in an individual case, and the charges were dismissed."
    },
    "F5": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": ""
+    "level": 1,
+    "evidence": [
+     "a19"
+    ],
+    "quote": "an agenda for the new Congress that aims to address corruption in government",
+    "note": "The article describes proposed anti-corruption measures, not a reported senior-official scandal or disabled oversight body."
    },
    "F6": {
     "level": null,
@@ -229,7 +198,7 @@
      "a3"
     ],
     "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday",
-    "note": "The election changes legislative control and creates ordinary political opposition to the head of government's proposal, with no reported government crisis."
+    "note": "The election shifted legislative control, with no reported government crisis."
    },
    "O2": {
     "level": 0,
@@ -239,7 +208,7 @@
      "a3"
     ],
     "quote": "there were no reports of disruption or interference this year",
-    "note": "The midterm election took place, and the article reports no disruption or interference."
+    "note": "The midterm elections took place and officials reported no disruption or interference."
    },
    "O3": {
     "level": 0,
@@ -247,7 +216,7 @@
      "a2"
     ],
     "quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
-    "note": "The article describes a judge ruling on the case and dismissing the charges, showing a functioning judicial check in that matter."
+    "note": "A federal judge exercised authority over a prosecution and dismissed the charges."
    },
    "O4": {
     "level": null,
@@ -256,10 +225,14 @@
     "note": ""
    },
    "O5": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": ""
+    "level": 2,
+    "evidence": [
+     "a5",
+     "a7",
+     "a8"
+    ],
+    "quote": "The military launched new defensive strikes against Iran's air defense systems",
+    "note": "The articles describe military strikes on Iran and airspace restrictions amid regional military operations."
    },
    "O6": {
     "level": null,
@@ -288,22 +261,30 @@
    "E1": {
     "level": 0,
     "evidence": [
+     "a13",
      "a20"
     ],
-    "quote": "There has been a significant inflow of capital into the equity market, driven by enthusiasm for AI, leading to a rise in foreign holdings of equities.",
-    "note": "The article reports rising foreign equity holdings and strong investment growth, indicating investment activity is expanding."
+    "quote": "There has been a significant inflow of capital into the equity market",
+    "note": "The article reports capital inflows, rising business investment, and an investment-incentive program."
    }
   },
   "conflict": {
-   "scale": 1,
+   "scale": 3,
    "theatre": "abroad",
+   "facts": {
+    "party": true,
+    "deaths": 0,
+    "attacks": 0,
+    "outage_days": 0,
+    "outage_reach": null,
+    "war": true
+   },
    "evidence": [
-    "a3",
     "a5",
     "a8"
    ],
    "quote": "The military launched new defensive strikes against Iran's air defense systems",
-   "note": "The articles describe ongoing military action against Iran, but report no domestic damage or losses to the country's people or forces."
+   "note": "The articles describe the country's military striking Iran and efforts to disrupt Iranian military supply routes; the reported fighting is abroad."
   },
   "investability": {
    "status": null,
@@ -328,94 +309,74 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "- The articles show a newly announced budget and some inflation pressure, but no reported sovereign financing crisis.\n- The midterm result shifts control of Congress; the election coverage reports no disruption or interference.\n- Military operations described are against Iran and abroad; no domestic conflict damage is reported.\n- The articles do not establish normal foreign-investor repatriation or report material press, data-access, or audit problems.",
+  "bullet_summary": "The midterms shifted control of both congressional chambers, and officials reported no disruption or interference during the election. The government unveiled a budget with substantial spending and tax incentives, while the articles also describe military strikes on Iran and related regional security measures. Reported inflation remains above expectations, while capital inflows and business investment are described as strong.",
   "merge": {
-   "k": 7,
+   "k": 5,
    "votes": {
     "F1": [
      1,
-     2,
-     null,
+     1,
      1,
      2,
-     2,
-     null
+     1
     ],
     "F2": [
      1,
      1,
      1,
      1,
-     1,
-     null,
-     null
+     1
     ],
     "F3": [
-     null,
-     null,
      0,
      0,
-     null,
      0,
-     null
+     1,
+     0
     ],
     "F4": [
      1,
      1,
-     null,
      1,
-     0,
-     0,
-     null
+     1,
+     1
     ],
     "F5": [
-     null,
-     2,
-     null,
-     null,
-     2,
-     null,
-     null
-    ],
-    "F6": [
-     null,
-     null,
+     1,
      null,
      1,
      null,
+     1
+    ],
+    "F6": [
+     1,
+     null,
+     1,
      null,
      null
     ],
     "O1": [
      1,
-     0,
      1,
-     null,
-     null,
-     null,
+     1,
+     0,
      1
     ],
     "O2": [
-     1,
      0,
      0,
      0,
-     1,
      0,
      0
     ],
     "O3": [
-     null,
      0,
      0,
      0,
      0,
-     0,
-     0
+     1
     ],
     "O4": [
-     null,
-     null,
      null,
      null,
      null,
@@ -423,26 +384,20 @@
      null
     ],
     "O5": [
-     null,
-     null,
-     null,
      2,
      null,
+     2,
      2,
      null
     ],
     "O6": [
      null,
      null,
+     0,
      null,
-     null,
-     null,
-     null,
-     null
+     0
     ],
     "I1": [
-     null,
-     null,
      null,
      null,
      null,
@@ -454,8 +409,6 @@
      null,
      null,
      null,
-     null,
-     null,
      null
     ],
     "I3": [
@@ -463,13 +416,9 @@
      null,
      null,
      null,
-     null,
-     null,
      null
     ],
     "E1": [
-     1,
-     1,
      0,
      0,
      0,
@@ -480,37 +429,27 @@
    "addon_votes": {
     "conflict": [
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
-      "abroad"
-     ],
-     [
-      1,
-      "abroad"
-     ],
-     [
-      1,
+      3,
       "abroad"
      ]
     ],
     "investability": [
-     null,
-     null,
      null,
      null,
      null,
@@ -524,10 +463,10 @@
   }
  },
  "scoring": {
-  "prompt_version": "54bebba8ae744dee87525d5c603c34d5d5ada5c2b35c091c46750a2a27379406",
+  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
   "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
-  "addon_version": "8eec554efa50b6d81907d4ba58b00fbcb1e0188ccad608abae80d741c205c40a",
+  "addon_version": "c1921b7948d95731099c9bf428d7b801110d666dc1d1fb13a1021127d7a5e702",
   "constants": {
    "level_max": 4,
    "news_scale": 25,
@@ -557,6 +496,21 @@
      "1": 10,
      "2": 20,
      "3": 30
+    }
+   },
+   "conflict_cutoffs": {
+    "minor": {
+     "deaths": 1,
+     "outage_days": 3
+    },
+    "medium": {
+     "deaths": 25,
+     "attacks": 3,
+     "wide_outage_days": 7
+    },
+    "major": {
+     "deaths": 83,
+     "national_outage_days": 14
     }
    }
   },
@@ -699,13 +653,12 @@
   },
   "questions": {
    "F1": {
-    "level": 2,
+    "level": 1,
     "evidence": [
-     "a3",
      "a6"
     ],
-    "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday, was already largely opposed to the 44% increase",
-    "note": "A major defense-budget increase faces opposition control of both chambers, while the government has also unveiled a budget with significant spending and tax incentives.",
+    "quote": "budget includes significant spending and tax incentives to boost investment and economic growth",
+    "note": "The government unveiled a major budget package with spending and tax incentives.",
     "carried": false,
     "carried_from": null
    },
@@ -717,7 +670,7 @@
      "a20"
     ],
     "quote": "3.6% increase in PCE-deflator from a year earlier",
-    "note": "The reported inflation figure and concern about inflationary pressures indicate some price stress, but do not show double-digit or very high inflation.",
+    "note": "Reported consumer inflation and expectations indicate price pressure, but the articles do not establish persistently high or double-digit inflation.",
     "carried": false,
     "carried_from": null
    },
@@ -726,8 +679,8 @@
     "evidence": [
      "a20"
     ],
-    "quote": "The strength of the local currency may be influenced by rising oil prices and economic stability",
-    "note": "The article describes currency strength, not depreciation or restrictions on conversion or capital movement.",
+    "quote": "The strength of the local currency may be influenced by rising oil prices",
+    "note": "The article describes currency strength rather than acute currency stress.",
     "carried": false,
     "carried_from": null
    },
@@ -737,15 +690,17 @@
      "a2"
     ],
     "quote": "a federal judge ruled a customs officer improperly canceled the scientist's visa",
-    "note": "The case describes an unusual government action against a researcher, followed by a court ruling against it and dismissal of the charges.",
+    "note": "A judge found improper enforcement in an individual case, and the charges were dismissed.",
     "carried": false,
     "carried_from": null
    },
    "F5": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": "",
+    "level": 1,
+    "evidence": [
+     "a19"
+    ],
+    "quote": "an agenda for the new Congress that aims to address corruption in government",
+    "note": "The article describes proposed anti-corruption measures, not a reported senior-official scandal or disabled oversight body.",
     "carried": false,
     "carried_from": null
    },
@@ -763,7 +718,7 @@
      "a3"
     ],
     "quote": "The opposition, which won solid majorities of both chambers of Congress on Tuesday",
-    "note": "The election changes legislative control and creates ordinary political opposition to the head of government's proposal, with no reported government crisis.",
+    "note": "The election shifted legislative control, with no reported government crisis.",
     "carried": false,
     "carried_from": null
    },
@@ -775,7 +730,7 @@
      "a3"
     ],
     "quote": "there were no reports of disruption or interference this year",
-    "note": "The midterm election took place, and the article reports no disruption or interference.",
+    "note": "The midterm elections took place and officials reported no disruption or interference.",
     "carried": false,
     "carried_from": null
    },
@@ -785,7 +740,7 @@
      "a2"
     ],
     "quote": "A federal judge on Wednesday granted a request by prosecutors to dismiss those charges",
-    "note": "The article describes a judge ruling on the case and dismissing the charges, showing a functioning judicial check in that matter.",
+    "note": "A federal judge exercised authority over a prosecution and dismissed the charges.",
     "carried": false,
     "carried_from": null
    },
@@ -798,10 +753,14 @@
     "carried_from": null
    },
    "O5": {
-    "level": null,
-    "evidence": [],
-    "quote": "",
-    "note": "",
+    "level": 2,
+    "evidence": [
+     "a5",
+     "a7",
+     "a8"
+    ],
+    "quote": "The military launched new defensive strikes against Iran's air defense systems",
+    "note": "The articles describe military strikes on Iran and airspace restrictions amid regional military operations.",
     "carried": false,
     "carried_from": null
    },
@@ -840,45 +799,46 @@
    "E1": {
     "level": 0,
     "evidence": [
+     "a13",
      "a20"
     ],
-    "quote": "There has been a significant inflow of capital into the equity market, driven by enthusiasm for AI, leading to a rise in foreign holdings of equities.",
-    "note": "The article reports rising foreign equity holdings and strong investment growth, indicating investment activity is expanding.",
+    "quote": "There has been a significant inflow of capital into the equity market",
+    "note": "The article reports capital inflows, rising business investment, and an investment-incentive program.",
     "carried": false,
     "carried_from": null
    }
   },
   "news_scores": {
    "friction": {
-    "score": 26.54,
+    "score": 21.61,
     "levels": {
-     "F1": 2,
+     "F1": 1,
      "F2": 1,
      "F3": 0,
      "F4": 1,
-     "F5": null,
+     "F5": 1,
      "F6": null
     },
     "items": {
-     "F1": 50,
+     "F1": 25,
      "F2": 25,
      "F3": 0,
      "F4": 25,
-     "F5": 29.63,
+     "F5": 25,
      "F6": 29.63
     },
-    "n_answered": 4,
-    "n_from_data": 2,
+    "n_answered": 5,
+    "n_from_data": 1,
     "n_questions": 6
    },
    "order": {
-    "score": 18.51,
+    "score": 22.06,
     "levels": {
      "O1": 1,
      "O2": 0,
      "O3": 0,
      "O4": null,
-     "O5": null,
+     "O5": 2,
      "O6": null
     },
     "items": {
@@ -886,11 +846,11 @@
      "O2": 0,
      "O3": 0,
      "O4": 28.69,
-     "O5": 28.69,
+     "O5": 50,
      "O6": 28.69
     },
-    "n_answered": 3,
-    "n_from_data": 3,
+    "n_answered": 4,
+    "n_from_data": 2,
     "n_questions": 6
    },
    "information": {
@@ -924,15 +884,15 @@
   },
   "ledgers": {
    "friction": {
-    "score": 28.09,
+    "score": 25.62,
     "data": 29.63,
-    "news": 26.54,
+    "news": 21.61,
     "mode": "both"
    },
    "order": {
-    "score": 23.6,
+    "score": 25.38,
     "data": 28.69,
-    "news": 18.51,
+    "news": 22.06,
     "mode": "both"
    },
    "information": {
@@ -950,7 +910,7 @@
   },
   "composite": {
    "score_12m": 25,
-   "raw": 24.792,
+   "raw": 24.516,
    "weights_used": {
     "friction": 0.4,
     "order": 0.4,
@@ -981,23 +941,30 @@
      "step": -3
     }
    ],
-   "score_3m": 27
+   "score_3m": 37
   },
   "conflict": {
-   "scale": 1,
+   "scale": 3,
    "theatre": "abroad",
+   "facts": {
+    "party": true,
+    "deaths": 0,
+    "attacks": 0,
+    "outage_days": 0,
+    "outage_reach": null,
+    "war": true
+   },
    "evidence": [
-    "a3",
     "a5",
     "a8"
    ],
    "quote": "The military launched new defensive strikes against Iran's air defense systems",
-   "note": "The articles describe ongoing military action against Iran, but report no domestic damage or losses to the country's people or forces.",
+   "note": "The articles describe the country's military striking Iran and efforts to disrupt Iranian military supply routes; the reported fighting is abroad.",
    "carried": false,
    "carried_from": null,
-   "points": 5,
+   "points": 15,
    "score_before": 25,
-   "name": "minor"
+   "name": "major"
   },
   "investability": {
    "status": null,
@@ -1007,11 +974,11 @@
    "carried": false,
    "carried_from": null
   },
-  "score_12m": 30,
-  "score_3m": 27,
+  "score_12m": 40,
+  "score_3m": 37,
   "ledger_ints": {
-   "friction": 28,
-   "order": 24,
+   "friction": 26,
+   "order": 25,
    "information": 21,
    "edge": 19
   },
@@ -1031,9 +998,8 @@
    },
    {
     "id": "a3",
-    "weight": 3,
+    "weight": 1,
     "questions": [
-     "F1",
      "O1",
      "O2"
     ]
@@ -1045,25 +1011,31 @@
    },
    {
     "id": "a5",
-    "weight": 0,
-    "questions": []
+    "weight": 2,
+    "questions": [
+     "O5"
+    ]
    },
    {
     "id": "a6",
-    "weight": 2,
+    "weight": 1,
     "questions": [
      "F1"
     ]
    },
    {
     "id": "a7",
-    "weight": 0,
-    "questions": []
+    "weight": 2,
+    "questions": [
+     "O5"
+    ]
    },
    {
     "id": "a8",
-    "weight": 0,
-    "questions": []
+    "weight": 2,
+    "questions": [
+     "O5"
+    ]
    },
    {
     "id": "a9",
@@ -1092,7 +1064,9 @@
    {
     "id": "a13",
     "weight": 0,
-    "questions": []
+    "questions": [
+     "E1"
+    ]
    },
    {
     "id": "a14",
@@ -1125,8 +1099,10 @@
    },
    {
     "id": "a19",
-    "weight": 0,
-    "questions": []
+    "weight": 1,
+    "questions": [
+     "F5"
+    ]
    },
    {
     "id": "a20",
@@ -1139,8 +1115,8 @@
    }
   ],
   "subscore_text": {
-   "friction": "friction 28 (both); data 30 from 4 indicator(s): FP.CPI.TOTL.ZG 2.9495 -> 0, GC.XPN.INTP.RV.ZS 20.2909 -> 65, GOV_WGI_RQ.EST 1.006 -> 25, GOV_WGI_CC.EST 0.8652 -> 28; news 27 from 4 answered of 6 (2 at the data level): F1=2, F2=1, F3=0, F4=1.",
-   "order": "order 24 (both); data 29 from 3 indicator(s): GOV_WGI_PV.EST -0.0951 -> 40, GOV_WGI_RL.EST 0.9618 -> 26, GOV_WGI_GE.EST 1.191 -> 20; news 19 from 3 answered of 6 (3 at the data level): O1=1, O2=0, O3=0.",
+   "friction": "friction 26 (both); data 30 from 4 indicator(s): FP.CPI.TOTL.ZG 2.9495 -> 0, GC.XPN.INTP.RV.ZS 20.2909 -> 65, GOV_WGI_RQ.EST 1.006 -> 25, GOV_WGI_CC.EST 0.8652 -> 28; news 22 from 5 answered of 6 (1 at the data level): F1=1, F2=1, F3=0, F4=1, F5=1.",
+   "order": "order 25 (both); data 29 from 3 indicator(s): GOV_WGI_PV.EST -0.0951 -> 40, GOV_WGI_RL.EST 0.9618 -> 26, GOV_WGI_GE.EST 1.191 -> 20; news 22 from 4 answered of 6 (2 at the data level): O1=1, O2=0, O3=0, O5=2.",
    "information": "information 21 (both); data 21 from 3 indicator(s): IQ.SPI.OVRL 90.0588 -> 0, RSF.PRESS.SCORE 62.61 -> 37, GOV_WGI_VA.EST 0.6448 -> 24; news 21 from 0 answered of 3 (3 at the data level): .",
    "edge": "edge 19 (both); data 39 from 3 indicator(s): BX.KLT.DINV.WD.GD.ZS 1.3017 -> 74, SE.XPD.TOTL.GD.ZS 5.4204 -> 14, OECD.PISA.MEAN 489.41 -> 28; news 0 from 1 answered of 1 (0 at the data level): E1=0."
   },
@@ -1152,7 +1128,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "- The articles show a newly announced budget and some inflation pressure, but no reported sovereign financing crisis.\n- The midterm result shifts control of Congress; the election coverage reports no disruption or interference.\n- Military operations described are against Iran and abroad; no domestic conflict damage is reported.\n- The articles do not establish normal foreign-investor repatriation or report material press, data-access, or audit problems.",
+  "bullet_summary": "The midterms shifted control of both congressional chambers, and officials reported no disruption or interference during the election. The government unveiled a budget with substantial spending and tax incentives, while the articles also describe military strikes on Iran and related regional security measures. Reported inflation remains above expectations, while capital inflows and business investment are described as strong.",
   "validation": {},
   "carry": {
    "ran": false,
@@ -1162,92 +1138,72 @@
   },
   "carry_log": [],
   "merge": {
-   "k": 7,
+   "k": 5,
    "votes": {
     "F1": [
      1,
-     2,
-     null,
+     1,
      1,
      2,
-     2,
-     null
+     1
     ],
     "F2": [
      1,
      1,
      1,
      1,
-     1,
-     null,
-     null
+     1
     ],
     "F3": [
-     null,
-     null,
      0,
      0,
-     null,
      0,
-     null
+     1,
+     0
     ],
     "F4": [
      1,
      1,
-     null,
      1,
-     0,
-     0,
-     null
+     1,
+     1
     ],
     "F5": [
-     null,
-     2,
-     null,
-     null,
-     2,
-     null,
-     null
-    ],
-    "F6": [
-     null,
-     null,
+     1,
      null,
      1,
      null,
+     1
+    ],
+    "F6": [
+     1,
+     null,
+     1,
      null,
      null
     ],
     "O1": [
      1,
-     0,
      1,
-     null,
-     null,
-     null,
+     1,
+     0,
      1
     ],
     "O2": [
-     1,
      0,
      0,
      0,
-     1,
      0,
      0
     ],
     "O3": [
-     null,
      0,
      0,
      0,
      0,
-     0,
-     0
+     1
     ],
     "O4": [
-     null,
-     null,
      null,
      null,
      null,
@@ -1255,26 +1211,20 @@
      null
     ],
     "O5": [
-     null,
-     null,
-     null,
      2,
      null,
+     2,
      2,
      null
     ],
     "O6": [
      null,
      null,
+     0,
      null,
-     null,
-     null,
-     null,
-     null
+     0
     ],
     "I1": [
-     null,
-     null,
      null,
      null,
      null,
@@ -1286,8 +1236,6 @@
      null,
      null,
      null,
-     null,
-     null,
      null
     ],
     "I3": [
@@ -1295,13 +1243,9 @@
      null,
      null,
      null,
-     null,
-     null,
      null
     ],
     "E1": [
-     1,
-     1,
      0,
      0,
      0,
@@ -1312,37 +1256,27 @@
    "addon_votes": {
     "conflict": [
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
+      3,
       "abroad"
      ],
      [
-      1,
-      "abroad"
-     ],
-     [
-      1,
-      "abroad"
-     ],
-     [
-      1,
+      3,
       "abroad"
      ]
     ],
     "investability": [
-     null,
-     null,
      null,
      null,
      null,
@@ -1356,10 +1290,10 @@
   }
  },
  "all_merges_score_12m": [
-  30,
-  29,
-  30,
-  31,
-  30
+  40,
+  39,
+  39,
+  40,
+  40
  ]
 }
