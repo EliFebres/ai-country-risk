@@ -211,6 +211,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               <WorldPanel
                 world={snapshot.world}
                 countries={snapshot.countries}
+                details={snapshot.details}
                 runDate={snapshot.run_date}
                 weeks={snapshot.weeks}
                 selected={selected}

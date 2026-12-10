@@ -22,6 +22,28 @@
   transition: opacity var(--d-category-row) linear calc(var(--at) + var(--i) * var(--stagger-row));
 }
 
+/* A row that opens something is a button; reset it to the plain row. */
+.button {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Hover: a tint around the row, without moving it. */
+.button:hover,
+.button:focus-visible {
+  background-color: var(--row-hover);
+  box-shadow: 0 0 0 3px var(--row-hover);
+  outline: none;
+}
+
 .name {
   display: flex;
   align-items: center;

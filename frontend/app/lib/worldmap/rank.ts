@@ -1,5 +1,8 @@
 import { MONTHS } from './format';
-import type { CountryDetail } from './types';
+import type { Category, CountryDetail } from './types';
+
+/** Category levels run from 0 to this. */
+const MAX_LEVEL = 4;
 
 /** A period as the gauges write it (`2025`, `SEP 2026`) as a number that orders it; null for anything else. */
 function periodOrder(period: string): number | null {
@@ -20,33 +23,26 @@ export function periodSpan(rows: { as_of: string | null }[]): string | null {
   return first === last ? first : `${first} – ${last}`;
 }
 
-/** One country's row in an indicator ranking. */
-export type GaugeRank = {
+/** One country's row in a ranking. */
+export type RankRow = {
   iso2: string;
   name: string;
   /** The preformatted reading, for example `2.2%`; null when the country has none. */
   value: string | null;
-  /** The indicator's risk score, 0..1; null when the country has none. */
+  /** The reading as a 0..1 risk, what the ranking orders by; null when the country has none. */
   progress: number | null;
+  /** The period the reading is from, when it has one of its own. */
   as_of: string | null;
-  /** 1 = lowest risk; countries with the same score share a rank. Null when the country has no reading. */
+  /** 1 = lowest risk; countries with the same risk share a rank. Null when the country has no reading. */
   rank: number | null;
 };
 
-/** Every country's reading of one gauge (by its place in the gauge row), lowest risk first.
- *  Ties are ordered by name and share a rank; countries with no reading come last, unranked. */
-export function rankGauge(details: Record<string, CountryDetail>, index: number): GaugeRank[] {
-  const rows = Object.values(details).map((detail): GaugeRank => {
-    const gauge = detail.gauges[index];
-    return {
-      iso2: detail.iso2,
-      name: detail.name,
-      value: gauge?.value ?? null,
-      progress: gauge?.progress ?? null,
-      as_of: gauge?.as_of ?? null,
-      rank: null,
-    };
-  });
+type Reading = Pick<RankRow, 'value' | 'progress' | 'as_of'>;
+
+/** Every country's reading, lowest risk first. Ties are ordered by name and share a rank;
+ *  countries with no reading come last, unranked. */
+function rank(details: Record<string, CountryDetail>, read: (detail: CountryDetail) => Reading): RankRow[] {
+  const rows = Object.values(details).map((detail): RankRow => ({ iso2: detail.iso2, name: detail.name, ...read(detail), rank: null }));
   rows.sort((a, b) => {
     if (a.progress === null || b.progress === null) {
       if (a.progress !== b.progress) return a.progress === null ? 1 : -1;
@@ -61,4 +57,21 @@ export function rankGauge(details: Record<string, CountryDetail>, index: number)
     row.rank = above && above.progress === row.progress ? above.rank : i + 1;
   });
   return rows;
+}
+
+/** Every country's reading of one gauge (by its place in the gauge row), lowest risk first. */
+export function rankGauge(details: Record<string, CountryDetail>, index: number): RankRow[] {
+  return rank(details, (detail) => {
+    const gauge = detail.gauges[index];
+    return { value: gauge?.value ?? null, progress: gauge?.progress ?? null, as_of: gauge?.as_of ?? null };
+  });
+}
+
+/** Every country's level in one category, lowest first. The level is written to two decimals,
+ *  which is exact: a level is a whole score out of 100, divided by 25. */
+export function rankCategory(details: Record<string, CountryDetail>, category: Category): RankRow[] {
+  return rank(details, (detail) => {
+    const level = detail.categories[category] ?? null;
+    return { value: level === null ? null : level.toFixed(2), progress: level === null ? null : level / MAX_LEVEL, as_of: null };
+  });
 }

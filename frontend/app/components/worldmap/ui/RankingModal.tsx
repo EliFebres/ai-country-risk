@@ -1,33 +1,31 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { MISSING } from '@/app/lib/worldmap/format';
-import { periodSpan, rankGauge } from '@/app/lib/worldmap/rank';
+import type { RankRow } from '@/app/lib/worldmap/rank';
 import { colorForRisk } from '@/app/lib/worldmap/tokens';
-import type { CountryDetail } from '@/app/lib/worldmap/types';
-import { Modal } from '../ui/Modal';
-import styles from './GaugeRanking.module.css';
+import { Modal } from './Modal';
+import styles from './RankingModal.module.css';
 
-type GaugeRankingProps = {
+type RankingModalProps = {
   open: boolean;
   onClose: () => void;
-  /** The gauge's place in the gauge row. */
-  index: number;
-  /** The indicator's name, the modal's heading. */
+  /** What is ranked, the modal's heading. */
   title: string;
-  /** Every rated country's details. */
-  details: Record<string, CountryDetail>;
-  /** The country the sidebar shows; its row is marked. */
-  selected: string;
+  /** A note under the heading. */
+  meta: string;
+  /** Every country, already in order. */
+  rows: RankRow[];
+  /** `indicator`: the reading, its risk score and its period. `level`: the reading alone, beside its band color. */
+  columns: 'indicator' | 'level';
+  /** The selected country; its row is marked. Null when none. */
+  selected: string | null;
   onSelect: (iso2: string) => void;
 };
 
-/** A modal table of every country's reading of one indicator, lowest risk first.
+/** A modal table of every country's reading of one thing, lowest risk first.
  *  A row selects its country and closes the modal. */
-export function GaugeRanking({ open, onClose, index, title, details, selected, onSelect }: GaugeRankingProps) {
-  const rows = useMemo(() => rankGauge(details, index), [details, index]);
-  const ranked = rows.filter((row) => row.rank !== null).length;
-  const span = useMemo(() => periodSpan(rows), [rows]);
+export function RankingModal({ open, onClose, title, meta, rows, columns, selected, onSelect }: RankingModalProps) {
   const current = useRef<HTMLTableRowElement | null>(null);
 
   // Bring the selected country's row to the middle of the modal's own scroll area.
@@ -41,28 +39,38 @@ export function GaugeRanking({ open, onClose, index, title, details, selected, o
     const scale = box.height / scroller.offsetHeight || 1;
     const offset = (row.getBoundingClientRect().top - box.top) / scale + scroller.scrollTop;
     scroller.scrollTop = offset - scroller.clientHeight / 2 + row.offsetHeight / 2;
-  }, [open, index]);
+  }, [open, rows]);
 
   const pick = (iso2: string) => {
     onSelect(iso2);
     onClose();
   };
+  const banded = (progress: number | null, text: string | number | null) =>
+    progress === null || text === null ? (
+      MISSING
+    ) : (
+      <span className={styles.risk} style={{ '--band': colorForRisk(progress) } as CSSProperties}>
+        <span className={styles.dot} />
+        {text}
+      </span>
+    );
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title={title}
-      meta={`BEST TO WORST // ${ranked} COUNTRIES${span === null ? '' : ` // DATA AS OF ${span}`}`}
-    >
+    <Modal open={open} onClose={onClose} title={title} meta={meta}>
       <table className={styles.table}>
         <thead>
           <tr>
             <th scope="col" className={styles.num}>#</th>
             <th scope="col">Country</th>
-            <th scope="col" className={styles.num}>Value</th>
-            <th scope="col" className={styles.num}>Risk</th>
-            <th scope="col" className={styles.num}>As of</th>
+            {columns === 'indicator' ? (
+              <>
+                <th scope="col" className={styles.num}>Value</th>
+                <th scope="col" className={styles.num}>Risk</th>
+                <th scope="col" className={styles.num}>As of</th>
+              </>
+            ) : (
+              <th scope="col" className={styles.num}>Level</th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -94,18 +102,15 @@ export function GaugeRanking({ open, onClose, index, title, details, selected, o
                     <span className={styles.name}>{row.name}</span>
                   </button>
                 </td>
-                <td className={`${styles.num} ${styles.value}`}>{row.value ?? MISSING}</td>
-                <td className={styles.num}>
-                  {row.progress === null ? (
-                    MISSING
-                  ) : (
-                    <span className={styles.risk} style={{ '--band': colorForRisk(row.progress) } as CSSProperties}>
-                      <span className={styles.dot} />
-                      {Math.round(row.progress * 100)}
-                    </span>
-                  )}
-                </td>
-                <td className={styles.num}>{row.as_of ?? MISSING}</td>
+                {columns === 'indicator' ? (
+                  <>
+                    <td className={`${styles.num} ${styles.value}`}>{row.value ?? MISSING}</td>
+                    <td className={styles.num}>{banded(row.progress, row.progress === null ? null : Math.round(row.progress * 100))}</td>
+                    <td className={styles.num}>{row.as_of ?? MISSING}</td>
+                  </>
+                ) : (
+                  <td className={`${styles.num} ${styles.value}`}>{banded(row.progress, row.value)}</td>
+                )}
               </tr>
             );
           })}

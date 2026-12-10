@@ -1,19 +1,20 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
 import { formatWeekShort } from '@/app/lib/worldmap/format';
+import { periodSpan, rankGauge } from '@/app/lib/worldmap/rank';
 import type { CountryDetail } from '@/app/lib/worldmap/types';
 import { Block } from '../ui/Block';
 import { Code } from '../ui/Code';
 import { GlassPanel } from '../ui/GlassPanel';
+import { RankingModal } from '../ui/RankingModal';
 import { SectionLabel } from '../ui/SectionLabel';
 import { StateDot } from '../ui/StateDot';
 import { TypeIn } from '../ui/TypeIn';
 import { AiSummary } from './AiSummary';
 import { EconomicGauges } from './EconomicGauges';
-import { GaugeRanking } from './GaugeRanking';
 import { NewsCards } from './NewsCards';
 import { RiskRating } from './RiskRating';
 import styles from './CountryPanel.module.css';
@@ -40,6 +41,8 @@ export function CountryPanel({ detail, runDate, ratedCount, details, onSelect }:
   const [ranking, setRanking] = useState({ index: 0, open: false });
   const openRanking = useCallback((index: number) => setRanking({ index, open: true }), []);
   const closeRanking = useCallback(() => setRanking((was) => ({ ...was, open: false })), []);
+  const ranked = useMemo(() => rankGauge(details, ranking.index), [details, ranking.index]);
+  const span = useMemo(() => periodSpan(ranked), [ranked]);
   const week = `WK OF ${formatWeekShort(runDate)}`;
   if (detail === null) {
     return (
@@ -100,12 +103,13 @@ export function CountryPanel({ detail, runDate, ratedCount, details, onSelect }:
       <Block at={blockAt(3)} swapKey={swapKey} index={2}>
         <EconomicGauges gauges={detail.gauges} at={blockAt(3)} onOpen={openRanking} />
       </Block>
-      <GaugeRanking
+      <RankingModal
         open={ranking.open}
         onClose={closeRanking}
-        index={ranking.index}
         title={detail.gauges[ranking.index]?.title ?? ''}
-        details={details}
+        meta={`BEST TO WORST // ${ranked.filter((row) => row.rank !== null).length} COUNTRIES${span === null ? '' : ` // DATA AS OF ${span}`}`}
+        rows={ranked}
+        columns="indicator"
         selected={detail.iso2}
         onSelect={onSelect}
       />

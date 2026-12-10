@@ -1,13 +1,15 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { rankCategory } from '@/app/lib/worldmap/rank';
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
 import { formatWeekShort } from '@/app/lib/worldmap/format';
 import { stateOf } from '@/app/lib/worldmap/tokens';
-import type { Category, CountrySummary, WorldOverview } from '@/app/lib/worldmap/types';
+import type { Category, CountryDetail, CountrySummary, WorldOverview } from '@/app/lib/worldmap/types';
 import { Block } from '../ui/Block';
 import { Code } from '../ui/Code';
 import { GlassPanel } from '../ui/GlassPanel';
+import { RankingModal } from '../ui/RankingModal';
 import { SectionLabel } from '../ui/SectionLabel';
 import { StateLegend } from '../ui/StateLegend';
 import { CategoryGuide } from './CategoryGuide';
@@ -24,6 +26,8 @@ type WorldPanelProps = {
   world: WorldOverview;
   /** Every rated country, by ISO2 (the distribution's ticks). */
   countries: Record<string, CountrySummary>;
+  /** Every rated country's details, for ranking a category across them. */
+  details: Record<string, CountryDetail>;
   /** ISO date of the week shown. */
   runDate: string;
   /** Every available week, oldest first (the sparkline's first date). */
@@ -36,13 +40,18 @@ type WorldPanelProps = {
 };
 
 /** The right sidebar: world risk state, global score, distribution, category trends and highest / lowest countries. */
-export function WorldPanel({ world, countries, runDate, weeks, selected, selectedLevels, onSelect }: WorldPanelProps) {
+export function WorldPanel({ world, countries, details, runDate, weeks, selected, selectedLevels, onSelect }: WorldPanelProps) {
   const worldState = world.mean === null ? null : stateOf(world.mean);
   const rated = Object.keys(countries).length;
   /** The category explainer, opened from the info button beside "Global category trends". */
   const [guideOpen, setGuideOpen] = useState(false);
   const openGuide = useCallback(() => setGuideOpen(true), []);
   const closeGuide = useCallback(() => setGuideOpen(false), []);
+  // The category whose ranking is shown; kept while the modal closes so its content does not change as it leaves.
+  const [ranking, setRanking] = useState<{ category: Category; open: boolean }>({ category: 'FRICTION', open: false });
+  const openRanking = useCallback((category: Category) => setRanking({ category, open: true }), []);
+  const closeRanking = useCallback(() => setRanking((was) => ({ ...was, open: false })), []);
+  const ranked = useMemo(() => rankCategory(details, ranking.category), [details, ranking.category]);
   return (
     <GlassPanel
       as="aside"
@@ -79,6 +88,17 @@ export function WorldPanel({ world, countries, runDate, weeks, selected, selecte
         trends={world.category_trends}
         selected={selected !== null && selectedLevels !== null ? { iso2: selected, levels: selectedLevels } : null}
         at={blockAt(5)}
+        onOpen={openRanking}
+      />
+      <RankingModal
+        open={ranking.open}
+        onClose={closeRanking}
+        title={ranking.category}
+        meta={`BEST TO WORST // ${ranked.filter((row) => row.rank !== null).length} COUNTRIES // WK OF ${formatWeekShort(runDate)}`}
+        rows={ranked}
+        columns="level"
+        selected={selected}
+        onSelect={onSelect}
       />
 
       <SectionLabel title="Countries" meta={`Top ${world.highest.length} each`} at={blockAt(6)} />

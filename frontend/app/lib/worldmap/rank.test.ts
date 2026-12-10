@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { periodSpan, rankGauge } from './rank';
+import { periodSpan, rankCategory, rankGauge } from './rank';
 import type { CountryDetail, Gauge } from './types';
 
 const gauge = (progress: number | null): Gauge => ({
@@ -27,6 +27,21 @@ describe('periodSpan', () => {
 
   it('is null when no reading has a period', () => {
     expect(periodSpan([{ as_of: null }])).toBeNull();
+  });
+});
+
+describe('rankCategory', () => {
+  const levels = (byCountry: Record<string, [name: string, level: number | null]>): Record<string, CountryDetail> =>
+    Object.fromEntries(
+      Object.entries(byCountry).map(([iso2, [name, level]]) => [iso2, { iso2, name, categories: { ORDER: level } } as unknown as CountryDetail]),
+    );
+
+  it('orders lowest level first, sharing a rank on a tie and leaving a missing level last', () => {
+    const rows = rankCategory(levels({ TR: ['Türkiye', 3.2], DK: ['Denmark', 0.48], KW: ['Kuwait', null], FI: ['Finland', 0.48] }), 'ORDER');
+    expect(rows.map((r) => r.iso2)).toEqual(['DK', 'FI', 'TR', 'KW']);
+    expect(rows.map((r) => r.rank)).toEqual([1, 1, 3, null]);
+    expect(rows[0]).toEqual({ iso2: 'DK', name: 'Denmark', value: '0.48', progress: 0.12, as_of: null, rank: 1 });
+    expect(rows[3].value).toBeNull();
   });
 });
 
