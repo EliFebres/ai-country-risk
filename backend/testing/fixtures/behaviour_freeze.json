@@ -9307,12 +9307,23 @@
    ]
   ],
   "registry.blocked_domains": [
+   "autoevolution.com",
    "christianpost.com",
+   "clydeco.com",
+   "fox5dc.com",
+   "gxpnews.net",
+   "igamingbusiness.com",
    "legal500.com",
+   "mmafighting.com",
+   "petra.gov.jo",
+   "renewablewatch.in",
    "scmp.com",
    "telecompaper.com",
+   "twaslnews.com",
+   "unesco.org",
    "vaping360.com",
-   "whalesbook.com"
+   "whalesbook.com",
+   "zaobao.com.sg"
   ],
   "registry.calendar": {
    "ALERTS_TOP_N": 30,
@@ -13104,6 +13115,46 @@
    ],
    "prefix": "prompt.scorer",
    "reason": "the previous instrument's prompt ends before the SUMMARY section, as it did"
+  },
+  {
+   "date": "2026-12-10",
+   "keys": [
+    "registry.blocked_domains"
+   ],
+   "prefix": "registry.blocked_domains",
+   "reason": "Five more news sources blocked: unesco.org, petra.gov.jo, renewablewatch.in, autoevolution.com, zaobao.com.sg."
+  },
+  {
+   "date": "2026-12-10",
+   "keys": [
+    "registry.blocked_domains"
+   ],
+   "prefix": "registry.blocked_domains",
+   "reason": "gxpnews.net blocked as well."
+  },
+  {
+   "date": "2026-12-10",
+   "keys": [
+    "registry.blocked_domains"
+   ],
+   "prefix": "registry.blocked_domains",
+   "reason": "Three more news sources blocked: igamingbusiness.com, twaslnews.com, clydeco.com."
+  },
+  {
+   "date": "2026-12-10",
+   "keys": [
+    "registry.blocked_domains"
+   ],
+   "prefix": "registry.blocked_domains",
+   "reason": "fox5dc.com blocked as well."
+  },
+  {
+   "date": "2026-12-10",
+   "keys": [
+    "registry.blocked_domains"
+   ],
+   "prefix": "registry.blocked_domains",
+   "reason": "mmafighting.com blocked as well."
   }
  ]
 }

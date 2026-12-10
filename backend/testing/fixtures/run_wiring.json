@@ -48,6 +48,26 @@
   {
    "date": "2026-12-07",
    "reason": "conflict size is cut from reported facts by fixed cutoffs; the summary is a plain paragraph"
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "Five more news sources blocked: the run logs 11 blocked sources, not 6."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "gxpnews.net blocked as well: the run logs 12 blocked sources."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "Three more news sources blocked: the run logs 15 blocked sources."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "fox5dc.com blocked as well: the run logs 16 blocked sources."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "mmafighting.com blocked as well: the run logs 17 blocked sources."
   }
  ],
  "scenarios": [
@@ -8418,7 +8438,7 @@
     "[pool] PT: friction=5 order=7 security=5 conflict=0 investability=0 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
     "[gate] PT: 30 relevant in 29 stories, 1 set aside as the same story",
     "[gate] PT: 31 candidates -> 30 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 1}",
-    "Loaded 6 blocked news source(s).",
+    "Loaded 17 blocked news source(s).",
     "[select] PT: pass 1 dropped 1 (1 headline-only, 0 blocked), 20 selected after refill",
     "[select] PT: post-selection story check 1 set aside 1 second telling(s) (llm), 20 selected after refill",
     "[mask] PT: 20 masked digests generated, 0 cached, 3+0 full texts rewritten; 0 gazetteer hits, 0 regenerated, 0 replaced by code",
