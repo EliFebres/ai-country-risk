@@ -30,7 +30,7 @@ const MapLayer = dynamic(() => import('./map/MapLayer'), { ssr: false });
 const TIMELINE_STYLE = timelineVars() as CSSProperties;
 
 /** The slideshow pans slower than a click does, for a calmer move from country to country. */
-const SLIDESHOW_PAN_MS = 3000;
+const SLIDESHOW_PAN_MS = 5000;
 /** The slideshow zooms closer than a click does, in zoom levels past the whole world (a click is 1, the map's limit 2). */
 const SLIDESHOW_ZOOM_IN = 1.6;
 

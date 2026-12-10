@@ -11,6 +11,10 @@ import { stageScale } from '../Stage';
 const MAX_ZOOM_IN = 2;
 /** Zoom levels added when a country is selected (1 level is 2x). */
 const FOCUS_ZOOM_IN = 1;
+/** Pans at least this long (ms) ease in as well as out. */
+const GLIDE_FROM_MS = 2000;
+/** Ease in and out (a quintic): no speed at either end, so a long pan neither jolts off nor stops dead. */
+const glide = (t: number): number => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2);
 /** If the tiles have not painted by then, reveal the map anyway. */
 const READY_TIMEOUT_MS = 4000;
 
@@ -107,6 +111,8 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     if (!current) return;
     const scale = stageScale();
     current.easeTo({
+      // A long pan sets off and lands gently; a short one keeps MapLibre's own quick start, which answers a click at once.
+      ...(duration >= GLIDE_FROM_MS && { easing: glide }),
       center: lngLat,
       zoom: Math.max(current.getZoom(), current.getMinZoom() + Math.min(zoomIn, MAX_ZOOM_IN)),
       offset: [FOCUS_OFFSET[0] * scale, FOCUS_OFFSET[1] * scale],
