@@ -31,6 +31,8 @@ const TIMELINE_STYLE = timelineVars() as CSSProperties;
 
 /** The slideshow pans slower than a click does, for a calmer move from country to country. */
 const SLIDESHOW_PAN_MS = 3000;
+/** The slideshow zooms closer than a click does, in zoom levels past the whole world (a click is 1, the map's limit 2). */
+const SLIDESHOW_ZOOM_IN = 1.6;
 
 /** A parsed /api/world body is a snapshot only when it has a week and the week list. */
 function isSnapshot(body: unknown): body is WorldSnapshot {
@@ -125,17 +127,24 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
 
   /** The country the visitor picked; null means the snapshot's own selected country. */
   const [picked, setPicked] = useState<string | null>(null);
+  /** The slideshow (the header's play button): while on and the page is left alone, the map tours the countries.
+   *  On from the start; choosing a country turns it off, so the page stays there until play is pressed again. */
+  const [slideshow, setSlideshow] = useState(true);
+  const toggleSlideshow = useCallback(() => setSlideshow((on) => !on), []);
   // Arriving from Country Detail by its tab keeps that page's country; a first load or a reload starts from the default.
   useLayoutEffect(() => {
     const handed = takeHandedCountry();
-    if (handed !== null) setPicked(handed);
+    if (handed === null) return;
+    setPicked(handed);
+    setSlideshow(false);
   }, []);
   /** How long the camera takes to reach the picked country; undefined is the usual pan. */
   const [panMs, setPanMs] = useState<number | undefined>(undefined);
-  /** The visitor picks a country (the map, the lists, the header's arrows). */
+  /** The visitor picks a country (the map, the lists, the rankings, the header's arrows), which stops the slideshow. */
   const pickCountry = useCallback((iso2: string) => {
     setPanMs(undefined);
     setPicked(iso2);
+    setSlideshow(false);
   }, []);
   const deselect = useCallback(() => setPicked(null), []);
   // A picked country the shown week did not rate falls back to the week's own selection.
@@ -155,9 +164,6 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
     };
   }, [snapshot.countries, selected, pickCountry]);
 
-  /** The slideshow (the header's play button): while on and the page is left alone, the map tours the countries. */
-  const [slideshow, setSlideshow] = useState(false);
-  const toggleSlideshow = useCallback(() => setSlideshow((on) => !on), []);
   const tourCountries = useMemo(() => Object.keys(snapshot.details), [snapshot.details]);
   const tourPick = useCallback((iso2: string) => {
     setPanMs(SLIDESHOW_PAN_MS);
@@ -180,6 +186,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               selected={selected}
               focus={picked}
               focusPanMs={panMs}
+              focusZoomIn={panMs === undefined ? undefined : SLIDESHOW_ZOOM_IN}
               onSelect={pickCountry}
               onDeselect={deselect}
               onReady={onMapReady}

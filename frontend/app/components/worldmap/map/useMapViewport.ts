@@ -23,9 +23,9 @@ type MapViewport = {
   map: MapLibreMap | null;
   /** The first frame with tiles has painted, so the map can be revealed. */
   ready: boolean;
-  /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels. */
-  /** Moves the camera to a point; `duration` (ms) defaults to the usual pan. */
-  panTo: (lngLat: [number, number], duration?: number) => void;
+  /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels. `duration` (ms) defaults
+   *  to the usual pan, and `zoomIn` (zoom levels past the whole world) to a selected country's. */
+  panTo: (lngLat: [number, number], duration?: number, zoomIn?: number) => void;
   /** Return to the default view (the whole world). */
   reset: () => void;
 };
@@ -102,13 +102,13 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     };
   }, [containerRef]);
 
-  const panTo = useCallback((lngLat: [number, number], duration: number = D.pan) => {
+  const panTo = useCallback((lngLat: [number, number], duration: number = D.pan, zoomIn: number = FOCUS_ZOOM_IN) => {
     const current = mapRef.current;
     if (!current) return;
     const scale = stageScale();
     current.easeTo({
       center: lngLat,
-      zoom: Math.max(current.getZoom(), current.getMinZoom() + FOCUS_ZOOM_IN),
+      zoom: Math.max(current.getZoom(), current.getMinZoom() + Math.min(zoomIn, MAX_ZOOM_IN)),
       offset: [FOCUS_OFFSET[0] * scale, FOCUS_OFFSET[1] * scale],
       duration,
       essential: true,

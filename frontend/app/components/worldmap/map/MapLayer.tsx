@@ -22,6 +22,8 @@ type MapLayerProps = {
   focus: string | null;
   /** How long the camera takes to reach `focus`, in ms; the usual pan when omitted (the slideshow pans slower). */
   focusPanMs?: number;
+  /** How far the camera zooms in on `focus`, in zoom levels past the whole world; the usual amount when omitted (the slideshow zooms closer). */
+  focusZoomIn?: number;
   onSelect: (iso2: string) => void;
   /** The visitor clicked the empty map or pressed Escape. */
   onDeselect: () => void;
@@ -34,7 +36,7 @@ type MapLayerProps = {
  * WebGL canvas would blur), so overlays multiply their sizes by `--s` instead.
  * Double-click or Escape resets the camera; Escape or a click on the empty map also deselects.
  */
-export default function MapLayer({ clock, countries, selected, focus, focusPanMs, onSelect, onDeselect, onReady }: MapLayerProps) {
+export default function MapLayer({ clock, countries, selected, focus, focusPanMs, focusZoomIn, onSelect, onDeselect, onReady }: MapLayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { started } = useLoad();
   const { map, ready, panTo, reset } = useMapViewport(containerRef);
@@ -48,12 +50,14 @@ export default function MapLayer({ clock, countries, selected, focus, focusPanMs
   const mounted = useRef(false);
   const focusPanRef = useRef(focusPanMs);
   focusPanRef.current = focusPanMs;
+  const focusZoomRef = useRef(focusZoomIn);
+  focusZoomRef.current = focusZoomIn;
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
       return;
     }
-    if (focus && COUNTRY_COORDS[focus]) panTo(COUNTRY_COORDS[focus], focusPanRef.current);
+    if (focus && COUNTRY_COORDS[focus]) panTo(COUNTRY_COORDS[focus], focusPanRef.current, focusZoomRef.current);
     else reset();
   }, [focus, panTo, reset]);
 
