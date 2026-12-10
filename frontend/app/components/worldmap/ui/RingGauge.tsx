@@ -34,16 +34,18 @@ type RingGaugeProps = {
   asOf: string | null;
   /** When the arc sweeps during the load sequence, in ms. */
   at: number;
+  /** Makes the gauge a button that opens something about its indicator. */
+  onOpen?: () => void;
 };
 
 /** A ring gauge: a track, an arc that sweeps to `progress` in its band color, the value, a title and a date. */
-export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) {
+export function RingGauge({ title, value, progress, asOf, at, onOpen }: RingGaugeProps) {
   const { started } = useLoad();
   const delay = useLoadDelay(at);
   const sweepMs = useDuration(D.gauge);
   const parsed = value === null ? null : parseValue(value);
-  return (
-    <div className={styles.gauge}>
+  const content = (
+    <>
       <div className={styles.dial} style={{ width: SIZE, height: SIZE }}>
         <svg className={styles.ring} aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE}>
           <circle className={styles.track} cx={CENTER} cy={CENTER} r={RADIUS} />
@@ -79,6 +81,12 @@ export function RingGauge({ title, value, progress, asOf, at }: RingGaugeProps) 
         {title}
       </Label>
       <Code>{asOf ?? MISSING}</Code>
-    </div>
+    </>
+  );
+  if (!onOpen) return <div className={styles.gauge}>{content}</div>;
+  return (
+    <button type="button" className={`${styles.gauge} ${styles.button}`} onClick={onOpen} aria-label={`${title}: rank all countries`}>
+      {content}
+    </button>
   );
 }

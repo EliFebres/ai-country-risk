@@ -11,6 +11,9 @@
   position: absolute;
   inset: 0;
   display: grid;
+  /* One row exactly as tall as the backdrop: without it the row grows with long content, and the
+     panel's max-height is then a share of that content instead of the screen. */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   background: rgba(6, 11, 23, 0.62);

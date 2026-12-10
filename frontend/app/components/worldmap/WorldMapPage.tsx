@@ -201,7 +201,13 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 />
               }
             >
-              <CountryPanel detail={detail} runDate={snapshot.run_date} ratedCount={snapshot.header.coverage.rated} />
+              <CountryPanel
+                detail={detail}
+                runDate={snapshot.run_date}
+                ratedCount={snapshot.header.coverage.rated}
+                details={snapshot.details}
+                onSelect={pickCountry}
+              />
               <WorldPanel
                 world={snapshot.world}
                 countries={snapshot.countries}

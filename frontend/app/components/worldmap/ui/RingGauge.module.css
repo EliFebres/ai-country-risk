@@ -52,11 +52,30 @@
   transition: color var(--hover-ms);
 }
 
+/* A gauge that opens something is a button; reset it to the plain column. */
+.button {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 1px solid var(--blue);
+  outline-offset: 3px;
+}
+
 /* Hover: the arc thickens and the title brightens. */
-.gauge:hover .arc {
+.gauge:hover .arc,
+.button:focus-visible .arc {
   stroke-width: 6;
 }
 
-.gauge:hover .title {
+.gauge:hover .title,
+.button:focus-visible .title {
   color: var(--bright);
 }

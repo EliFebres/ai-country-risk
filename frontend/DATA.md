@@ -56,6 +56,7 @@ python frontend/scripts/export_registry.py
 | `details[iso2].history_16w` | `score_12m` of the last 16 weeks up to this one | ÷ 100, oldest first, only weeks that have a row | one value in week 1 |
 | `details[iso2].categories` | the four ledger scores | ÷ 25 | `null` per category |
 | `details[iso2].gauges` | `manifest.scoring.indicators` for four fixed codes, one per category: `FP.CPI.TOTL.ZG`, `GOV_WGI_RL.EST`, `RSF.PRESS.SCORE`, `SE.XPD.TOTL.GD.ZS` | `title` = registry name; `value` formatted by unit (see key inputs); `progress` = the indicator's stored risk score ÷ 100; `as_of` = its period (`2025`, `SEP 2026`) | `value`, `progress`, `as_of` `null` when the country has no such indicator. A `progress` of 0 (the best reading) is drawn as a short green arc, so an empty ring means only that the indicator is missing |
+| the indicator ranking (the modal a ring opens) | `details[*].gauges` for that ring, every rated country | lowest `progress` first, ties by name; equal scores share a rank (1, 1, 1, 4); the risk column is `progress` × 100, rounded | a country with no such indicator is listed last, unranked, with dashes |
 | `details[iso2].ai_summary` | `risk_snapshot.bullet_summary` | the stored `- ` bullet lines joined into one paragraph (`summaryParagraph`) | `null` |
 | `details[iso2].news` | `risk_snapshot.top_articles` (up to 3, by `rank`) | `source`, `title`, `url`, `image` as stored; `age` from `published_at` | empty list; `image`, `age` `null` |
 | `world.mean` | world mean | | `null` when no country is rated |
