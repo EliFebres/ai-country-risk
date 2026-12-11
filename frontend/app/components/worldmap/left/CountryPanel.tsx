@@ -32,11 +32,13 @@ type CountryPanelProps = {
   /** Every rated country's details, for ranking an indicator across them. */
   details: Record<string, CountryDetail>;
   onSelect: (iso2: string) => void;
+  /** The blocks swap unhurried (the slideshow, keeping pace with its slow pan). */
+  slowSwap?: boolean;
 };
 
 /** The left sidebar: the selected country's head row, risk rating, indicators, AI summary and news.
  *  Each block swaps on its own when another country is selected. */
-export function CountryPanel({ detail, runDate, ratedCount, details, onSelect }: CountryPanelProps) {
+export function CountryPanel({ detail, runDate, ratedCount, details, onSelect, slowSwap = false }: CountryPanelProps) {
   // The gauge whose ranking is shown; kept while the modal closes so its content does not change as it leaves.
   const [ranking, setRanking] = useState({ index: 0, open: false });
   const openRanking = useCallback((index: number) => setRanking({ index, open: true }), []);
@@ -64,7 +66,7 @@ export function CountryPanel({ detail, runDate, ratedCount, details, onSelect }:
       tuckTo="left"
     >
       <div className={styles.head}>
-        <Block at={blockAt(0)} swapKey={swapKey} index={0} className={styles.identity}>
+        <Block at={blockAt(0)} swapKey={swapKey} slow={slowSwap} index={0} className={styles.identity}>
           <div className={styles.nameRow}>
             <img
               key={detail.iso2}
@@ -95,12 +97,12 @@ export function CountryPanel({ detail, runDate, ratedCount, details, onSelect }:
         </Block>
       </div>
 
-      <Block at={blockAt(1)} swapKey={swapKey} index={1}>
+      <Block at={blockAt(1)} swapKey={swapKey} slow={slowSwap} index={1}>
         <RiskRating detail={detail} ratedCount={ratedCount} at={blockAt(1)} />
       </Block>
 
       <SectionLabel title="Economic indicators" meta="Data half" at={blockAt(2)} />
-      <Block at={blockAt(3)} swapKey={swapKey} index={2}>
+      <Block at={blockAt(3)} swapKey={swapKey} slow={slowSwap} index={2}>
         <EconomicGauges gauges={detail.gauges} at={blockAt(3)} onOpen={openRanking} />
       </Block>
       <RankingModal
@@ -115,13 +117,14 @@ export function CountryPanel({ detail, runDate, ratedCount, details, onSelect }:
       />
 
       <SectionLabel title="AI summary" meta={week} at={blockAt(4)} />
-      <Block at={blockAt(5)} swapKey={swapKey} index={3}>
+      <Block at={blockAt(5)} swapKey={swapKey} slow={slowSwap} index={3}>
         <AiSummary text={detail.ai_summary} country={detail.name} week={week} />
       </Block>
 
       <SectionLabel title="News" meta={`${detail.news.length} latest`} at={blockAt(6)} />
-      <Block at={blockAt(7)} from={{ y: 0 }} swapKey={swapKey} index={4}>
-        <NewsCards news={detail.news} at={blockAt(7)} />
+      {/* The cards swap themselves, one after another, so this block only makes the load entrance. */}
+      <Block at={blockAt(7)} from={{ y: 0 }}>
+        <NewsCards news={detail.news} at={blockAt(7)} swapKey={swapKey} index={4} slow={slowSwap} />
       </Block>
     </GlassPanel>
   );

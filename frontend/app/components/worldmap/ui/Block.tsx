@@ -20,15 +20,22 @@ type BlockProps = {
   swapKey?: string;
   /** Position among the blocks that swap together; staggers the swap top to bottom. */
   index?: number;
+  /** Swap unhurried (the slideshow, keeping pace with its slow pan). */
+  slow?: boolean;
   className?: string;
 };
 
+/** How many times longer a slow swap takes. */
+const SLOW_SWAP = 3;
+
 /** One block of a panel: it rises in at its load moment and, given a `swapKey`, slides its content on change. */
-export function Block({ children, at, from = { y: 6 }, duration = D.block, swapKey, index = 0, className }: BlockProps) {
+export function Block({ children, at, from = { y: 6 }, duration = D.block, swapKey, index = 0, slow = false, className }: BlockProps) {
   const { started, landed } = useLoad();
   const enterMs = useDuration(duration);
-  const swapMs = useDuration(D.swapIn);
-  const swapDelay = sec(index * STAGGER.swapBlock);
+  const pace = slow ? SLOW_SWAP : 1;
+  const swapMs = useDuration(D.swapIn * pace);
+  const swapOutMs = useDuration(D.swapOut * pace);
+  const swapDelay = sec(index * STAGGER.swapBlock * pace);
   const hidden = landed ? { opacity: 0, x: SWAP_SHIFT, y: 0 } : { opacity: 0, x: from.x ?? 0, y: from.y ?? 0 };
   const shown = {
     opacity: 1,
@@ -45,7 +52,7 @@ export function Block({ children, at, from = { y: 6 }, duration = D.block, swapK
         className={className}
         initial={hidden}
         animate={started ? shown : hidden}
-        exit={{ opacity: 0, x: -SWAP_SHIFT, transition: { duration: sec(D.swapOut), delay: swapDelay } }}
+        exit={{ opacity: 0, x: -SWAP_SHIFT, transition: { duration: sec(swapOutMs), delay: swapDelay } }}
       >
         {children}
       </motion.div>
