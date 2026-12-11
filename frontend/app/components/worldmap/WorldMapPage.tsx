@@ -29,8 +29,11 @@ const MapLayer = dynamic(() => import('./map/MapLayer'), { ssr: false });
 /** The load timeline as CSS custom properties, for the CSS-driven animations. */
 const TIMELINE_STYLE = timelineVars() as CSSProperties;
 
-/** The slideshow pans slower than a click does, for a calmer move from country to country. */
-const SLIDESHOW_PAN_MS = 3000;
+/** How long the camera takes to reach a country, in ms: one calm speed, whether the visitor picked it or the slideshow did. */
+const COUNTRY_PAN_MS = 5000;
+/** How long after the slideshow's camera sets off the selection follows it, in ms. The pan eases in, so the map
+ *  has barely moved before this. */
+const SLIDESHOW_SELECT_AFTER_MS = 1800;
 
 /** A parsed /api/world body is a snapshot only when it has a week and the week list. */
 function isSnapshot(body: unknown): body is WorldSnapshot {
@@ -125,19 +128,33 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
 
   /** The country the visitor picked; null means the snapshot's own selected country. */
   const [picked, setPicked] = useState<string | null>(null);
+  /** The slideshow (the header's play button): while on and the page is left alone, the map tours the countries.
+   *  On from the start; choosing a country turns it off, so the page stays there until play is pressed again. */
+  const [slideshow, setSlideshow] = useState(true);
+  const toggleSlideshow = useCallback(() => setSlideshow((on) => !on), []);
   // Arriving from Country Detail by its tab keeps that page's country; a first load or a reload starts from the default.
   useLayoutEffect(() => {
     const handed = takeHandedCountry();
-    if (handed !== null) setPicked(handed);
+    if (handed === null) return;
+    setPicked(handed);
+    setSlideshow(false);
   }, []);
-  /** How long the camera takes to reach the picked country; undefined is the usual pan. */
-  const [panMs, setPanMs] = useState<number | undefined>(undefined);
-  /** The visitor picks a country (the map, the lists, the header's arrows). */
+  /** The country the slideshow's camera has set off for, until the page's selection follows it; null otherwise. */
+  const [heading, setHeading] = useState<string | null>(null);
+  const tourTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(tourTimer.current), []);
+  /** The visitor picks a country (the map, the lists, the rankings, the header's arrows), which stops the slideshow. */
   const pickCountry = useCallback((iso2: string) => {
-    setPanMs(undefined);
+    window.clearTimeout(tourTimer.current);
+    setHeading(null);
     setPicked(iso2);
+    setSlideshow(false);
   }, []);
-  const deselect = useCallback(() => setPicked(null), []);
+  const deselect = useCallback(() => {
+    window.clearTimeout(tourTimer.current);
+    setHeading(null);
+    setPicked(null);
+  }, []);
   // A picked country the shown week did not rate falls back to the week's own selection.
   const selected = picked !== null && snapshot.details[picked] ? picked : snapshot.selected;
   const detail = selected === null ? null : (snapshot.details[selected] ?? null);
@@ -155,13 +172,16 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
     };
   }, [snapshot.countries, selected, pickCountry]);
 
-  /** The slideshow (the header's play button): while on and the page is left alone, the map tours the countries. */
-  const [slideshow, setSlideshow] = useState(false);
-  const toggleSlideshow = useCallback(() => setSlideshow((on) => !on), []);
   const tourCountries = useMemo(() => Object.keys(snapshot.details), [snapshot.details]);
+  /** The slideshow picks a country: the camera sets off at once, and the selection (the sidebar, the marker)
+   *  follows once the map is visibly on its way, so the sidebar does not finish before the map has moved. */
   const tourPick = useCallback((iso2: string) => {
-    setPanMs(SLIDESHOW_PAN_MS);
-    setPicked(iso2);
+    window.clearTimeout(tourTimer.current);
+    setHeading(iso2);
+    tourTimer.current = window.setTimeout(() => {
+      setPicked(iso2);
+      setHeading(null);
+    }, SLIDESHOW_SELECT_AFTER_MS);
   }, []);
   useIdleTour({ countries: tourCountries, current: selected, onPick: tourPick, enabled: slideshow });
 
@@ -178,8 +198,8 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               clock={clock}
               countries={snapshot.countries}
               selected={selected}
-              focus={picked}
-              focusPanMs={panMs}
+              focus={heading ?? picked}
+              focusPanMs={COUNTRY_PAN_MS}
               onSelect={pickCountry}
               onDeselect={deselect}
               onReady={onMapReady}
@@ -201,10 +221,17 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 />
               }
             >
-              <CountryPanel detail={detail} runDate={snapshot.run_date} ratedCount={snapshot.header.coverage.rated} />
+              <CountryPanel
+                detail={detail}
+                runDate={snapshot.run_date}
+                ratedCount={snapshot.header.coverage.rated}
+                details={snapshot.details}
+                onSelect={pickCountry}
+              />
               <WorldPanel
                 world={snapshot.world}
                 countries={snapshot.countries}
+                details={snapshot.details}
                 runDate={snapshot.run_date}
                 weeks={snapshot.weeks}
                 selected={selected}

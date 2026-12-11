@@ -1,0 +1,108 @@
+/* --band is the row's band color. */
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: calc(10px * var(--text-scale));
+  color: var(--mid);
+}
+
+/* The column heads stay in view while the rows scroll. */
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 8px 6px;
+  background: rgb(10, 18, 36);
+  border-bottom: 1px solid var(--panel-rule);
+  font-family: var(--ui);
+  font-size: calc(9px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--dim);
+}
+
+.table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+.table th.num,
+.table td.num {
+  text-align: right;
+}
+
+.row {
+  cursor: pointer;
+  transition: background-color var(--hover-ms);
+}
+
+.row:hover,
+.row:focus-within {
+  background-color: var(--row-hover);
+}
+
+.row[data-selected='true'] {
+  background-color: rgba(159, 196, 255, 0.16);
+}
+
+.row[data-selected='true'] .name,
+.row:hover .name {
+  color: var(--bright);
+}
+
+/* The country cell is a button; reset it to a plain row. */
+.country {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.country:focus-visible {
+  outline: 1px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.flag {
+  flex: none;
+  display: block;
+}
+
+.name {
+  font-family: var(--ui);
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 500;
+  color: var(--mid);
+  transition: color var(--hover-ms);
+}
+
+.value {
+  color: var(--bright);
+}
+
+.risk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--band);
+}

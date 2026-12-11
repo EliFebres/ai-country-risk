@@ -95,6 +95,15 @@ describe('shapeWorld', () => {
     expect(ruleOfLaw).toEqual({ title: 'Rule of law', value: null, progress: null, as_of: null });
   });
 
+  it('keeps a gauge score of 0 as progress 0, not null', () => {
+    const rows = world(1);
+    rows.details = rows.details.map((d) =>
+      d.iso2 === 'TR' ? { ...d, gauges: { 'FP.CPI.TOTL.ZG': { score: 0, value: 2.18, period: '2026-09' } } } : d,
+    );
+    const [inflation] = shapeWorld(rows, NOW).details.TR.gauges;
+    expect(inflation).toEqual({ title: 'Inflation', value: '2.2%', progress: 0, as_of: 'SEP 2026' });
+  });
+
   it('has no changes in week 1', () => {
     const snap = shapeWorld(world(1), NOW);
     expect(snap.countries.TR.prev_score).toBeNull();

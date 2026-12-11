@@ -7,6 +7,9 @@ import { useDuration, useLoad } from '../LoadContext';
 
 /** How far a block slides when its content is swapped, in design pixels. */
 const SWAP_SHIFT = 10;
+/** How many times slower a swap runs than its base durations, so a panel's change of country lasts about as long
+ *  as the map's pan to that country (some 2.5 s from the first block leaving to the last one landing). */
+const SWAP_PACE = 3;
 
 type BlockProps = {
   children: ReactNode;
@@ -27,8 +30,9 @@ type BlockProps = {
 export function Block({ children, at, from = { y: 6 }, duration = D.block, swapKey, index = 0, className }: BlockProps) {
   const { started, landed } = useLoad();
   const enterMs = useDuration(duration);
-  const swapMs = useDuration(D.swapIn);
-  const swapDelay = sec(index * STAGGER.swapBlock);
+  const swapMs = useDuration(D.swapIn * SWAP_PACE);
+  const swapOutMs = useDuration(D.swapOut * SWAP_PACE);
+  const swapDelay = sec(index * STAGGER.swapBlock * SWAP_PACE);
   const hidden = landed ? { opacity: 0, x: SWAP_SHIFT, y: 0 } : { opacity: 0, x: from.x ?? 0, y: from.y ?? 0 };
   const shown = {
     opacity: 1,
@@ -45,7 +49,7 @@ export function Block({ children, at, from = { y: 6 }, duration = D.block, swapK
         className={className}
         initial={hidden}
         animate={started ? shown : hidden}
-        exit={{ opacity: 0, x: -SWAP_SHIFT, transition: { duration: sec(D.swapOut), delay: swapDelay } }}
+        exit={{ opacity: 0, x: -SWAP_SHIFT, transition: { duration: sec(swapOutMs), delay: swapDelay } }}
       >
         {children}
       </motion.div>

@@ -20,7 +20,7 @@ type MapLayerProps = {
   selected: string | null;
   /** ISO2 the visitor picked, which the camera moves to; null is the default framing. */
   focus: string | null;
-  /** How long the camera takes to reach `focus`, in ms; the usual pan when omitted (the slideshow pans slower). */
+  /** How long the camera takes to reach `focus`, in ms; the usual pan when omitted. */
   focusPanMs?: number;
   onSelect: (iso2: string) => void;
   /** The visitor clicked the empty map or pressed Escape. */

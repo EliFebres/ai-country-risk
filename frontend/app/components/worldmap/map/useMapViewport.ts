@@ -9,8 +9,12 @@ import { stageScale } from '../Stage';
 
 /** How far past the default view the map may zoom, in zoom levels (2 levels is 4x). */
 const MAX_ZOOM_IN = 2;
-/** Zoom levels added when a country is selected (1 level is 2x). */
-const FOCUS_ZOOM_IN = 1;
+/** Zoom levels added when a country is selected (1 level is 2x, so this is 4x: as far as the map zooms). */
+const FOCUS_ZOOM_IN = 2;
+/** Pans at least this long (ms) ease in as well as out. */
+const GLIDE_FROM_MS = 2000;
+/** Ease in and out (a quintic): no speed at either end, so a long pan neither jolts off nor stops dead. */
+const glide = (t: number): number => (t < 0.5 ? 16 * t ** 5 : 1 - (-2 * t + 2) ** 5 / 2);
 /** If the tiles have not painted by then, reveal the map anyway. */
 const READY_TIMEOUT_MS = 4000;
 
@@ -23,8 +27,8 @@ type MapViewport = {
   map: MapLibreMap | null;
   /** The first frame with tiles has painted, so the map can be revealed. */
   ready: boolean;
-  /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels. */
-  /** Moves the camera to a point; `duration` (ms) defaults to the usual pan. */
+  /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels; `duration` (ms) defaults
+   *  to the usual pan. */
   panTo: (lngLat: [number, number], duration?: number) => void;
   /** Return to the default view (the whole world). */
   reset: () => void;
@@ -107,6 +111,8 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     if (!current) return;
     const scale = stageScale();
     current.easeTo({
+      // A long pan sets off and lands gently; a short one keeps MapLibre's own quick start, which answers a click at once.
+      ...(duration >= GLIDE_FROM_MS && { easing: glide }),
       center: lngLat,
       zoom: Math.max(current.getZoom(), current.getMinZoom() + FOCUS_ZOOM_IN),
       offset: [FOCUS_OFFSET[0] * scale, FOCUS_OFFSET[1] * scale],
