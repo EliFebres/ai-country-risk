@@ -4,7 +4,7 @@
  "run_date": "2026-11-08",
  "payload_file": "backend/benchmark/fixtures/step5e/payload_KW.json",
  "payload_sha256": "1321a8513eae17c8fd308bbbe440adf7aa79ce9f3d972120258614f7360ba56d",
- "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+ "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
  "instrument": "production",
  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
  "scoring_model": "gpt-6-luna",
@@ -26,24 +26,30 @@
  "seed": 42,
  "mode": "masked",
  "merge_rule": "3 unanimous, else plurality over 5, ties to 7 (combine.run_scoring)",
- "k": 5,
+ "k": 7,
  "extended": true,
  "votes": {
   "F1": [
    null,
    null,
    null,
-   1,
+   null,
+   null,
+   null,
    null
   ],
   "F2": [
    null,
    null,
    null,
-   1,
+   null,
+   null,
+   null,
    null
   ],
   "F3": [
+   null,
+   null,
    null,
    null,
    null,
@@ -55,9 +61,13 @@
    null,
    null,
    null,
+   null,
+   null,
    null
   ],
   "F5": [
+   null,
+   null,
    null,
    null,
    null,
@@ -69,9 +79,13 @@
    null,
    null,
    null,
+   null,
+   null,
    null
   ],
   "O1": [
+   null,
+   null,
    null,
    null,
    null,
@@ -83,9 +97,13 @@
    null,
    null,
    null,
+   null,
+   null,
    null
   ],
   "O3": [
+   null,
+   null,
    null,
    null,
    null,
@@ -97,16 +115,22 @@
    null,
    null,
    null,
+   null,
+   null,
    null
   ],
   "O5": [
    2,
+   null,
    1,
    2,
+   1,
    null,
-   2
+   null
   ],
   "O6": [
+   null,
+   null,
    null,
    null,
    null,
@@ -118,9 +142,13 @@
    null,
    null,
    null,
+   null,
+   null,
    null
   ],
   "I2": [
+   null,
+   null,
    null,
    null,
    null,
@@ -132,13 +160,17 @@
    null,
    null,
    null,
+   null,
+   null,
    null
   ],
   "E1": [
    1,
    1,
    1,
-   0,
+   1,
+   1,
+   1,
    1
   ]
  },
@@ -207,11 +239,10 @@
    "O5": {
     "level": 2,
     "evidence": [
-     "a10",
-     "a13"
+     "a10"
     ],
     "quote": "The Travel Advisory for the country was updated to reflect the threat of increased Iranian-supported Houthi regional aggression.",
-    "note": "The advisory cites a threat of increased regional aggression, but describes no attack on the country."
+    "note": "The advisory cites a heightened regional aggression threat, without describing an attack on the country."
    },
    "O6": {
     "level": null,
@@ -245,7 +276,7 @@
      "a6"
     ],
     "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
-    "note": "Reported investment inflows and approved investment initiatives indicate ongoing investment activity, without evidence of a broad decline."
+    "note": "Reported investment inflows rose and 17 new investment entities were approved during the fiscal year."
    }
   },
   "conflict": {
@@ -271,25 +302,31 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "Investment inflows were reported for fiscal year 2025/2026, alongside government plans to develop economic zones and heritage properties for investment. A travel advisory cited a threat of increased regional aggression, while officials reviewed emergency preparedness and supplies.",
+  "bullet_summary": "Regional aggression is cited as a heightened security threat. Direct investment inflows rose during the 2025/2026 fiscal year, while economic-zone construction and plans to repurpose heritage properties point to ongoing investment initiatives.",
   "merge": {
-   "k": 5,
+   "k": 7,
    "votes": {
     "F1": [
      null,
      null,
      null,
-     1,
+     null,
+     null,
+     null,
      null
     ],
     "F2": [
      null,
      null,
      null,
-     1,
+     null,
+     null,
+     null,
      null
     ],
     "F3": [
+     null,
+     null,
      null,
      null,
      null,
@@ -301,9 +338,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "F5": [
+     null,
+     null,
      null,
      null,
      null,
@@ -315,9 +356,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "O1": [
+     null,
+     null,
      null,
      null,
      null,
@@ -329,9 +374,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "O3": [
+     null,
+     null,
      null,
      null,
      null,
@@ -343,16 +392,22 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "O5": [
      2,
+     null,
      1,
      2,
+     1,
      null,
-     2
+     null
     ],
     "O6": [
+     null,
+     null,
      null,
      null,
      null,
@@ -364,9 +419,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "I2": [
+     null,
+     null,
      null,
      null,
      null,
@@ -378,18 +437,24 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "E1": [
      1,
      1,
      1,
-     0,
+     1,
+     1,
+     1,
      1
     ]
    },
    "addon_votes": {
     "conflict": [
+     null,
+     null,
      null,
      null,
      null,
@@ -401,16 +466,20 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ]
    },
    "extended": true,
-   "tied": [],
+   "tied": [
+    "O5"
+   ],
    "unanimous": false
   }
  },
  "scoring": {
-  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+  "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
   "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
   "addon_version": "c1921b7948d95731099c9bf428d7b801110d666dc1d1fb13a1021127d7a5e702",
@@ -663,11 +732,10 @@
    "O5": {
     "level": 2,
     "evidence": [
-     "a10",
-     "a13"
+     "a10"
     ],
     "quote": "The Travel Advisory for the country was updated to reflect the threat of increased Iranian-supported Houthi regional aggression.",
-    "note": "The advisory cites a threat of increased regional aggression, but describes no attack on the country.",
+    "note": "The advisory cites a heightened regional aggression threat, without describing an attack on the country.",
     "carried": false,
     "carried_from": null
    },
@@ -711,7 +779,7 @@
      "a6"
     ],
     "quote": "Direct investment inflows into the country rose to local currency 948 million during the fiscal year 2025/2026",
-    "note": "Reported investment inflows and approved investment initiatives indicate ongoing investment activity, without evidence of a broad decline.",
+    "note": "Reported investment inflows rose and 17 new investment entities were approved during the fiscal year.",
     "carried": false,
     "carried_from": null
    }
@@ -934,10 +1002,8 @@
    },
    {
     "id": "a13",
-    "weight": 2,
-    "questions": [
-     "O5"
-    ]
+    "weight": 0,
+    "questions": []
    },
    {
     "id": "a14",
@@ -969,7 +1035,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "Investment inflows were reported for fiscal year 2025/2026, alongside government plans to develop economic zones and heritage properties for investment. A travel advisory cited a threat of increased regional aggression, while officials reviewed emergency preparedness and supplies.",
+  "bullet_summary": "Regional aggression is cited as a heightened security threat. Direct investment inflows rose during the 2025/2026 fiscal year, while economic-zone construction and plans to repurpose heritage properties point to ongoing investment initiatives.",
   "validation": {},
   "carry": {
    "ran": false,
@@ -979,23 +1045,29 @@
   },
   "carry_log": [],
   "merge": {
-   "k": 5,
+   "k": 7,
    "votes": {
     "F1": [
      null,
      null,
      null,
-     1,
+     null,
+     null,
+     null,
      null
     ],
     "F2": [
      null,
      null,
      null,
-     1,
+     null,
+     null,
+     null,
      null
     ],
     "F3": [
+     null,
+     null,
      null,
      null,
      null,
@@ -1007,9 +1079,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "F5": [
+     null,
+     null,
      null,
      null,
      null,
@@ -1021,9 +1097,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "O1": [
+     null,
+     null,
      null,
      null,
      null,
@@ -1035,9 +1115,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "O3": [
+     null,
+     null,
      null,
      null,
      null,
@@ -1049,16 +1133,22 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "O5": [
      2,
+     null,
      1,
      2,
+     1,
      null,
-     2
+     null
     ],
     "O6": [
+     null,
+     null,
      null,
      null,
      null,
@@ -1070,9 +1160,13 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "I2": [
+     null,
+     null,
      null,
      null,
      null,
@@ -1084,18 +1178,24 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ],
     "E1": [
      1,
      1,
      1,
-     0,
+     1,
+     1,
+     1,
      1
     ]
    },
    "addon_votes": {
     "conflict": [
+     null,
+     null,
      null,
      null,
      null,
@@ -1107,11 +1207,15 @@
      null,
      null,
      null,
+     null,
+     null,
      null
     ]
    },
    "extended": true,
-   "tied": [],
+   "tied": [
+    "O5"
+   ],
    "unanimous": false
   }
  },

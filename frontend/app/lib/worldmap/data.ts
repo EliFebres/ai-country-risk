@@ -47,7 +47,7 @@ export function resolveWeek(weeks: string[], week?: string | null): string | nul
 export async function getWorldSnapshot(week?: string): Promise<WorldSnapshot | null> {
   const runDate = resolveWeek(await getWeeks(), week);
   if (runDate === null) return null;
-  // The calendar is read uncached: it starts at "now", so a cached copy would be a list of past events.
+  // The calendar is read uncached: it is laid out around "now", so a cached copy would show a stale day.
   const [rows, events] = await Promise.all([getWorldRows(runDate), readCalendar(CALENDAR_LIMIT)]);
   return shapeWorld({ ...rows, events }, new Date());
 }

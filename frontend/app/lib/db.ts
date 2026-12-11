@@ -241,12 +241,14 @@ export function readAlerts(week: string): Promise<AlertRow[]> {
   );
 }
 
-/** High and medium calendar events from now to seven days ahead, soonest first, at most `limit`. */
+/** High and medium calendar events from a day ago to seven days ahead, earliest first, at most `limit`.
+ *  The day behind covers "earlier today" in every time zone (the page drops what was before the visitor's own
+ *  midnight); the table keeps nothing older than that. */
 export function readCalendar(limit: number): Promise<CalendarRow[]> {
   return query<CalendarRow>(
     `SELECT ${iso('event_time')} AS event_time, country_code, country_name, event, importance
        FROM economic_calendar_event
-      WHERE importance IN ('h', 'm') AND event_time >= now() AND event_time < now() + interval '7 days'
+      WHERE importance IN ('h', 'm') AND event_time >= now() - interval '1 day' AND event_time < now() + interval '7 days'
       ORDER BY event_time LIMIT $1`,
     [limit],
   );

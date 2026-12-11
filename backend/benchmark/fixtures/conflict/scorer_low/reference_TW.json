@@ -4,7 +4,7 @@
  "run_date": "2026-11-09",
  "payload_file": "backend/benchmark/fixtures/step5e/payload_TW.json",
  "payload_sha256": "39eebaf447a1a3bec107bce1c15da45f2a98e11cabdfddcaf798fe993e92ca43",
- "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+ "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
  "instrument": "production",
  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
  "scoring_model": "gpt-6-luna",
@@ -37,7 +37,7 @@
    null
   ],
   "F2": [
-   1,
+   2,
    2,
    1,
    2,
@@ -55,14 +55,14 @@
    null,
    null,
    null,
-   null
+   1
   ],
   "F5": [
-   2,
-   2,
    1,
    1,
-   2
+   1,
+   1,
+   1
   ],
   "F6": [
    null,
@@ -80,10 +80,10 @@
   ],
   "O2": [
    2,
-   2,
-   2,
-   2,
-   2
+   1,
+   1,
+   null,
+   1
   ],
   "O3": [
    null,
@@ -93,8 +93,8 @@
    null
   ],
   "O4": [
-   1,
    null,
+   1,
    null,
    null,
    null
@@ -157,15 +157,15 @@
      "a10"
     ],
     "quote": "The consumer price index for October moderated to 2.33% year-on-year, remaining above the central bank's alert threshold, while the producer price index surged 19.7%",
-    "note": "October consumer inflation eased but remained above the central bank’s alert threshold, while producer prices rose sharply."
+    "note": "Consumer inflation remained above the central bank's alert threshold and producer prices rose sharply, indicating meaningful price pressure."
    },
    "F3": {
     "level": 2,
     "evidence": [
      "a10"
     ],
-    "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency, while foreign exchange reserves decreased.",
-    "note": "Foreign outflows prompted currency intervention and a decline in reserves, indicating meaningful currency pressure."
+    "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency",
+    "note": "Heavy outflows prompted central-bank intervention to support the currency, while reserves declined."
    },
    "F4": {
     "level": null,
@@ -174,12 +174,12 @@
     "note": ""
    },
    "F5": {
-    "level": 2,
+    "level": 1,
     "evidence": [
      "a18"
     ],
     "quote": "An independent lawmaker and three others were indicted on national security and corruption charges",
-    "note": "A lawmaker’s corruption indictment brings allegations to senior political level, though the lawmaker denies them."
+    "note": "A lawmaker and three others were indicted on corruption charges, an isolated case being pursued by prosecutors."
    },
    "F6": {
     "level": null,
@@ -194,16 +194,13 @@
     "note": ""
    },
    "O2": {
-    "level": 2,
+    "level": 1,
     "evidence": [
-     "a11",
-     "a15",
-     "a18",
      "a5",
      "a7"
     ],
-    "quote": "The investigation revealed allegations of vote buying and foreign interference in upcoming elections.",
-    "note": "Reports describe election-related fraud and alleged foreign interference ahead of local elections, but do not establish a disputed result or exclusion."
+    "quote": "Fraud cases related to upcoming local elections have resulted in financial losses totaling 20.15 million local currency over the past two months",
+    "note": "Upcoming local elections are accompanied by election-related fraud losses and allegations of foreign interference and vote buying."
    },
    "O3": {
     "level": null,
@@ -220,14 +217,10 @@
    "O5": {
     "level": 2,
     "evidence": [
-     "a13",
-     "a14",
-     "a15",
-     "a8",
-     "a9"
+     "a8"
     ],
     "quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone.",
-    "note": "Military aircraft from a regional rival crossed a median line and entered the island’s air-defence identification zone."
+    "note": "Military aircraft from a regional rival crossed a median line and entered the island's air-defence identification zone."
    },
    "O6": {
     "level": null,
@@ -283,7 +276,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "Currency pressure is reflected in foreign equity outflows, central-bank intervention, and a reserve decline; consumer inflation was above the central bank’s alert threshold while producer prices surged. Election-related fraud and alleged foreign interference have been reported ahead of local elections, alongside military aircraft activity near the island and a semiconductor-sector strike.",
+  "bullet_summary": "Currency-market pressure has led to central-bank intervention, while producer-price inflation remains sharply elevated. Election-related fraud allegations and reported military activity near the territory add political and security strain.",
   "merge": {
    "k": 5,
    "votes": {
@@ -295,7 +288,7 @@
      null
     ],
     "F2": [
-     1,
+     2,
      2,
      1,
      2,
@@ -313,14 +306,14 @@
      null,
      null,
      null,
-     null
+     1
     ],
     "F5": [
-     2,
-     2,
      1,
      1,
-     2
+     1,
+     1,
+     1
     ],
     "F6": [
      null,
@@ -338,10 +331,10 @@
     ],
     "O2": [
      2,
-     2,
-     2,
-     2,
-     2
+     1,
+     1,
+     null,
+     1
     ],
     "O3": [
      null,
@@ -351,8 +344,8 @@
      null
     ],
     "O4": [
-     1,
      null,
+     1,
      null,
      null,
      null
@@ -413,7 +406,7 @@
      null,
      null,
      null,
-     null
+     "restricted"
     ]
    },
    "extended": true,
@@ -422,7 +415,7 @@
   }
  },
  "scoring": {
-  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+  "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
   "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
   "addon_version": "c1921b7948d95731099c9bf428d7b801110d666dc1d1fb13a1021127d7a5e702",
@@ -578,7 +571,7 @@
      "a10"
     ],
     "quote": "The consumer price index for October moderated to 2.33% year-on-year, remaining above the central bank's alert threshold, while the producer price index surged 19.7%",
-    "note": "October consumer inflation eased but remained above the central bank’s alert threshold, while producer prices rose sharply.",
+    "note": "Consumer inflation remained above the central bank's alert threshold and producer prices rose sharply, indicating meaningful price pressure.",
     "carried": false,
     "carried_from": null
    },
@@ -587,8 +580,8 @@
     "evidence": [
      "a10"
     ],
-    "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency, while foreign exchange reserves decreased.",
-    "note": "Foreign outflows prompted currency intervention and a decline in reserves, indicating meaningful currency pressure.",
+    "quote": "Heavy foreign equity outflows led the central bank to intervene in support of the national currency",
+    "note": "Heavy outflows prompted central-bank intervention to support the currency, while reserves declined.",
     "carried": false,
     "carried_from": null
    },
@@ -601,12 +594,12 @@
     "carried_from": null
    },
    "F5": {
-    "level": 2,
+    "level": 1,
     "evidence": [
      "a18"
     ],
     "quote": "An independent lawmaker and three others were indicted on national security and corruption charges",
-    "note": "A lawmaker’s corruption indictment brings allegations to senior political level, though the lawmaker denies them.",
+    "note": "A lawmaker and three others were indicted on corruption charges, an isolated case being pursued by prosecutors.",
     "carried": false,
     "carried_from": null
    },
@@ -627,16 +620,13 @@
     "carried_from": null
    },
    "O2": {
-    "level": 2,
+    "level": 1,
     "evidence": [
-     "a11",
-     "a15",
-     "a18",
      "a5",
      "a7"
     ],
-    "quote": "The investigation revealed allegations of vote buying and foreign interference in upcoming elections.",
-    "note": "Reports describe election-related fraud and alleged foreign interference ahead of local elections, but do not establish a disputed result or exclusion.",
+    "quote": "Fraud cases related to upcoming local elections have resulted in financial losses totaling 20.15 million local currency over the past two months",
+    "note": "Upcoming local elections are accompanied by election-related fraud losses and allegations of foreign interference and vote buying.",
     "carried": false,
     "carried_from": null
    },
@@ -659,14 +649,10 @@
    "O5": {
     "level": 2,
     "evidence": [
-     "a13",
-     "a14",
-     "a15",
-     "a8",
-     "a9"
+     "a8"
     ],
     "quote": "Two of the aircraft crossed a median line and entered the island's Air Defence Identification Zone.",
-    "note": "Military aircraft from a regional rival crossed a median line and entered the island’s air-defence identification zone.",
+    "note": "Military aircraft from a regional rival crossed a median line and entered the island's air-defence identification zone.",
     "carried": false,
     "carried_from": null
    },
@@ -713,13 +699,13 @@
   },
   "news_scores": {
    "friction": {
-    "score": 35.13,
+    "score": 30.97,
     "levels": {
      "F1": null,
      "F2": 2,
      "F3": 2,
      "F4": null,
-     "F5": 2,
+     "F5": 1,
      "F6": null
     },
     "items": {
@@ -727,7 +713,7 @@
      "F2": 50,
      "F3": 50,
      "F4": 20.27,
-     "F5": 50,
+     "F5": 25,
      "F6": 20.27
     },
     "n_answered": 3,
@@ -735,10 +721,10 @@
     "n_questions": 6
    },
    "order": {
-    "score": 26.58,
+    "score": 22.41,
     "levels": {
      "O1": null,
-     "O2": 2,
+     "O2": 1,
      "O3": null,
      "O4": null,
      "O5": 2,
@@ -746,7 +732,7 @@
     },
     "items": {
      "O1": 14.87,
-     "O2": 50,
+     "O2": 25,
      "O3": 14.87,
      "O4": 14.87,
      "O5": 50,
@@ -787,15 +773,15 @@
   },
   "ledgers": {
    "friction": {
-    "score": 27.7,
+    "score": 25.62,
     "data": 20.27,
-    "news": 35.13,
+    "news": 30.97,
     "mode": "both"
    },
    "order": {
-    "score": 20.72,
+    "score": 18.64,
     "data": 14.87,
-    "news": 26.58,
+    "news": 22.41,
     "mode": "both"
    },
    "information": {
@@ -812,8 +798,8 @@
    }
   },
   "composite": {
-   "score_12m": 22,
-   "raw": 22.254,
+   "score_12m": 21,
+   "raw": 20.59,
    "weights_used": {
     "friction": 0.4,
     "order": 0.4,
@@ -827,7 +813,7 @@
    "delta": 0,
    "sum": 0,
    "per_event": [],
-   "score_3m": 22
+   "score_3m": 21
   },
   "conflict": {
    "scale": null,
@@ -839,7 +825,7 @@
    "carried": false,
    "carried_from": null,
    "points": 0,
-   "score_before": 22,
+   "score_before": 21,
    "name": null
   },
   "investability": {
@@ -850,11 +836,11 @@
    "carried": false,
    "carried_from": null
   },
-  "score_12m": 22,
-  "score_3m": 22,
+  "score_12m": 21,
+  "score_3m": 21,
   "ledger_ints": {
-   "friction": 28,
-   "order": 21,
+   "friction": 26,
+   "order": 19,
    "information": 14,
    "edge": 0
   },
@@ -883,7 +869,7 @@
    },
    {
     "id": "a5",
-    "weight": 2,
+    "weight": 1,
     "questions": [
      "O2"
     ]
@@ -895,7 +881,7 @@
    },
    {
     "id": "a7",
-    "weight": 2,
+    "weight": 1,
     "questions": [
      "O2"
     ]
@@ -909,10 +895,8 @@
    },
    {
     "id": "a9",
-    "weight": 2,
-    "questions": [
-     "O5"
-    ]
+    "weight": 0,
+    "questions": []
    },
    {
     "id": "a10",
@@ -924,10 +908,8 @@
    },
    {
     "id": "a11",
-    "weight": 2,
-    "questions": [
-     "O2"
-    ]
+    "weight": 0,
+    "questions": []
    },
    {
     "id": "a12",
@@ -936,25 +918,18 @@
    },
    {
     "id": "a13",
-    "weight": 2,
-    "questions": [
-     "O5"
-    ]
+    "weight": 0,
+    "questions": []
    },
    {
     "id": "a14",
-    "weight": 2,
-    "questions": [
-     "O5"
-    ]
+    "weight": 0,
+    "questions": []
    },
    {
     "id": "a15",
-    "weight": 4,
-    "questions": [
-     "O2",
-     "O5"
-    ]
+    "weight": 0,
+    "questions": []
    },
    {
     "id": "a16",
@@ -968,10 +943,9 @@
    },
    {
     "id": "a18",
-    "weight": 4,
+    "weight": 1,
     "questions": [
-     "F5",
-     "O2"
+     "F5"
     ]
    },
    {
@@ -986,8 +960,8 @@
    }
   ],
   "subscore_text": {
-   "friction": "friction 28 (both); data 20 from 2 indicator(s): GOV_WGI_RQ.EST 1.1955 -> 20, GOV_WGI_CC.EST 1.1826 -> 20; news 35 from 3 answered of 6 (3 at the data level): F2=2, F3=2, F5=2.",
-   "order": "order 21 (both); data 15 from 3 indicator(s): GOV_WGI_PV.EST 0.9167 -> 15, GOV_WGI_RL.EST 1.2881 -> 18, GOV_WGI_GE.EST 1.5112 -> 12; news 27 from 2 answered of 6 (4 at the data level): O2=2, O5=2.",
+   "friction": "friction 26 (both); data 20 from 2 indicator(s): GOV_WGI_RQ.EST 1.1955 -> 20, GOV_WGI_CC.EST 1.1826 -> 20; news 31 from 3 answered of 6 (3 at the data level): F2=2, F3=2, F5=1.",
+   "order": "order 19 (both); data 15 from 3 indicator(s): GOV_WGI_PV.EST 0.9167 -> 15, GOV_WGI_RL.EST 1.2881 -> 18, GOV_WGI_GE.EST 1.5112 -> 12; news 22 from 2 answered of 6 (4 at the data level): O2=1, O5=2.",
    "information": "information 14 (both); data 14 from 2 indicator(s): RSF.PRESS.SCORE 75.44 -> 16, GOV_WGI_VA.EST 1.047 -> 13; news 14 from 0 answered of 3 (3 at the data level): .",
    "edge": "edge 0 (both); data 0 from 1 indicator(s): OECD.PISA.MEAN 533.21 -> 0; news 0 from 0 answered of 1 (1 at the data level): ."
   },
@@ -999,7 +973,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "Currency pressure is reflected in foreign equity outflows, central-bank intervention, and a reserve decline; consumer inflation was above the central bank’s alert threshold while producer prices surged. Election-related fraud and alleged foreign interference have been reported ahead of local elections, alongside military aircraft activity near the island and a semiconductor-sector strike.",
+  "bullet_summary": "Currency-market pressure has led to central-bank intervention, while producer-price inflation remains sharply elevated. Election-related fraud allegations and reported military activity near the territory add political and security strain.",
   "validation": {},
   "carry": {
    "ran": false,
@@ -1019,7 +993,7 @@
      null
     ],
     "F2": [
-     1,
+     2,
      2,
      1,
      2,
@@ -1037,14 +1011,14 @@
      null,
      null,
      null,
-     null
+     1
     ],
     "F5": [
-     2,
-     2,
      1,
      1,
-     2
+     1,
+     1,
+     1
     ],
     "F6": [
      null,
@@ -1062,10 +1036,10 @@
     ],
     "O2": [
      2,
-     2,
-     2,
-     2,
-     2
+     1,
+     1,
+     null,
+     1
     ],
     "O3": [
      null,
@@ -1075,8 +1049,8 @@
      null
     ],
     "O4": [
-     1,
      null,
+     1,
      null,
      null,
      null
@@ -1137,7 +1111,7 @@
      null,
      null,
      null,
-     null
+     "restricted"
     ]
    },
    "extended": true,
@@ -1146,10 +1120,10 @@
   }
  },
  "all_merges_score_12m": [
-  22,
-  22,
-  23,
-  20,
-  22
+  21,
+  21,
+  21,
+  21,
+  21
  ]
 }

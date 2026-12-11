@@ -21,11 +21,15 @@ type CategoryTrendsProps = {
   selected: { iso2: string; levels: Record<Category, number | null> } | null;
   /** When the first row enters during the load sequence, in ms. */
   at: number;
+  /** Makes each row a button, called with its category. */
+  onOpen?: (category: Category) => void;
 };
 
 /** One row per category: a bar for the world's mean level, the level and the 4-week move.
  *  The selected country's own level is marked on each bar. */
-export function CategoryTrends({ trends, selected, at }: CategoryTrendsProps) {
+export function CategoryTrends({ trends, selected, at, onOpen }: CategoryTrendsProps) {
+  // A row that opens something is a button; the same row otherwise.
+  const Row = onOpen ? 'button' : 'div';
   const { started } = useLoad();
   const delay = useLoadDelay(at);
   return (
@@ -34,7 +38,16 @@ export function CategoryTrends({ trends, selected, at }: CategoryTrendsProps) {
         const { mean_level, move_4w } = trends[category];
         const level = selected?.levels[category] ?? null;
         return (
-          <div key={category} className={styles.row} style={{ '--i': index } as CSSProperties}>
+          <Row
+            key={category}
+            className={onOpen ? `${styles.row} ${styles.button}` : styles.row}
+            style={{ '--i': index } as CSSProperties}
+            {...(onOpen && {
+              type: 'button' as const,
+              onClick: () => onOpen(category),
+              'aria-label': `${category.toLowerCase()}: rank all countries`,
+            })}
+          >
             <div className={styles.name}>
               <CategoryMarker category={category} />
               <Label tracking={8} tone="mid">
@@ -67,7 +80,7 @@ export function CategoryTrends({ trends, selected, at }: CategoryTrendsProps) {
             <Code tone={deltaTone(move_4w)} plain className={styles.move}>
               <CountUp value={move_4w} format={formatDelta} delay={at} flash={false} />
             </Code>
-          </div>
+          </Row>
         );
       })}
     </div>

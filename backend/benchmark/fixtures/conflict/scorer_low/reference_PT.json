@@ -4,7 +4,7 @@
  "run_date": "2026-11-08",
  "payload_file": "backend/benchmark/fixtures/step5e/payload_PT.json",
  "payload_sha256": "b04a3ac5966f53edad386c1089551ef87e4b113d90ecfc0f82dfdfeb99a54233",
- "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+ "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
  "instrument": "production",
  "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
  "scoring_model": "gpt-6-luna",
@@ -32,8 +32,8 @@
   "F1": [
    1,
    1,
-   null,
    1,
+   2,
    1
   ],
   "F2": [
@@ -51,9 +51,9 @@
    null
   ],
   "F4": [
+   2,
    1,
-   1,
-   1,
+   2,
    1,
    1
   ],
@@ -135,7 +135,7 @@
    null
   ],
   "E1": [
-   1,
+   null,
    null,
    0,
    null,
@@ -147,10 +147,11 @@
    "F1": {
     "level": 1,
     "evidence": [
+     "a1",
      "a5"
     ],
     "quote": "Improvements have been made to personal and corporate tax regimes, including a reduction in the corporate tax rate",
-    "note": "The tax index reports tax-regime changes, including corporate tax reductions, as routine policy changes."
+    "note": "The corporate tax rate was reduced as part of tax-regime changes."
    },
    "F2": {
     "level": null,
@@ -170,7 +171,7 @@
      "a2"
     ],
     "quote": "uncertainty surrounding residency and nationality rules could discourage investors.",
-    "note": "Fund managers warn that uncertainty in residency and nationality rules could weigh on investor confidence."
+    "note": "Investment managers warn that uncertainty around residency and nationality rules may undermine investor confidence."
    },
    "F5": {
     "level": null,
@@ -210,7 +211,7 @@
      "a6"
     ],
     "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
-    "note": "The articles describe sustained housing protests, arrests, tent camps and a further student march planned for November 18."
+    "note": "Housing protests have persisted, tents were erected and arrests followed a police clearance, with another large march planned."
    },
    "O5": {
     "level": null,
@@ -267,9 +268,16 @@
    {
     "article_id": "a1",
     "date": "2026-11-18",
-    "event": "A student march to protest housing costs and education funding cuts is planned.",
-    "question": "O4",
+    "event": "Lawmakers are scheduled to vote on the 2027 budget.",
+    "question": "F1",
     "direction": "unclear"
+   },
+   {
+    "article_id": "a1",
+    "date": "2026-11-18",
+    "event": "Student march protesting housing costs and education-funding cuts, alongside a scheduled parliamentary vote on the 2027 budget.",
+    "question": "O4",
+    "direction": "up"
    }
   ],
   "condition_flags": {
@@ -280,15 +288,15 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "The articles describe sustained protests over housing, including arrests and tent camps, and a student march planned for November 18. Fund managers report international capital flowing into businesses, while warning that uncertainty around residency and nationality rules could weaken investor confidence.",
+  "bullet_summary": "Housing protests have continued amid the housing crisis, with police clearing tent camps and making arrests, while a large student march is planned during a parliamentary budget vote. Investors have raised concerns that uncertainty in residency and nationality rules could undermine confidence, although residency-by-investment funds are channeling international capital into businesses.",
   "merge": {
    "k": 5,
    "votes": {
     "F1": [
      1,
      1,
-     null,
      1,
+     2,
      1
     ],
     "F2": [
@@ -306,9 +314,9 @@
      null
     ],
     "F4": [
+     2,
      1,
-     1,
-     1,
+     2,
      1,
      1
     ],
@@ -390,7 +398,7 @@
      null
     ],
     "E1": [
-     1,
+     null,
      null,
      0,
      null,
@@ -419,7 +427,7 @@
   }
  },
  "scoring": {
-  "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+  "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
   "data_version": "8f481a6f1247cc7d0c7db6d741eb961ef1f98b64e13692b436ceab2a509400a9",
   "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
   "addon_version": "c1921b7948d95731099c9bf428d7b801110d666dc1d1fb13a1021127d7a5e702",
@@ -611,10 +619,11 @@
    "F1": {
     "level": 1,
     "evidence": [
+     "a1",
      "a5"
     ],
     "quote": "Improvements have been made to personal and corporate tax regimes, including a reduction in the corporate tax rate",
-    "note": "The tax index reports tax-regime changes, including corporate tax reductions, as routine policy changes.",
+    "note": "The corporate tax rate was reduced as part of tax-regime changes.",
     "carried": false,
     "carried_from": null
    },
@@ -640,7 +649,7 @@
      "a2"
     ],
     "quote": "uncertainty surrounding residency and nationality rules could discourage investors.",
-    "note": "Fund managers warn that uncertainty in residency and nationality rules could weigh on investor confidence.",
+    "note": "Investment managers warn that uncertainty around residency and nationality rules may undermine investor confidence.",
     "carried": false,
     "carried_from": null
    },
@@ -692,7 +701,7 @@
      "a6"
     ],
     "quote": "Thousands of protesters gathered in central squares to continue their campaign against a deepening housing crisis",
-    "note": "The articles describe sustained housing protests, arrests, tent camps and a further student march planned for November 18.",
+    "note": "Housing protests have persisted, tents were erected and arrests followed a police clearance, with another large march planned.",
     "carried": false,
     "carried_from": null
    },
@@ -861,24 +870,39 @@
     {
      "article_id": "a1",
      "date": "2026-11-18",
-     "event": "A student march to protest housing costs and education funding cuts is planned.",
-     "question": "O4",
+     "event": "Lawmakers are scheduled to vote on the 2027 budget.",
+     "question": "F1",
      "direction": "unclear"
+    },
+    {
+     "article_id": "a1",
+     "date": "2026-11-18",
+     "event": "Student march protesting housing costs and education-funding cuts, alongside a scheduled parliamentary vote on the 2027 budget.",
+     "question": "O4",
+     "direction": "up"
     }
    ],
-   "delta": 0,
-   "sum": 0,
+   "delta": 3,
+   "sum": 3,
    "per_event": [
     {
      "article_id": "a1",
      "date": "2026-11-18",
-     "event": "A student march to protest housing costs and education funding cuts is planned.",
-     "question": "O4",
+     "event": "Lawmakers are scheduled to vote on the 2027 budget.",
+     "question": "F1",
      "direction": "unclear",
      "step": 0
+    },
+    {
+     "article_id": "a1",
+     "date": "2026-11-18",
+     "event": "Student march protesting housing costs and education-funding cuts, alongside a scheduled parliamentary vote on the 2027 budget.",
+     "question": "O4",
+     "direction": "up",
+     "step": 3
     }
    ],
-   "score_3m": 19
+   "score_3m": 22
   },
   "conflict": {
    "scale": null,
@@ -902,7 +926,7 @@
    "carried_from": null
   },
   "score_12m": 19,
-  "score_3m": 19,
+  "score_3m": 22,
   "ledger_ints": {
    "friction": 21,
    "order": 26,
@@ -912,8 +936,9 @@
   "article_weights": [
    {
     "id": "a1",
-    "weight": 2,
+    "weight": 3,
     "questions": [
+     "F1",
      "O4"
     ]
    },
@@ -995,7 +1020,7 @@
    "press_freedom_deteriorating": false,
    "official_data_in_doubt": false
   },
-  "bullet_summary": "The articles describe sustained protests over housing, including arrests and tent camps, and a student march planned for November 18. Fund managers report international capital flowing into businesses, while warning that uncertainty around residency and nationality rules could weaken investor confidence.",
+  "bullet_summary": "Housing protests have continued amid the housing crisis, with police clearing tent camps and making arrests, while a large student march is planned during a parliamentary budget vote. Investors have raised concerns that uncertainty in residency and nationality rules could undermine confidence, although residency-by-investment funds are channeling international capital into businesses.",
   "validation": {},
   "carry": {
    "ran": false,
@@ -1010,8 +1035,8 @@
     "F1": [
      1,
      1,
-     null,
      1,
+     2,
      1
     ],
     "F2": [
@@ -1029,9 +1054,9 @@
      null
     ],
     "F4": [
+     2,
      1,
-     1,
-     1,
+     2,
      1,
      1
     ],
@@ -1113,7 +1138,7 @@
      null
     ],
     "E1": [
-     1,
+     null,
      null,
      0,
      null,

@@ -48,6 +48,34 @@
   {
    "date": "2026-12-07",
    "reason": "conflict size is cut from reported facts by fixed cutoffs; the summary is a plain paragraph"
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "Five more news sources blocked: the run logs 11 blocked sources, not 6."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "gxpnews.net blocked as well: the run logs 12 blocked sources."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "Three more news sources blocked: the run logs 15 blocked sources."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "fox5dc.com blocked as well: the run logs 16 blocked sources."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "mmafighting.com blocked as well: the run logs 17 blocked sources."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "europeangaming.eu blocked as well: the run logs 18 blocked sources (the one line edited by hand, since a scorer prompt change was in progress in the working tree)."
+  },
+  {
+   "date": "2026-12-10",
+   "reason": "The summary instruction asks for the conditions behind the risk and forbids mentioning the articles; references re-frozen from the benchmark run of 2026-12-10."
   }
  ],
  "scenarios": [
@@ -731,12 +759,12 @@
      "args": [
       [
        [
-        "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+        "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
         {
          "git_sha": "wiring-sha",
          "prompt": {
-          "sha256": "a9db7f5ca7614762ecc252201a2163757ea1148898dbb5a29750f226eca592aa",
-          "chars": 10984
+          "sha256": "62e1b8caa7cd46bd4b19e784807b35a97770b03fd5429ad8a4a8c81c323c2eb6",
+          "chars": 11385
          },
          "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
          "schema_template": {
@@ -852,7 +880,7 @@
      "kwargs": {
       "kind": "prompt",
       "model": "code",
-      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
+      "version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c"
      }
     },
     {
@@ -4135,7 +4163,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
+      "version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c"
      }
     },
     {
@@ -4150,7 +4178,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "bc2393b18e6ebc65e5ba3020a60aadb21d95527ad133e4219601dce39f7b9636",
+     "messages": "13eac47f6a21f4ac4deb587ec9a79fdfa9e93bf185b271a17a96bf1e1a289316",
      "nth": 1
     },
     {
@@ -4159,7 +4187,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "bc2393b18e6ebc65e5ba3020a60aadb21d95527ad133e4219601dce39f7b9636",
+     "messages": "13eac47f6a21f4ac4deb587ec9a79fdfa9e93bf185b271a17a96bf1e1a289316",
      "nth": 2
     },
     {
@@ -4168,7 +4196,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "bc2393b18e6ebc65e5ba3020a60aadb21d95527ad133e4219601dce39f7b9636",
+     "messages": "13eac47f6a21f4ac4deb587ec9a79fdfa9e93bf185b271a17a96bf1e1a289316",
      "nth": 3
     },
     {
@@ -4370,7 +4398,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "258355ae7427b79413a8839ab6363afd0c70e566dc3b346bc93bc715bf1e0e23",
+         "sha256": "608a7747cf1383856ce22c5880e5286e2f73fdb5ab16115f8101c871f69a8544",
          "chars": 2976,
          "keys": [
           "articles",
@@ -4444,7 +4472,7 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "4bc2edbeccf3f25ec4e444ad1c7ff10ec039a1792b0b6b1f4b8983a257c0d895",
+         "sha256": "78bd1312738beefa75df5d001b4da43bfe95d1d83170d5c68c958014962fbce4",
          "chars": 8137,
          "keys": [
           "addon_version",
@@ -4485,7 +4513,7 @@
        "order_score": 38,
        "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
        "payload_tokens": 3897,
-       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "restricted_badge": null,
        "run_date": "2026-11-30",
        "score_12m": 23,
@@ -4707,7 +4735,7 @@
          ]
         }
        },
-       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "request": {
         "dropped": [
          "temperature"
@@ -7251,7 +7279,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
+      "version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c"
      }
     },
     {
@@ -7266,7 +7294,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
+     "messages": "b6cacd968cbe712d0250b54aeb44c1f8cc613e24ef653cf8c955475047202a50",
      "nth": 1
     },
     {
@@ -7275,7 +7303,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
+     "messages": "b6cacd968cbe712d0250b54aeb44c1f8cc613e24ef653cf8c955475047202a50",
      "nth": 2
     },
     {
@@ -7284,7 +7312,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
+     "messages": "b6cacd968cbe712d0250b54aeb44c1f8cc613e24ef653cf8c955475047202a50",
      "nth": 3
     },
     {
@@ -7293,7 +7321,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
+     "messages": "b6cacd968cbe712d0250b54aeb44c1f8cc613e24ef653cf8c955475047202a50",
      "nth": 4
     },
     {
@@ -7302,7 +7330,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "28567fd1d824c9cd152e6a68787b626b14215e427703ae0d5a69c01b722bdf2d",
+     "messages": "b6cacd968cbe712d0250b54aeb44c1f8cc613e24ef653cf8c955475047202a50",
      "nth": 5
     },
     {
@@ -7437,7 +7465,7 @@
        "information_score": 37,
        "manifest": {
         "census": {
-         "sha256": "892b3b374556945288b31038875549aefc48fc115d01ec9f96f89ea3d9e9ea49",
+         "sha256": "9e6c01743c4beb20088e28ad10a8d2cc78b87cfa275af35293eb211ba86af769",
          "chars": 2938,
          "keys": [
           "articles",
@@ -7505,7 +7533,7 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "002548410946d6edcd20057c94014db13693e013206e80bda2c89187f8c89f10",
+         "sha256": "16f602772d6b581dbe01c269abceb9d15a505863bd29fe8a15fe43e4cac3b099",
          "chars": 7900,
          "keys": [
           "addon_version",
@@ -7546,7 +7574,7 @@
        "order_score": 38,
        "payload_fingerprint": "b5a69696f1e0bd28a3d7514995dc942f1782460dbacf3fc7a4fd7bd5eca0d49b",
        "payload_tokens": 3325,
-       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "restricted_badge": null,
        "run_date": "2026-11-30",
        "score_12m": 37,
@@ -7830,7 +7858,7 @@
          ]
         }
        },
-       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "request": {
         "dropped": [
          "temperature"
@@ -7912,7 +7940,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "b279537858d17e5ab16d2618603736cc98e0cb2fe35547bc32ba92e4ce62d852",
+     "messages": "553f23bc02cbe538f3c1f3583a97c459f4d47e1ff5a1e3e0e70998d1e258835e",
      "nth": 1
     },
     {
@@ -7921,7 +7949,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "b279537858d17e5ab16d2618603736cc98e0cb2fe35547bc32ba92e4ce62d852",
+     "messages": "553f23bc02cbe538f3c1f3583a97c459f4d47e1ff5a1e3e0e70998d1e258835e",
      "nth": 2
     },
     {
@@ -7930,7 +7958,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "b279537858d17e5ab16d2618603736cc98e0cb2fe35547bc32ba92e4ce62d852",
+     "messages": "553f23bc02cbe538f3c1f3583a97c459f4d47e1ff5a1e3e0e70998d1e258835e",
      "nth": 3
     },
     {
@@ -8013,7 +8041,7 @@
         "O6": null
        },
        "payload_sha256": "1321a8513eae17c8fd308bbbe440adf7aa79ce9f3d972120258614f7360ba56d",
-       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "questions_differing": [
         "F1",
         "F2",
@@ -8045,7 +8073,7 @@
         "O6": null
        },
        "reference_median": 40,
-       "reference_prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "reference_prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "reference_score_12m": [
         40,
         40,
@@ -8418,7 +8446,7 @@
     "[pool] PT: friction=5 order=7 security=5 conflict=0 investability=0 information=5 edge=6 broad=5 | fetched=33 stale=1 deduped=31 | top: Outlet 2(5), Outlet 3(5), Outlet 1(4), Outlet 4(4), Outlet 0(3)",
     "[gate] PT: 30 relevant in 29 stories, 1 set aside as the same story",
     "[gate] PT: 31 candidates -> 30 relevant -> 20 selected (budget 20, 0 spillover); rejected {'irrelevant': 1}",
-    "Loaded 6 blocked news source(s).",
+    "Loaded 18 blocked news source(s).",
     "[select] PT: pass 1 dropped 1 (1 headline-only, 0 blocked), 20 selected after refill",
     "[select] PT: post-selection story check 1 set aside 1 second telling(s) (llm), 20 selected after refill",
     "[mask] PT: 20 masked digests generated, 0 cached, 3+0 full texts rewritten; 0 gazetteer hits, 0 regenerated, 0 replaced by code",
@@ -9245,12 +9273,12 @@
      "args": [
       [
        [
-        "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+        "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
         {
          "git_sha": "wiring-sha",
          "prompt": {
-          "sha256": "a9db7f5ca7614762ecc252201a2163757ea1148898dbb5a29750f226eca592aa",
-          "chars": 10984
+          "sha256": "62e1b8caa7cd46bd4b19e784807b35a97770b03fd5429ad8a4a8c81c323c2eb6",
+          "chars": 11385
          },
          "questions_version": "e018391fae57014713468ca7fb761bf7e989c60760634c7ca480a49f06bcd127",
          "schema_template": {
@@ -9366,7 +9394,7 @@
      "kwargs": {
       "kind": "prompt",
       "model": "code",
-      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
+      "version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c"
      }
     },
     {
@@ -10446,7 +10474,7 @@
       "kind": "scorer_input",
       "mode": "masked",
       "model": "gpt-6-luna",
-      "version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170"
+      "version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c"
      }
     },
     {
@@ -10461,7 +10489,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "a8296b7006ef3f5d01c5407a812f97e5a3e17eccbbdf22cd16ece357fc3be53a",
+     "messages": "d7c9eaa6af89ef58f2a1f6dc9f2b9c5d7195147e59844568005de1a23f4fedfe",
      "nth": 1
     },
     {
@@ -10470,7 +10498,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "a8296b7006ef3f5d01c5407a812f97e5a3e17eccbbdf22cd16ece357fc3be53a",
+     "messages": "d7c9eaa6af89ef58f2a1f6dc9f2b9c5d7195147e59844568005de1a23f4fedfe",
      "nth": 2
     },
     {
@@ -10479,7 +10507,7 @@
      "model": "gpt-6-luna@low",
      "max_tokens": 6000,
      "schema": "0153a9d4a6ccc42c",
-     "messages": "a8296b7006ef3f5d01c5407a812f97e5a3e17eccbbdf22cd16ece357fc3be53a",
+     "messages": "d7c9eaa6af89ef58f2a1f6dc9f2b9c5d7195147e59844568005de1a23f4fedfe",
      "nth": 3
     },
     {
@@ -10663,7 +10691,7 @@
        "information_score": 13,
        "manifest": {
         "census": {
-         "sha256": "c5e08974d6b5fa93c49ae4822e6b5227c8371d7c92ba81cb67c54ffb0fb1e02a",
+         "sha256": "8891ee8e589176b177354927739e1b476c1174a95ee0c8082b600c3d69e336a1",
          "chars": 2976,
          "keys": [
           "articles",
@@ -10737,7 +10765,7 @@
          "problem": null
         },
         "scoring": {
-         "sha256": "41df05cafd7f69df13695d01f0a2e772a0e6c8da229f3ea4f77a70cd56d3ab33",
+         "sha256": "c591e97843c4508570f287f209029b11c5fa68af897bdc9436e92be3a893233f",
          "chars": 8137,
          "keys": [
           "addon_version",
@@ -10778,7 +10806,7 @@
        "order_score": 38,
        "payload_fingerprint": "20089c8dfcadd58ab57c35e10c9d09b6a1692a0e476297c13f31071d4f8f96c7",
        "payload_tokens": 3897,
-       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "restricted_badge": null,
        "run_date": "2026-12-01",
        "score_12m": 23,
@@ -11000,7 +11028,7 @@
          ]
         }
        },
-       "prompt_version": "828e44c1fac10499e4ce2bfcea8304cea02e1943952bbcd3ea00b58f0fde0170",
+       "prompt_version": "529906ac32efc9146707d98ffe294841df6bd52520c2bd25a70a2a60f00e659c",
        "request": {
         "dropped": [
          "temperature"

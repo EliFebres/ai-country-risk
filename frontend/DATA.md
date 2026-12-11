@@ -55,8 +55,10 @@ python frontend/scripts/export_registry.py
 | `details[iso2].world_mean` | world mean of the week | | never |
 | `details[iso2].history_16w` | `score_12m` of the last 16 weeks up to this one | ÷ 100, oldest first, only weeks that have a row | one value in week 1 |
 | `details[iso2].categories` | the four ledger scores | ÷ 25 | `null` per category |
-| `details[iso2].gauges` | `manifest.scoring.indicators` for four fixed codes, one per category: `FP.CPI.TOTL.ZG`, `GOV_WGI_RL.EST`, `RSF.PRESS.SCORE`, `SE.XPD.TOTL.GD.ZS` | `title` = registry name; `value` formatted by unit (see key inputs); `progress` = the indicator's stored risk score ÷ 100; `as_of` = its period (`2025`, `SEP 2026`) | `value`, `progress`, `as_of` `null` when the country has no such indicator |
-| `details[iso2].ai_summary` | `risk_snapshot.bullet_summary` | the stored `- ` bullet lines joined into one paragraph (`summaryParagraph`) | `null` |
+| `details[iso2].gauges` | `manifest.scoring.indicators` for four fixed codes, one per category: `FP.CPI.TOTL.ZG`, `GOV_WGI_RL.EST`, `RSF.PRESS.SCORE`, `SE.XPD.TOTL.GD.ZS` | `title` = registry name; `value` formatted by unit (see key inputs); `progress` = the indicator's stored risk score ÷ 100; `as_of` = its period (`2025`, `SEP 2026`) | `value`, `progress`, `as_of` `null` when the country has no such indicator. A `progress` of 0 (the best reading) is drawn as a short green arc, so an empty ring means only that the indicator is missing |
+| the indicator ranking (the modal a ring opens) | `details[*].gauges` for that ring, every rated country | lowest `progress` first, ties by name; equal scores share a rank (1, 1, 1, 4); the risk column is `progress` × 100, rounded | a country with no such indicator is listed last, unranked, with dashes |
+| the category ranking (the modal a category trend row opens) | `details[*].categories[c]`, every rated country | lowest level first, ties by name; equal levels share a rank; the level is written to two decimals and colored by the band of level ÷ 4 | a country with no level in the category is listed last, unranked, with a dash |
+| `details[iso2].ai_summary` | `risk_snapshot.bullet_summary` | the scorer's paragraph naming the conditions behind the country's risk; any list markers an older week stored are removed and its lines joined (`summaryParagraph`) | `null` |
 | `details[iso2].news` | `risk_snapshot.top_articles` (up to 3, by `rank`) | `source`, `title`, `url`, `image` as stored; `age` from `published_at` | empty list; `image`, `age` `null` |
 | `world.mean` | world mean | | `null` when no country is rated |
 | `world.delta`, `world.delta_4w` | world means of earlier weeks | change | `null` |
@@ -67,7 +69,7 @@ python frontend/scripts/export_registry.py
 | `world.highest`, `world.lowest` | `countries` | the 7 highest and 7 lowest by rank | shorter lists |
 | `bottom.live_news` | constant `LIVE_CHANNELS` in `lib/worldmap/channels.ts` | `live: true` | never |
 | `bottom.alerts` | `news_alert` where `run_date` = the week, by `rank` | `iso2` = `country_iso2`; `age` from `published_at`; others as stored | empty list; `age`, `source`, `importance`, `rationale` `null` |
-| `bottom.events` | `economic_calendar_event`, `importance` h or m, from now to 7 days ahead, by `event_time`, at most 200 | `country` = `country_name`; `importance` h/m/l → high/medium/low | empty list |
+| `bottom.events` | `economic_calendar_event`, `importance` h or m, from a day ago to 7 days ahead, by `event_time`, at most 200 | `country` = `country_name`; `importance` h/m/l → high/medium/low. The page keeps today's earlier events (the visitor's own day) above the NOW line and drops anything from before their midnight | empty list |
 
 The calendar is always the current one, whichever week is picked: the database keeps no history of
 it. It is read on every request; everything else refreshes every three hours.
@@ -104,7 +106,7 @@ has no snapshot, and the page says `NOT RATED`.
 | `ranges` | `weeks` | each of 3M (16 weeks), 6M (28), 1Y (52), ALL with `enabled`: the history is at least that long; ALL is always enabled | never |
 | `range_default` | | 3M when enabled, otherwise ALL | never |
 | `brief.generated` | constant `GENERATED WEEKLY` | | never |
-| `brief.current_state.text` | `risk_snapshot.bullet_summary` | the stored `- ` bullet lines joined into one paragraph (`summaryParagraph`) | `null` |
+| `brief.current_state.text` | `risk_snapshot.bullet_summary` | the same paragraph as the World Map's `ai_summary` (`summaryParagraph`) | `null` |
 | `brief.current_state.meta` | `run_date`, `readout.delta_wk` | `WK 49 // +0.01` (ISO week number) | `WK 49 // –` |
 | `brief.headed.text` | `country_outlook.headed_text` for the week | as stored (it writes its range as integers, `59-66`) | `null` |
 | `brief.headed.horizon_low`, `.horizon_high` | `country_outlook.horizon_4w.score_low`, `.score_high` | ÷ 100 | `null` |

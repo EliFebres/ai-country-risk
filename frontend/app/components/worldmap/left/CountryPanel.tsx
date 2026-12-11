@@ -1,12 +1,15 @@
 'use client';
 
+import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { STAGGER, T } from '@/app/lib/worldmap/animation';
 import { formatWeekShort } from '@/app/lib/worldmap/format';
+import { periodSpan, rankGauge } from '@/app/lib/worldmap/rank';
 import type { CountryDetail } from '@/app/lib/worldmap/types';
 import { Block } from '../ui/Block';
 import { Code } from '../ui/Code';
 import { GlassPanel } from '../ui/GlassPanel';
+import { RankingModal } from '../ui/RankingModal';
 import { SectionLabel } from '../ui/SectionLabel';
 import { StateDot } from '../ui/StateDot';
 import { TypeIn } from '../ui/TypeIn';
@@ -26,11 +29,20 @@ type CountryPanelProps = {
   runDate: string;
   /** How many countries are rated (the "AVG OF 57" caption). */
   ratedCount: number;
+  /** Every rated country's details, for ranking an indicator across them. */
+  details: Record<string, CountryDetail>;
+  onSelect: (iso2: string) => void;
 };
 
 /** The left sidebar: the selected country's head row, risk rating, indicators, AI summary and news.
  *  Each block swaps on its own when another country is selected. */
-export function CountryPanel({ detail, runDate, ratedCount }: CountryPanelProps) {
+export function CountryPanel({ detail, runDate, ratedCount, details, onSelect }: CountryPanelProps) {
+  // The gauge whose ranking is shown; kept while the modal closes so its content does not change as it leaves.
+  const [ranking, setRanking] = useState({ index: 0, open: false });
+  const openRanking = useCallback((index: number) => setRanking({ index, open: true }), []);
+  const closeRanking = useCallback(() => setRanking((was) => ({ ...was, open: false })), []);
+  const ranked = useMemo(() => rankGauge(details, ranking.index), [details, ranking.index]);
+  const span = useMemo(() => periodSpan(ranked), [ranked]);
   const week = `WK OF ${formatWeekShort(runDate)}`;
   if (detail === null) {
     return (
@@ -89,8 +101,18 @@ export function CountryPanel({ detail, runDate, ratedCount }: CountryPanelProps)
 
       <SectionLabel title="Economic indicators" meta="Data half" at={blockAt(2)} />
       <Block at={blockAt(3)} swapKey={swapKey} index={2}>
-        <EconomicGauges gauges={detail.gauges} at={blockAt(3)} />
+        <EconomicGauges gauges={detail.gauges} at={blockAt(3)} onOpen={openRanking} />
       </Block>
+      <RankingModal
+        open={ranking.open}
+        onClose={closeRanking}
+        title={detail.gauges[ranking.index]?.title ?? ''}
+        meta={`BEST TO WORST // ${ranked.filter((row) => row.rank !== null).length} COUNTRIES${span === null ? '' : ` // DATA AS OF ${span}`}`}
+        rows={ranked}
+        columns="indicator"
+        selected={detail.iso2}
+        onSelect={onSelect}
+      />
 
       <SectionLabel title="AI summary" meta={week} at={blockAt(4)} />
       <Block at={blockAt(5)} swapKey={swapKey} index={3}>

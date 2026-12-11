@@ -21,12 +21,15 @@ type Line =
   | { kind: 'now'; key: string; time: string }
   | { kind: 'event'; key: string; event: CalendarEvent; when: Date; past: boolean; next: boolean };
 
-/** The timeline's lines: events grouped under their local day, with NOW between the past and the upcoming. */
+/** The timeline's lines: events grouped under their local day, with NOW between the past and the upcoming.
+ *  Today's earlier events stay, above NOW; anything from before the visitor's own midnight is left out. */
 function buildLines(events: CalendarEvent[], now: Date): Line[] {
+  const nowDay = localDayKey(now);
   const sorted = events
     .map((event) => ({ event, when: new Date(event.event_time) }))
+    // Day keys are `YYYY-MM-DD`, so they compare as dates.
+    .filter(({ when }) => localDayKey(when) >= nowDay)
     .sort((a, b) => a.when.getTime() - b.when.getTime());
-  const nowDay = localDayKey(now);
   const lines: Line[] = [];
   let day: string | null = null;
   let nowPlaced = false;
@@ -72,8 +75,9 @@ type UpcomingEventsProps = {
   at: number;
 };
 
-/** The upcoming events as a day-grouped timeline in the visitor's time zone, with a NOW line.
- *  It opens scrolled to TODAY (or to NOW when today has no events). */
+/** The events as a day-grouped timeline in the visitor's time zone, with a NOW line: today's earlier events
+ *  above it, everything still to come below. It opens scrolled to NOW when some of today's events are over
+ *  (they are a scroll up), otherwise to TODAY. */
 export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
   const { started, idle } = useLoad();
   const delay = useLoadDelay(at);
@@ -91,7 +95,9 @@ export function UpcomingEvents({ events, clock, at }: UpcomingEventsProps) {
   // Runs only when the list first appears, so later clock ticks leave the visitor's scroll alone.
   useLayoutEffect(() => {
     const area = scrollRef.current;
-    const marker = todayRef.current ?? nowRef.current;
+    // With events already over today, NOW is at the top and they are a scroll up; otherwise TODAY's header is.
+    const pastToday = lines.some((line) => line.kind === 'event' && line.past);
+    const marker = pastToday ? (nowRef.current ?? todayRef.current) : (todayRef.current ?? nowRef.current);
     if (!area || !marker) return;
     area.scrollTop = Math.max(0, marker.offsetTop - OPEN_SCROLL_MARGIN);
   }, [ready, events]);

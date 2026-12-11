@@ -7,24 +7,26 @@ type IdleTourOptions = {
   current: string | null;
   /** Called with the next country when the tour advances. */
   onPick: (iso2: string) => void;
-  /** Idle time before the tour starts, in ms. */
+  /** The least idle time before the tour moves on, in ms; also how soon it starts after being switched on. */
   startDelayMs?: number;
-  /** Time between picks once the tour is running, in ms. */
+  /** How long each country is shown, in ms. */
   intervalMs?: number;
   /** The tour's switch (the header's play button). */
   enabled: boolean;
 };
 
 /**
- * What counts as the visitor using the page: any of these stops the tour and restarts the idle clock.
+ * What counts as the visitor using the page: any of these holds the tour until the page has been left alone again.
  * The tour's own map pans do not fire them on `window`, so it never mistakes its own motion for activity.
  */
 const INTERACTION_EVENTS = ['pointerdown', 'mousemove', 'keydown', 'wheel', 'touchstart'] as const;
 
 /**
- * The slideshow: after `startDelayMs` without interaction it shows a random country (never the current one),
- * then another every `intervalMs`. Any real interaction stops it and restarts the idle clock; it also waits
- * while the tab is hidden. Carried over from the dashboard's first version (its `useIdleTour`).
+ * The slideshow: every `intervalMs` it shows a random country (never the current one). Every country gets that
+ * long, the one the page opened on included. It never moves on under the visitor's hands: a pick that falls due
+ * within `startDelayMs` of an interaction waits until the page has been idle that long, and the tour waits while
+ * the tab is hidden. Switched on by hand, it makes its first pick after `startDelayMs` instead, so pressing play
+ * is seen to do something.
  */
 export function useIdleTour({ countries, current, onPick, startDelayMs = 5000, intervalMs = 40000, enabled }: IdleTourOptions): void {
   // The inputs are read through refs so the listeners attach once, not again after every pick.
@@ -34,12 +36,18 @@ export function useIdleTour({ countries, current, onPick, startDelayMs = 5000, i
   countriesRef.current = countries;
   currentRef.current = current;
   onPickRef.current = onPick;
+  /** The tour has been off at some point, so it is now on because the visitor switched it on. */
+  const wasOff = useRef(false);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      wasOff.current = true;
+      return;
+    }
 
-    let startTimer: number | undefined;
-    let cycleTimer: number | undefined;
+    let timer: number | undefined;
+    /** When the next pick is due, as a `Date.now()` time. */
+    let dueAt = Date.now() + (wasOff.current ? startDelayMs : intervalMs);
 
     const pickNext = () => {
       const list = countriesRef.current;
@@ -49,43 +57,43 @@ export function useIdleTour({ countries, current, onPick, startDelayMs = 5000, i
       if (next) onPickRef.current(next);
     };
 
-    const stopCycle = () => {
-      window.clearInterval(cycleTimer);
-      cycleTimer = undefined;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        pickNext();
+        dueAt = Date.now() + intervalMs;
+        schedule();
+      }, Math.max(0, dueAt - Date.now()));
     };
 
-    const startCycle = () => {
-      pickNext();
-      cycleTimer = window.setInterval(pickNext, intervalMs);
-    };
-
-    /** Stop any running tour and start the idle clock again. */
-    const resetIdle = () => {
-      stopCycle();
-      window.clearTimeout(startTimer);
-      startTimer = window.setTimeout(startCycle, startDelayMs);
+    /** The visitor is using the page: the next pick is at least `startDelayMs` away. */
+    const hold = () => {
+      const earliest = Date.now() + startDelayMs;
+      if (dueAt >= earliest) return;
+      dueAt = earliest;
+      schedule();
     };
 
     const onVisibility = () => {
       if (document.hidden) {
         // Nothing moves while the tab is hidden, so countries do not change unseen.
-        stopCycle();
-        window.clearTimeout(startTimer);
-        startTimer = undefined;
+        window.clearTimeout(timer);
+        timer = undefined;
       } else {
-        resetIdle();
+        // The country is seen afresh, so it gets its full time.
+        dueAt = Date.now() + intervalMs;
+        schedule();
       }
     };
 
-    for (const event of INTERACTION_EVENTS) window.addEventListener(event, resetIdle, { passive: true });
+    for (const event of INTERACTION_EVENTS) window.addEventListener(event, hold, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
-    resetIdle();
+    if (!document.hidden) schedule();
 
     return () => {
-      for (const event of INTERACTION_EVENTS) window.removeEventListener(event, resetIdle);
+      for (const event of INTERACTION_EVENTS) window.removeEventListener(event, hold);
       document.removeEventListener('visibilitychange', onVisibility);
-      stopCycle();
-      window.clearTimeout(startTimer);
+      window.clearTimeout(timer);
     };
   }, [enabled, startDelayMs, intervalMs]);
 }
