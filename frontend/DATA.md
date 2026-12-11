@@ -69,7 +69,7 @@ python frontend/scripts/export_registry.py
 | `world.highest`, `world.lowest` | `countries` | the 7 highest and 7 lowest by rank | shorter lists |
 | `bottom.live_news` | constant `LIVE_CHANNELS` in `lib/worldmap/channels.ts` | `live: true` | never |
 | `bottom.alerts` | `news_alert` where `run_date` = the week, by `rank` | `iso2` = `country_iso2`; `age` from `published_at`; others as stored | empty list; `age`, `source`, `importance`, `rationale` `null` |
-| `bottom.events` | `economic_calendar_event`, `importance` h or m, from now to 7 days ahead, by `event_time`, at most 200 | `country` = `country_name`; `importance` h/m/l → high/medium/low | empty list |
+| `bottom.events` | `economic_calendar_event`, `importance` h or m, from a day ago to 7 days ahead, by `event_time`, at most 200 | `country` = `country_name`; `importance` h/m/l → high/medium/low. The page keeps today's earlier events (the visitor's own day) above the NOW line and drops anything from before their midnight | empty list |
 
 The calendar is always the current one, whichever week is picked: the database keeps no history of
 it. It is read on every request; everything else refreshes every three hours.
