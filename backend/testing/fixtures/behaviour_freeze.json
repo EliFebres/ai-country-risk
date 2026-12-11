@@ -9310,6 +9310,7 @@
    "autoevolution.com",
    "christianpost.com",
    "clydeco.com",
+   "europeangaming.eu",
    "fox5dc.com",
    "gxpnews.net",
    "igamingbusiness.com",
@@ -13155,6 +13156,14 @@
    ],
    "prefix": "registry.blocked_domains",
    "reason": "mmafighting.com blocked as well."
+  },
+  {
+   "date": "2026-12-10",
+   "keys": [
+    "registry.blocked_domains"
+   ],
+   "prefix": "registry.blocked_domains",
+   "reason": "europeangaming.eu blocked as well."
   }
  ]
 }
