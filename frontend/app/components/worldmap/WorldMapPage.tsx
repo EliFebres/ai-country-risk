@@ -29,10 +29,8 @@ const MapLayer = dynamic(() => import('./map/MapLayer'), { ssr: false });
 /** The load timeline as CSS custom properties, for the CSS-driven animations. */
 const TIMELINE_STYLE = timelineVars() as CSSProperties;
 
-/** The slideshow pans slower than a click does, for a calmer move from country to country. */
-const SLIDESHOW_PAN_MS = 5000;
-/** The slideshow zooms closer than a click does, in zoom levels past the whole world (a click is 1, the map's limit 2). */
-const SLIDESHOW_ZOOM_IN = 1.6;
+/** How long the camera takes to reach a country, in ms: one calm speed, whether the visitor picked it or the slideshow did. */
+const COUNTRY_PAN_MS = 5000;
 /** How long after the slideshow's camera sets off the selection follows it, in ms. The pan eases in, so the map
  *  has barely moved before this. */
 const SLIDESHOW_SELECT_AFTER_MS = 1800;
@@ -141,8 +139,6 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
     setPicked(handed);
     setSlideshow(false);
   }, []);
-  /** How long the camera takes to reach the picked country; undefined is the usual pan. */
-  const [panMs, setPanMs] = useState<number | undefined>(undefined);
   /** The country the slideshow's camera has set off for, until the page's selection follows it; null otherwise. */
   const [heading, setHeading] = useState<string | null>(null);
   const tourTimer = useRef<number | undefined>(undefined);
@@ -151,7 +147,6 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
   const pickCountry = useCallback((iso2: string) => {
     window.clearTimeout(tourTimer.current);
     setHeading(null);
-    setPanMs(undefined);
     setPicked(iso2);
     setSlideshow(false);
   }, []);
@@ -182,7 +177,6 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
    *  follows once the map is visibly on its way, so the sidebar does not finish before the map has moved. */
   const tourPick = useCallback((iso2: string) => {
     window.clearTimeout(tourTimer.current);
-    setPanMs(SLIDESHOW_PAN_MS);
     setHeading(iso2);
     tourTimer.current = window.setTimeout(() => {
       setPicked(iso2);
@@ -205,8 +199,7 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
               countries={snapshot.countries}
               selected={selected}
               focus={heading ?? picked}
-              focusPanMs={panMs}
-              focusZoomIn={panMs === undefined ? undefined : SLIDESHOW_ZOOM_IN}
+              focusPanMs={COUNTRY_PAN_MS}
               onSelect={pickCountry}
               onDeselect={deselect}
               onReady={onMapReady}
@@ -234,7 +227,6 @@ export function WorldMapPage({ initial }: { initial: WorldSnapshot }) {
                 ratedCount={snapshot.header.coverage.rated}
                 details={snapshot.details}
                 onSelect={pickCountry}
-                slowSwap={panMs !== undefined}
               />
               <WorldPanel
                 world={snapshot.world}

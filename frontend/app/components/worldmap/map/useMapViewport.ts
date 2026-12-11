@@ -9,8 +9,8 @@ import { stageScale } from '../Stage';
 
 /** How far past the default view the map may zoom, in zoom levels (2 levels is 4x). */
 const MAX_ZOOM_IN = 2;
-/** Zoom levels added when a country is selected (1 level is 2x). */
-const FOCUS_ZOOM_IN = 1;
+/** Zoom levels added when a country is selected (1 level is 2x, so this is 4x: as far as the map zooms). */
+const FOCUS_ZOOM_IN = 2;
 /** Pans at least this long (ms) ease in as well as out. */
 const GLIDE_FROM_MS = 2000;
 /** Ease in and out (a quintic): no speed at either end, so a long pan neither jolts off nor stops dead. */
@@ -27,9 +27,9 @@ type MapViewport = {
   map: MapLibreMap | null;
   /** The first frame with tiles has painted, so the map can be revealed. */
   ready: boolean;
-  /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels. `duration` (ms) defaults
-   *  to the usual pan, and `zoomIn` (zoom levels past the whole world) to a selected country's. */
-  panTo: (lngLat: [number, number], duration?: number, zoomIn?: number) => void;
+  /** Pan and zoom so a `[lon, lat]` point sits in the free region between the panels; `duration` (ms) defaults
+   *  to the usual pan. */
+  panTo: (lngLat: [number, number], duration?: number) => void;
   /** Return to the default view (the whole world). */
   reset: () => void;
 };
@@ -106,7 +106,7 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
     };
   }, [containerRef]);
 
-  const panTo = useCallback((lngLat: [number, number], duration: number = D.pan, zoomIn: number = FOCUS_ZOOM_IN) => {
+  const panTo = useCallback((lngLat: [number, number], duration: number = D.pan) => {
     const current = mapRef.current;
     if (!current) return;
     const scale = stageScale();
@@ -114,7 +114,7 @@ export function useMapViewport(containerRef: RefObject<HTMLDivElement | null>): 
       // A long pan sets off and lands gently; a short one keeps MapLibre's own quick start, which answers a click at once.
       ...(duration >= GLIDE_FROM_MS && { easing: glide }),
       center: lngLat,
-      zoom: Math.max(current.getZoom(), current.getMinZoom() + Math.min(zoomIn, MAX_ZOOM_IN)),
+      zoom: Math.max(current.getZoom(), current.getMinZoom() + FOCUS_ZOOM_IN),
       offset: [FOCUS_OFFSET[0] * scale, FOCUS_OFFSET[1] * scale],
       duration,
       essential: true,
